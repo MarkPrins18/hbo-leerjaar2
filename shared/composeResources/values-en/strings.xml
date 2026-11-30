@@ -201,4 +201,19 @@
     <string name="active_ride_ended_at">Ended</string>
     <string name="active_ride_bonus_points">Bonus points</string>
     <string name="active_ride_bonus_value">+%1$d</string>
+
+    <string name="ride_history_title">Ride history</string>
+    <string name="ride_history_section">Completed rides</string>
+    <string name="ride_history_stat_rides">Rides</string>
+    <string name="ride_history_stat_total_distance">Total distance</string>
+    <string name="ride_history_empty">You have not completed any rides yet</string>
+    <string name="ride_history_date">%1$s %2$d %3$s %4$d</string>
+    <string name="ride_history_time_range">%1$s – %2$s</string>
+    <string name="ride_history_distance_duration">%1$s  ·  %2$s</string>
+    <string name="ride_history_duration_minutes">%1$d min</string>
+    <string name="ride_history_duration_hours">%1$d h %2$d min</string>
+    <string name="ride_history_details">Ride details</string>
+    <string name="ride_history_date_label">Date</string>
+    <string name="ride_history_time_label">Start – end</string>
+    <string name="ride_history_duration_label">Duration</string>
 </resources>
