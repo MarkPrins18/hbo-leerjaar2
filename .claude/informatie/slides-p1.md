@@ -1,30 +1,25 @@
-# Slides – AI-powered Software Development (AIP)
+# Slides periode 1 – AI-powered Software Development (AIP)
 
-Samenvatting van de lesslides, als naslag voor "hoe doe je X in Kotlin/Ktor" en voor het assessment.
+Samenvatting van de lesslides van periode 1 (Ktor-API, module `server`), als naslag voor "hoe doe je X in Kotlin/Ktor" en voor het assessment.
 Bron: `OneDrive - Safety Consulting & Technology\school portfolio` (pptx + FSA-portfolio xlsx).
+Periode 2 (Compose-app): zie `slides-p2.md`. Codevoorbeelden en demo-repo's: zie `voorbeelden.md`.
 
-- **Periode 1** – leeruitkomst 1: backend Web API in Kotlin met Ktor (OO + FP concepten). Inleveren uiterlijk zo 25 okt 2026.
-- **Periode 2** – leeruitkomst 2: Android app in Kotlin met Jetpack Compose die de API gebruikt. Inleveren uiterlijk zo 17 jan 2027.
+**Let op:** dit bestand is nog niet tegen de pptx gecontroleerd en nog niet ingedeeld in *Uit de slides* / *Aanvulling* (leeswijzer: zie `slides-p2.md`). Dia-tekst, aanvullingen en projectkeuzes kunnen hier door elkaar staan.
+
+**Periode 1** – leeruitkomst 1: backend Web API in Kotlin met Ktor (OO + FP concepten). Inleveren uiterlijk zo 25 okt 2026.
 
 ## Inhoud
-- [Periode 1](#periode-1)
-  - [Module & beoordeling](#module--beoordeling)
-  - [Les 1 – Kotlin basics](#les-1--kotlin-basics)
-  - [Les 2 – OO, interfaces, enum, sealed, extensions, REST](#les-2--oo-interfaces-enum-sealed-extensions-rest)
-  - [Les 3 – SOLID, UML→Kotlin, unit testen, JSON, DSL](#les-3--solid-umlkotlin-unit-testen-json-dsl)
-  - [Les 4 – Collections & JSON serialization](#les-4--collections--json-serialization)
-  - [Les 6 – JWT, Exposed, file upload, SSE](#les-6--jwt-exposed-file-upload-sse)
-  - [Les 7 – Collections (verdieping), coroutines](#les-7--collections-verdieping-coroutines)
-  - [Assessment-voorbeeldvragen](#assessment-voorbeeldvragen)
-  - [FSA individueel portfolio (checklist)](#fsa-individueel-portfolio-checklist)
-- [Periode 2](#periode-2)
-  - [Planning & werkwijze P2](#planning--werkwijze-p2)
-  - [Les 8 – Introductie Compose](#les-8--introductie-compose)
-  - [Les 9 – Lijsten, state, ViewModel, coroutines, KMP](#les-9--lijsten-state-viewmodel-coroutines-kmp)
+- [Module & beoordeling](#module--beoordeling)
+- [Les 1 – Kotlin basics](#les-1--kotlin-basics)
+- [Les 2 – OO, interfaces, enum, sealed, extensions, REST](#les-2--oo-interfaces-enum-sealed-extensions-rest)
+- [Les 3 – SOLID, UML→Kotlin, unit testen, JSON, DSL](#les-3--solid-umlkotlin-unit-testen-json-dsl)
+- [Les 4 – Collections & JSON serialization](#les-4--collections--json-serialization)
+- [Les 6 – JWT, Exposed, file upload, SSE](#les-6--jwt-exposed-file-upload-sse)
+- [Les 7 – Collections (verdieping), coroutines](#les-7--collections-verdieping-coroutines)
+- [Assessment-voorbeeldvragen](#assessment-voorbeeldvragen)
+- [FSA individueel portfolio (checklist)](#fsa-individueel-portfolio-checklist)
 
 ---
-
-# Periode 1
 
 ## Module & beoordeling
 
@@ -266,226 +261,3 @@ Uit `FSA individueel portfolio - David.xlsx`. Per topic score: 0 = niet toegepas
 8. Lambda with receiver (veel gebruikt in DSL's zoals Compose)
 
 **Other:** coroutines, regular expressions
-
----
-
-# Periode 2
-
-Android (of KMP) app met Jetpack Compose / Compose Multiplatform die de API uit periode 1 gebruikt.
-Bron: `OneDrive - Avans Hogeschool\Code & Conquer leerjaar 2\Periode 2\Slides`.
-
-## Planning & werkwijze P2
-
-| Week | Les |
-|---|---|
-| 10–12 nov | Les 8 – Introductie Compose |
-| 17–19 nov | Les 9 – Lijsten, material design, state & state hoisting |
-| 24–26 nov | Les 10 – Navigation-3, app-architectuur, KMP-demo |
-| 1–3 dec | Les 11 – Gastles Dave Leeds: state management |
-| 8–10 dec | Les 12 – Ktor Client, data persistence |
-| 15–17 dec | Les 13 – GPS en Maps (MapLibre) |
-| 5–7 jan | Werken aan project |
-| 12–14 jan | Afronden; portfolio inleveren uiterlijk **zo 17 jan 2027** |
-| 19–28 jan | Assessments deel 2 |
-
-- Les 1–2: Compose UI + state hoisting → losse screen-composables + previews maken.
-- Les 3–4: navigatie, ViewModel, **Koin** (DI, i.p.v. Hilt), **Coil** (images) → navigatie + Ktor API koppelen.
-- Les 5–6: (State)Flow, persistence, GPS/Maps, camera.
-- Aanbevolen: Navigation-3 (type-safe), Koin. Tooling (Android Studio/IntelliJ, Gradle/Kotlin Toolchain, KMP of Android-only) kiest de profgroep zelf.
-- Leerbronnen: *Android Basics with Compose* (course + codelabs), codelab jetpack-compose-basics, Hyperskill track 66 / knowledge-map 2560, MAD skills playlist.
-
-Vooruitblik uit P1: coroutines, Flow, sealed `UiState`, design patterns + SOLID (individueel), unit- en UI-testen, ontwikkeldocument van P1 uitbreiden, filmpje met alle use cases.
-
-## Les 8 – Introductie Compose
-
-**Composable functions**
-- `@Composable` = gewone Kotlin-functie die UI beschrijft op basis van input, roept andere composables aan, retourneert niets (emit UI naar de Compose runtime → UI-tree → render).
-- Naamgeving: **PascalCase** (`DoneButton()`); retourneert een composable een waarde → camelCase.
-- Kan stateful of stateless zijn. Niet-aangeroepen composable (bv. in false `if`) zit niet in de Composition.
-
-```kotlin
-@Composable
-fun Greeting(name: String, friendly: Boolean) {
-    if (friendly) Text("Hello $name, nice to see you!") else Text("Hello $name.")
-}
-
-@Composable
-fun Greeting(names: List<String>) {
-    Column { for (name in names) Text("Hi $name!") }   // Row = horizontaal
-}
-```
-
-**Layouts:** `Column` (verticaal), `Row` (horizontaal), `Box` (stapelen), `LazyColumn`/`LazyRow`/grids; verder Pager, Flow layouts, ConstraintLayout.
-
-**Slots** – composable lambda als parameter:
-```kotlin
-@Composable fun Button(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit)
-
-Button(onClick = {}) { Text("Click me!") }
-Button(onClick = {}) { Icon(Icons.Default.Home, contentDescription = "Home") }
-```
-
-**Modifiers** – size, layout, gedrag, uiterlijk, accessibility, input, clickable/scrollable:
-- `size(40.dp)`, `height`, `width`, `fillMaxSize()`, `fillMaxWidth()`, `padding(32.dp)`, `background(Color.Magenta)`, `border(1.dp, Color.Red)`, `clip(CircleShape)`, `alpha(0.5f)`, `rotate(90f)`, `weight(1f)` (in Row/Column), `wrapContentSize(Alignment.Center)`.
-- **Volgorde telt:** `.background().padding()` ≠ `.padding().background()`; `.size(32.dp).padding(8.dp)` ≠ `.padding(8.dp).size(32.dp)`.
-- **Best practice:** elke composable accepteert `modifier: Modifier = Modifier` (eerste optionele parameter); de parent bepaalt hoe het kind gemeten wordt.
-- Herbruikbare stijl via custom modifier:
-  ```kotlin
-  fun Modifier.cardStyle() = this
-      .fillMaxWidth()
-      .padding(16.dp)
-      .background(Color.White, shape = RoundedCornerShape(8.dp))
-      .shadow(4.dp)
-  ```
-
-**Eenheden:** `dp` (density-independent) voor afmetingen; `sp` (schaalt met tekstgrootte-instelling) voor tekst.
-
-**Material components:**
-```kotlin
-Button(onClick = { println("Clicked!") }) { Text("Click me!") }
-Icon(Icons.Default.Build, contentDescription = "Build")
-var checked by remember { mutableStateOf(true) }
-Switch(checked, onCheckedChange = { checked = it })
-var value by remember { mutableFloatStateOf(0.5f) }
-Slider(value, onValueChange = { value = it })
-```
-
-**State (Dice roller / BMI app)**
-- `MutableState<T>` = observable value holder; lezen in een composable abonneert die scope; schrijven (andere waarde) → **recomposition**.
-- `var result by remember { mutableStateOf(1) }` → `when (result) { 1 -> R.drawable.dice_1 … }`.
-- Nadenken over bewaren bij configuration change (rotatie, taal) en achtergrond → `rememberSaveable` of ViewModel.
-
-**State hoisting / Unidirectional Data Flow (UDF)** – *state goes down, events go up*. Vervang state door `value: T` + `onValueChange: (T) -> Unit`; hoist naar de laagste gemeenschappelijke ouder.
-```kotlin
-@Composable
-fun EditNumberField(
-    value: String,
-    onValueChanged: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    imeAction: ImeAction = ImeAction.Next,
-    leadingIcon: (@Composable () -> Unit)? = null,   // slot
-) {
-    TextField(
-        value = value,
-        onValueChange = onValueChanged,
-        singleLine = true,
-        label = { Text(label) },
-        leadingIcon = leadingIcon,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
-        modifier = modifier,
-    )
-}
-
-@Composable
-fun BmiScreen(modifier: Modifier = Modifier) {
-    var lengthInput by remember { mutableStateOf("170") }
-    var weightInput by remember { mutableStateOf("65") }
-    Column(modifier) {
-        EditNumberField(value = lengthInput, onValueChanged = { lengthInput = it }, label = stringResource(R.string.height),
-            leadingIcon = { Icon(AppIcons.Height, contentDescription = stringResource(R.string.length_icon_content_description)) })
-        EditNumberField(value = weightInput, onValueChanged = { weightInput = it }, label = "Weight", imeAction = ImeAction.Done)
-    }
-}
-```
-- Meertaligheid via `stringResource(R.string.x)` (CMP: `Res.string.x`).
-
-**Conventies**
-- Namen: `BmiScreen` (top-level scherm, vaak met state), `BmiHeader` (beschrijvend deel), `BmiInputSection`/`BmiResultSection` (logisch deel), `MyGridLayout` (herbruikbare stateless layout).
-- Parametervolgorde: verplichte params → `modifier` (één) → optionele params → composable trailing lambda.
-- **Icons:** `material-icons-extended` wordt afgeraden; gebruik **Valkyrie plugin** (SVG → ImageVector, bv. `AppIcons.Height`) of Compose Multiplatform resources.
-
-## Les 9 – Lijsten, state, ViewModel, coroutines, KMP
-
-Workshop: codelab *State in Compose* (WellnessTasks / WaterCounter).
-
-**State-driven UI**
-```kotlin
-@Composable
-fun WaterCounter(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.padding(16.dp)) {
-        var count by remember { mutableStateOf(0) }
-        if (count > 0) Text("You've had $count glasses.")   // in/uit de Composition
-        Button(onClick = { count++ }, modifier = Modifier.padding(top = 8.dp)) { Text("Add one") }
-    }
-}
-```
-- `val s = remember { mutableStateOf(0) }` (gebruik `s.value`) vs `var s by remember { … }` (property delegate, direct `s`).
-- `remember` → overleeft recomposition, **niet** rotatie/process recreation. `rememberSaveable` → overleeft ook configuration changes (saved instance state).
-
-**Stateless variant (hoisted):**
-```kotlin
-@Composable
-fun StatelessCounter(count: Int, onIncrement: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.padding(16.dp)) {
-        if (count > 0) Text("You've had $count glasses.")
-        Button(onClick = onIncrement, enabled = count < 10) { Text("Add one") }
-    }
-}
-```
-
-**Expand/collapse-voorbeeld:** `var expanded by remember { mutableStateOf(false) }`, `Surface(color = MaterialTheme.colorScheme.primary)`, `Row { Column(Modifier.weight(1f)) { … }; ElevatedButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Show less" else "Show more") } }`, `Spacer(Modifier.height(20.dp))`.
-
-**Lijsten – LazyColumn met stabiele key** (vervangt RecyclerView):
-```kotlin
-LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
-    items(items = list, key = { task -> task.id }) { task ->
-        WellnessTaskItem(
-            taskName = task.label,
-            checked = task.checked,
-            onCheckedChange = { checked -> onCheckedTask(task, checked) },
-            onClose = { onCloseTask(task) },
-        )
-    }
-}
-```
-- Observable lijst: `mutableStateListOf()` / `toMutableStateList()` (gewone `MutableList` triggert geen recomposition).
-
-**ViewModel**
-- UI-logica (hoe tonen: navigatie, snackbars) vs business-logica (wat doen: betalen, opslaan) → business-logica nooit in de UI-laag.
-- ViewModel levert UI-state + toegang tot business-logica en **overleeft configuration changes** (langere levensduur dan de Composition).
-- Explicit backing fields (stabiel vanaf Kotlin 2.4) voor private mutable / public read-only state:
-  ```kotlin
-  val tasks: List<WellnessTask>
-      field = mutableStateListOf<WellnessTask>()
-  ```
-
-**Coroutines + animaties – FAB "scroll to top"**
-```kotlin
-val listState = rememberLazyListState()
-val coroutineScope = rememberCoroutineScope()
-
-AnimatedVisibility(
-    visible = showButton,
-    enter = fadeIn(),
-    exit = fadeOut(),
-    modifier = Modifier.align(Alignment.BottomCenter),
-) {
-    FloatingActionButton(onClick = {
-        coroutineScope.launch { listState.animateScrollToItem(index = 0) }
-    }) { /* icon */ }
-}
-```
-- Coroutines houden lang werk (netwerk, opslag, animaties) van de main thread → app bevriest niet.
-- Start nooit een job als side effect van de compositie zelf; daarvoor `LaunchedEffect`. In event-handlers: `rememberCoroutineScope()`.
-
-**Scoping (lambda with receiver):** `Button`'s content is `@Composable RowScope.() -> Unit` → Icon + Text komen naast elkaar en `Modifier.weight` werkt. `FloatingActionButton` is niet RowScope-gescoped.
-
-**KMP 101**
-- Targets: Kotlin/JVM (.class), Native (.so/.dll/iOS), JS, Wasm.
-- Source sets: `commonMain`, `androidMain`, `iosMain`, `jvmMain`, `webMain`.
-- `expect`/`actual`:
-  ```kotlin
-  // commonMain
-  expect fun getPlatform(): String
-  // androidMain
-  actual fun getPlatform(): String = "Android ${Build.VERSION.SDK_INT}"
-  // jvmMain
-  actual fun getPlatform(): String = "Java ${System.getProperty("java.version")}"
-  ```
-- **expect/actual vs interface:** expect/actual voor kleine, stateless platformverschillen (platformnaam, UUID, datum formatteren); compiler dwingt een `actual` per target af. **Interface** voor alles wat op een service lijkt (netwerk, database, analytics, meerdere methods, state, test double nodig) → fake injecteren vanuit `commonTest`.
-- Valkuil bij alleen Android + JVM targetten: JVM-only libraries sluipen erin (`java.io/nio`, `String.format`, Retrofit). Gebruik KMP-libraries (klibs.io): kotlinx-io, kotlinx-datetime, Ktor.
-- Integratie: gedeelde logica (KMP) met native UI, of ook gedeelde UI (Compose Multiplatform). CMP is een JetBrains-fork; Android-artifacts verwijzen naar de originele Jetpack Compose.
-- Demo: github.com/pjfmast/incident-details-demo-kmp
-
-**Huiswerk voor les 10:** Android Basics with Compose **Unit 3** – pathway 2 *Build a scrollable list* (kern, belangrijk voor proftaak), pathway 3 *Build beautiful apps* (material design, animaties).
