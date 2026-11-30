@@ -121,4 +121,21 @@
     <string name="cost_price_per_litre">Price per litre</string>
     <string name="cost_price_per_kwh">Price per kWh</string>
     <string name="cost_price_per_kg">Price per kg</string>
+
+    <string name="reservation_title">Reserve</string>
+    <string name="reservation_period">Period</string>
+    <string name="reservation_start">Start time</string>
+    <string name="reservation_end">End time</string>
+    <string name="reservation_confirm">Confirm reservation</string>
+    <string name="reservation_confirmed">Reservation confirmed</string>
+    <string name="reservation_car">Car</string>
+    <string name="reservation_from">From</string>
+    <string name="reservation_to">To</string>
+    <string name="reservation_status">Status</string>
+    <string name="reservation_status_confirmed">Confirmed</string>
+    <string name="reservation_total">Total price</string>
+    <string name="reservation_close">Close</string>
+    <string name="reservation_to_rides">To my rides</string>
+    <string name="reservation_car_name">%1$s (%2$s)</string>
+    <string name="reservation_error_period">The end time must be after the start time.</string>
 </resources>

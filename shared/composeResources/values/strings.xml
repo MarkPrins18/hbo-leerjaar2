@@ -121,4 +121,21 @@
     <string name="cost_price_per_litre">Prijs per liter</string>
     <string name="cost_price_per_kwh">Prijs per kWh</string>
     <string name="cost_price_per_kg">Prijs per kg</string>
+
+    <string name="reservation_title">Reserveren</string>
+    <string name="reservation_period">Periode</string>
+    <string name="reservation_start">Starttijd</string>
+    <string name="reservation_end">Eindtijd</string>
+    <string name="reservation_confirm">Reservering bevestigen</string>
+    <string name="reservation_confirmed">Reservering bevestigd</string>
+    <string name="reservation_car">Auto</string>
+    <string name="reservation_from">Van</string>
+    <string name="reservation_to">Tot</string>
+    <string name="reservation_status">Status</string>
+    <string name="reservation_status_confirmed">Bevestigd</string>
+    <string name="reservation_total">Totaalprijs</string>
+    <string name="reservation_close">Sluiten</string>
+    <string name="reservation_to_rides">Naar mijn ritten</string>
+    <string name="reservation_car_name">%1$s (%2$s)</string>
+    <string name="reservation_error_period">De eindtijd moet na de starttijd liggen.</string>
 </resources>

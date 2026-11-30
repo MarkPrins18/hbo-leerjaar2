@@ -15,14 +15,17 @@ import nl.carsharing.app.ui.theme.LocalAppColors
  * Filled main action of a screen, like the `[ .. ]` buttons in the wireframes.
  */
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Button(
         onClick = onClick,
+        enabled = enabled,
         shape = MaterialTheme.shapes.extraSmall,
         colors = ButtonDefaults.buttonColors(
             // Own colour, so it differs from the date picker selection.
             containerColor = LocalAppColors.current.button,
-            contentColor = LocalAppColors.current.onButton
+            contentColor = LocalAppColors.current.onButton,
+            disabledContainerColor = LocalAppColors.current.button.copy(alpha = 0.38f),
+            disabledContentColor = LocalAppColors.current.onButton.copy(alpha = 0.38f)
         ),
         elevation = null,
         contentPadding = PaddingValues(vertical = 8.dp),
