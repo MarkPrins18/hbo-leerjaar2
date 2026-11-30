@@ -68,7 +68,6 @@ fun MyCarsScreen(
     onEditCar: (Int) -> Unit = { },
     onRentalTermsClick: (Int) -> Unit = { },
     onCostsClick: (Int) -> Unit = { },
-    onDeleteCar: (Int) -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { }
 ) {
     var selectedCarId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -95,7 +94,10 @@ fun MyCarsScreen(
             selectedCarId = null
             onEditCar(it)
         },
-        onRentalTermsClick = onRentalTermsClick,
+        onRentalTermsClick = {
+            selectedCarId = null
+            onRentalTermsClick(it)
+        },
         onCostsClick = {
             selectedCarId = null
             onCostsClick(it)
@@ -106,7 +108,6 @@ fun MyCarsScreen(
             deletedCarIds = deletedCarIds + it
             deleteConfirmOpen = false
             selectedCarId = null
-            onDeleteCar(it)
         },
         onCancelDelete = { deleteConfirmOpen = false },
         onTabClick = onTabClick,
