@@ -87,10 +87,7 @@ private val sampleTerms = RentalTermsDetail(
     returnClose = LocalTime(22, 0)
 )
 
-/**
- * S02: details of one car with its rental terms. Holds the screen state; filled with sample data
- * until the ViewModel and API are connected.
- */
+/** S02: details of one car with its rental terms. Holds the screen state. */
 @Composable
 fun CarDetailScreen(
     modifier: Modifier = Modifier,
@@ -101,11 +98,13 @@ fun CarDetailScreen(
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
 
     CarDetailContent(
+        // TODO backend: load the car (GET /cars/{id}) and its terms (GET /cars/{id}/rental-terms) instead of sampleCar and sampleTerms
         car = sampleCar,
         terms = sampleTerms,
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
         onBack = onBack,
+        // TODO backend: use the loaded car's id; renting (POST /reservations) is not connected yet, App.kt ignores onRentClick
         onRentClick = { onRentClick(sampleCar.id) },
         onTabClick = onTabClick,
         modifier = modifier
@@ -130,7 +129,12 @@ fun CarDetailContent(
                 .verticalScroll(rememberScrollState())
                 .padding(ScreenContentPadding)
         ) {
-            PhotoCarousel(car.photoCount, currentPhoto, onPhotoChange)
+            PhotoCarousel(
+                photoCount = car.photoCount,
+                currentPhoto = currentPhoto,
+                onPhotoChange = onPhotoChange,
+                modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
+            )
             CarChips(car, lastChip = car.doors?.let { stringResource(Res.string.detail_doors, it) })
             CarCard(car)
             RentalTermsCard(terms)

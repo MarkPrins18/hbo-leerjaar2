@@ -117,8 +117,7 @@ private val sampleDetailsForm = CarDetailsForm(
 
 /**
  * S11: add a car (variant A, [carId] null: check the licence plate at the RDW) or edit its
- * details (variant B). Holds the screen state; filled with sample data until the ViewModel and
- * API are connected.
+ * details (variant B). Holds the screen state.
  */
 @Composable
 fun CarFormScreen(
@@ -137,6 +136,7 @@ fun CarFormScreen(
             form = form,
             onFormChange = { form = it },
             onCheck = {
+                // TODO backend: POST /cars/import with the form; show its result and pass the created car's id instead of sampleApproved
                 result = sampleApproved
                 onCarCreated(sampleApproved.carId)
             },
@@ -146,6 +146,7 @@ fun CarFormScreen(
             modifier = modifier
         )
     } else {
+        // TODO backend: fill the form from GET /cars/{carId} instead of sampleDetailsForm
         var form by rememberSaveable(stateSaver = jsonSaver()) { mutableStateOf(sampleDetailsForm) }
         var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
 
@@ -154,8 +155,11 @@ fun CarFormScreen(
             onFormChange = { form = it },
             currentPhoto = currentPhoto,
             onPhotoChange = { currentPhoto = it },
+            // TODO backend: pick a photo and upload it with POST /cars/{id}/photos
             onAddPhoto = { },
+            // TODO backend: send the device location with PUT /cars/{id}/location
             onSetLocation = { },
+            // TODO backend: save the form with PATCH /cars/{id} before calling onSaved
             onSave = onSaved,
             onBack = onBack,
             onTabClick = onTabClick,
@@ -241,11 +245,9 @@ fun CarDetailsContent(
                 .verticalScroll(rememberScrollState())
                 .padding(ScreenContentPadding)
         ) {
-            Row(Modifier.height(IntrinsicSize.Min)) {
-                PhotoCarousel(form.photoCount, currentPhoto, onPhotoChange, Modifier.weight(1f), compact = true)
-                Spacer(Modifier.width(8.dp))
-                AddPhotoTile(onAddPhoto, Modifier.width(82.dp).fillMaxHeight())
-            }
+            val photoModifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
+            PhotoCarousel(form.photoCount, currentPhoto, onPhotoChange, photoModifier)
+            AddPhotoTile(onAddPhoto, photoModifier.fillMaxWidth())
             LocationRow(form.latitude, form.longitude, onSetLocation)
 
             SectionHeader(stringResource(Res.string.detail_car))

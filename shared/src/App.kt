@@ -22,6 +22,7 @@ import nl.carsharing.app.ui.theme.CarSharingTheme
 @Preview
 fun App() {
     CarSharingTheme {
+        // TODO backend: login (S04 LoginScreen, POST /users/login, keep the token) goes here, before the tabs
         val backStack = rememberNavBackStack(carSharingSavedStateConfig, Route.Search)
 
         val onTabClick: (NavigationTab) -> Unit = { tab ->
@@ -42,7 +43,11 @@ fun App() {
                 modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
                 entryProvider = entryProvider {
                     entry<Route.Search> {
-                        HomeScreen(onTabClick = onTabClick)
+                        HomeScreen(onCarClick = { backStack.add(Route.CarDetail(it)) }, onTabClick = onTabClick)
+                    }
+                    entry<Route.CarDetail> {
+                        // TODO backend: pass route.carId to CarDetailScreen so it loads that car instead of the sample car
+                        CarDetailScreen(onBack = { backStack.removeLastOrNull() }, onTabClick = onTabClick)
                     }
                     entry<Route.Rides> {
                         PlaceholderScreen(tab = NavigationTab.Rides, onTabClick = onTabClick)
@@ -55,7 +60,35 @@ fun App() {
                         )
                     }
                     entry<Route.MyCars> {
-                        MyCarsScreen(onBack = { backStack.removeLastOrNull() }, onTabClick = onTabClick)
+                        MyCarsScreen(
+                            onBack = { backStack.removeLastOrNull() },
+                            onAddCar = { backStack.add(Route.AddCar) },
+                            onEditCar = { backStack.add(Route.EditCar(it)) },
+                            onCostsClick = { backStack.add(Route.CarCost(it)) },
+                            onTabClick = onTabClick
+                        )
+                    }
+                    entry<Route.AddCar> {
+                        CarFormScreen(
+                            onBack = { backStack.removeLastOrNull() },
+                            onCarCreated = {
+                                backStack.removeLastOrNull()
+                                backStack.add(Route.EditCar(it))
+                            },
+                            onTabClick = onTabClick
+                        )
+                    }
+                    entry<Route.EditCar> { route ->
+                        CarFormScreen(
+                            carId = route.carId,
+                            onBack = { backStack.removeLastOrNull() },
+                            onSaved = { backStack.removeLastOrNull() },
+                            onTabClick = onTabClick
+                        )
+                    }
+                    entry<Route.CarCost> {
+                        // TODO backend: pass route.carId to CarCostScreen so it loads that car instead of the sample car
+                        CarCostScreen(onBack = { backStack.removeLastOrNull() }, onTabClick = onTabClick)
                     }
                 },
                 entryDecorators = listOf(

@@ -76,10 +76,7 @@ private val sampleLastSearch = SearchFilters(
     startTime = LocalDateTime(2026, 11, 20, 10, 0)
 )
 
-/**
- * S01: search for available cars. Holds the screen state; filled with sample data until the
- * ViewModel and API are connected.
- */
+/** S01: search for available cars. Holds the screen state. */
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
@@ -97,9 +94,12 @@ fun HomeScreen(
         onToggleFilters = { filtersExpanded = !filtersExpanded },
         filters = filters,
         onFiltersChange = { filters = it },
+        // TODO backend: GET /cars with the filters as query parameters (maxPrice, maxDistanceKm, startTime, endTime) and show the result
         onSearch = { },
+        // TODO backend: remember the last search actually sent to GET /cars instead of sampleLastSearch
         lastSearch = sampleLastSearch,
         onRestoreLastSearch = { filters = sampleLastSearch },
+        // TODO backend: show the cars from GET /cars instead of sampleCars
         cars = sampleCars,
         onCarClick = onCarClick,
         onTabClick = onTabClick,

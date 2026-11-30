@@ -40,10 +40,7 @@ private val sampleFuelCost = FuelCostResponse(
     estimatedCost = 7.98
 )
 
-/**
- * S13: total cost of ownership and usage costs of one of the owner's cars. Holds the screen
- * state; filled with sample data until the ViewModel and API are connected.
- */
+/** S13: total cost of ownership and usage costs of one of the owner's cars. Holds the screen state. */
 @Composable
 fun CarCostScreen(
     modifier: Modifier = Modifier,
@@ -54,13 +51,16 @@ fun CarCostScreen(
     var distanceKm by rememberSaveable { mutableStateOf("100") }
 
     CarCostContent(
+        // TODO backend: load the car with GET /cars/{id} instead of sampleCar
         car = sampleCar,
         annualKm = annualKm,
         onAnnualKmChange = { annualKm = it },
+        // TODO backend: GET /cars/{id}/tco?annualKm= and show the response instead of sampleTco
         onCalculateTco = { },
         tco = sampleTco,
         distanceKm = distanceKm,
         onDistanceKmChange = { distanceKm = it },
+        // TODO backend: GET /cars/{id}/fuel-cost?distanceKm= and show the response instead of sampleFuelCost
         onCalculateFuelCost = { },
         fuelCost = sampleFuelCost,
         onBack = onBack,

@@ -60,6 +60,10 @@
     <string name="my_cars_terms">Terms</string>
     <string name="my_cars_costs">Costs</string>
     <string name="my_cars_delete">Delete</string>
+    <string name="my_cars_delete_title">Delete car</string>
+    <string name="my_cars_delete_text">%1$s will be deleted permanently. This cannot be undone.</string>
+    <string name="my_cars_delete_not_possible">Not possible during a reservation or ride.</string>
+    <string name="my_cars_delete_in_use">This car still has an active reservation or a ride in progress.</string>
 
     <string name="fuel_petrol">Petrol</string>
     <string name="fuel_diesel">Diesel</string>
