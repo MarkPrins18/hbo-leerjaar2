@@ -1,6 +1,7 @@
 package nl.carsharing.app.ui
 
 import kotlin.math.roundToLong
+import kotlinx.datetime.LocalTime
 
 /**
  * Formats [value] with exactly [decimals] decimals and the given decimal [separator];
@@ -16,3 +17,7 @@ fun formatDecimal(value: Double, decimals: Int, separator: String, grouping: Str
     val fraction = (scaled % factor).toString().padStart(decimals, '0')
     return "$grouped$separator$fraction"
 }
+
+/** Formats [value] as `HH:mm`, without seconds. */
+fun formatTime(value: LocalTime): String =
+    "${value.hour.toString().padStart(2, '0')}:${value.minute.toString().padStart(2, '0')}"

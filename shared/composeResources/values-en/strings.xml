@@ -138,4 +138,44 @@
     <string name="reservation_to_rides">To my rides</string>
     <string name="reservation_car_name">%1$s (%2$s)</string>
     <string name="reservation_error_period">The end time must be after the start time.</string>
+
+    <string name="my_reservations_active_ride">Ride in progress</string>
+    <string name="my_reservations_status_active">Active</string>
+    <string name="my_reservations_started_at">Started at %1$s</string>
+    <string name="my_reservations_view">View</string>
+    <string name="my_reservations_list">My reservations (%1$d)</string>
+    <string name="my_reservations_status_pending">Pending</string>
+    <string name="my_reservations_status_confirmed">Confirmed</string>
+    <string name="my_reservations_status_cancelled">Cancelled</string>
+    <string name="my_reservations_status_completed">Completed</string>
+    <string name="my_reservations_total">total</string>
+    <string name="my_reservations_route">Route</string>
+    <string name="my_reservations_from">From %1$s</string>
+    <string name="my_reservations_until">Until %1$s</string>
+    <string name="my_reservations_start_ride">Start ride</string>
+    <string name="my_reservations_cancel">Cancel</string>
+    <string name="my_reservations_date_time">%1$s %2$d %3$s  %4$s</string>
+    <string-array name="my_reservations_weekdays">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+    <string-array name="my_reservations_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
 </resources>

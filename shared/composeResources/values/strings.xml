@@ -138,4 +138,44 @@
     <string name="reservation_to_rides">Naar mijn ritten</string>
     <string name="reservation_car_name">%1$s (%2$s)</string>
     <string name="reservation_error_period">De eindtijd moet na de starttijd liggen.</string>
+
+    <string name="my_reservations_active_ride">Lopende rit</string>
+    <string name="my_reservations_status_active">Bezig</string>
+    <string name="my_reservations_started_at">Gestart om %1$s</string>
+    <string name="my_reservations_view">Bekijken</string>
+    <string name="my_reservations_list">Mijn reserveringen (%1$d)</string>
+    <string name="my_reservations_status_pending">In afwachting</string>
+    <string name="my_reservations_status_confirmed">Bevestigd</string>
+    <string name="my_reservations_status_cancelled">Geannuleerd</string>
+    <string name="my_reservations_status_completed">Afgerond</string>
+    <string name="my_reservations_total">totaal</string>
+    <string name="my_reservations_route">Route</string>
+    <string name="my_reservations_from">Van %1$s</string>
+    <string name="my_reservations_until">Tot %1$s</string>
+    <string name="my_reservations_start_ride">Start rit</string>
+    <string name="my_reservations_cancel">Annuleren</string>
+    <string name="my_reservations_date_time">%1$s %2$d %3$s  %4$s</string>
+    <string-array name="my_reservations_weekdays">
+        <item>ma</item>
+        <item>di</item>
+        <item>wo</item>
+        <item>do</item>
+        <item>vr</item>
+        <item>za</item>
+        <item>zo</item>
+    </string-array>
+    <string-array name="my_reservations_months">
+        <item>jan</item>
+        <item>feb</item>
+        <item>mrt</item>
+        <item>apr</item>
+        <item>mei</item>
+        <item>jun</item>
+        <item>jul</item>
+        <item>aug</item>
+        <item>sep</item>
+        <item>okt</item>
+        <item>nov</item>
+        <item>dec</item>
+    </string-array>
 </resources>
