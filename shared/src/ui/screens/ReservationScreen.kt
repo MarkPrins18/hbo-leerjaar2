@@ -1,10 +1,10 @@
 package nl.carsharing.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -20,13 +19,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.datetime.LocalDateTime
 import nl.carsharing.app.resources.Res
@@ -49,6 +47,8 @@ import nl.carsharing.app.resources.reservation_title
 import nl.carsharing.app.resources.reservation_to
 import nl.carsharing.app.resources.reservation_to_rides
 import nl.carsharing.app.resources.reservation_total
+import nl.carsharing.app.ui.components.AppDialog
+import nl.carsharing.app.ui.components.AppDialogFrame
 import nl.carsharing.app.ui.components.BottomNavigationBar
 import nl.carsharing.app.ui.components.Chip
 import nl.carsharing.app.ui.components.DateTimeField
@@ -61,7 +61,6 @@ import nl.carsharing.app.ui.components.SecondaryButton
 import nl.carsharing.app.ui.components.SectionHeader
 import nl.carsharing.app.ui.components.TitleBar
 import nl.carsharing.app.ui.formatDecimal
-import nl.carsharing.app.ui.theme.BorderThick
 import nl.carsharing.app.ui.theme.CarSharingTheme
 import nl.carsharing.app.ui.theme.LocalAppColors
 import org.jetbrains.compose.resources.stringResource
@@ -238,65 +237,60 @@ private fun ConfirmationDialog(
     onGoToReservations: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    AppDialog(onDismissRequest = onClose, modifier = modifier) {
+        ConfirmationDialogContent(car, confirmation, onClose, onGoToReservations)
+    }
+}
+
+@Composable
+private fun ColumnScope.ConfirmationDialogContent(
+    car: ReservationCar,
+    confirmation: ReservationConfirmation,
+    onClose: () -> Unit,
+    onGoToReservations: () -> Unit
+) {
     val separator = stringResource(Res.string.decimal_separator)
     val appColors = LocalAppColors.current
     val labelWidth = 96.dp
     val startText = remember(confirmation.start) { DateTimeFormat.format(confirmation.start) }
     val endText = remember(confirmation.end) { DateTimeFormat.format(confirmation.end) }
 
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surface,
-            border = if (appColors.blockBorders) BorderStroke(BorderThick, MaterialTheme.colorScheme.primary) else null,
-            modifier = modifier.padding(horizontal = 24.dp).fillMaxWidth()
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = stringResource(Res.string.reservation_confirmed),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                DetailRow(
-                    label = stringResource(Res.string.reservation_car),
-                    value = stringResource(Res.string.reservation_car_name, car.name, car.licensePlate),
-                    labelWidth = labelWidth
-                )
-                DetailRow(stringResource(Res.string.reservation_from), startText, labelWidth = labelWidth)
-                DetailRow(stringResource(Res.string.reservation_to), endText, labelWidth = labelWidth)
-                DetailRow(label = stringResource(Res.string.reservation_status), labelWidth = labelWidth) {
-                    Chip(
-                        text = stringResource(Res.string.reservation_status_confirmed),
-                        containerColor = appColors.success,
-                        contentColor = appColors.onSuccess
-                    )
-                }
-                DetailRow(
-                    label = stringResource(Res.string.reservation_total),
-                    value = stringResource(Res.string.price_amount, formatDecimal(confirmation.totalPrice, 2, separator)),
-                    labelWidth = labelWidth,
-                    bold = true
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    SecondaryButton(
-                        text = stringResource(Res.string.reservation_close),
-                        onClick = onClose,
-                        modifier = Modifier.weight(1f)
-                    )
-                    PrimaryButton(
-                        text = stringResource(Res.string.reservation_to_rides),
-                        onClick = onGoToReservations,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
+    Text(
+        text = stringResource(Res.string.reservation_confirmed),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold
+    )
+    DetailRow(
+        label = stringResource(Res.string.reservation_car),
+        value = stringResource(Res.string.reservation_car_name, car.name, car.licensePlate),
+        labelWidth = labelWidth
+    )
+    DetailRow(stringResource(Res.string.reservation_from), startText, labelWidth = labelWidth)
+    DetailRow(stringResource(Res.string.reservation_to), endText, labelWidth = labelWidth)
+    DetailRow(label = stringResource(Res.string.reservation_status), labelWidth = labelWidth) {
+        Chip(
+            text = stringResource(Res.string.reservation_status_confirmed),
+            containerColor = appColors.success,
+            contentColor = appColors.onSuccess
+        )
+    }
+    DetailRow(
+        label = stringResource(Res.string.reservation_total),
+        value = stringResource(Res.string.price_amount, formatDecimal(confirmation.totalPrice, 2, separator)),
+        labelWidth = labelWidth,
+        bold = true
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        SecondaryButton(
+            text = stringResource(Res.string.reservation_close),
+            onClick = onClose,
+            modifier = Modifier.weight(1f)
+        )
+        PrimaryButton(
+            text = stringResource(Res.string.reservation_to_rides),
+            onClick = onGoToReservations,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
@@ -339,46 +333,23 @@ private fun ReservationInvalidPeriodPreview() {
     }
 }
 
-@Preview
 @Composable
-private fun ReservationConfirmationDarkPreview() {
-    CarSharingTheme(darkTheme = true) {
-        ReservationContent(
-            state = ReservationUiState(
-                car = sampleReservationCar,
-                start = sampleReservationConfirmation.start,
-                end = sampleReservationConfirmation.end,
-                confirmation = sampleReservationConfirmation
-            ),
-            onStartChange = { },
-            onEndChange = { },
-            onConfirm = { },
-            onDismissConfirmation = { },
-            onBack = { },
-            onGoToReservations = { },
-            onTabClick = { }
-        )
+private fun ConfirmationDialogPreviewContent() {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f)), Alignment.Center) {
+        AppDialogFrame {
+            ConfirmationDialogContent(sampleReservationCar, sampleReservationConfirmation, onClose = { }, onGoToReservations = { })
+        }
     }
 }
 
 @Preview
 @Composable
 private fun ReservationConfirmationPreview() {
-    CarSharingTheme {
-        ReservationContent(
-            state = ReservationUiState(
-                car = sampleReservationCar,
-                start = sampleReservationConfirmation.start,
-                end = sampleReservationConfirmation.end,
-                confirmation = sampleReservationConfirmation
-            ),
-            onStartChange = { },
-            onEndChange = { },
-            onConfirm = { },
-            onDismissConfirmation = { },
-            onBack = { },
-            onGoToReservations = { },
-            onTabClick = { }
-        )
-    }
+    CarSharingTheme { ConfirmationDialogPreviewContent() }
+}
+
+@Preview
+@Composable
+private fun ReservationConfirmationDarkPreview() {
+    CarSharingTheme(darkTheme = true) { ConfirmationDialogPreviewContent() }
 }

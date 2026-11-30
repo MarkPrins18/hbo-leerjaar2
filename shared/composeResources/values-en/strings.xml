@@ -179,4 +179,26 @@
         <item>Nov</item>
         <item>Dec</item>
     </string-array>
+
+    <string name="active_ride_stat_driving_time">Driving time</string>
+    <string name="active_ride_stat_total_time">Total time</string>
+    <string name="active_ride_stat_distance">Distance</string>
+    <string name="active_ride_stat_avg_speed">Avg. speed</string>
+    <string name="active_ride_speed_unit">km/h</string>
+    <string name="active_ride_speed_value">%1$d km/h</string>
+    <string name="active_ride_finish">Finish ride</string>
+    <string name="active_ride_started_until">Started at %1$s · reservation until %3$s %2$d, %4$s</string>
+    <string name="active_ride_park_hint">Park the car and then finish the ride.</string>
+    <string name="active_ride_measured">measured via GPS/sensors (read-only)</string>
+    <string name="active_ride_distance_m">%1$s m</string>
+    <string name="active_ride_avg_acceleration">Avg. acceleration</string>
+    <string name="active_ride_avg_deceleration">Avg. deceleration</string>
+    <string name="active_ride_acceleration_value">%1$s m/s²</string>
+    <string name="active_ride_parking_spot">Parking spot</string>
+    <string name="active_ride_coordinates">%1$s, %2$s</string>
+    <string name="active_ride_finish_confirm">Confirm finishing ride</string>
+    <string name="active_ride_finished">Ride finished</string>
+    <string name="active_ride_ended_at">Ended</string>
+    <string name="active_ride_bonus_points">Bonus points</string>
+    <string name="active_ride_bonus_value">+%1$d</string>
 </resources>

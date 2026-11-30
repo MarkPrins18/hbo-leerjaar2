@@ -179,4 +179,26 @@
         <item>nov</item>
         <item>dec</item>
     </string-array>
+
+    <string name="active_ride_stat_driving_time">Rijtijd</string>
+    <string name="active_ride_stat_total_time">Totale tijd</string>
+    <string name="active_ride_stat_distance">Afstand</string>
+    <string name="active_ride_stat_avg_speed">Gem. snelheid</string>
+    <string name="active_ride_speed_unit">km/u</string>
+    <string name="active_ride_speed_value">%1$d km/u</string>
+    <string name="active_ride_finish">Rit afronden</string>
+    <string name="active_ride_started_until">Gestart om %1$s · reservering tot %2$d %3$s %4$s</string>
+    <string name="active_ride_park_hint">Parkeer de auto en rond daarna de rit af.</string>
+    <string name="active_ride_measured">gemeten via GPS/sensoren (alleen-lezen)</string>
+    <string name="active_ride_distance_m">%1$s m</string>
+    <string name="active_ride_avg_acceleration">Gem. acceleratie</string>
+    <string name="active_ride_avg_deceleration">Gem. vertraging</string>
+    <string name="active_ride_acceleration_value">%1$s m/s²</string>
+    <string name="active_ride_parking_spot">Parkeerplek</string>
+    <string name="active_ride_coordinates">%1$s, %2$s</string>
+    <string name="active_ride_finish_confirm">Rit afronden bevestigen</string>
+    <string name="active_ride_finished">Rit afgerond</string>
+    <string name="active_ride_ended_at">Beëindigd</string>
+    <string name="active_ride_bonus_points">Bonuspunten</string>
+    <string name="active_ride_bonus_value">+%1$d</string>
 </resources>
