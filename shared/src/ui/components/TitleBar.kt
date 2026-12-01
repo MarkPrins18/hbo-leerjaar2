@@ -3,6 +3,9 @@ package nl.carsharing.app.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,7 +27,10 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun TitleBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     val colors = LocalAppColors.current
-    val barModifier = modifier.fillMaxWidth().background(colors.header)
+    val barModifier = modifier
+        .fillMaxWidth()
+        .background(colors.header)
+        .windowInsetsPadding(WindowInsets.statusBars)
 
     if (onBack == null) {
         Text(
