@@ -21,8 +21,7 @@ fun RdwVehicleDto.toCar(
     roadTaxPerQuarter: Double? = null
 ): Car {
     val hoofdbrandstof = if (brandstoffen.size > 1) {
-        // Hybrid: multiple fuel rows (incl. Elektriciteit). We treat hybrids
-        // as ICE, so we pick the non-electric row.
+        // Hybrids are treated as ICE, so pick the non-electric fuel row
         brandstoffen.firstOrNull { it.fuelDescription != "Elektriciteit" }
             ?: throw UnprocessableException("Geen niet-elektrische brandstof gevonden voor hybride kenteken $licensePlate")
     } else {

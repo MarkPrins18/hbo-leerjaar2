@@ -86,7 +86,6 @@ private fun testCar(roadTaxPerQuarter: Double? = 100.0): BEVCar = BEVCar(
 
 // ==================== Fakes ====================
 
-/** [inUseCarIds]: cars with an active reservation or a ride in progress; the repository refuses to delete them. */
 private class FakeOwnedCarRepository(vararg cars: BEVCar, private val inUseCarIds: Set<Int> = emptySet()) : CarRepository {
     val cars = cars.associateBy { it.id }.toMutableMap()
 
@@ -395,7 +394,7 @@ class CarRoutesTest {
 
         val response = client.get("/cars/mine") { bearerAuth(token) }
 
-        // Seed: gebruiker 1 heeft auto 1, 4 en 8; gebruiker 2 heeft auto 2, 5 en 7
+        // Seed: user 1 has cars 1, 4 and 8; user 2 has cars 2, 5 and 7
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(listOf(1, 4, 8), response.body<List<Car>>().map { it.id })
     }
@@ -415,7 +414,6 @@ class CarRoutesTest {
         val response = client.get("/cars/license-plate/$ICE_CAR_PLATE")
 
         assertEquals(HttpStatusCode.OK, response.status)
-        // Unsafe cast: throws ClassCastException if it is not an ICECar
         val car = response.body<Car>() as ICECar
         assertEquals(ICE_CAR_ID, car.id)
         assertEquals("BMW", car.brand)

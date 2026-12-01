@@ -28,7 +28,6 @@ import nl.carsharing.app.ui.theme.LocalAppColors
 import nl.carsharing.app.ui.theme.block
 import org.jetbrains.compose.resources.stringResource
 
-/** Square photo with wrapping arrows, page dots and "1/3"; [framed] false gives a light fill for use inside another block. */
 @Composable
 fun PhotoCarousel(
     photoCount: Int,

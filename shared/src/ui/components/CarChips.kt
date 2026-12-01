@@ -13,7 +13,6 @@ import nl.carsharing.app.resources.detail_seats
 import nl.carsharing.app.ui.screens.CarDetail
 import org.jetbrains.compose.resources.stringResource
 
-/** Scrollable row of chips with the key facts of [car]; [lastChip] (doors or colour) closes the row. */
 @Composable
 fun CarChips(car: CarDetail, lastChip: String?, modifier: Modifier = Modifier) {
     val chips = listOfNotNull(

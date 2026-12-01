@@ -81,7 +81,7 @@ private fun encodeCar(car: Car): JsonObject = DefaultJson.parseToJsonElement(Def
 
 private fun JsonObject.string(key: String): String = getValue(key).jsonPrimitive.content
 
-// ==================== 1. Serialisatie: contract ====================
+// ==================== 1. Serialization: contract ====================
 
 class ContractSerializationTest {
 

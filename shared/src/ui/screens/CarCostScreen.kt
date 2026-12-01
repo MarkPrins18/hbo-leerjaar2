@@ -40,7 +40,6 @@ private val sampleFuelCost = FuelCostResponse(
     estimatedCost = 7.98
 )
 
-/** S13: total cost of ownership and usage costs of one of the owner's cars. Holds the screen state. */
 @Composable
 fun CarCostScreen(
     modifier: Modifier = Modifier,
@@ -137,7 +136,6 @@ private fun CarHeader(car: CarDetail, modifier: Modifier = Modifier) {
     }
 }
 
-/** One cost calculation as a single block: input row on top, [result] below it. */
 @Composable
 private fun CostBlock(
     icon: ImageVector,

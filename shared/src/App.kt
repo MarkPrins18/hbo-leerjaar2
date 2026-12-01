@@ -44,6 +44,8 @@ private fun AppContent() {
                 }
             )
         }
+        val navigate: (Route) -> Unit = { route -> if (backStack.lastOrNull() != route) backStack.add(route) }
+        val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeLastOrNull() }
 
         // Replaces the stack, so "back" does not return to login
         val showFirstTab: () -> Unit = {
@@ -54,7 +56,7 @@ private fun AppContent() {
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
             NavDisplay(
                 backStack = backStack,
-                onBack = { backStack.removeLastOrNull() },
+                onBack = goBack,
                 modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
                 entryProvider = entryProvider {
                     entry<Route.Login> {
@@ -64,11 +66,11 @@ private fun AppContent() {
                         RegisterScreen(onBack = { backStack.removeLastOrNull() }, onRegistered = showFirstTab)
                     }
                     entry<Route.Search> {
-                        HomeScreen(onCarClick = { backStack.add(Route.CarDetail(it)) }, onTabClick = onTabClick)
+                        HomeScreen(onCarClick = { navigate(Route.CarDetail(it)) }, onTabClick = onTabClick)
                     }
                     entry<Route.CarDetail> {
                         // TODO backend: pass route.carId to CarDetailScreen so it loads that car instead of the sample car
-                        CarDetailScreen(onBack = { backStack.removeLastOrNull() }, onTabClick = onTabClick)
+                        CarDetailScreen(onBack = goBack, onTabClick = onTabClick)
                     }
                     entry<Route.Rides> {
                         PlaceholderScreen(tab = NavigationTab.Rides, onTabClick = onTabClick)
@@ -77,24 +79,27 @@ private fun AppContent() {
                         PlaceholderScreen(
                             tab = NavigationTab.Account,
                             onTabClick = onTabClick,
-                            onMyCarsClick = { backStack.add(Route.MyCars) }
+                            onMyCarsClick = { navigate(Route.MyCars) }
                         )
                     }
                     entry<Route.MyCars> {
+                        // TODO: S12 RentalTermsScreen (route + screen) for onRentalTermsClick
                         MyCarsScreen(
-                            onBack = { backStack.removeLastOrNull() },
-                            onAddCar = { backStack.add(Route.AddCar) },
-                            onEditCar = { backStack.add(Route.EditCar(it)) },
-                            onCostsClick = { backStack.add(Route.CarCost(it)) },
+                            onBack = goBack,
+                            onAddCar = { navigate(Route.AddCar) },
+                            onEditCar = { navigate(Route.EditCar(it)) },
+                            onCostsClick = { navigate(Route.CarCost(it)) },
                             onTabClick = onTabClick
                         )
                     }
                     entry<Route.AddCar> {
                         CarFormScreen(
-                            onBack = { backStack.removeLastOrNull() },
+                            onBack = goBack,
                             onCarCreated = {
-                                backStack.removeLastOrNull()
-                                backStack.add(Route.EditCar(it))
+                                if (backStack.lastOrNull() == Route.AddCar) {
+                                    backStack.removeLastOrNull()
+                                    backStack.add(Route.EditCar(it))
+                                }
                             },
                             onTabClick = onTabClick
                         )
@@ -102,14 +107,14 @@ private fun AppContent() {
                     entry<Route.EditCar> { route ->
                         CarFormScreen(
                             carId = route.carId,
-                            onBack = { backStack.removeLastOrNull() },
-                            onSaved = { backStack.removeLastOrNull() },
+                            onBack = goBack,
+                            onSaved = goBack,
                             onTabClick = onTabClick
                         )
                     }
                     entry<Route.CarCost> {
                         // TODO backend: pass route.carId to CarCostScreen so it loads that car instead of the sample car
-                        CarCostScreen(onBack = { backStack.removeLastOrNull() }, onTabClick = onTabClick)
+                        CarCostScreen(onBack = goBack, onTabClick = onTabClick)
                     }
                 },
                 entryDecorators = listOf(

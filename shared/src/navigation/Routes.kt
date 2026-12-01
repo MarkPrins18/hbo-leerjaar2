@@ -20,7 +20,6 @@ sealed interface Route : NavKey {
     @Serializable data object Rides : Route
     @Serializable data object Account : Route
 
-    // Account
     @Serializable data object MyCars : Route
     @Serializable data object AddCar : Route
     @Serializable data class EditCar(val carId: Int) : Route

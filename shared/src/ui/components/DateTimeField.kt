@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
@@ -55,9 +56,6 @@ val DateTimeFormat = LocalDateTime.Format {
     minute()
 }
 
-/**
- * Read-only text field that opens a date picker followed by a time picker when tapped.
- */
 @Composable
 fun DateTimeField(
     value: LocalDateTime?,
@@ -66,6 +64,7 @@ fun DateTimeField(
 ) {
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var pickedDate by rememberSaveable(stateSaver = jsonSaver<LocalDate?>()) { mutableStateOf(null) }
+    val selectLabel = stringResource(Res.string.select_date_time)
 
     Box(modifier) {
         CompactTextField(
@@ -83,7 +82,11 @@ fun DateTimeField(
             },
             modifier = Modifier.fillMaxWidth()
         )
-        Box(Modifier.matchParentSize().clickable { showDatePicker = true })
+        Box(
+            Modifier
+                .matchParentSize()
+                .clickable(onClickLabel = selectLabel, role = Role.Button) { showDatePicker = true }
+        )
     }
 
     if (showDatePicker) {

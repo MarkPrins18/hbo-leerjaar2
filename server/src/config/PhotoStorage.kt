@@ -5,7 +5,6 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 
-/** Stores photo files on disk; the database only keeps the file name. */
 class PhotoStorage(private val directory: Path) {
 
     fun save(fileName: String, bytes: ByteArray) {

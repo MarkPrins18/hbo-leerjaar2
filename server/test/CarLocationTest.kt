@@ -122,7 +122,7 @@ class SetLocationServiceTest {
 // ==================== 3. E2E: car location routes ====================
 
 class CarLocationRoutesTest {
-    // Seed: auto 1 is van gebruiker 1
+    // Seed: car 1 belongs to user 1
     private val seedCarId = 1
     private val seedOwnerId = 1
 

@@ -31,7 +31,7 @@ import nl.carsharing.app.ui.theme.block
 private val DialogShape = RoundedCornerShape(12.dp)
 internal val DialogMaxWidth = 400.dp
 
-/** Dialog drawn inside the screen layout (also shows in previews); the scrim and system back call [onDismiss]. */
+/** Drawn inside the screen layout instead of a window, so it also shows in previews. */
 @Composable
 fun OverlayDialog(
     title: String,
