@@ -10,13 +10,11 @@ import kotlinx.serialization.modules.subclassesOfSealed
 
 @Serializable
 sealed interface Route : NavKey {
-    // Tab roots
     @Serializable data object Search : Route
     @Serializable data class CarDetail(val carId: Int) : Route
     @Serializable data object Rides : Route
     @Serializable data object Account : Route
 
-    // Account
     @Serializable data object MyCars : Route
     @Serializable data object AddCar : Route
     @Serializable data class EditCar(val carId: Int) : Route

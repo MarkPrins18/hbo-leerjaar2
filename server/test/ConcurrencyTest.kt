@@ -45,7 +45,6 @@ private const val OTHER_RENTER_ID = 3
 private val start = Instant.parse("2099-06-01T09:00:00Z")
 private val end = Instant.parse("2099-06-01T17:00:00Z")
 
-/** Registers a new user and returns its id and token. */
 private suspend fun HttpClient.registerAndLogin(email: String): Pair<Int, String> {
     val user = post("/users/register") {
         contentType(ContentType.Application.Json)
@@ -58,7 +57,6 @@ private suspend fun HttpClient.registerAndLogin(email: String): Pair<Int, String
     return user.id to token
 }
 
-/** Runs [block] [times] times truly in parallel on Dispatchers.IO and returns all results. */
 private suspend fun <T> inParallel(times: Int, block: suspend (Int) -> T): List<T> = coroutineScope {
     (0 until times).map { index -> async(Dispatchers.IO) { block(index) } }.awaitAll()
 }

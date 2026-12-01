@@ -12,10 +12,7 @@ import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.theme.*
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Temporary tab root for screens that are not built yet (S06 Rides, S08 Account). Only shows the
- * links to existing screens that the wireframe of that tab has.
- */
+/** Temporary tab root until S06 Rides and S08 Account are built. */
 @Composable
 fun PlaceholderScreen(
     tab: NavigationTab,

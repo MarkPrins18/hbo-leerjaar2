@@ -19,10 +19,7 @@ fun Route.mapRoutes(
 
             val mapsUrl = locationService.getMapsUrl(carId)
 
-            //automatic redirect to maps
-            // call.respondRedirect(mapsUrl)
-
-            //Below post the url in Swagger.
+            // Responds with the URL instead of call.respondRedirect(mapsUrl), so it shows in Swagger
             call.respond(mapsUrl)
         }
         put("/cars/{id}/location") {

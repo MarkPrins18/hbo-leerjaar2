@@ -13,10 +13,6 @@ import androidx.compose.ui.graphics.Color
 
 val White = Color(0xFFFFFFFF)
 
-/**
- * Colours that have no Material colour-scheme role: header, navigation, status colours and own
- * colours for chips, tiles, cards, photo placeholders and buttons.
- */
 @Immutable
 data class AppColors(
     val header: Color,
@@ -40,7 +36,6 @@ data class AppColors(
     val photoPlaceholder: Color,
     val button: Color,
     val onButton: Color,
-    // Bordered palettes frame blocks and fields; filled palettes (blockBorders false) use blockFill/fieldFill instead.
     val blockBorders: Boolean = true,
     val blockFill: Color = Color.Transparent,
     val fieldFill: Color = Color.Transparent
@@ -48,7 +43,6 @@ data class AppColors(
 
 val LocalAppColors = staticCompositionLocalOf { CarSharingAppColors }
 
-// Light: Teal A filled; amber call-to-action and selected tab.
 val CarSharingAppColors = AppColors(
     header = Color(0xFF00695C), onHeader = White,
     navigation = Color(0xFFE3F1EE), navigationSelected = Color(0xFF3D2600),
@@ -64,7 +58,6 @@ val CarSharingAppColors = AppColors(
     fieldFill = Color(0xFFD9EAE6)
 )
 
-// Dark (deep ink): teal only for the selected tab and emphasized blocks, amber only for the main button.
 val CarSharingDarkAppColors = AppColors(
     header = Color(0xFF1A2729), onHeader = Color(0xFFDCE1E4),
     navigation = Color(0xFF1B1F22), navigationSelected = Color(0xFFCFE8E3),
@@ -80,7 +73,6 @@ val CarSharingDarkAppColors = AppColors(
     fieldFill = Color(0xFF2A2F33)
 )
 
-// Light: teal accents on a pale mint background (Teal A from Palettes.kt).
 private val LightColorScheme = lightColorScheme(
     primary = Color(0xFF00796B), onPrimary = White,
     primaryContainer = Color(0xFFB8E6DF), onPrimaryContainer = Color(0xFF00382F),
@@ -101,7 +93,6 @@ private val LightColorScheme = lightColorScheme(
     outline = Color(0xFF8FA8A4), outlineVariant = Color(0xFFD3E3E0)
 )
 
-// Dark "deep ink": cool blue-grey ink with muted teal and amber accents.
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFF8DC4BA), onPrimary = Color(0xFF0E2420),
     primaryContainer = Color(0xFF26403C), onPrimaryContainer = Color(0xFFCFE8E3),
@@ -122,7 +113,6 @@ private val DarkColorScheme = darkColorScheme(
     outline = Color(0xFF5F676E), outlineVariant = Color(0xFF2C3136)
 )
 
-/** A light and a dark colour set; [CarSharingTheme] picks one of the two. */
 data class Palette(
     val name: String,
     val light: ColorScheme,
@@ -131,7 +121,6 @@ data class Palette(
     val darkApp: AppColors
 )
 
-/** Production palette "Teal Deep Ink": filled blocks without borders, deep ink dark mode. */
 val CarSharingPalette = Palette("Teal Deep Ink", LightColorScheme, DarkColorScheme, CarSharingAppColors, CarSharingDarkAppColors)
 
 @Composable

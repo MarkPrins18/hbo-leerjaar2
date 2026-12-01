@@ -27,10 +27,6 @@ import org.jetbrains.compose.resources.stringResource
 
 val LabelColumnWidth = 144.dp
 
-/**
- * Framed card like `$card_begin(..)` in the wireframes; a [title] gets a thin line below it.
- * An [emphasized] card (an important result) gets its own fill and, in bordered palettes, a thicker border.
- */
 @Composable
 fun DetailCard(
     title: String?,
@@ -84,7 +80,6 @@ fun DetailRow(
     }
 }
 
-/** Muted "open–close" row below an address; shows nothing when the hours are unknown. */
 @Composable
 fun OpeningHoursRow(
     open: LocalTime?,

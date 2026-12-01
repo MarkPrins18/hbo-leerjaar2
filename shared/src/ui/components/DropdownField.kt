@@ -14,9 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
-/**
- * Read-only [CompactTextField] that opens a menu with [options] when tapped (`^Benzine^` in the wireframes).
- */
 @Composable
 fun DropdownField(
     value: String,

@@ -21,9 +21,6 @@ import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.theme.*
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * A car of the logged-in owner; [terms] is null when the car has no rental terms (not for rent).
- */
 data class MyCarItem(val car: CarDetail, val terms: RentalTermsDetail?)
 
 private val SheetLabelWidth = 112.dp
@@ -59,7 +56,6 @@ private val sampleMyCars = listOf(
     )
 )
 
-/** S10: the cars of the logged-in owner. Tapping a car opens S10a, a dialog with its details and actions. */
 @Composable
 fun MyCarsScreen(
     modifier: Modifier = Modifier,
@@ -370,7 +366,6 @@ private fun MyCarsPreviewPhone(selectedCar: MyCarItem?, modifier: Modifier = Mod
     )
 }
 
-/** One phone of [MyCarsPreviewRow]: S10, or S10a with the car sheet open; used by PalettePreview.kt. */
 @Composable
 internal fun MyCarsPreviewSingle(sheetOpen: Boolean) {
     MyCarsPreviewPhone(selectedCar = if (sheetOpen) sampleMyCars.first() else null)

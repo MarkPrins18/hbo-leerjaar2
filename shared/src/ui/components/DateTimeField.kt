@@ -55,9 +55,6 @@ val DateTimeFormat = LocalDateTime.Format {
     minute()
 }
 
-/**
- * Read-only text field that opens a date picker followed by a time picker when tapped.
- */
 @Composable
 fun DateTimeField(
     value: LocalDateTime?,

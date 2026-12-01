@@ -2,7 +2,6 @@ package models.gemini
 
 import kotlinx.serialization.Serializable
 
-/** The values Gemini estimates for a car. `null` means Gemini has no result. */
 @Serializable
 data class CarCostEstimate(
     val roadTaxPerQuarter: Double?,

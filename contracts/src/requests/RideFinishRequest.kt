@@ -2,7 +2,6 @@ package contracts.requests
 
 import kotlinx.serialization.Serializable
 
-/** [latitude] and [longitude] are where the car is parked at the end of the ride. */
 @Serializable
 data class RideFinishRequest(
     val distanceM: Double,

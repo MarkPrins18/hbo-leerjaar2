@@ -11,9 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import nl.carsharing.app.ui.theme.LocalAppColors
 
-/**
- * Filled main action of a screen, like the `[ .. ]` buttons in the wireframes.
- */
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(

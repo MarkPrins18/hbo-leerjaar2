@@ -10,10 +10,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import nl.carsharing.app.ui.theme.LocalAppColors
 
-/**
- * Status chip from the wireframes; [emphasized] gives the dark variant (`$chip_dark`).
- * [containerColor] and [contentColor] override the theme colours, e.g. for a status.
- */
 @Composable
 fun Chip(
     text: String,

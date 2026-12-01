@@ -16,7 +16,6 @@ import nl.carsharing.app.resources.price_per_day
 import nl.carsharing.app.ui.formatMoney
 import org.jetbrains.compose.resources.stringResource
 
-/** "€ 45,00 per dag": the bold amount in [amountStyle], followed by "per dag". */
 @Composable
 fun PriceRow(
     pricePerDay: Double,

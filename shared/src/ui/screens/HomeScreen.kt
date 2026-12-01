@@ -53,7 +53,6 @@ private val ShortDateTimeFormat = LocalDateTime.Format {
     minute()
 }
 
-/** Case-insensitive match on the name, or on price and distance as shown (`,` and `.` both work as decimal separator). */
 //check: prices are compared without thousands separator, while formatMoney shows "€ 1.250,00" (search "1.250" fails)
 fun matchesQuery(car: CarListItem, query: String, decimalSeparator: String): Boolean {
     val needle = query.trim().lowercase()
@@ -76,7 +75,6 @@ private val sampleLastSearch = SearchFilters(
     startTime = LocalDateTime(2026, 11, 20, 10, 0)
 )
 
-/** S01: search for available cars. Holds the screen state. */
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,

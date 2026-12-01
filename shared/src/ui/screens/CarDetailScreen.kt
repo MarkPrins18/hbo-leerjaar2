@@ -17,10 +17,6 @@ import nl.carsharing.app.ui.formatTrimmed
 import nl.carsharing.app.ui.theme.CarSharingTheme
 import org.jetbrains.compose.resources.*
 
-/**
- * Energy source of a car. Decides the label and units of the consumption and capacity rows;
- * only fuel cars ([isFuel]) can have a manual or automatic transmission.
- */
 enum class EnergyType(
     val label: StringResource,
     val consumptionUnit: StringResource,
@@ -87,7 +83,6 @@ private val sampleTerms = RentalTermsDetail(
     returnClose = LocalTime(22, 0)
 )
 
-/** S02: details of one car with its rental terms. Holds the screen state. */
 @Composable
 fun CarDetailScreen(
     modifier: Modifier = Modifier,

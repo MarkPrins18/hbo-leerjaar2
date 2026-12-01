@@ -20,9 +20,6 @@ import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.theme.*
 import org.jetbrains.compose.resources.*
 
-/**
- * Drive chosen before the RDW import; decides which capacity field is required.
- */
 enum class DriveType(val label: StringResource, val capacityLabel: StringResource) {
     Fuel(Res.string.drive_fuel, Res.string.form_tank_capacity_l),
     Electric(Res.string.fuel_electric, Res.string.form_battery_capacity_kwh),
@@ -115,10 +112,6 @@ private val sampleDetailsForm = CarDetailsForm(
     photoCount = 3
 )
 
-/**
- * S11: add a car (variant A, [carId] null: check the licence plate at the RDW) or edit its
- * details (variant B). Holds the screen state.
- */
 @Composable
 fun CarFormScreen(
     modifier: Modifier = Modifier,
@@ -421,7 +414,6 @@ private fun LocationRow(
     }
 }
 
-/** One phone of [CarFormPreviewRow]: variant A (import) or B ([details]); also used by PalettePreview.kt. */
 @Composable
 internal fun CarFormPreviewSingle(details: Boolean) {
     val phone = Modifier

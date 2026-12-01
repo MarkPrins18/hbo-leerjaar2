@@ -21,9 +21,6 @@ import nl.carsharing.app.ui.icons.ArrowBack
 import nl.carsharing.app.ui.theme.LocalAppColors
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Screen title from the wireframes; shows a back arrow when [onBack] is given.
- */
 @Composable
 fun TitleBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     val colors = LocalAppColors.current

@@ -27,10 +27,6 @@ import nl.carsharing.app.ui.theme.LocalAppColors
 import nl.carsharing.app.ui.theme.block
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * One car (or other item) as a framed block, like `$card_photo_begin` in the wireframes: a photo
- * placeholder on the left and [content] as the right-hand column. Clickable when [onClick] is given.
- */
 @Composable
 fun PhotoListRow(
     onClick: (() -> Unit)?,
