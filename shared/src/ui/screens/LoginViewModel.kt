@@ -1,0 +1,55 @@
+package nl.carsharing.app.ui.screens
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import nl.carsharing.app.api.AuthRepository
+import nl.carsharing.app.api.Session
+
+data class LoginUiState(
+    val email: String = "",
+    val password: String = "",
+    val passwordVisible: Boolean = false,
+    val status: SubmitStatus = SubmitStatus.Idle
+) {
+    val canSubmit: Boolean
+        get() = email.isNotBlank() && password.isNotEmpty() && status != SubmitStatus.Loading
+}
+
+/** State and events of the login screen (S04). A successful login keeps the token in [Session]. */
+class LoginViewModel(
+    private val authRepository: AuthRepository,
+    private val session: Session
+) : ViewModel() {
+
+    val state: StateFlow<LoginUiState>
+        field = MutableStateFlow(LoginUiState())
+
+    fun onEmailChange(email: String) {
+        state.update { it.copy(email = email, status = it.status.clearedError()) }
+    }
+
+    fun onPasswordChange(password: String) {
+        state.update { it.copy(password = password, status = it.status.clearedError()) }
+    }
+
+    fun onTogglePasswordVisible() {
+        state.update { it.copy(passwordVisible = !it.passwordVisible) }
+    }
+
+    fun onLogin() {
+        val form = state.value
+        if (!form.canSubmit) return
+        state.update { it.copy(status = SubmitStatus.Loading) }
+
+        viewModelScope.launch {
+            val status = submit {
+                session.save(authRepository.login(form.email.trim(), form.password))
+            }
+            state.update { it.copy(status = status) }
+        }
+    }
+}

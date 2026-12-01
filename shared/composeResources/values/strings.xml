@@ -123,6 +123,33 @@
     <string name="cost_price_per_litre">Prijs per liter</string>
     <string name="cost_price_per_kwh">Prijs per kWh</string>
     <string name="cost_price_per_kg">Prijs per kg</string>
+    <!-- S04/S05 login en registreren -->
+    <string name="login_title">Inloggen</string>
+    <string name="login_subtitle">Log in om een auto te huren of te verhuren</string>
+    <string name="login_button">Inloggen</string>
+    <string name="login_no_account">Nog geen account?</string>
+    <string name="auth_email">E-mailadres</string>
+    <string name="auth_password">Wachtwoord</string>
+    <string name="auth_show_password">Wachtwoord tonen</string>
+    <string name="auth_hide_password">Wachtwoord verbergen</string>
+    <string name="auth_error_invalid_credentials">Onjuist e-mailadres of wachtwoord</string>
+    <string name="auth_error_email_taken">Er bestaat al een account met dit e-mailadres</string>
+    <string name="auth_error_invalid_input">Ongeldige invoer, controleer je e-mailadres en wachtwoord</string>
+    <string name="auth_error_network">Server niet bereikbaar, controleer je verbinding</string>
+    <string name="auth_error_unknown">Er ging iets mis, probeer het later opnieuw</string>
+    <string name="register_title">Registreren</string>
+    <string name="register_repeat_password">Herhaal wachtwoord</string>
+    <string name="register_strength">Sterkte</string>
+    <string name="register_strength_weak">Zwak</string>
+    <string name="register_strength_medium">Gemiddeld</string>
+    <string name="register_strength_strong">Sterk</string>
+    <string name="register_requirement_min_length">Minimaal %1$d tekens</string>
+    <string name="register_requirement_uppercase">Een hoofdletter</string>
+    <string name="register_requirement_lowercase">Een kleine letter</string>
+    <string name="register_requirement_digit">Een cijfer</string>
+    <string name="register_requirement_special">Een speciaal teken (bijv. ! of #)</string>
+    <string name="register_requirement_match">Wachtwoorden zijn gelijk</string>
+    <string name="register_requirement_max_bytes">Maximaal %1$d bytes lang (speciale tekens tellen soms dubbel)</string>
 
     <string name="reservation_title">Reserveren</string>
     <string name="reservation_period">Periode</string>

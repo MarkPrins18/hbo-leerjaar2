@@ -15,6 +15,11 @@ dependencies:
   - $libs.androidx.navigation3.ui
   - $libs.androidx.lifecycle.viewmodel.navigation3
   - $libs.kotlinx.serialization.core
+  - $libs.androidx.lifecycle.viewmodel.compose
+  - $libs.androidx.lifecycle.runtime.compose
+  - $libs.koin.core
+  - $libs.koin.compose
+  - $libs.koin.compose.viewmodel
 
 dependencies@android:
   - $compose.uiTooling
@@ -24,6 +29,9 @@ dependencies@android:
 
 dependencies@ios:
   - $libs.ktor.client.darwin
+
+test-dependencies:
+  - $libs.kotlinx.coroutines.test
 
 settings:
   kotlin:

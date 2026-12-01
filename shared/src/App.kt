@@ -12,18 +12,27 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import nl.carsharing.app.di.appModules
 import nl.carsharing.app.navigation.Route
 import nl.carsharing.app.navigation.carSharingSavedStateConfig
 import nl.carsharing.app.ui.components.NavigationTab
 import nl.carsharing.app.ui.screens.*
 import nl.carsharing.app.ui.theme.CarSharingTheme
+import org.koin.compose.KoinApplication
+import org.koin.dsl.koinConfiguration
 
 @Composable
 @Preview
 fun App() {
+    KoinApplication(configuration = koinConfiguration { modules(appModules) }) {
+        AppContent()
+    }
+}
+
+@Composable
+private fun AppContent() {
     CarSharingTheme {
-        // TODO backend: login (S04 LoginScreen, POST /users/login, keep the token) goes here, before the tabs
-        val backStack = rememberNavBackStack(carSharingSavedStateConfig, Route.Search)
+        val backStack = rememberNavBackStack(carSharingSavedStateConfig, Route.Login)
 
         val onTabClick: (NavigationTab) -> Unit = { tab ->
             backStack.clear()
@@ -38,12 +47,24 @@ fun App() {
         val navigate: (Route) -> Unit = { route -> if (backStack.lastOrNull() != route) backStack.add(route) }
         val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeLastOrNull() }
 
+        // Replaces the stack, so "back" does not return to login
+        val showFirstTab: () -> Unit = {
+            backStack.clear()
+            backStack.add(Route.Search)
+        }
+
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
             NavDisplay(
                 backStack = backStack,
                 onBack = goBack,
                 modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
                 entryProvider = entryProvider {
+                    entry<Route.Login> {
+                        LoginScreen(onLoggedIn = showFirstTab, onRegisterClick = { backStack.add(Route.Register) })
+                    }
+                    entry<Route.Register> {
+                        RegisterScreen(onBack = { backStack.removeLastOrNull() }, onRegistered = showFirstTab)
+                    }
                     entry<Route.Search> {
                         HomeScreen(onCarClick = { navigate(Route.CarDetail(it)) }, onTabClick = onTabClick)
                     }
