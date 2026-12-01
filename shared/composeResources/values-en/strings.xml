@@ -123,4 +123,31 @@
     <string name="cost_price_per_litre">Price per litre</string>
     <string name="cost_price_per_kwh">Price per kWh</string>
     <string name="cost_price_per_kg">Price per kg</string>
+    <!-- S04/S05 login en registreren -->
+    <string name="login_title">Log in</string>
+    <string name="login_subtitle">Log in to rent a car or to rent out yours</string>
+    <string name="login_button">Log in</string>
+    <string name="login_no_account">No account yet?</string>
+    <string name="auth_email">Email address</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+    <string name="auth_error_invalid_credentials">Incorrect email address or password</string>
+    <string name="auth_error_email_taken">An account with this email address already exists</string>
+    <string name="auth_error_invalid_input">Invalid input, check your email address and password</string>
+    <string name="auth_error_network">Cannot reach the server, check your connection</string>
+    <string name="auth_error_unknown">Something went wrong, please try again later</string>
+    <string name="register_title">Register</string>
+    <string name="register_repeat_password">Repeat password</string>
+    <string name="register_strength">Strength</string>
+    <string name="register_strength_weak">Weak</string>
+    <string name="register_strength_medium">Medium</string>
+    <string name="register_strength_strong">Strong</string>
+    <string name="register_requirement_min_length">At least %1$d characters</string>
+    <string name="register_requirement_uppercase">An uppercase letter</string>
+    <string name="register_requirement_lowercase">A lowercase letter</string>
+    <string name="register_requirement_digit">A digit</string>
+    <string name="register_requirement_special">A special character (e.g. ! or #)</string>
+    <string name="register_requirement_match">Passwords match</string>
+    <string name="register_requirement_max_bytes">At most %1$d bytes long (special characters can count double)</string>
 </resources>
