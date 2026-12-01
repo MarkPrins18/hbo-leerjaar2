@@ -123,7 +123,6 @@
     <string name="cost_price_per_kwh">Price per kWh</string>
     <string name="cost_price_per_kg">Price per kg</string>
 
-    <string name="common_cancel">Cancel</string>
     <string name="common_close">Close</string>
     <string name="common_save">Save</string>
     <string name="common_show_password">Show password</string>

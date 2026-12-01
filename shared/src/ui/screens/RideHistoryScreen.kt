@@ -89,7 +89,13 @@ fun RideHistoryContent(
             }
             item { SectionHeader(stringResource(Res.string.account_completed_rides), Modifier.padding(top = 8.dp)) }
             if (rides.isEmpty()) {
-                item { MutedText(stringResource(Res.string.ride_history_empty_title)) }
+                item {
+                    Text(
+                        text = stringResource(Res.string.ride_history_empty_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             items(rides, key = { ride -> ride.id }) { ride ->
                 RideRow(ride, onClick = { onRideClick(ride.id) })
@@ -139,7 +145,12 @@ private fun RideDetailsDialog(ride: RideHistoryItem, onDismiss: () -> Unit, modi
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(ride.carName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-            MutedText(ride.licensePlate, Modifier.weight(1f))
+            Text(
+                text = ride.licensePlate,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
             Chip(stringResource(Res.string.ride_status_completed), emphasized = true)
         }
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)

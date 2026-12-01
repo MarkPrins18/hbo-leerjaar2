@@ -1,30 +1,58 @@
-package nl.carsharing.app.ui.screens
+package nl.carsharing.app.ui.components
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.*
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import nl.carsharing.app.resources.*
-import nl.carsharing.app.ui.components.*
-import nl.carsharing.app.ui.icons.*
-import nl.carsharing.app.ui.theme.*
-import org.jetbrains.compose.resources.*
+import nl.carsharing.app.resources.Res
+import nl.carsharing.app.resources.common_hide_password
+import nl.carsharing.app.resources.common_show_password
+import nl.carsharing.app.resources.password_rule_digit
+import nl.carsharing.app.resources.password_rule_length
+import nl.carsharing.app.resources.password_rule_lowercase
+import nl.carsharing.app.resources.password_rule_match
+import nl.carsharing.app.resources.password_rule_special
+import nl.carsharing.app.resources.password_rule_uppercase
+import nl.carsharing.app.resources.password_strength
+import nl.carsharing.app.resources.password_strength_medium
+import nl.carsharing.app.resources.password_strength_strong
+import nl.carsharing.app.resources.password_strength_weak
+import nl.carsharing.app.ui.icons.AppIcons
+import nl.carsharing.app.ui.icons.Check
+import nl.carsharing.app.ui.icons.Close
+import nl.carsharing.app.ui.icons.Visibility
+import nl.carsharing.app.ui.icons.VisibilityOff
+import nl.carsharing.app.ui.theme.LocalAppColors
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val PASSWORD_MIN_LENGTH = 8
 private const val PASSWORD_MAX_BYTES = 72
-private val EMAIL_PATTERN = Regex("""^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$""")
 
-internal enum class PasswordRequirement(val label: StringResource) {
+private enum class PasswordRequirement(val label: StringResource) {
     MinLength(Res.string.password_rule_length),
     Uppercase(Res.string.password_rule_uppercase),
     Lowercase(Res.string.password_rule_lowercase),
@@ -40,108 +68,12 @@ internal enum class PasswordRequirement(val label: StringResource) {
     }
 }
 
-internal fun isValidPassword(password: String): Boolean =
+fun isValidPassword(password: String): Boolean =
     PasswordRequirement.entries.all { it.isMetBy(password) } &&
         password.encodeToByteArray().size <= PASSWORD_MAX_BYTES
 
-internal fun isValidEmail(email: String): Boolean = EMAIL_PATTERN.matches(email.trim())
-
 @Composable
-internal fun MenuRow(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    value: String? = null
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .block(LocalAppColors.current.blockFill)
-            .clip(MaterialTheme.shapes.extraSmall)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        if (value != null) {
-            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(4.dp))
-        }
-        Icon(
-            imageVector = AppIcons.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
-@Composable
-internal fun ToggleRow(
-    icon: ImageVector,
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .block(LocalAppColors.current.blockFill)
-            .clip(MaterialTheme.shapes.extraSmall)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = null)
-    }
-}
-
-@Composable
-internal fun FormDialog(
-    title: String,
-    onDismiss: () -> Unit,
-    confirmButton: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    dismissButton: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = modifier,
-        shape = MaterialTheme.shapes.small,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                content = content
-            )
-        },
-        confirmButton = confirmButton,
-        dismissButton = dismissButton
-    )
-}
-
-@Composable
-internal fun MutedText(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
-    )
-}
-
-@Composable
-internal fun PasswordField(
+fun PasswordField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -168,7 +100,7 @@ internal fun PasswordField(
 }
 
 @Composable
-internal fun PasswordChecklist(
+fun PasswordChecklist(
     password: String,
     repeatedPassword: String,
     modifier: Modifier = Modifier
