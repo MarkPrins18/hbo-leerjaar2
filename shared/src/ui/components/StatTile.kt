@@ -14,11 +14,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import nl.carsharing.app.ui.theme.LocalAppColors
 
-/**
- * Result tile with a small [label] and a big bold [value] (`$stat_row` in the wireframes).
- * Tiles sit inside a block, so they get a light fill instead of a frame; an [emphasized] tile
- * (the main result) gets a darker fill.
- */
 @Composable
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier, emphasized: Boolean = false) {
     val colors = MaterialTheme.colorScheme
@@ -46,9 +41,6 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, emphas
     }
 }
 
-/**
- * Two [StatTile]s side by side, together the full width; [emphasizeFirst] marks the first as main result.
- */
 @Composable
 fun StatRow(
     firstLabel: String,

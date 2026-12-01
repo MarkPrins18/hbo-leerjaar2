@@ -51,10 +51,7 @@ class ExposedLocationRepository : LocationRepository {
         }
 }
 
-/**
- * Inserts the position of a parked car, without driver or ride. Must run inside a transaction,
- * so callers can combine it with other changes. A parked car stands still, so speed is 0.
- */
+/** Must run inside the caller's transaction, so it can be combined with other changes. */
 internal fun insertParkedLocation(carId: Int, latitude: Double, longitude: Double, timestamp: Instant): Location {
     val inserted = LocationTable.insert {
         it[LocationTable.carId] = carId

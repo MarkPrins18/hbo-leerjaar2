@@ -6,9 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 
-/**
- * Small caps header above a section, like `$section(..)` in the wireframes.
- */
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(

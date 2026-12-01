@@ -396,8 +396,8 @@ class RideServiceTest {
 // ==================== 3. E2E: ride routes ====================
 
 class RideRoutesTest {
-    // Seed: reservering 4 (auto 4) is van gebruiker 3 en start pas op 2099-01-15.
-    // Seed: rit 1 hoort bij reservering 1 van gebruiker 3 en is al COMPLETED.
+    // Seed: reservation 4 (car 4) belongs to user 3 and only starts on 2099-01-15.
+    // Seed: ride 1 belongs to reservation 1 of user 3 and is already COMPLETED.
     private val seedReservationId = 4
     private val seedRideId = 1
     private val seedRenterId = 3
@@ -478,7 +478,7 @@ class RideRoutesTest {
         assertEquals(HttpStatusCode.Conflict, client.finishRide(seedRideId, token).status)
     }
 
-    // ---------- start en finish op een reservering die nu actief is ----------
+    // ---------- start and finish on a reservation that is active now ----------
 
     @Test
     fun `tweede rit starten of tweede keer afronden geeft 409`() = e2eTest { client ->
@@ -555,7 +555,7 @@ class RideRoutesTest {
 
     @Test
     fun `repository start geen rit op een afgeronde reservering`() = e2eTest { client ->
-        // Seed: reservering 1 is COMPLETED; the lock check also guards against a finish in between.
+        // Seed: reservation 1 is COMPLETED; the lock check also guards against a finish in between.
         // The app (and so the database) only starts on the first request.
         client.login(seedRenterId)
         val ride = ExposedRideRepository().startRideIfNoneInProgress(1, Clock.System.now())

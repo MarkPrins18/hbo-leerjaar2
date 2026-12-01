@@ -55,6 +55,7 @@ fun PhotoListRow(
                     .size(66.dp)
                     .background(LocalAppColors.current.photoPlaceholder, MaterialTheme.shapes.extraSmall)
             ) {
+                // TODO backend: show the first photo from GET /photos/{id} (ids from GET /cars/{id}/photos) instead of the placeholder icon
                 Icon(
                     imageVector = AppIcons.Image,
                     contentDescription = stringResource(Res.string.home_car_photo),

@@ -3,10 +3,10 @@ package nl.carsharing.app.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -28,18 +28,12 @@ import nl.carsharing.app.ui.theme.LocalAppColors
 import nl.carsharing.app.ui.theme.block
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Photo carousel from the wireframes: arrows at the sides, page dots and "1/3" below the photo.
- * [compact] gives the lower variant used next to other content (S11). Inside another block
- * (e.g. a bottom sheet) use [framed] false: a light fill instead of a frame of its own.
- */
 @Composable
 fun PhotoCarousel(
     photoCount: Int,
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    compact: Boolean = false,
     framed: Boolean = true
 ) {
     val shape = MaterialTheme.shapes.extraSmall
@@ -53,20 +47,21 @@ fun PhotoCarousel(
             )
             .padding(horizontal = 8.dp, vertical = 8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(if (compact) 56.dp else 100.dp)) {
-            CarouselArrow("‹", stringResource(Res.string.detail_photo_previous), enabled = currentPhoto > 0) {
-                onPhotoChange(currentPhoto - 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CarouselArrow("‹", stringResource(Res.string.detail_photo_previous), enabled = photoCount > 1) {
+                onPhotoChange((currentPhoto - 1 + photoCount) % photoCount)
             }
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).aspectRatio(1f)) {
+                // TODO backend: show the photo from GET /photos/{id} (ids from GET /cars/{id}/photos) instead of the placeholder icon
                 Icon(
                     imageVector = AppIcons.Image,
                     contentDescription = stringResource(Res.string.home_car_photo),
                     tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(if (compact) 32.dp else 56.dp)
+                    modifier = Modifier.size(56.dp)
                 )
             }
-            CarouselArrow("›", stringResource(Res.string.detail_photo_next), enabled = currentPhoto < photoCount - 1) {
-                onPhotoChange(currentPhoto + 1)
+            CarouselArrow("›", stringResource(Res.string.detail_photo_next), enabled = photoCount > 1) {
+                onPhotoChange((currentPhoto + 1) % photoCount)
             }
         }
         if (photoCount > 0) {

@@ -22,7 +22,6 @@ fun Application.configureStatusPages() {
         exception<ParameterConversionException> { call, cause ->
             call.respondError(HttpStatusCode.BadRequest, "Parameter '${cause.parameterName}' heeft een ongeldige waarde")
         }
-        // Thrown by receive() when the body is not valid JSON or a field is missing or has the wrong type
         exception<BadRequestException> { call, _ ->
             call.respondError(
                 HttpStatusCode.BadRequest,
@@ -64,8 +63,7 @@ fun Application.configureStatusPages() {
             call.application.log.error("Unhandled exception", cause)
             call.respondError(HttpStatusCode.InternalServerError, "Er ging iets mis op de server")
         }
-        // Routing answers an unknown route or wrong method without a body. Only fires when no
-        // exception handler above has responded, so a ResourceNotFoundException keeps its message.
+        // Only fires when no handler above responded, so a ResourceNotFoundException keeps its message
         status(HttpStatusCode.NotFound) { call, status ->
             call.respondError(status, "Deze route bestaat niet")
         }

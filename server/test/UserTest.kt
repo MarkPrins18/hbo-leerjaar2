@@ -47,7 +47,6 @@ private class FakeUserRepository(vararg users: User) : UserRepository {
     override suspend fun create(email: String, passwordHash: String): User = TODO()
 }
 
-/** [bonusPoints]: the balance per user id; users without completed rides are missing. */
 private class FakeUserRideRepository(private val bonusPoints: Map<Int, Int>) : RideRepository {
     override suspend fun getTotalBonusPointsByUserId(userId: Int): Int = bonusPoints[userId] ?: 0
 
@@ -107,7 +106,7 @@ class UserRoutesTest {
 
     @Test
     fun `saldo is de som van de bonuspunten van de afgeronde seedritten`() = e2eTest { client ->
-        // Seed: gebruiker 3 heeft rit 1 met 48 punten, gebruiker 1 rit 2 met 0 punten
+        // Seed: user 3 has ride 1 with 48 points, user 1 ride 2 with 0 points
         val token = client.login(3)
 
         val response = client.get("/users/me") { bearerAuth(token) }
@@ -136,7 +135,7 @@ class UserRoutesTest {
 
     @Test
     fun `lopende rit telt niet mee in het saldo`() = e2eTest { client ->
-        // Seed: reservering 4 is van gebruiker 3, die al 48 punten heeft
+        // Seed: reservation 4 belongs to user 3, who already has 48 points
         val token = client.login(3)
         ExposedRideRepository().startRideIfNoneInProgress(4, Clock.System.now())!!
 

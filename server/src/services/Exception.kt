@@ -2,11 +2,7 @@ package services
 
 import io.ktor.http.HttpStatusCode
 
-/**
- * Base exception for errors that must reach the client with a specific HTTP status.
- * Handled in StatusPages.kt. Always throw one of the classes below, not Ktor's own exceptions.
- * For a status without its own class, throw ApiException(HttpStatusCode.X, "message") directly.
- */
+/** Handled in StatusPages.kt; for a status without its own class, throw ApiException(status, message). */
 open class ApiException(
     val status: HttpStatusCode,
     message: String,

@@ -22,12 +22,8 @@ const val SEED_PASSWORD = "Welkom123!"
 const val TEST_JWT_SECRET = "test-secret-only-for-e2e-tests-0123456789"
 
 /**
- * Starts the full app from application.yaml, but with its own database file and photo directory
- * in a temporary directory, so tests never touch the local data in resources/data/database/.
- * Uses its own JWT secret, so tests do not depend on the JWT_SECRET environment variable.
- * The app resets and seeds that database on start, so every test begins with the seed data.
- * Not in-memory: an in-memory H2 database stays open after its first session closes, which breaks
- * the check constraints of that session's tables (see chk_reservation_status).
+ * Own database file, photo directory and JWT secret in a temp dir, so tests never touch local data or need JWT_SECRET.
+ * Not in-memory: an in-memory H2 database stays open after its first session, which breaks its check constraints.
  */
 fun e2eTest(block: suspend (HttpClient) -> Unit) {
     val directory = Path(SystemTemporaryDirectory, "e2e-${Uuid.random()}")
@@ -54,7 +50,6 @@ fun e2eTest(block: suspend (HttpClient) -> Unit) {
     }
 }
 
-/** Logs in as seed user `eigenaar[userId]@carshare.nl` and returns the JWT. */
 suspend fun HttpClient.login(userId: Int): String =
     post("/users/login") {
         contentType(ContentType.Application.Json)

@@ -11,10 +11,6 @@ import androidx.compose.ui.unit.dp
 
 val ScreenContentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
 
-/**
- * Screen frame: [TitleBar] on top, [BottomNavigationBar] at the bottom. [content] gets the modifier for the
- * area in between and decides its own scrolling, spacing and padding (usually [ScreenContentPadding]).
- */
 @Composable
 fun ScreenScaffold(
     title: String,

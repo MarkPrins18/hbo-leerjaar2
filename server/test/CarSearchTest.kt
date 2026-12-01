@@ -101,7 +101,6 @@ private class FakeSearchCarRepository(vararg cars: Car) : CarRepository {
     override suspend fun deleteCar(carId: Int): Boolean = TODO()
 }
 
-/** Returns [reservedCarIds] for any period and remembers the period it was asked for. */
 private class FakeSearchReservationRepository(private val reservedCarIds: Set<Int>) : ReservationRepository {
     var requestedPeriod: Pair<Instant, Instant>? = null
 
@@ -142,7 +141,6 @@ private class FakeSearchRentalTermsRepository(vararg rentalTerms: RentalTerms) :
         return rentalTerms
     }
 
-    override suspend fun carExists(carId: Int): Boolean = TODO()
     override suspend fun getRentalTermsByCarId(carId: Int): RentalTerms? = TODO()
     override suspend fun saveRentalTerms(carId: Int, request: RentalTermsRequest): RentalTerms = TODO()
 }
@@ -280,13 +278,13 @@ class CarSearchServiceTest {
 // ==================== 3. E2E: car search routes ====================
 
 class CarSearchRoutesTest {
-    // Seed: reservering 4 (auto 4, CONFIRMED) valt op 2099-01-15,
-    // reservering 3 (auto 3, CANCELLED) op 2026-10-01. Er zijn 8 seedauto's.
+    // Seed: reservation 4 (car 4, CONFIRMED) falls on 2099-01-15,
+    // reservation 3 (car 3, CANCELLED) on 2026-10-01. There are 8 seed cars.
     private val seedCarCount = 8
     private val reservedSeedCarId = 4
     private val reservedDay = "startTime=2099-01-15T00:00:00Z&endTime=2099-01-16T00:00:00Z"
     private val cancelledDay = "startTime=2026-10-01T00:00:00Z&endTime=2026-10-02T00:00:00Z"
-    // Seed: auto 3 staat in Utrecht en is van gebruiker 3
+    // Seed: car 3 is in Utrecht and belongs to user 3
     private val utrechtSeedCarId = 3
 
     private suspend fun HttpClient.putLocation(carId: Int, token: String): HttpResponse =
@@ -316,7 +314,7 @@ class CarSearchRoutesTest {
 
     @Test
     fun `tijdvak wordt gecombineerd met de andere filters`() = e2eTest { client ->
-        // maxPrice=45 alleen geeft auto 4 en 6
+        // maxPrice=45 alone gives car 4 and 6
         val response = client.get("/cars?maxPrice=45&$reservedDay")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -330,7 +328,7 @@ class CarSearchRoutesTest {
 
         val response = client.get("/cars?maxDistanceKm=5&latitude=$LATITUDE&longitude=$LONGITUDE")
 
-        // Seed: alleen auto 4 staat binnen 5 km van Breda; auto 3 staat in Utrecht tot hij wordt verplaatst
+        // Seed: only car 4 is within 5 km of Breda; car 3 is in Utrecht until it is moved
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(listOf(utrechtSeedCarId, 4), response.body<List<Car>>().map { it.id }.sorted())
     }
@@ -350,7 +348,7 @@ class CarSearchRoutesTest {
 
         val response = client.get("/cars/map") { bearerAuth(token) }
 
-        // Seed: laatste locatie van auto 1 is 51.643610, 4.860440; auto 1 kost 89.00, auto 8 heeft geen huurvoorwaarden
+        // Seed: latest location of car 1 is 51.643610, 4.860440; car 1 costs 89.00, car 8 has no rental terms
         assertEquals(HttpStatusCode.OK, response.status)
         val markers = response.body<List<CarMapResponse>>()
         assertEquals((1..seedCarCount).toList(), markers.map { it.car.id }.sorted())
@@ -426,7 +424,7 @@ class CarSearchRoutesTest {
 
         val latest = repository.getLatestLocationsByCarId()
 
-        // Gelijk tijdstip: de rij met het hoogste id wint
+        // Same timestamp: the row with the highest id wins
         assertEquals(newest, latest[1])
         assertEquals((1..seedCarCount).toSet(), latest.keys)
         for ((carId, location) in latest) assertEquals(repository.getLatestLocationByCarId(carId), location)
