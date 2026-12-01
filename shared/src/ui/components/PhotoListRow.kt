@@ -30,15 +30,17 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * One car (or other item) as a framed block, like `$card_photo_begin` in the wireframes: a photo
  * placeholder on the left and [content] as the right-hand column. Clickable when [onClick] is given.
+ * An optional [footer] is shown below the photo and content, inside the same frame.
  */
 @Composable
 fun PhotoListRow(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
             .block(LocalAppColors.current.blockFill)
@@ -46,20 +48,23 @@ fun PhotoListRow(
             .clickable(enabled = onClick != null) { onClick?.invoke() }
             .padding(8.dp)
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(66.dp)
-                .background(LocalAppColors.current.photoPlaceholder, MaterialTheme.shapes.extraSmall)
-        ) {
-            Icon(
-                imageVector = AppIcons.Image,
-                contentDescription = stringResource(Res.string.home_car_photo),
-                tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.size(32.dp)
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(66.dp)
+                    .background(LocalAppColors.current.photoPlaceholder, MaterialTheme.shapes.extraSmall)
+            ) {
+                Icon(
+                    imageVector = AppIcons.Image,
+                    contentDescription = stringResource(Res.string.home_car_photo),
+                    tint = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
         }
-        Spacer(Modifier.width(12.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
+        footer?.invoke(this)
     }
 }

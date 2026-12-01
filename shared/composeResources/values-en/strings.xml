@@ -122,4 +122,98 @@
     <string name="cost_price_per_litre">Price per litre</string>
     <string name="cost_price_per_kwh">Price per kWh</string>
     <string name="cost_price_per_kg">Price per kg</string>
+
+    <string name="reservation_title">Reserve</string>
+    <string name="reservation_period">Period</string>
+    <string name="reservation_start">Start time</string>
+    <string name="reservation_end">End time</string>
+    <string name="reservation_confirm">Confirm reservation</string>
+    <string name="reservation_confirmed">Reservation confirmed</string>
+    <string name="reservation_car">Car</string>
+    <string name="reservation_from">From</string>
+    <string name="reservation_to">To</string>
+    <string name="reservation_status">Status</string>
+    <string name="reservation_status_confirmed">Confirmed</string>
+    <string name="reservation_total">Total price</string>
+    <string name="reservation_close">Close</string>
+    <string name="reservation_to_rides">To my rides</string>
+    <string name="reservation_car_name">%1$s (%2$s)</string>
+    <string name="reservation_error_period">The end time must be after the start time.</string>
+
+    <string name="my_reservations_active_ride">Ride in progress</string>
+    <string name="my_reservations_status_active">Active</string>
+    <string name="my_reservations_started_at">Started at %1$s</string>
+    <string name="my_reservations_view">View</string>
+    <string name="my_reservations_list">My reservations (%1$d)</string>
+    <string name="my_reservations_status_pending">Pending</string>
+    <string name="my_reservations_status_confirmed">Confirmed</string>
+    <string name="my_reservations_status_cancelled">Cancelled</string>
+    <string name="my_reservations_status_completed">Completed</string>
+    <string name="my_reservations_total">total</string>
+    <string name="my_reservations_route">Route</string>
+    <string name="my_reservations_from">From %1$s</string>
+    <string name="my_reservations_until">Until %1$s</string>
+    <string name="my_reservations_start_ride">Start ride</string>
+    <string name="my_reservations_cancel">Cancel</string>
+    <string name="my_reservations_date_time">%1$s %2$d %3$s  %4$s</string>
+    <string-array name="my_reservations_weekdays">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+    <string-array name="my_reservations_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+
+    <string name="active_ride_stat_driving_time">Driving time</string>
+    <string name="active_ride_stat_total_time">Total time</string>
+    <string name="active_ride_stat_distance">Distance</string>
+    <string name="active_ride_stat_avg_speed">Avg. speed</string>
+    <string name="active_ride_speed_unit">km/h</string>
+    <string name="active_ride_speed_value">%1$d km/h</string>
+    <string name="active_ride_finish">Finish ride</string>
+    <string name="active_ride_started_until">Started at %1$s · reservation until %3$s %2$d, %4$s</string>
+    <string name="active_ride_park_hint">Park the car and then finish the ride.</string>
+    <string name="active_ride_measured">measured via GPS/sensors (read-only)</string>
+    <string name="active_ride_distance_m">%1$s m</string>
+    <string name="active_ride_avg_acceleration">Avg. acceleration</string>
+    <string name="active_ride_avg_deceleration">Avg. deceleration</string>
+    <string name="active_ride_acceleration_value">%1$s m/s²</string>
+    <string name="active_ride_parking_spot">Parking spot</string>
+    <string name="active_ride_coordinates">%1$s, %2$s</string>
+    <string name="active_ride_finish_confirm">Confirm finishing ride</string>
+    <string name="active_ride_finished">Ride finished</string>
+    <string name="active_ride_ended_at">Ended</string>
+    <string name="active_ride_bonus_points">Bonus points</string>
+    <string name="active_ride_bonus_value">+%1$d</string>
+
+    <string name="ride_history_title">Ride history</string>
+    <string name="ride_history_section">Completed rides</string>
+    <string name="ride_history_stat_rides">Rides</string>
+    <string name="ride_history_stat_total_distance">Total distance</string>
+    <string name="ride_history_empty">You have not completed any rides yet</string>
+    <string name="ride_history_date">%1$s %2$d %3$s %4$d</string>
+    <string name="ride_history_time_range">%1$s – %2$s</string>
+    <string name="ride_history_distance_duration">%1$s  ·  %2$s</string>
+    <string name="ride_history_duration_minutes">%1$d min</string>
+    <string name="ride_history_duration_hours">%1$d h %2$d min</string>
+    <string name="ride_history_details">Ride details</string>
+    <string name="ride_history_date_label">Date</string>
+    <string name="ride_history_time_label">Start – end</string>
+    <string name="ride_history_duration_label">Duration</string>
 </resources>

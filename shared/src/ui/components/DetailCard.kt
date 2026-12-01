@@ -11,6 +11,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -52,6 +53,26 @@ fun DetailCard(
             Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         }
+        content()
+    }
+}
+
+/**
+ * Row with a [label] and a free [content] slot as value, for values that are not plain text.
+ */
+@Composable
+fun DetailRow(
+    label: String,
+    modifier: Modifier = Modifier,
+    labelWidth: Dp = LabelColumnWidth,
+    content: @Composable () -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.width(labelWidth)
+        )
         content()
     }
 }

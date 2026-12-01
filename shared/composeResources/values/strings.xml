@@ -122,4 +122,98 @@
     <string name="cost_price_per_litre">Prijs per liter</string>
     <string name="cost_price_per_kwh">Prijs per kWh</string>
     <string name="cost_price_per_kg">Prijs per kg</string>
+
+    <string name="reservation_title">Reserveren</string>
+    <string name="reservation_period">Periode</string>
+    <string name="reservation_start">Starttijd</string>
+    <string name="reservation_end">Eindtijd</string>
+    <string name="reservation_confirm">Reservering bevestigen</string>
+    <string name="reservation_confirmed">Reservering bevestigd</string>
+    <string name="reservation_car">Auto</string>
+    <string name="reservation_from">Van</string>
+    <string name="reservation_to">Tot</string>
+    <string name="reservation_status">Status</string>
+    <string name="reservation_status_confirmed">Bevestigd</string>
+    <string name="reservation_total">Totaalprijs</string>
+    <string name="reservation_close">Sluiten</string>
+    <string name="reservation_to_rides">Naar mijn ritten</string>
+    <string name="reservation_car_name">%1$s (%2$s)</string>
+    <string name="reservation_error_period">De eindtijd moet na de starttijd liggen.</string>
+
+    <string name="my_reservations_active_ride">Lopende rit</string>
+    <string name="my_reservations_status_active">Bezig</string>
+    <string name="my_reservations_started_at">Gestart om %1$s</string>
+    <string name="my_reservations_view">Bekijken</string>
+    <string name="my_reservations_list">Mijn reserveringen (%1$d)</string>
+    <string name="my_reservations_status_pending">In afwachting</string>
+    <string name="my_reservations_status_confirmed">Bevestigd</string>
+    <string name="my_reservations_status_cancelled">Geannuleerd</string>
+    <string name="my_reservations_status_completed">Afgerond</string>
+    <string name="my_reservations_total">totaal</string>
+    <string name="my_reservations_route">Route</string>
+    <string name="my_reservations_from">Van %1$s</string>
+    <string name="my_reservations_until">Tot %1$s</string>
+    <string name="my_reservations_start_ride">Start rit</string>
+    <string name="my_reservations_cancel">Annuleren</string>
+    <string name="my_reservations_date_time">%1$s %2$d %3$s  %4$s</string>
+    <string-array name="my_reservations_weekdays">
+        <item>ma</item>
+        <item>di</item>
+        <item>wo</item>
+        <item>do</item>
+        <item>vr</item>
+        <item>za</item>
+        <item>zo</item>
+    </string-array>
+    <string-array name="my_reservations_months">
+        <item>jan</item>
+        <item>feb</item>
+        <item>mrt</item>
+        <item>apr</item>
+        <item>mei</item>
+        <item>jun</item>
+        <item>jul</item>
+        <item>aug</item>
+        <item>sep</item>
+        <item>okt</item>
+        <item>nov</item>
+        <item>dec</item>
+    </string-array>
+
+    <string name="active_ride_stat_driving_time">Rijtijd</string>
+    <string name="active_ride_stat_total_time">Totale tijd</string>
+    <string name="active_ride_stat_distance">Afstand</string>
+    <string name="active_ride_stat_avg_speed">Gem. snelheid</string>
+    <string name="active_ride_speed_unit">km/u</string>
+    <string name="active_ride_speed_value">%1$d km/u</string>
+    <string name="active_ride_finish">Rit afronden</string>
+    <string name="active_ride_started_until">Gestart om %1$s · reservering tot %2$d %3$s %4$s</string>
+    <string name="active_ride_park_hint">Parkeer de auto en rond daarna de rit af.</string>
+    <string name="active_ride_measured">gemeten via GPS/sensoren (alleen-lezen)</string>
+    <string name="active_ride_distance_m">%1$s m</string>
+    <string name="active_ride_avg_acceleration">Gem. acceleratie</string>
+    <string name="active_ride_avg_deceleration">Gem. vertraging</string>
+    <string name="active_ride_acceleration_value">%1$s m/s²</string>
+    <string name="active_ride_parking_spot">Parkeerplek</string>
+    <string name="active_ride_coordinates">%1$s, %2$s</string>
+    <string name="active_ride_finish_confirm">Rit afronden bevestigen</string>
+    <string name="active_ride_finished">Rit afgerond</string>
+    <string name="active_ride_ended_at">Beëindigd</string>
+    <string name="active_ride_bonus_points">Bonuspunten</string>
+    <string name="active_ride_bonus_value">+%1$d</string>
+
+    <string name="ride_history_title">Rittenhistorie</string>
+    <string name="ride_history_section">Afgeronde ritten</string>
+    <string name="ride_history_stat_rides">Ritten</string>
+    <string name="ride_history_stat_total_distance">Totale afstand</string>
+    <string name="ride_history_empty">Je hebt nog geen ritten gereden</string>
+    <string name="ride_history_date">%1$s %2$d %3$s %4$d</string>
+    <string name="ride_history_time_range">%1$s – %2$s</string>
+    <string name="ride_history_distance_duration">%1$s  ·  %2$s</string>
+    <string name="ride_history_duration_minutes">%1$d min</string>
+    <string name="ride_history_duration_hours">%1$d u %2$d min</string>
+    <string name="ride_history_details">Ritdetails</string>
+    <string name="ride_history_date_label">Datum</string>
+    <string name="ride_history_time_label">Start – einde</string>
+    <string name="ride_history_duration_label">Duur</string>
 </resources>
