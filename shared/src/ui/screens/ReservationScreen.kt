@@ -48,6 +48,7 @@ fun ReservationScreen(
             val from = start
             val until = end
             // TODO backend: POST /reservations and show the response instead of sampleReservationConfirmation
+            // TODO backend: totalPrice must come from the server; the sample always shows 45.0 regardless of the period
             if (from != null && until != null && until > from) {
                 confirmation = sampleReservationConfirmation.copy(start = from, end = until)
             }
@@ -129,8 +130,6 @@ private fun LabeledDateTimeField(
 
 @Composable
 private fun CarCard(car: ReservationCar, modifier: Modifier = Modifier) {
-    val separator = stringResource(Res.string.decimal_separator)
-
     PhotoListRow(onClick = null, modifier = modifier) {
         Text(
             text = car.name,
@@ -146,19 +145,7 @@ private fun CarCard(car: ReservationCar, modifier: Modifier = Modifier) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(Res.string.price_amount, formatDecimal(car.pricePerDay, 2, separator)),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.alignByBaseline()
-            )
-            Text(
-                text = stringResource(Res.string.price_per_day),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.alignByBaseline()
-            )
-        }
+        PriceRow(car.pricePerDay, amountStyle = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -169,7 +156,6 @@ private fun ColumnScope.ConfirmationDialogContent(
     onClose: () -> Unit,
     onGoToReservations: () -> Unit
 ) {
-    val separator = stringResource(Res.string.decimal_separator)
     val appColors = LocalAppColors.current
     val labelWidth = 96.dp
 
@@ -190,7 +176,7 @@ private fun ColumnScope.ConfirmationDialogContent(
     }
     DetailRow(
         label = stringResource(Res.string.reservation_total),
-        value = stringResource(Res.string.price_amount, formatDecimal(confirmation.totalPrice, 2, separator)),
+        value = formatMoney(confirmation.totalPrice),
         labelWidth = labelWidth,
         bold = true
     )

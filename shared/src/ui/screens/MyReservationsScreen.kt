@@ -154,7 +154,6 @@ private fun ReservationCard(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val separator = stringResource(Res.string.decimal_separator)
     val start = formatWeekdayDateTime(reservation.start)
     val end = formatWeekdayDateTime(reservation.end)
 
@@ -178,7 +177,7 @@ private fun ReservationCard(
         DateLine(AppIcons.ArrowForward, end, stringResource(Res.string.my_reservations_until, end))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = stringResource(Res.string.price_amount, formatDecimal(reservation.totalPrice, 2, separator)),
+                text = formatMoney(reservation.totalPrice),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold
             )
