@@ -15,6 +15,7 @@ Voorbeelden uit de demo-repo's van de docent (pjfmast) en de andere repo's uit d
 | [pjfmast/unscramble-ktc](#unscramble-ktc) | Unscramble gemigreerd naar KMP + Kotlin Toolchain | 10 | Zelfde patroon in KMP: explicit backing field, `viewModel { }`, `%1$d`-strings |
 | [pjfmast/HouseHelper-KTC](#househelper-ktc) | **Navigation 3** + **Koin** in KMP (KotlinConf-workshop) | 10 | Navigatie tussen schermen, argumenten, dialog-scene, ViewModel per scherm via Koin |
 | [pjfmast/ktor-android-incident-demo](#ktor-android-incident-demo) | Full-stack: Ktor-server + Android-app met Ktor Client, JWT, Koin, Nav3 | – (niet in slides) | App ↔ eigen API koppelen (Ktor Client, token opslaan), Koin-DSL; server-opzet ter vergelijking |
+| [Kotlin/KMP-App-Template](#kmp-app-template) | Officiële KMP-template van JetBrains: Ktor Client, Coil 3, Koin, storage achter repository | – (niet in slides) | Coil-dependencies in `module.yaml`, `AsyncImage`; `Flow` uit een storage + `stateIn` in de ViewModel |
 | [android/nav3-recipes](#android-nav3-recipes) | Officiële Navigation 3-recepten (Android) | 10 | Eén specifiek navigatiepatroon opzoeken (dialog, bottom sheet, tabs, …) |
 | [terrakok/nav3-recipes](#terrakok-nav3-recipes) | Dezelfde recepten in Compose Multiplatform | 10 | Als bij android/nav3-recipes, maar code die ook op iOS werkt |
 | [google-developer-training/…-tip-calculator](#tip-calculator) | Codelab Tip Time: state hoisting, `TextField` | 8 | Referentie voor het codelab; let op `java.text` |
@@ -128,6 +129,20 @@ https://github.com/pjfmast/ktor-android-incident-demo — bekeken @ `4c7a26d` (2
 | `server/test/http-requests/*.http` | HTTP-requestflows per rol (anonymous, admin, …) |
 | `dashboard/src/LiveDashboard.kt` | SSE-client met Ktor (`io.ktor.client.plugins.sse`) |
 | `docs/ontwikkeldocument.md`, `docs/theorie-ktor-introductie.md` | voorbeeld-ontwikkeldocument en Ktor-theorie (NL) |
+
+### KMP-App-Template
+https://github.com/Kotlin/KMP-App-Template — bekeken @ `6b6d09e` (2026-09-11), branch `main` (Gradle), en @ `738b102` (2026-09-11), branch `kotlin-toolchain` (Kotlin Toolchain 0.12.0: `project.yaml`, `module.yaml`, `./kotlin`, zelfde buildsysteem als wij)
+
+**Waarvoor:** officiële KMP-template van JetBrains (Android, iOS, desktop, web): een museum-app met een lijst- en detailscherm die JSON ophaalt met Ktor Client en afbeeldingen laadt met **Coil 3**. Staat niet in de slides. Raadplegen voor Coil-dependencies in toolchain-vorm en voor het patroon *storage achter de repository, `Flow` naar de ViewModel, `stateIn`*. De Kotlin-code is op beide branches gelijk; hieronder de paden van `kotlin-toolchain`. Niet relevant voor ons: Navigation 2 (`navigation-compose`, wij gebruiken nav3), `factoryOf` voor ViewModels (wij: `viewModelOf`, zie `koin.md`), Koin-start per platform met `initKoin()` (wij: `KoinApplication` in `App()`) en de desktop/web-apps.
+
+| Bestand | Wat zie je er |
+|---|---|
+| `libs.versions.toml` + `shared/module.yaml` | Coil 3.5.0 (`coil-compose`, `coil-network-ktor3`), Ktor Client-engine per platform via `dependencies@<platform>` |
+| `shared/src/data/MuseumStorage.kt` | `interface MuseumStorage` + `InMemoryMuseumStorage` met `MutableStateFlow` |
+| `shared/src/data/MuseumRepository.kt` | repository schrijft API-data naar de storage en geeft `Flow` terug |
+| `shared/src/data/MuseumApi.kt` | Ktor Client-call; fouten → `emptyList()` (zie kanttekening bij *Flow: storage achter repository*) |
+| `shared/src/screens/list/ListViewModel.kt` | `Flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())` |
+| `shared/src/screens/list/ListScreen.kt`, `detail/DetailScreen.kt` | `AsyncImage` in een `LazyVerticalGrid` en in een detailscherm |
 
 ### android nav3-recipes
 https://github.com/android/nav3-recipes — bekeken @ `5ecbad6` (2026-11-10)
@@ -496,6 +511,97 @@ startKoin {
 }
 ```
 De demo is Android-only; hoe deze stijl in KMP (iOS) gestart wordt, staat er niet in.
+
+### Coil 3 – afbeeldingen laden
+Bron: `KMP-App-Template` @ 738b102 (branch `kotlin-toolchain`). **Projectkeuze: Coil nu nog niet toevoegen, komt later.**
+
+**Dependencies** (`libs.versions.toml`, alleen de Coil-regels):
+```toml
+coil = "3.5.0"
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
+```
+`shared/module.yaml` (in de gewone `dependencies:`, naast de Ktor Client-regels; de engine per platform staat er al):
+```yaml
+  - $libs.coil.compose
+  - $libs.coil.network.ktor
+```
+
+**Gebruik** (`shared/src/screens/list/ListScreen.kt`, import `coil3.compose.AsyncImage`; `DetailScreen.kt` idem met `ContentScale.FillWidth`):
+```kotlin
+AsyncImage(
+    model = obj.primaryImageSmall,
+    contentDescription = obj.title,
+    contentScale = ContentScale.Crop,
+    modifier = Modifier
+        .fillMaxWidth()
+        .aspectRatio(1f)
+        .background(placeholderColor(obj.objectID)),
+)
+```
+- Slides les 11 dia 19 gaan voor bij het gebruik in schermen: `SubcomposeAsyncImage` met een `loading`-slot (zie `slides-p2.md` → Les 11). De template toont tijdens het laden alleen een achtergrondkleur.
+- [Niet gecontroleerd: Coil-docs, coil-kt.github.io/coil] `coil-network-ktor3` gebruikt standaard een eigen `HttpClient`, dus zonder ons token. Hebben foto-URL's een token nodig, dan is een eigen `ImageLoader` met de Koin-`HttpClient` nodig; eerst in de Coil-docs nakijken.
+
+### Flow: storage achter repository + `stateIn`
+Bron: `KMP-App-Template` @ 738b102 (branch `kotlin-toolchain`), `shared/src/data/` en `shared/src/screens/list/`. **Pas toepassen na de les 12-slides of na akkoord.**
+
+**Storage** (`data/MuseumStorage.kt`): interface + in-memory-implementatie met een `MutableStateFlow`.
+```kotlin
+interface MuseumStorage {
+    suspend fun saveObjects(newObjects: List<MuseumObject>)
+
+    fun getObjectById(objectId: Int): Flow<MuseumObject?>
+
+    fun getObjects(): Flow<List<MuseumObject>>
+}
+
+class InMemoryMuseumStorage : MuseumStorage {
+    private val storedObjects = MutableStateFlow(emptyList<MuseumObject>())
+
+    override suspend fun saveObjects(newObjects: List<MuseumObject>) {
+        storedObjects.value = newObjects
+    }
+
+    override fun getObjectById(objectId: Int): Flow<MuseumObject?> {
+        return storedObjects.map { objects ->
+            objects.find { it.objectID == objectId }
+        }
+    }
+
+    override fun getObjects(): Flow<List<MuseumObject>> = storedObjects
+}
+```
+
+**Repository** (`data/MuseumRepository.kt`, ingekort): schrijft de API-data naar de storage; schermen lezen alleen uit de storage.
+```kotlin
+class MuseumRepository(
+    private val museumApi: MuseumApi,
+    private val museumStorage: MuseumStorage,
+) {
+    // …
+    suspend fun refresh() {
+        museumStorage.saveObjects(museumApi.getData())
+    }
+
+    fun getObjects(): Flow<List<MuseumObject>> = museumStorage.getObjects()
+
+    fun getObjectById(objectId: Int): Flow<MuseumObject?> = museumStorage.getObjectById(objectId)
+}
+```
+
+**ViewModel** (`screens/list/ListViewModel.kt`): de `Flow` wordt een `StateFlow`; `WhileSubscribed(5000)` houdt hem 5 s actief na het verdwijnen van het scherm (overleeft rotatie).
+```kotlin
+class ListViewModel(museumRepository: MuseumRepository) : ViewModel() {
+    val objects: StateFlow<List<MuseumObject>> =
+        museumRepository.getObjects()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+}
+```
+(`DetailViewModel` geeft alleen `museumRepository.getObjectById(objectId)` door; het scherm doet `collectAsStateWithLifecycle(initialValue = null)`.)
+
+- Opstap naar les 12 (data persistence): alleen `InMemoryMuseumStorage` vervangen door echte opslag; repository en ViewModel blijven gelijk. Bij ons is `api/Session.kt` de eerste kandidaat (token staat nu alleen in het geheugen).
+- [Let op: bronnen verschillen] `koin.md` zegt "Repository: geen interface" en state via `MutableStateFlow` + `viewModelScope.launch`; slides les 9 dia 31 noemen een interface juist geschikt voor een database en fakes. Tot de les 12-slides of akkoord blijft `koin.md` de lijn.
+- Kanttekening: de template heeft geen loading- of error-state en slikt fouten in (`MuseumApi.kt`: `catch (e: Exception)` → `printStackTrace()` + `emptyList()`), dus een fout ziet eruit als een lege lijst. Onze sealed `UiState` + `ApiStatusException` blijft de lijn.
 
 <!-- Format:
 ### <onderwerp>
