@@ -97,7 +97,8 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 
 `load()` en `loadErrorFor()` staan in `ui/viewmodels/LoadState.kt`:
 - `load(state, loading, error) { request }` zet `loading`, voert `request` uit in `viewModelScope` en zet het resultaat, of bij een fout `error(loadErrorFor(e))`.
-- `CancellationException` wordt altijd opnieuw gegooid; daarna `catch (e: Exception)`. Geen `IOException`/`java.io`.
+- `CancellationException` wordt altijd opnieuw gegooid; daarna `catch (e: Exception)`. Netwerkfouten herkennen met `kotlinx.io.IOException`, nooit `java.io`.
+- `load()` geeft de `Job` terug. Kan een scherm opnieuw laden terwijl een vorige request nog loopt (retry, verversen na wijziging), bewaar de `Job` en doe `job?.cancel()` vóór de volgende `load()`, anders kan een oud antwoord een nieuw overschrijven (projectkeuze).
 - `loadErrorFor(e)`:
 
   | Fout | String-key |
@@ -105,7 +106,8 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
   | `ApiStatusException` 401 | `load_error_unauthorized` |
   | `ApiStatusException` 404 | `load_error_not_found` |
   | `ApiStatusException` overig | `load_error_server` |
-  | andere exception (geen verbinding) | `load_error_network` |
+  | `IOException` (kotlinx.io, geen verbinding) | `load_error_network` |
+  | andere exception | `load_error_server` |
 - De repository gooit `ApiStatusException` bij een niet-2xx-status (`successBody()` in `api/AuthRepository.kt`); `load()` vangt (projectkeuze, slides-p2 les 11 *Aanvulling*).
 - Geen `ApiOperation`/`safeApiCall` (slides les 11 dia 14): projectkeuze les 11 *Aanvulling*.
 - Formulieren opslaan gaat via `submit { }` (sectie 1), niet via `load()`.
@@ -172,7 +174,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 4. Geen data of formuliervelden in `remember`/`rememberSaveable`; die horen in de ViewModel.
 5. Geen netwerkcall vanuit een composable (`LaunchedEffect { repository… }`, `rememberCoroutineScope`); altijd via de ViewModel.
 6. Geen eigen try/catch voor laden en geen `ApiOperation`-wrapper: gebruik `load()`.
-7. Geen `IOException`/`java.io`; geen `CancellationException` opslokken (eerst opnieuw gooien, dan `catch (e: Exception)`).
+7. Geen `java.io` (wel `kotlinx.io.IOException`); geen `CancellationException` opslokken (eerst opnieuw gooien, dan `catch (e: Exception)`).
 8. Geen wachtwoord of token in `SavedStateHandle`.
 9. Geen gedeelde ViewModel als er per stap al iets naar de server gaat.
 
