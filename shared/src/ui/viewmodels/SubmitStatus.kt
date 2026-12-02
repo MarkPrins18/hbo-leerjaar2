@@ -1,4 +1,4 @@
-package nl.carsharing.app.ui.screens
+package nl.carsharing.app.ui.viewmodels
 
 import kotlinx.io.IOException
 import nl.carsharing.app.api.ApiStatusException

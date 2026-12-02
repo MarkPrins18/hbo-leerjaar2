@@ -15,10 +15,10 @@ import androidx.compose.ui.unit.dp
 import contracts.responses.*
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
-import nl.carsharing.app.ui.formatDecimal
-import nl.carsharing.app.ui.formatMoney
 import nl.carsharing.app.ui.icons.*
+import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.util.*
 import org.jetbrains.compose.resources.stringResource
 
 private val sampleTco = TcoResponse(

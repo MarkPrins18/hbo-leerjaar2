@@ -30,31 +30,19 @@ import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.format.char
 import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.date_time_placeholder
 import nl.carsharing.app.resources.dialog_cancel
 import nl.carsharing.app.resources.dialog_ok
 import nl.carsharing.app.resources.select_date_time
 import nl.carsharing.app.ui.icons.AppIcons
-import nl.carsharing.app.ui.jsonSaver
 import nl.carsharing.app.ui.icons.DateRange
 import nl.carsharing.app.ui.theme.CarSharingTheme
+import nl.carsharing.app.ui.util.DateTimeFormat
+import nl.carsharing.app.ui.util.jsonSaver
 import org.jetbrains.compose.resources.stringResource
 
 private const val MILLIS_PER_DAY = 86_400_000L
-
-val DateTimeFormat = LocalDateTime.Format {
-    day()
-    char('-')
-    monthNumber()
-    char('-')
-    year()
-    char(' ')
-    hour()
-    char(':')
-    minute()
-}
 
 @Composable
 fun DateTimeField(

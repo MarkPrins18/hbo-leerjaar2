@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.detail_automatic
 import nl.carsharing.app.resources.detail_seats
-import nl.carsharing.app.ui.screens.CarDetail
+import nl.carsharing.app.ui.models.CarDetail
 import org.jetbrains.compose.resources.stringResource
 
 @Composable

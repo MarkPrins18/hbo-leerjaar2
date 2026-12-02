@@ -16,22 +16,16 @@ import io.ktor.http.isSuccess
 /** Thrown when the server answers with a non-2xx status; [status] is the HTTP status code. */
 class ApiStatusException(val status: Int) : Exception("HTTP $status")
 
-interface AuthRepository {
+class AuthRepository(private val client: HttpClient) {
+
     /** Returns the JWT of the account. */
-    suspend fun login(email: String, password: String): String
-
-    suspend fun register(email: String, password: String): UserResponse
-}
-
-class KtorAuthRepository(private val client: HttpClient) : AuthRepository {
-
-    override suspend fun login(email: String, password: String): String =
+    suspend fun login(email: String, password: String): String =
         client.post("users/login") {
             contentType(ContentType.Application.Json)
             setBody(LoginRequest(email, password))
         }.successBody<LoginResponse>().token
 
-    override suspend fun register(email: String, password: String): UserResponse =
+    suspend fun register(email: String, password: String): UserResponse =
         client.post("users/register") {
             contentType(ContentType.Application.Json)
             setBody(RegisterRequest(email, password))

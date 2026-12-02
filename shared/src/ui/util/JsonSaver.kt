@@ -1,4 +1,4 @@
-package nl.carsharing.app.ui
+package nl.carsharing.app.ui.util
 
 import androidx.compose.runtime.saveable.Saver
 import kotlinx.serialization.json.Json

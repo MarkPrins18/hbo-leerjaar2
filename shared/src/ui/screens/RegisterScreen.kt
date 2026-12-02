@@ -18,30 +18,31 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
-import nl.carsharing.app.ui.icons.AppIcons
-import nl.carsharing.app.ui.icons.Check
-import nl.carsharing.app.ui.icons.Close
+import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** S05: create an account. Calls [onRegistered] after the automatic login that follows. */
 @Composable
 fun RegisterScreen(
-    onBack: () -> Unit,
-    onRegistered: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = { },
+    onRegistered: () -> Unit = { },
     viewModel: RegisterViewModel = koinViewModel()
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(state.status) {
-        if (state.status == SubmitStatus.Success) onRegistered()
+    LaunchedEffect(uiState.status) {
+        if (uiState.status == SubmitStatus.Success) {
+            onRegistered()
+            viewModel.onNavigated()
+        }
     }
 
     RegisterContent(
-        state = state,
+        uiState = uiState,
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
         onRepeatPasswordChange = viewModel::onRepeatPasswordChange,
@@ -55,7 +56,7 @@ fun RegisterScreen(
 
 @Composable
 fun RegisterContent(
-    state: RegisterUiState,
+    uiState: RegisterUiState,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onRepeatPasswordChange: (String) -> Unit,
@@ -68,36 +69,36 @@ fun RegisterContent(
     AuthFrame(stringResource(Res.string.register_title), modifier, onBack) {
         Text(stringResource(Res.string.auth_email), style = MaterialTheme.typography.bodyMedium)
         CompactTextField(
-            value = state.email,
+            value = uiState.email,
             onValueChange = onEmailChange,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth()
         )
         Text(stringResource(Res.string.auth_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(
-            value = state.password,
+            value = uiState.password,
             onValueChange = onPasswordChange,
-            visible = state.passwordVisible,
+            visible = uiState.passwordVisible,
             onToggleVisible = onTogglePasswordVisible,
             modifier = Modifier.fillMaxWidth()
         )
         Text(stringResource(Res.string.register_repeat_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(
-            value = state.repeatPassword,
+            value = uiState.repeatPassword,
             onValueChange = onRepeatPasswordChange,
-            visible = state.repeatPasswordVisible,
+            visible = uiState.repeatPasswordVisible,
             onToggleVisible = onToggleRepeatPasswordVisible,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
-        PasswordCard(state)
+        PasswordCard(uiState)
         PrimaryButton(
             text = stringResource(Res.string.register_title),
             onClick = onRegister,
-            enabled = state.canSubmit,
+            enabled = uiState.canSubmit,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
         )
-        SubmitFeedback(state.status)
+        SubmitFeedback(uiState.status)
     }
 }
 
@@ -111,17 +112,17 @@ private val PasswordRequirement.label: StringResource
     }
 
 @Composable
-private fun PasswordCard(state: RegisterUiState) {
+private fun PasswordCard(uiState: RegisterUiState) {
     DetailCard(title = stringResource(Res.string.auth_password)) {
-        StrengthRow(state.strength)
+        StrengthRow(uiState.strength)
         PasswordRequirement.entries.forEach { requirement ->
             RequirementRow(
                 text = stringResource(requirement.label, PASSWORD_MIN_LENGTH),
-                met = requirement in state.metRequirements
+                met = requirement in uiState.metRequirements
             )
         }
-        RequirementRow(stringResource(Res.string.register_requirement_match), state.passwordsMatch)
-        if (state.passwordTooLong) {
+        RequirementRow(stringResource(Res.string.register_requirement_match), uiState.passwordsMatch)
+        if (uiState.passwordTooLong) {
             RequirementRow(stringResource(Res.string.register_requirement_max_bytes, PASSWORD_MAX_BYTES), met = false)
         }
     }
@@ -182,9 +183,9 @@ private val sampleRegisterState = RegisterUiState(
 private val sampleCompleteRegisterState = sampleRegisterState.copy(password = "Geheim123!", repeatPassword = "Geheim123!")
 
 @Composable
-private fun RegisterPreviewPhone(state: RegisterUiState) {
+private fun RegisterPreviewPhone(uiState: RegisterUiState) {
     RegisterContent(
-        state = state,
+        uiState = uiState,
         onEmailChange = { },
         onPasswordChange = { },
         onRepeatPasswordChange = { },

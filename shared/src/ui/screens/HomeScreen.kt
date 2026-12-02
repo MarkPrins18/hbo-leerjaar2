@@ -15,53 +15,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.format.char
-import kotlinx.serialization.Serializable
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
-import nl.carsharing.app.ui.formatDecimal
-import nl.carsharing.app.ui.jsonSaver
 import nl.carsharing.app.ui.icons.*
+import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.util.*
 import org.jetbrains.compose.resources.stringResource
-
-@Serializable
-data class SearchFilters(
-    val maxPrice: String = "",
-    val maxDistanceKm: String = "",
-    val startTime: LocalDateTime? = null,
-    val endTime: LocalDateTime? = null
-) {
-    val hasValues: Boolean
-        get() = maxPrice.isNotBlank() || maxDistanceKm.isNotBlank() || startTime != null || endTime != null
-}
-
-data class CarListItem(
-    val id: Int,
-    val name: String,
-    val pricePerDay: Double,
-    val distanceKm: Double
-)
-
-private val ShortDateTimeFormat = LocalDateTime.Format {
-    day()
-    char('-')
-    monthNumber()
-    char(' ')
-    hour()
-    char(':')
-    minute()
-}
-
-//check: prices are compared without thousands separator, while formatMoney shows "€ 1.250,00" (search "1.250" fails)
-fun matchesQuery(car: CarListItem, query: String, decimalSeparator: String): Boolean {
-    val needle = query.trim().lowercase()
-    if (needle.isEmpty()) return true
-    val numberNeedle = needle.replace(",", decimalSeparator).replace(".", decimalSeparator)
-    return car.name.lowercase().contains(needle) ||
-        formatDecimal(car.pricePerDay, 2, decimalSeparator).contains(numberNeedle) ||
-        formatDecimal(car.distanceKm, 1, decimalSeparator).contains(numberNeedle)
-}
 
 private val sampleCars = listOf(
     CarListItem(1, "Toyota Yaris", 45.0, 2.4),

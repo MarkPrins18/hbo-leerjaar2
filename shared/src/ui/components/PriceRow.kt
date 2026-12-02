@@ -13,7 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.price_per_day
-import nl.carsharing.app.ui.formatMoney
+import nl.carsharing.app.ui.util.formatMoney
 import org.jetbrains.compose.resources.stringResource
 
 @Composable

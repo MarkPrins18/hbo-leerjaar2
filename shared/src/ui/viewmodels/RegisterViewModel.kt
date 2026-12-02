@@ -1,9 +1,10 @@
-package nl.carsharing.app.ui.screens
+package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.carsharing.app.api.AuthRepository
@@ -58,33 +59,33 @@ class RegisterViewModel(
     private val session: Session
 ) : ViewModel() {
 
-    val state: StateFlow<RegisterUiState>
-        field = MutableStateFlow(RegisterUiState())
+    private val _uiState = MutableStateFlow(RegisterUiState())
+    val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
 
     fun onEmailChange(email: String) {
-        state.update { it.copy(email = email, status = it.status.clearedError()) }
+        _uiState.update { it.copy(email = email, status = it.status.clearedError()) }
     }
 
     fun onPasswordChange(password: String) {
-        state.update { it.copy(password = password, status = it.status.clearedError()) }
+        _uiState.update { it.copy(password = password, status = it.status.clearedError()) }
     }
 
     fun onRepeatPasswordChange(repeatPassword: String) {
-        state.update { it.copy(repeatPassword = repeatPassword, status = it.status.clearedError()) }
+        _uiState.update { it.copy(repeatPassword = repeatPassword, status = it.status.clearedError()) }
     }
 
     fun onTogglePasswordVisible() {
-        state.update { it.copy(passwordVisible = !it.passwordVisible) }
+        _uiState.update { it.copy(passwordVisible = !it.passwordVisible) }
     }
 
     fun onToggleRepeatPasswordVisible() {
-        state.update { it.copy(repeatPasswordVisible = !it.repeatPasswordVisible) }
+        _uiState.update { it.copy(repeatPasswordVisible = !it.repeatPasswordVisible) }
     }
 
     fun onRegister() {
-        val form = state.value
+        val form = _uiState.value
         if (!form.canSubmit) return
-        state.update { it.copy(status = SubmitStatus.Loading) }
+        _uiState.update { it.copy(status = SubmitStatus.Loading) }
 
         viewModelScope.launch {
             val email = form.email.trim()
@@ -92,7 +93,12 @@ class RegisterViewModel(
                 authRepository.register(email, form.password)
                 session.save(authRepository.login(email, form.password))
             }
-            state.update { it.copy(status = status) }
+            _uiState.update { it.copy(status = status) }
         }
+    }
+
+    /** Called after navigating away on [SubmitStatus.Success], so the navigation does not fire again. */
+    fun onNavigated() {
+        _uiState.update { it.copy(status = SubmitStatus.Idle) }
     }
 }

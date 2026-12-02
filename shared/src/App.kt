@@ -12,7 +12,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import nl.carsharing.app.di.appModules
+import nl.carsharing.app.dependencies.appModules
 import nl.carsharing.app.navigation.Route
 import nl.carsharing.app.navigation.carSharingSavedStateConfig
 import nl.carsharing.app.ui.components.NavigationTab

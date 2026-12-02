@@ -15,7 +15,6 @@ dependencies:
   - $libs.androidx.navigation3.ui
   - $libs.androidx.lifecycle.viewmodel.navigation3
   - $libs.kotlinx.serialization.core
-  - $libs.androidx.lifecycle.viewmodel.compose
   - $libs.androidx.lifecycle.runtime.compose
   - $libs.koin.core
   - $libs.koin.compose
