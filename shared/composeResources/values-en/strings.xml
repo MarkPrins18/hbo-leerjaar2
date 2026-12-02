@@ -138,6 +138,10 @@
     <string name="auth_error_invalid_input">Invalid input, check your email address and password</string>
     <string name="auth_error_network">Cannot reach the server, check your connection</string>
     <string name="auth_error_unknown">Something went wrong, please try again later</string>
+    <string name="load_error_unauthorized">Your session has expired, please log in again</string>
+    <string name="load_error_not_found">Not found</string>
+    <string name="load_error_server">Something went wrong on the server, please try again later</string>
+    <string name="load_error_network">No connection, check your internet</string>
     <string name="register_title">Register</string>
     <string name="register_repeat_password">Repeat password</string>
     <string name="register_strength">Strength</string>

@@ -43,26 +43,7 @@ Alle Koin-registratie staat hier, per feature één bestand:
 
 ### Stappenplan: nieuwe feature/scherm met ViewModel
 1. **Repository** in `api/<Feature>Repository.kt`: `class <Feature>Repository(private val client: HttpClient)` met `suspend`-functies. Geen interface; geen `Session` nodig, want de `HttpClient` stuurt het token zelf mee.
-2. **ViewModel** in `ui/viewmodels/<Naam>ViewModel.kt`, dependencies alleen via de constructor (slides-p2 *ViewModel in Compose*, dia 4–7). `UiState`-regel:
-   - Formulier-scherm (login, auto toevoegen): `data class <Naam>UiState(…)`.
-   - Scherm dat data laadt (eis `requirements-kort.md`: loading/error/empty/success):
-     ```kotlin
-     sealed interface <Naam>UiState {
-         data object Loading : <Naam>UiState
-         data class Error(val message: StringResource) : <Naam>UiState
-         data object Empty : <Naam>UiState
-         data class Success(val cars: List<CarListItem>) : <Naam>UiState
-     }
-     ```
-   - State altijd zo, werk in `viewModelScope.launch`:
-     ```kotlin
-     private val _uiState = MutableStateFlow<<Naam>UiState>(<Naam>UiState.Loading)
-     val uiState: StateFlow<<Naam>UiState> = _uiState.asStateFlow()
-     ```
-     Zonder het type tussen `<>` wordt de flow `MutableStateFlow<Loading>` en kun je later geen `Success`/`Error` toewijzen. Bij een formulier (`data class`) is het type niet nodig.
-   - Foutmeldingen:
-     - Formulieren (login/registreren): gebruik `submit { }` / `authErrorFor(status)` / `AuthError` uit `ui/viewmodels/SubmitStatus.kt`.
-     - Laadschermen: zet een eigen melding in `UiState.Error`; een algemene foutmelding-helper maken we bij het eerste laadscherm.
+2. **ViewModel** in `ui/viewmodels/<Naam>ViewModel.kt`, dependencies alleen via de constructor (slides-p2 *ViewModel in Compose*, dia 4–7). `UiState` (vorm, declaratie met `field`, netwerkrequests, foutmeldingen): volg `.claude/uistate.md`.
 3. **Registreren** in `dependencies/<Feature>Module.kt`:
    ```kotlin
    val carModule = module {
@@ -135,11 +116,11 @@ class LoginViewModel(
     private val authRepository: AuthRepository,
     private val session: Session
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(LoginUiState())
-    val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<LoginUiState>
+        field = MutableStateFlow(LoginUiState())
 
     fun onLogin() { /* viewModelScope.launch { submit { session.save(authRepository.login(…)) } } */ }
-    fun onNavigated() { _uiState.update { it.copy(status = SubmitStatus.Idle) } }
+    fun onNavigated() { uiState.update { it.copy(status = SubmitStatus.Idle) } }
 }
 ```
 
