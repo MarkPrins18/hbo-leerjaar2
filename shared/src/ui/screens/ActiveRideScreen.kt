@@ -320,7 +320,7 @@ private fun ColumnScope.ResultDialogContent(result: FinishedRideResult, onClose:
     DialogTitle(stringResource(Res.string.active_ride_finished))
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     DetailRow(stringResource(Res.string.reservation_car), result.carName, labelWidth = labelWidth)
-    DetailRow(stringResource(Res.string.active_ride_ended_at), DateTimeFormat.format(result.endTime), labelWidth = labelWidth)
+    DetailRow(stringResource(Res.string.active_ride_ended_at), formatWeekdayDateTime(result.endTime), labelWidth = labelWidth)
     DetailRow(label = stringResource(Res.string.reservation_status), labelWidth = labelWidth) {
         Chip(stringResource(Res.string.my_reservations_status_completed), emphasized = true)
     }

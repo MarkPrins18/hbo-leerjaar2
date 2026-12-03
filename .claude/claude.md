@@ -27,7 +27,7 @@ Schoolproject autodeelplatform: Ktor-API (`server`) + Compose-app (`shared`, And
 
 ## Modules
 - `contracts`: alleen `@Serializable` klassen (`contracts.models`/`requests`/`responses`), geen logica, geen server-only velden.
-- `shared`: Compose-UI (Android+iOS), zoals de demo's van de docent. Schermen: `ui/screens/<Naam>Screen.kt` met `@Preview`; theme `ui/theme/`; HTTP-client `api/`; Koin-modules per feature in `dependencies/`. Teksten in `composeResources/values/strings.xml` (NL) én `values-en/` (EN) via `stringResource(Res.string.x)`, nooit hard.
+- `shared`: Compose-UI (Android+iOS), zoals de demo's van de docent. Schermen: `ui/screens/<Naam>Screen.kt` met `@Preview`; theme `ui/theme/`; HTTP-client `api/`; Koin-modules per feature in `dependencies/`. Teksten in `composeResources/values/strings.xml` (NL) én `values-en/` (EN) via `stringResource(Res.string.x)`, nooit hard; taalonafhankelijke format-/eenheidstrings (alleen placeholders, eenheden of symbolen) alleen in `values/`.
 - `androidApp` / `iosApp`: alleen het startpunt dat `App()` toont.
 
 ## Lees eerst

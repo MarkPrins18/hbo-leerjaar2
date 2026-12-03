@@ -25,12 +25,10 @@
     <string name="home_car_photo">Photo of the car</string>
     <string name="price_amount">€%1$s</string>
     <string name="price_per_day">per day</string>
-    <string name="distance_km">%1$s km</string>
 
     <string name="detail_back">Back</string>
     <string name="detail_photo_previous">Previous photo</string>
     <string name="detail_photo_next">Next photo</string>
-    <string name="detail_photo_page">%1$d/%2$d</string>
     <string name="detail_automatic">Automatic</string>
     <string name="detail_seats">%1$d seats</string>
     <string name="detail_doors">%1$d doors</string>
@@ -44,7 +42,6 @@
     <string name="detail_rental_terms">Rental terms</string>
     <string name="detail_pickup">Pick-up</string>
     <string name="detail_return">Return</string>
-    <string name="detail_opening_hours">%1$s - %2$s</string>
     <string name="detail_rent">Rent</string>
 
     <string name="my_cars_title">My cars</string>
@@ -70,12 +67,6 @@
     <string name="fuel_lpg">LPG</string>
     <string name="fuel_electric">Electric</string>
     <string name="fuel_hydrogen">Hydrogen</string>
-    <string name="unit_litres">%1$s l</string>
-    <string name="unit_kwh">%1$s kWh</string>
-    <string name="unit_kg_h2">%1$s kg H2</string>
-    <string name="unit_litres_per_100km">%1$s l/100 km</string>
-    <string name="unit_kwh_per_100km">%1$s kWh/100 km</string>
-    <string name="unit_kg_per_100km">%1$s kg/100 km</string>
 
     <string name="grouping_separator">,</string>
     <string name="drive_fuel">Fuel</string>
@@ -91,12 +82,9 @@
     <string name="form_check_rdw">Check with RDW</string>
     <string name="form_approved">✓ Approved</string>
     <string name="form_rdw">RDW</string>
-    <string name="form_year_color">· %1$d · %2$s</string>
     <string name="form_rdw_details">%1$s · %2$d kg curb weight · %3$s</string>
     <string name="form_add_photo">Add photo</string>
-    <string name="form_add_photo_plus">+</string>
     <string name="form_location_here">Car is here</string>
-    <string name="form_coordinates">%1$s, %2$s</string>
     <string name="form_brand">Make</string>
     <string name="form_model">Model</string>
     <string name="form_production_year">Year</string>
@@ -170,7 +158,6 @@
     <string name="reservation_total">Total price</string>
     <string name="reservation_close">Close</string>
     <string name="reservation_to_rides">To my rides</string>
-    <string name="reservation_car_name">%1$s (%2$s)</string>
     <string name="reservation_error_period">The end time must be after the start time.</string>
 
     <string name="my_reservations_active_ride">Ride in progress</string>
@@ -188,7 +175,6 @@
     <string name="my_reservations_until">Until %1$s</string>
     <string name="my_reservations_start_ride">Start ride</string>
     <string name="my_reservations_cancel">Cancel</string>
-    <string name="my_reservations_date_time">%1$s %2$d %3$s  %4$s</string>
     <string-array name="my_reservations_weekdays">
         <item>Mon</item>
         <item>Tue</item>
@@ -223,27 +209,19 @@
     <string name="active_ride_started_until">Started at %1$s · reservation until %3$s %2$d, %4$s</string>
     <string name="active_ride_park_hint">Park the car and then finish the ride.</string>
     <string name="active_ride_measured">measured via GPS/sensors (read-only)</string>
-    <string name="active_ride_distance_m">%1$s m</string>
     <string name="active_ride_avg_acceleration">Avg. acceleration</string>
     <string name="active_ride_avg_deceleration">Avg. deceleration</string>
-    <string name="active_ride_acceleration_value">%1$s m/s²</string>
     <string name="active_ride_parking_spot">Parking spot</string>
-    <string name="active_ride_coordinates">%1$s, %2$s</string>
     <string name="active_ride_finish_confirm">Confirm finishing ride</string>
     <string name="active_ride_finished">Ride finished</string>
     <string name="active_ride_ended_at">Ended</string>
     <string name="active_ride_bonus_points">Bonus points</string>
-    <string name="active_ride_bonus_value">+%1$d</string>
 
     <string name="ride_history_title">Ride history</string>
     <string name="ride_history_section">Completed rides</string>
     <string name="ride_history_stat_rides">Rides</string>
     <string name="ride_history_stat_total_distance">Total distance</string>
     <string name="ride_history_empty">You have not completed any rides yet</string>
-    <string name="ride_history_date">%1$s %2$d %3$s %4$d</string>
-    <string name="ride_history_time_range">%1$s – %2$s</string>
-    <string name="ride_history_distance_duration">%1$s  ·  %2$s</string>
-    <string name="ride_history_duration_minutes">%1$d min</string>
     <string name="ride_history_duration_hours">%1$d h %2$d min</string>
     <string name="ride_history_details">Ride details</string>
     <string name="ride_history_date_label">Date</string>
