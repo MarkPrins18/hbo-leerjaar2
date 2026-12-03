@@ -12,7 +12,7 @@ Zoveel mogelijk zit in `shared`, zodat Android en iOS het delen. `androidApp` en
 | de tabs van de bottom bar | `shared/src/ui/components/BottomNavigationBar.kt` (`NavigationTab`) |
 | iconen | `shared/src/ui/icons/` (`AppIcons.<Naam>`) |
 | routes (welke schermen er zijn + argumenten) | `shared/src/navigation/Routes.kt` |
-| welk scherm bij welke route hoort, startscherm, tab wisselen | `shared/src/App.kt` (`NavDisplay`) |
+| welk scherm bij welke route hoort, back stacks, tab wisselen | `shared/src/App.kt` (`NavDisplay`); uitleg in `.claude/nav3.md` |
 | kleuren (licht en donker) | `shared/src/ui/theme/Theme.kt` (`CarSharingPalette`, `AppColors`) |
 | licht/donker kiezen | `shared/src/ui/theme/Theme.kt` |
 | lettertypen | `shared/src/ui/theme/Type.kt` |
@@ -36,7 +36,7 @@ Zoveel mogelijk zit in `shared`, zodat Android en iOS het delen. `androidApp` en
 shared/                          ← ALLES wat Android en iOS delen
 ├── module.yaml                  libraries + resources aanzetten
 ├── src/
-│   ├── App.kt                   root: thema + Scaffold + NavDisplay (back stack)
+│   ├── App.kt                   root: thema + Scaffold + NavDisplay (back stack per tab)
 │   ├── api/ApiClient.kt         Ktor-client naar de server
 │   ├── navigation/Routes.kt     routes (NavKeys) + SavedStateConfiguration
 │   └── ui/
@@ -59,7 +59,7 @@ androidApp/                      ← alleen wat Android verplicht
     ├── values/themes.xml        venster-thema licht
     ├── values-night/themes.xml  venster-thema donker
     ├── drawable/ + mipmap-anydpi-v26/   app-icoon
-    └── xml/network_security_config.xml  http naar 10.0.2.2 / localhost
+    └── xml/network_security_config.xml  http naar localhost / 10.0.2.2
 
 iosApp/                          ← alleen wat iOS verplicht
 ├── module.yaml
@@ -86,7 +86,7 @@ MainActivity.kt                           ContentView.swift
                        ↓
               Scaffold
                        ↓
-              NavDisplay                   back stack: rememberNavBackStack(…, Route.Search)
+              NavDisplay                   stack: authStack of tabStacks[currentTab]
                        ↓                   routes: navigation/Routes.kt
               bovenste route → scherm      bv. Route.Search → HomeScreen (ui/screens/HomeScreen.kt)
                ├─ tekst:   stringResource(Res.string.x)    → composeResources/values*/strings.xml
@@ -108,20 +108,14 @@ MainActivity.kt                           ContentView.swift
 ### Gedeelde UI
 1. `shared/src/App.kt`: `CarSharingTheme { Scaffold { innerPadding -> NavDisplay(…, Modifier.padding(innerPadding)) } }`.
 2. `shared/src/ui/theme/Theme.kt`: `isSystemInDarkTheme()` kiest de donkere of lichte kleuren van `CarSharingPalette` (lettertypen uit `Type.kt`).
-3. `NavDisplay` toont het scherm van de bovenste route op de back stack; bij de start is dat `Route.Search` → `HomeScreen`.
+3. `NavDisplay` toont het scherm van de bovenste route op de back stack; bij de start is dat `Route.Login` → `LoginScreen`, na inloggen `Route.Search` → `HomeScreen`.
 
 ### Navigatie (Navigation 3)
-1. `shared/src/navigation/Routes.kt`: elke bestemming is een `@Serializable` route in `sealed interface Route : NavKey` (`data object`, of `data class` met argument, bv. `carId: Int`). `carSharingSavedStateConfig` registreert alle routes, zodat de back stack ook op iOS bewaard kan worden.
-2. `shared/src/App.kt`: `rememberNavBackStack(carSharingSavedStateConfig, Route.Search)` is de back stack; `NavDisplay` koppelt in `entryProvider { entry<Route.X> { XScreen(…) } }` elke route aan een scherm.
-3. Navigeren: `backStack.add(Route.X)`; terug (pijltje of systeem-terug): `backStack.removeLastOrNull()`.
-4. Schermen kennen de back stack niet: ze krijgen callbacks (`onBack`, `onTabClick`, …) die in `App.kt` worden ingevuld.
-5. Bottom bar: elk scherm tekent hem zelf via `ScreenScaffold`. Een tik op een tab doet `backStack.clear()` + `backStack.add(<route van de tab>)`: Zoeken → `Route.Search` (HomeScreen), Ritten → `Route.Rides`, Account → `Route.Account`.
-6. Ritten en Account tonen voorlopig `PlaceholderScreen`; Account heeft daarop een knop naar Mijn auto's (`Route.MyCars`).
-
-### Scherm toevoegen aan de navigatie
-1. Route toevoegen in `Routes.kt`: `@Serializable data object X : Route` (of `data class X(val carId: Int) : Route`).
-2. In `App.kt` een `entry<Route.X> { XScreen(onBack = { backStack.removeLastOrNull() }, onTabClick = onTabClick) }` toevoegen.
-3. Vanaf een ander scherm: callback invullen met `backStack.add(Route.X)`.
+Zie `.claude/nav3.md`: routes, de stacks (login + één per tab), tab/terug-gedrag en het stappenplan voor een nieuw scherm. Kort:
+1. Routes staan in `shared/src/navigation/Routes.kt`; `App.kt` koppelt ze in `entryProvider { entry<Route.X> { … } }` aan een scherm.
+2. Navigeren via `navigate(Route.X)` en `goBack` in `App.kt`, niet rechtstreeks op een stack.
+3. Schermen kennen de back stack niet: ze krijgen callbacks (`onBack`, `onTabClick`, …). De bottom bar tekent elk scherm zelf via `ScreenScaffold`.
+4. Ritten en Account tonen voorlopig `PlaceholderScreen`; Account heeft daarop een knop naar Mijn auto's (`Route.MyCars`).
 
 ### Tekst toevoegen
 1. Zet de tekst in **beide** bestanden met dezelfde `name`:
@@ -141,5 +135,5 @@ Zet plaatjes voor schermen **niet** in `androidApp/res/drawable`; die map is all
 ## Goed om te weten
 - **Waarom staan `app_name` en de thema's in `androidApp`?** Het Android-manifest kan geen Compose-resources lezen. De naam onder het icoon en het venster-thema (vóórdat Compose tekent) moeten daarom uit Android-resources komen. De echte kleuren van de schermen staan in `shared/src/ui/theme/`.
 - **App-icoon:** kan niet gedeeld worden. Android gebruikt `res/mipmap` + `res/drawable`; iOS heeft later een `Assets.xcassets/AppIcon.appiconset` in `iosApp` nodig.
-- **Server-adres:** `DEFAULT_BASE_URL = "http://10.0.2.2:8080"` in `shared/src/api/ApiClient.kt` werkt alleen op de Android-emulator. Op de iOS-simulator is het `localhost`; dat moet nog per platform geregeld worden.
+- **Server-adres:** `DEFAULT_BASE_URL` (= `LOCAL_BASE_URL`, `http://localhost:8080`) in `shared/src/api/ApiClient.kt`. Werkt op de iOS-simulator direct en op Android-emulator/tablet na `scripts\android-device.bat` (`adb reverse`). Zie `.claude/device-testing.md`.
 - **Bouwen:** `./kotlin build` (Windows: `.\kotlin.bat build`). `iosApp` bouwt alleen op macOS.
