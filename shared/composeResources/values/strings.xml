@@ -268,13 +268,13 @@
     <string name="account_edit_details">Gegevens wijzigen</string>
     <string name="account_bonus_points">Bonuspunten</string>
     <string name="account_completed_rides">Afgeronde ritten</string>
-    <string name="account_my_cars">Mijn auto\'s (%1$d)</string>
+    <string name="account_my_cars">Mijn auto's (%1$d)</string>
     <string name="account_dark_mode">Donkere modus</string>
     <string name="account_language">Taal</string>
     <string name="account_report_problem">Probleem melden</string>
     <string name="account_logout">Uitloggen</string>
     <string name="account_section_appearance">Uiterlijk</string>
-    <string name="account_section_your_cars">Jouw auto\'s</string>
+    <string name="account_section_your_cars">Jouw auto's</string>
     <string name="account_balance">Saldo</string>
     <string name="account_ride_history_count">Rittenhistorie (%1$d)</string>
     <string name="account_email_invalid">Geen geldig e-mailadres</string>
