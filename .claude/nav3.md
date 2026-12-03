@@ -6,7 +6,7 @@
 
 ## Stacks
 - `tabStacks: Map<NavigationTab, NavBackStack>`: per tab een eigen `rememberNavBackStack(carSharingSavedStateConfig, tab.root)`. Er is geen aparte login-stack: Login/Register komen bovenop de actieve stack.
-- Actieve stack: `currentTab` (`rememberSaveable`) → `tabStacks.getValue(currentTab)`. `loggedIn` (`rememberSaveable`) bepaalt alleen of Login ertussen komt.
+- Actieve stack: `currentTab` (`rememberSaveable`) → `tabStacks.getValue(currentTab)`. `loggedIn` = `Session.token != null` (`collectAsStateWithLifecycle`), één bron van waarheid; bepaalt alleen of Login ertussen komt. Lambdas lezen `isLoggedIn()` (`session.token.value`).
 - Elke stack wordt altijd gedecoreerd via `rememberStackEntries` (`rememberDecoratedNavEntries` met een eigen `rememberSaveableStateHolderNavEntryDecorator` + `rememberViewModelStoreNavEntryDecorator`), ook als hij niet zichtbaar is. `NavDisplay` krijgt: tab Search → Search-entries; andere tab → Search-entries + entries van die tab.
 - Waarom: geef je `NavDisplay` alleen de actieve `backStack`, dan zien de decorators de entries van de verlaten tab als gepopt en wissen ze `rememberSaveable`-state en ViewModels (getest op tablet: kenteken in AddCar, zoekterm op Zoeken en verwijderde auto op Mijn auto's waren weg na een tabwissel). Eigen decorators per stack: dezelfde route in twee stacks deelt geen state.
 
@@ -18,8 +18,9 @@
 
 ## Gedrag
 - Login (S00): Zoeken is openbaar. `navigateLoggedIn(route)` (bij [Huren]) en een tik op tab Ritten/Account zonder login zetten `Route.Login(redirect)` bovenop de actieve stack; `redirect` is de gewenste route of tab-root. Terug vanaf Login/Register = gewoon pop, dus terug naar waar je was, niet ingelogd.
-- `onLoggedIn` (Login én Register, want registreren logt in): haalt Login/Register van de stack (terug komt dus niet meer op Login, en de decorators wissen hun state en ViewModels incl. wachtwoord), zet `loggedIn = true` en gaat naar `redirect`: tab-root → `showTabRoot(tab)`, anders `navigate(redirect)` (Reservation op de Search-stack).
-- Uitloggen (`logout`, S08 → S01): `Session.clear()` (token wissen), `loggedIn = false`, alle stacks terug naar hun root, `currentTab = Search`.
+- `onLoggedIn` (Login én Register, want registreren logt in): haalt Login/Register van de stack (terug komt dus niet meer op Login, en de decorators wissen hun state en ViewModels incl. wachtwoord), (het token staat dan al in `Session`, dus `loggedIn` is true) en gaat naar `redirect`: tab-root → `showTabRoot(tab)`, anders `navigate(redirect)` (Reservation op de Search-stack).
+- Uitloggen (`logout`, S08 → S01): `Session.clear()` (token wissen, dus `loggedIn` false), alle stacks terug naar hun root, `currentTab = Search`.
+- Niet ingelogd (ook na process death: het token staat alleen in geheugen, de stacks worden wel hersteld): een `LaunchedEffect(loggedIn)` haalt `Reservation` van de Search-stack, zet Rides en Account terug naar hun root en wisselt naar Search. Schermen die login vragen blijven zo nooit zonder token staan.
 - Tab-klik (`onTabClick`): andere tab → `currentTab` wisselen; de stack van die tab blijft bewaard. Dezelfde tab nogmaals → terug naar de root van die tab.
 - `navigate(route)`: voegt toe aan de actieve stack, niet als dezelfde route er al bovenop staat.
 - `goBack`: pop; op de root van Rides/Account → naar de Search-tab.

@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -42,7 +44,10 @@ fun App() {
 private fun AppContent() {
     CarSharingTheme {
         val session = koinInject<Session>()
-        var loggedIn by rememberSaveable { mutableStateOf(false) }
+        // Session is the only source of truth: after process death the token is gone, the saved stacks are not
+        val token by session.token.collectAsStateWithLifecycle()
+        val loggedIn = token != null
+        val isLoggedIn = { session.token.value != null }
         var currentTab by rememberSaveable { mutableStateOf(NavigationTab.Search) }
         val tabStacks = mapOf(
             NavigationTab.Search to rememberNavBackStack(carSharingSavedStateConfig, NavigationTab.Search.root),
@@ -57,7 +62,7 @@ private fun AppContent() {
             if (stack.lastOrNull() != route) stack.add(route)
         }
         val navigateLoggedIn: (Route) -> Unit = { route ->
-            navigate(if (loggedIn) route else Route.Login(redirect = route))
+            navigate(if (isLoggedIn()) route else Route.Login(redirect = route))
         }
         val goBack: () -> Unit = {
             val stack = currentStack()
@@ -73,7 +78,7 @@ private fun AppContent() {
         val onTabClick: (NavigationTab) -> Unit = { tab ->
             when {
                 tab == currentTab -> showTabRoot(tab)
-                tab != NavigationTab.Search && !loggedIn -> navigate(Route.Login(redirect = tab.root))
+                tab != NavigationTab.Search && !isLoggedIn() -> navigate(Route.Login(redirect = tab.root))
                 else -> currentTab = tab
             }
         }
@@ -82,15 +87,23 @@ private fun AppContent() {
             val stack = currentStack()
             val redirect = stack.filterIsInstance<Route.Login>().last().redirect
             stack.removeAll { it is Route.Login || it is Route.Register }
-            loggedIn = true
             val tab = NavigationTab.entries.firstOrNull { it.root == redirect }
             if (tab != null) showTabRoot(tab) else navigate(redirect)
         }
         val logout: () -> Unit = {
             session.clear()
-            loggedIn = false
             tabStacks.values.forEach { stack -> while (stack.size > 1) stack.removeLastOrNull() }
             currentTab = NavigationTab.Search
+        }
+
+        // Restored stacks may hold screens that need login (e.g. after process death): back to public Search
+        LaunchedEffect(loggedIn) {
+            if (!loggedIn) {
+                tabStacks.getValue(NavigationTab.Search).removeAll { it is Route.Reservation }
+                showTabRoot(NavigationTab.Rides)
+                showTabRoot(NavigationTab.Account)
+                currentTab = NavigationTab.Search
+            }
         }
 
         val entryProvider = entryProvider<NavKey> {
