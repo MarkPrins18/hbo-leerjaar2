@@ -69,17 +69,23 @@ private fun AppContent() {
             if (stack.size > 1) stack.removeLastOrNull()
             else if (currentTab != NavigationTab.Search) currentTab = NavigationTab.Search
         }
+        // Rides and Account are empty while logged out (see clearLoggedInStacks), so their root is added when shown
+        val showTab: (NavigationTab) -> Unit = { tab ->
+            val stack = tabStacks.getValue(tab)
+            if (stack.isEmpty()) stack.add(tab.root)
+            currentTab = tab
+        }
         // Also for cross-tab navigation, e.g. from the Search stack to the Rides root
         val showTabRoot: (NavigationTab) -> Unit = { tab ->
             val stack = tabStacks.getValue(tab)
             while (stack.size > 1) stack.removeLastOrNull()
-            currentTab = tab
+            showTab(tab)
         }
         val onTabClick: (NavigationTab) -> Unit = { tab ->
             when {
                 tab == currentTab -> showTabRoot(tab)
                 tab != NavigationTab.Search && !isLoggedIn() -> navigate(Route.Login(redirect = tab.root))
-                else -> currentTab = tab
+                else -> showTab(tab)
             }
         }
         // Login/Register are popped, so back does not return to them and their state (with the password) is cleared
@@ -90,19 +96,25 @@ private fun AppContent() {
             val tab = NavigationTab.entries.firstOrNull { it.root == redirect }
             if (tab != null) showTabRoot(tab) else navigate(redirect)
         }
+        // Emptied, not reset to their root: only a root that leaves the stack counts as popped,
+        // so the decorators clear its saved state and ViewModels and the next user gets a fresh screen
+        val clearLoggedInStacks: () -> Unit = {
+            tabStacks.getValue(NavigationTab.Rides).clear()
+            tabStacks.getValue(NavigationTab.Account).clear()
+            currentTab = NavigationTab.Search
+        }
         val logout: () -> Unit = {
             session.clear()
-            tabStacks.values.forEach { stack -> while (stack.size > 1) stack.removeLastOrNull() }
-            currentTab = NavigationTab.Search
+            val searchStack = tabStacks.getValue(NavigationTab.Search)
+            while (searchStack.size > 1) searchStack.removeLastOrNull()
+            clearLoggedInStacks()
         }
 
         // Restored stacks may hold screens that need login (e.g. after process death): back to public Search
         LaunchedEffect(loggedIn) {
             if (!loggedIn) {
                 tabStacks.getValue(NavigationTab.Search).removeAll { it is Route.Reservation }
-                showTabRoot(NavigationTab.Rides)
-                showTabRoot(NavigationTab.Account)
-                currentTab = NavigationTab.Search
+                clearLoggedInStacks()
             }
         }
 
@@ -152,6 +164,7 @@ private fun AppContent() {
                 )
             }
             entry<Route.Account> {
+                // TODO: pass darkMode/onDarkModeChange from an app setting that CarSharingTheme also uses; the theme now follows the system
                 AccountScreen(
                     onMyCarsClick = { navigate(Route.MyCars) },
                     onRideHistoryClick = { navigate(Route.RideHistory) },

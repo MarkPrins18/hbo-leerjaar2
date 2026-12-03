@@ -51,6 +51,7 @@ data class ProblemReport(
 
 private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Language }
 
+// TODO backend: remove; an AccountViewModel (uistate.md) loads this: email and bonus points from GET /users/me, the counts from the server
 private val sampleAccount = AccountSummary(
     email = "jan@voorbeeld.nl",
     bonusPoints = 128,
@@ -63,6 +64,7 @@ private fun isValidEmail(email: String): Boolean = EMAIL_PATTERN.matches(email.t
 @Composable
 fun AccountScreen(
     modifier: Modifier = Modifier,
+    // TODO: not connected yet (App.kt); dark mode must switch CarSharingTheme via an app setting
     darkMode: Boolean = false,
     onDarkModeChange: (Boolean) -> Unit = { },
     onMyCarsClick: () -> Unit = { },
@@ -70,7 +72,8 @@ fun AccountScreen(
     onLogout: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { }
 ) {
-    var dialog by remember { mutableStateOf<AccountDialog?>(null) }
+    var dialog by rememberSaveable { mutableStateOf<AccountDialog?>(null) }
+    // TODO: the choice only changes the label here; it must switch the app language (and be remembered)
     var language by remember { mutableStateOf(AppLanguage.Dutch) }
     val account = sampleAccount
 
@@ -99,14 +102,17 @@ fun AccountScreen(
         )
         AccountDialog.ChangeEmail -> ChangeEmailDialog(
             currentEmail = account.email,
+            // TODO backend: change the email on the server via the AccountViewModel (no endpoint yet)
             onConfirm = { _, _ -> dialog = AccountDialog.Options },
             onDismiss = { dialog = AccountDialog.Options }
         )
         AccountDialog.ChangePassword -> ChangePasswordDialog(
+            // TODO backend: change the password on the server via the AccountViewModel (no endpoint yet)
             onConfirm = { _, _ -> dialog = AccountDialog.Options },
             onDismiss = { dialog = AccountDialog.Options }
         )
         AccountDialog.DeleteAccount -> DeleteAccountDialog(
+            // TODO backend: delete the account on the server via the AccountViewModel before logging out (no endpoint yet)
             onConfirm = {
                 dialog = null
                 onLogout()
@@ -114,6 +120,7 @@ fun AccountScreen(
             onDismiss = { dialog = AccountDialog.Options }
         )
         AccountDialog.ReportProblem -> ReportProblemDialog(
+            // TODO backend: send the report to the server (no endpoint yet)
             onConfirm = { dialog = null },
             onDismiss = { dialog = null }
         )
