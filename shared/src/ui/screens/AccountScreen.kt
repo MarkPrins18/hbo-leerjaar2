@@ -20,6 +20,7 @@ import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.*
 
 private val EMAIL_PATTERN = Regex("""^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$""")
@@ -395,7 +396,7 @@ private fun ChangePasswordDialog(
         onDismiss = onDismiss,
         confirmButton = {
             PrimaryButton(stringResource(Res.string.common_save), onClick = {
-                if (currentPassword.isNotEmpty() && isValidPassword(newPassword) && newPassword == repeatedPassword) {
+                if (currentPassword.isNotEmpty() && isValidPassword(newPassword) && passwordsMatch(newPassword, repeatedPassword)) {
                     onConfirm(currentPassword, newPassword)
                 }
             })

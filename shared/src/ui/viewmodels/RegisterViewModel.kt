@@ -9,20 +9,6 @@ import kotlinx.coroutines.launch
 import nl.carsharing.app.api.AuthRepository
 import nl.carsharing.app.api.Session
 
-const val PASSWORD_MIN_LENGTH = 8
-
-/** BCrypt on the server ignores everything after the first 72 bytes, so the server rejects longer passwords. */
-const val PASSWORD_MAX_BYTES = 72
-
-/** The password rules of `validatePassword` in `server/src/services/CarValidation.kt`. */
-enum class PasswordRequirement(val isMetBy: (String) -> Boolean) {
-    MinLength({ it.length >= PASSWORD_MIN_LENGTH }),
-    Uppercase({ password -> password.any { it.isUpperCase() } }),
-    Lowercase({ password -> password.any { it.isLowerCase() } }),
-    Digit({ password -> password.any { it.isDigit() } }),
-    SpecialCharacter({ password -> password.any { !it.isLetterOrDigit() } })
-}
-
 data class RegisterUiState(
     val email: String = "",
     val password: String = "",
@@ -31,24 +17,10 @@ data class RegisterUiState(
     val repeatPasswordVisible: Boolean = false,
     val status: SubmitStatus = SubmitStatus.Idle
 ) {
-    val metRequirements: Set<PasswordRequirement>
-        get() = PasswordRequirement.entries.filter { it.isMetBy(password) }.toSet()
-
-    /** 0 to 5: the number of met requirements, shown as the strength bar. */
-    val strength: Int
-        get() = metRequirements.size
-
-    val passwordsMatch: Boolean
-        get() = password.isNotEmpty() && password == repeatPassword
-
-    val passwordTooLong: Boolean
-        get() = password.encodeToByteArray().size > PASSWORD_MAX_BYTES
-
     val canSubmit: Boolean
         get() = email.isNotBlank() &&
-            metRequirements.size == PasswordRequirement.entries.size &&
-            passwordsMatch &&
-            !passwordTooLong &&
+            isValidPassword(password) &&
+            passwordsMatch(password, repeatPassword) &&
             status != SubmitStatus.Loading
 }
 

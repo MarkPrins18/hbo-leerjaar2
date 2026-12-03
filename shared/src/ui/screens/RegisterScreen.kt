@@ -4,13 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -18,10 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
-import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.viewmodels.*
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -102,74 +98,10 @@ fun RegisterContent(
     }
 }
 
-private val PasswordRequirement.label: StringResource
-    get() = when (this) {
-        PasswordRequirement.MinLength -> Res.string.register_requirement_min_length
-        PasswordRequirement.Uppercase -> Res.string.register_requirement_uppercase
-        PasswordRequirement.Lowercase -> Res.string.register_requirement_lowercase
-        PasswordRequirement.Digit -> Res.string.register_requirement_digit
-        PasswordRequirement.SpecialCharacter -> Res.string.register_requirement_special
-    }
-
 @Composable
 private fun PasswordCard(uiState: RegisterUiState) {
     DetailCard(title = stringResource(Res.string.auth_password)) {
-        StrengthRow(uiState.strength)
-        PasswordRequirement.entries.forEach { requirement ->
-            RequirementRow(
-                text = stringResource(requirement.label, PASSWORD_MIN_LENGTH),
-                met = requirement in uiState.metRequirements
-            )
-        }
-        RequirementRow(stringResource(Res.string.register_requirement_match), uiState.passwordsMatch)
-        if (uiState.passwordTooLong) {
-            RequirementRow(stringResource(Res.string.register_requirement_max_bytes, PASSWORD_MAX_BYTES), met = false)
-        }
-    }
-}
-
-@Composable
-private fun StrengthRow(strength: Int) {
-    val colors = MaterialTheme.colorScheme
-    val label = when {
-        strength <= 2 -> Res.string.register_strength_weak
-        strength <= 4 -> Res.string.register_strength_medium
-        else -> Res.string.register_strength_strong
-    }
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = stringResource(Res.string.register_strength),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.width(96.dp)
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            repeat(PasswordRequirement.entries.size) { index ->
-                Box(
-                    Modifier
-                        .size(width = 16.dp, height = 10.dp)
-                        .background(if (index < strength) colors.primary else colors.outlineVariant)
-                )
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun RequirementRow(text: String, met: Boolean) {
-    val color = if (met) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = if (met) AppIcons.Check else AppIcons.Close,
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
+        PasswordChecklist(password = uiState.password, repeatedPassword = uiState.repeatPassword)
     }
 }
 

@@ -132,17 +132,6 @@
     <string name="load_error_network">No connection, check your internet</string>
     <string name="register_title">Register</string>
     <string name="register_repeat_password">Repeat password</string>
-    <string name="register_strength">Strength</string>
-    <string name="register_strength_weak">Weak</string>
-    <string name="register_strength_medium">Medium</string>
-    <string name="register_strength_strong">Strong</string>
-    <string name="register_requirement_min_length">At least %1$d characters</string>
-    <string name="register_requirement_uppercase">An uppercase letter</string>
-    <string name="register_requirement_lowercase">A lowercase letter</string>
-    <string name="register_requirement_digit">A digit</string>
-    <string name="register_requirement_special">A special character (e.g. ! or #)</string>
-    <string name="register_requirement_match">Passwords match</string>
-    <string name="register_requirement_max_bytes">At most %1$d bytes long (special characters can count double)</string>
 
     <string name="reservation_title">Reserve</string>
     <string name="reservation_period">Period</string>
@@ -235,12 +224,13 @@
     <string name="password_strength_weak">Weak</string>
     <string name="password_strength_medium">Medium</string>
     <string name="password_strength_strong">Strong</string>
-    <string name="password_rule_length">At least 8 characters</string>
+    <string name="password_rule_length">At least %1$d characters</string>
     <string name="password_rule_uppercase">An uppercase letter</string>
     <string name="password_rule_lowercase">A lowercase letter</string>
     <string name="password_rule_digit">A number</string>
     <string name="password_rule_special">A special character (e.g. ! or #)</string>
     <string name="password_rule_match">Passwords match</string>
+    <string name="password_rule_max_bytes">At most %1$d bytes long (special characters can count double)</string>
 
     <string name="account_title">Account</string>
     <string name="account_edit_details">Edit details</string>

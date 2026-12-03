@@ -144,17 +144,6 @@
     <string name="load_error_network">Geen verbinding, controleer je internet</string>
     <string name="register_title">Registreren</string>
     <string name="register_repeat_password">Herhaal wachtwoord</string>
-    <string name="register_strength">Sterkte</string>
-    <string name="register_strength_weak">Zwak</string>
-    <string name="register_strength_medium">Gemiddeld</string>
-    <string name="register_strength_strong">Sterk</string>
-    <string name="register_requirement_min_length">Minimaal %1$d tekens</string>
-    <string name="register_requirement_uppercase">Een hoofdletter</string>
-    <string name="register_requirement_lowercase">Een kleine letter</string>
-    <string name="register_requirement_digit">Een cijfer</string>
-    <string name="register_requirement_special">Een speciaal teken (bijv. ! of #)</string>
-    <string name="register_requirement_match">Wachtwoorden zijn gelijk</string>
-    <string name="register_requirement_max_bytes">Maximaal %1$d bytes lang (speciale tekens tellen soms dubbel)</string>
 
     <string name="reservation_title">Reserveren</string>
     <string name="reservation_period">Periode</string>
@@ -257,12 +246,13 @@
     <string name="password_strength_weak">Zwak</string>
     <string name="password_strength_medium">Gemiddeld</string>
     <string name="password_strength_strong">Sterk</string>
-    <string name="password_rule_length">Minimaal 8 tekens</string>
+    <string name="password_rule_length">Minimaal %1$d tekens</string>
     <string name="password_rule_uppercase">Een hoofdletter</string>
     <string name="password_rule_lowercase">Een kleine letter</string>
     <string name="password_rule_digit">Een cijfer</string>
     <string name="password_rule_special">Een speciaal teken (bijv. ! of #)</string>
     <string name="password_rule_match">Wachtwoorden zijn gelijk</string>
+    <string name="password_rule_max_bytes">Maximaal %1$d bytes lang (speciale tekens tellen soms dubbel)</string>
 
     <string name="account_title">Account</string>
     <string name="account_edit_details">Gegevens wijzigen</string>
