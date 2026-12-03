@@ -1,10 +1,10 @@
-package nl.carsharing.app.ui.screens
+package nl.carsharing.app.ui.viewmodels
 
 import kotlinx.io.IOException
 import nl.carsharing.app.api.ApiStatusException
 import nl.carsharing.app.resources.*
 import org.jetbrains.compose.resources.StringResource
-import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CancellationException
 
 /** Why logging in or registering failed. The server only sends Dutch messages, so the app shows its own text. */
 enum class AuthError(val message: StringResource) {

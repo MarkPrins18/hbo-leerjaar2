@@ -80,11 +80,12 @@ De debug-APK van de Android-app staat na een build in
 
 ## App en lokale server
 
-De server luistert lokaal op `http://0.0.0.0:8080`. In de Android-emulator is de eigen machine bereikbaar via
-`10.0.2.2`, dus de app praat standaard met `http://10.0.2.2:8080` (`DEFAULT_BASE_URL` in
-`shared/src/api/ApiClient.kt`). Start eerst de server met `./kotlin run` en daarna de app in de emulator.
+De server luistert lokaal op `http://0.0.0.0:8080`. De app praat standaard met `http://localhost:8080`
+(`DEFAULT_BASE_URL` in `shared/src/api/ApiClient.kt`). Op Android (emulator én tablet via USB) stuurt
+`adb reverse tcp:8080 tcp:8080` dat door naar je pc: draai `scripts\android-device.bat` (macOS/Linux:
+`scripts/android-device.sh`) na elke keer aansluiten. De iOS-simulator bereikt `localhost` direct.
 
-- Onversleuteld HTTP is alleen toegestaan voor `10.0.2.2` en `localhost`
+- Onversleuteld HTTP is alleen toegestaan voor `localhost` en `10.0.2.2`
   (`androidApp/res/xml/network_security_config.xml`).
-- Op een echt toestel werkt `10.0.2.2` niet: geef dan het IP-adres van je pc in het lokale netwerk mee aan
-  `createApiClient(baseUrl = ...)` en voeg dat adres toe aan de network-security-config.
+- Voor een online backend (Render): zet de https-URL in `DEFAULT_BASE_URL`; `adb reverse` is dan niet nodig.
+- Stappen voor testen op een toestel: `.claude/device-testing.md`.

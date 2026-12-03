@@ -1,10 +1,10 @@
 # Slides periode 2 – AI-powered Software Development (AIP)
 
 Samenvatting van de lesslides van periode 2 (Compose-app, module `shared`), als naslag voor "hoe doe je X in Kotlin/Compose" en voor het assessment.
-Bron: `OneDrive - Avans Hogeschool\Code & Conquer leerjaar 2\Periode 2\Slides` (`AIP Les 8/9/10.pptx`, incl. sprekersnotities).
+Bron: `OneDrive - Avans Hogeschool\Code & Conquer leerjaar 2\Periode 2\Slides` (`AIP Les 8/9/10.pptx`, `FSA Les 11.pptx`, incl. sprekersnotities).
 Periode 1 (Ktor-API): zie `slides-p1.md`. Codevoorbeelden en demo-repo's: zie `voorbeelden.md`.
 
-**Leeswijzer** (geldt voor elke les die al is ingedeeld met *Uit de slides* / *Aanvulling*; nu: *Planning & werkwijze P2*, les 8, 9 en 10):
+**Leeswijzer** (geldt voor elke les die al is ingedeeld met *Uit de slides* / *Aanvulling*; nu: *Planning & werkwijze P2*, les 8, 9, 10 en 11):
 - `### Uit de slides` = alleen wat in de pptx staat. Elk punt eindigt met `(dia N)` (tekst op de dia), `(dia N, afbeelding)` (overgenomen uit een screenshot op de dia) of `(notities dia N)` (sprekersnotities). Dit is de lesstof en heeft **voorrang**.
 - `### Aanvulling (niet uit de slides)` = geen docentmateriaal. Elk punt begint met een bronlabel:
   - `[Repo: naam @ commit]` – demo-repo; code staat in `voorbeelden.md`.
@@ -23,12 +23,13 @@ Periode 1 (Ktor-API): zie `slides-p1.md`. Codevoorbeelden en demo-repo's: zie `v
 - [Les 8 – Introductie Compose](#les-8--introductie-compose)
 - [Les 9 – Lijsten, state, ViewModel, coroutines, KMP](#les-9--lijsten-state-viewmodel-coroutines-kmp)
 - [Les 10 – ViewModel + StateFlow, Navigation 3, KMP-migratie](#les-10--viewmodel--stateflow-navigation-3-kmp-migratie)
+- [Les 11 – Ktor Client, data layer, Coil, coroutines](#les-11--ktor-client-data-layer-coil-coroutines)
 
 ---
 
 ## Planning & werkwijze P2
 
-Bron: `AIP Les 8.pptx` (dia 4–6, 45–47) en `AIP Les 10.pptx` (dia 2), gecontroleerd 2026-11-26.
+Bron: `AIP Les 8.pptx` (dia 4–6, 45–47), `AIP Les 10.pptx` (dia 2) en `FSA Les 11.pptx` (dia 2, alleen onderwerpen les 11–12), gecontroleerd 2026-11-26; les 11/12 bijgewerkt 2026-12-02.
 
 ### Uit de slides
 
@@ -37,14 +38,14 @@ Bron: `AIP Les 8.pptx` (dia 4–6, 45–47) en `AIP Les 10.pptx` (dia 2), gecont
 | 10–12 nov | Les 8 – Introductie Compose |
 | 17–19 nov | Les 9 – Lijsten, material design, state & state hoisting |
 | 24–26 nov | Les 10 – Navigation-3, app-architectuur, KMP-demo |
-| 1–3 dec | Les 11 – Gastles Dave Leeds: state management |
-| 8–10 dec | Les 12 – Ktor Client, data persistence |
+| 1–3 dec | Les 11 – Ktor Client, data layer, Coil, coroutines (in de les: gastles Dave Leeds over state management) |
+| 8–10 dec | Les 12 – Data persistence |
 | 15–17 dec | Les 13 – GPS en Maps (MapLibre) |
 | 5–7 jan | Werken aan project (herkansingen deel 1) |
 | 12–14 jan | Afronden; portfolio inleveren uiterlijk **zo 17 jan 2027** |
 | 19–28 jan | Assessments deel 2 |
 
-(Les 10 dia 2, meest recente versie; Les 8 dia 5 heeft een oudere versie.)
+(Les 11 en les 12: `FSA Les 11.pptx` dia 2 en bevestiging van de gebruiker (2026-12-02). De rest: Les 10 dia 2, meest recente versie; Les 8 dia 5 heeft een oudere versie. Dia 2 van les 11 is wel een planning van een vorig jaar (inleveren 19-01-2025), dus de data daarop gelden niet; zie les 11.)
 
 - Werkwijze: met de basiskennis Kotlin/Ktor uit P1 kun je snel aan onderdelen van de app beginnen. Lesweek 1–5 = basisvaardigheden voor iedereen in de groep: (Les 8 dia 4)
   - Les 1–2 (= les 8–9): Compose UI + state hoisting → losse screen-composables + previews uitwerken.
@@ -467,3 +468,294 @@ Bron: `AIP Les 10.pptx` (40 dia's + sprekersnotities), gecontroleerd 2026-11-26.
 - [Let op: bronnen verschillen] Type van de back stack: dia 17 `NavBackStack<NavKey>` (met config), dia 22 `NavBackStack<LunchTrayRoute>` (zonder config). Wij volgen dia 17, omdat we config gebruiken.
 - [Projectregel] Ids zijn `Int` (`CLAUDE.md`); dat sluit aan op dia 17 (`objectId: Int`), niet op de `String`-id van de basisdia's 13–16.
 - [Projectregel] Teksten via `stringResource(Res.string.x, …)` in `composeResources` (NL + EN), nooit hard (`CLAUDE.md`).
+
+## Les 11 – Ktor Client, data layer, Coil, coroutines
+
+Bron: `FSA Les 11.pptx` (35 dia's + sprekersnotities), gecontroleerd 2026-12-02. In de les zelf was een gastles (Dave Leeds, state management) met andere slides; deze pptx is wel de lesstof. Niet opgenomen: dia 1 (titel), dia 2 (verouderde planning, zie *Planning & werkwijze P2*), dia 35 (afsluiting).
+
+### Uit de slides
+
+**Programma** (dia 3): inleiding Ktor Client via de tutorial *Ktor integration* (ktor.io/docs/full-stack-development-with-kotlin-multiplatform.html); voorbeelden kort doorlopen: Task API/manager (Ktor-docs), Rick & Morty-app; uitgebreider voorbeeld: Incident-app; daarna in profgroepjes werken aan Android Basics with Compose Unit 5 en de kennis toepassen op je eigen API.
+
+**ViewModel en data layer**
+- Codelab Mars Photos: de UI-laag bevat `MarsViewModel` (met `MarsUiState`), die een Retrofit-service in de datalaag aanroept. (dia 4, afbeelding)
+- De datalaag bestaat uit **repositories** die elk nul tot veel **data sources** bevatten; maak een repository per soort data (bv. `MoviesRepository`, `PaymentsRepository`). Lagen: UI Layer → Domain Layer (optional) → Data Layer (Repositories → Data Sources). (dia 4, afbeelding; developer.android.com/topic/architecture/data-layer)
+
+**Ktor Client – Task manager** (Ktor-tutorial, voor Ktor 3.3.x, alleen de Android-app; repo's github.com/pjfmast/fsa-ktor-task-api en github.com/pjfmast/fsa-ktor-Task-manager) (dia 5)
+- Server (al eerder gezien): `enum class Priority { Low, Medium, High, Vital }` + `@Serializable data class Task(val name: String, val description: String, val priority: Priority)`; routes `route("/tasks") { get { … } get("/byName/{taskName}") post put delete("/{taskName}") }`. (dia 5, afbeelding)
+- Client-API-klasse (repo: github.com/pjfmast/fsa-les-11-Task-manager): (dia 6)
+  ```kotlin
+  class TaskApi {
+      private val httpClient = HttpClient {
+          install(ContentNegotiation) {
+              json(Json {
+                  encodeDefaults = true
+                  isLenient = true
+                  coerceInputValues = true
+                  ignoreUnknownKeys = true
+              })
+          }
+          defaultRequest {
+              host = "10.0.2.2"
+              port = 8080
+          }
+      }
+
+      suspend fun getAllTasks(): List<Task> = httpClient.get("tasks").body()
+
+      suspend fun removeTask(task: Task) {
+          httpClient.delete("tasks/${task.name}")
+      }
+
+      suspend fun updateTask(task: Task) {
+          httpClient.put("tasks") {
+              contentType(ContentType.Application.Json)
+              setBody(task)
+          }
+      }
+
+      suspend fun addTask(task: Task) {
+          httpClient.post("tasks") {
+              contentType(ContentType.Application.Json)
+              setBody(task)
+          }
+      }
+  }
+  ```
+- `HttpResponse.body<T>()` probeert de payload als type `T` te lezen; gooit `NoTransformationFoundException` (geen transformatie voor `T`) of `DoubleReceiveException` (body al eerder gelezen). (notities dia 6)
+- Android: `<uses-permission android:name="android.permission.INTERNET" />` in `AndroidManifest.xml`; zonder die permissie crasht de app met `java.net.SocketException: socket failed: EPERM (Operation not permitted)`. (dia 7, afbeelding)
+- UI-laag van de tutorial: (dia 8)
+  ```kotlin
+  val client = remember { TaskApi() }
+  var tasks by remember { mutableStateOf(emptyList<Task>()) }
+  val scope = rememberCoroutineScope()
+  var currentTask by remember { mutableStateOf<Task?>(null) }
+
+  LaunchedEffect(Unit) {
+      tasks = client.getAllTasks()
+  }
+
+  if (currentTask != null) {
+      UpdateTaskDialog(
+          currentTask!!,
+          onConfirm = {
+              scope.launch {
+                  client.updateTask(it)
+                  tasks = client.getAllTasks()
+              }
+              currentTask = null
+          }
+      )
+  }
+  ```
+  `LaunchedEffect` start zijn block in de `CoroutineContext` van de compositie zodra hij de compositie binnenkomt. Deze opzet volgt **nog niet de juiste architectuur**: er ontbreekt een data-/repository-laag en er wordt lokale state gebruikt i.p.v. een ViewModel (er is een issue aangemaakt om de tutorial te actualiseren). (dia 8)
+
+**Modern app architecture** (developer.android.com/topic/architecture) (dia 9)
+- Reactieve, gelaagde architectuur; UDF in alle lagen; een UI-laag met **state holders** (UI elements → State holders → Domain → Data); coroutines en flows; best practices voor dependency injection. (dia 9, afbeelding)
+- Taken van een repository: data aan de rest van de app aanbieden, wijzigingen centraliseren, conflicten tussen data sources oplossen, data sources abstraheren, business-logica bevatten. (notities dia 9)
+
+**Casus SimpleRick** (github.com/the-android-factory/SimpleRick, Rick and Morty API rickandmortyapi.com, met een videoserie) (dia 10)
+- Gebruikt de aanbevolen Android-architectuur. (dia 10) Wat het nog bruikbaarder zou maken: Koin i.p.v. Hilt (voorbereid op KMP), type-safe navigatie, voorbeeld van CRUD en local storage. (notities dia 10)
+- MVVM met ViewModel en reactieve `Flow<T>`, moderne Jetpack-libraries. **Multi-module**: modules `:app` en `:network` maken loose coupling expliciet (separation of concerns); `network` weet niets van Compose; `implementation(project(":network"))` geeft `:app` toegang tot de public classes/functions, `private`/`internal` blijven binnen de module. (dia 11, afbeelding)
+- Package-indeling van `:app`: `components` (composables die onderdeel zijn van een screen), `di` (hier nog Hilt), `repositories`, `screens`, `ui.theme`, `utils`, `viewmodels`. Leerpunten: MVVM en repositories, StateFlow, decompositie van composables, Coil, custom paging, zoeken. (dia 15, afbeelding)
+- Sequentiediagram *Home screen interaction*: User opent app → Screen vraagt characters aan ViewModel → `Flow<State> = loading` → Screen toont loading → ViewModel haalt data via Repository (API) → `Flow<State> = data (list)` → Screen toont lijst; display mode wisselen → ViewModel → `Flow<State> = data (grid)`. (dia 16, afbeelding)
+
+**Remote- vs domeinmodel** – bij een externe API (RDW-kenteken-API?) heb je soms een mapping nodig: (dia 12)
+```kotlin
+data class Episode(
+    val id: Int,
+    val name: String,
+    val seasonNumber: Int,
+    val episodeNumber: Int,
+    val airDate: String,
+    val characterIdsInEpisode: List<Int>
+)
+
+@Serializable
+data class RemoteEpisode(
+    val id: Int,
+    val name: String,
+    val episode: String,
+    val air_date: String,
+    val characters: List<String>
+)
+
+fun RemoteEpisode.toDomainEpisode(): Episode {
+    return Episode(
+        id = id,
+        name = name,
+        seasonNumber = episode.filter { it.isDigit() }.take(2).toInt(),
+        episodeNumber = episode.filter { it.isDigit() }.takeLast(2).toInt(),
+        airDate = air_date,
+        characterIdsInEpisode = characters.map {
+            it.substring(startIndex = it.lastIndexOf("/") + 1).toInt()
+        }
+    )
+}
+```
+
+**Sealed class als alternatief voor enum** (singleton-objecten met eigen waarden; mapping vanuit het remote-model): (dia 13)
+```kotlin
+sealed class CharacterStatus(val displayName: String) {
+    object Alive : CharacterStatus("Alive")
+    object Dead : CharacterStatus("Dead")
+    object Unknown : CharacterStatus("Unknown")
+}
+
+fun RemoteCharacter.toDomainCharacter(): Character {
+    val characterStatus = when (status.lowercase()) {
+        "alive" -> CharacterStatus.Alive
+        "dead" -> CharacterStatus.Dead
+        else -> CharacterStatus.Unknown
+    }
+    // idem CharacterGender
+    return Character(…)
+}
+```
+
+**Foutafhandeling in Ktor Client** (dia 14)
+```kotlin
+sealed interface ApiOperation<T> {
+    data class Success<T>(val data: T) : ApiOperation<T>
+    data class Failure<T>(val exception: Exception) : ApiOperation<T>
+    // …
+}
+
+private inline fun <T> safeApiCall(apiCall: () -> T): ApiOperation<T> {
+    return try {
+        ApiOperation.Success(data = apiCall())
+    } catch (e: Exception) {
+        ApiOperation.Failure(exception = e)
+    }
+}
+
+private suspend fun getEpisode(episodeId: Int): ApiOperation<Episode> {
+    return safeApiCall {
+        client.get("episode/$episodeId")
+            .body<RemoteEpisode>()
+            .toDomainEpisode()
+    }
+}
+```
+
+**ViewModel + `viewModelScope.launch`** – view state als sealed type (Loading → Success/Error; screenshots van laadscherm en detailscherm): (dia 17, afbeelding)
+```kotlin
+class CharacterDetailsViewModel @Inject constructor(
+    private val characterRepository: CharacterRepository
+) : ViewModel() {
+    private val _internalStorageFlow = MutableStateFlow<CharacterDetailsViewState>(
+        value = CharacterDetailsViewState.Loading
+    )
+    val stateFlow = _internalStorageFlow.asStateFlow()
+
+    fun fetchCharacter(characterId: Int) = viewModelScope.launch {
+        _internalStorageFlow.update { return@update CharacterDetailsViewState.Loading }
+        characterRepository.fetchCharacter(characterId).onSuccess { character ->
+            // … dataPoints opbouwen
+            _internalStorageFlow.update {
+                return@update CharacterDetailsViewState.Success(
+                    character = character,
+                    characterDataPoints = dataPoints
+                )
+            }
+        }.onFailure { exception ->
+            _internalStorageFlow.update {
+                return@update CharacterDetailsViewState.Error(
+                    message = exception.message ?: "Unknown error occurred"
+                )
+            }
+        }
+    }
+}
+```
+
+**Compose-decompositie** (dia 18)
+```kotlin
+LazyColumn {
+    item { … }
+    item { … }        // Image
+    items(viewState.characterDataPoints) {
+        Spacer(modifier = Modifier.height(32.dp))
+        DataPointComponent(dataPoint = it)
+    }
+    item { … }        // Button
+}
+
+data class DataPoint(val title: String, val description: String)
+
+@Composable
+fun DataPointComponent(dataPoint: DataPoint) {
+    Column {
+        Text(text = dataPoint.title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = RickAction)
+        Text(text = dataPoint.description, fontSize = 18.sp, color = RickTextPrimary)
+    }
+}
+```
+
+**Coil – images downloaden** (coil-kt.github.io/coil/compose) (dia 19)
+- Vroeger Glide of Picasso, nu meestal Coil. `SubcomposeAsyncImage` kan t.o.v. `AsyncImage` een eigen `loading`-slot tonen:
+  ```kotlin
+  @Composable
+  fun CharacterImage(imageUrl: String, modifier: Modifier = defaultModifier) {
+      SubcomposeAsyncImage(
+          model = imageUrl,
+          contentDescription = "Character image",
+          modifier = modifier,
+          loading = { LoadingState() }
+      )
+  }
+  ```
+- Overzicht image-loading-libraries: medium.com/intuition/android-image-loading-libraries-glide-picasso-fresco-and-coil-f8a61008aeb9. (notities dia 19)
+
+**Type-safe navigation** – SimpleRick gebruikt Navigation 2; de dia toont string-routes (`"character_details/{characterId}"` + `navArgument`) naast type-safe `composable<CharacterDetailsRoute> { backStackEntry -> backStackEntry.toRoute() }` met `@Serializable data class CharacterDetailsRoute(val characterId: Int)`. (dia 20)
+
+**Verder leerzaam in SimpleRick** (dia 21): `LazyVerticalGrid` (HomeScreen), horizontal scroll, custom paging (video), zoeken, filteren, bv. `characters.map { it.status }.toSet().toList().sortedBy { it.displayName }`; zoekscherm met filter-chips per status. (dia 21, afbeelding)
+
+**Incident-app** doorlopen (schermen Lijst/Kaart/Profiel, accountoverzicht met "Mijn incidenten"). (dia 22, afbeelding)
+
+**Threads en coroutines**
+- Doel in Android: de app responsive houden en de main (UI) thread ontlasten; werk dat niet voor de UI-thread is (database, API-calls) in een andere thread. Threads kosten relatief veel overhead om te starten; coroutines zijn een lichtgewicht manier voor non-blocking code. (dia 25) Een coroutine is niet aan één thread gebonden: hij kan suspenden en op een andere thread verdergaan, en wordt beheerd door de Kotlin-runtime, niet door het OS; bij suspenden gaat de thread terug naar de pool. (notities dia 25)
+- Thread-states: New → Runnable ⇄ Running (JVM-scheduler) → Terminated; Running → Blocked door een blocking call (sleep, synchronisatie) is wat de developer bepaalt. (dia 26; notities dia 26)
+- Begrippen: **Job** = cancelbare unit of work (bv. van `launch()`); **CoroutineScope** = `launch()` en `async()` zijn extensions erop; **Dispatcher** = bepaalt de thread: `Main` altijd de main thread, `Default`/`IO`/`Unconfined` andere threads. (dia 27)
+- `CoroutineScope.launch(context = EmptyCoroutineContext, start = CoroutineStart.DEFAULT, block: suspend CoroutineScope.() -> Unit): Job`; binnen een scope worden exceptions opgevangen en kunnen alle (coöperatieve) coroutines gecanceld worden. `CoroutineStart`: `DEFAULT`, `LAZY`, `ATOMIC`, `UNDISPATCHED`. (dia 28) `GlobalScope` heeft beperkt nut (alleen top-level achtergrondprocessen die de hele app-levensduur leven) en vraagt `@OptIn(DelicateCoroutinesApi::class)`. (notities dia 28)
+- Suspend functions roep je aan vanuit andere suspend functions of binnen een `CoroutineScope`; `launch` e.d. heten coroutine builders: (dia 29)
+  ```kotlin
+  fun main() = runBlocking { // this: CoroutineScope
+      launch {
+          delay(1000L)       // non-blocking
+          println("World!")
+      }
+      print("Hello ")
+  }
+  ```
+  `runBlocking` is een brug tussen blocking code en coroutines; vermijden in productie, in tests liever `runTest`. `launch` is "fire and forget". (notities dia 29)
+- **`viewModelScope`**: elke ViewModel heeft de property `viewModelScope: CoroutineScope`; coroutines erin worden automatisch gecanceld bij `onCleared()`. (dia 30)
+  ```kotlin
+  class MyViewModel : ViewModel() {
+      init {
+          viewModelScope.launch {
+              // Coroutine that will be canceled when the ViewModel is cleared.
+          }
+      }
+  }
+  ```
+- Dispatcher kiezen: `viewModelScope.launch(Dispatchers.IO) { … }`, of binnen het launch-block wisselen met `withContext(Dispatchers.IO) { … }`. `Default` = CPU-intensief (bv. JSON parsen, sorteren; de meeste Kotlin-libraries doen dit al), `IO` = disk- en netwerk-I/O (Retrofit doet dit al), `Main` = UI en kort werk. (dia 31, afbeelding; notities dia 31)
+
+**Unit 5 / Mars Photos**
+- Huiswerk/doorwerken t/m **Unit 5**, pathway 1 *Get data from the internet*: coroutines voor async taken; Mars Photos gebruikt Retrofit + kotlinx.serialization, als alternatief kun je Ktor `HttpClient` gebruiken. (dia 23–24)
+- Retrofit of Ktor Client? Retrofit: veel gebruikt, ook in de huidige codelabs, **niet bruikbaar voor KMP**. Ktor: bouwt op Kotlin-libraries (coroutines), **wel KMP**. (dia 32)
+- Codelab *Add repository and manual DI* (Unit 5 pathway 2): leerzaam om DI een keer handmatig uit te werken, plus een repository-test met fake data. Voor: `MarsApi.retrofitService.getPhotos()` direct in de ViewModel; na: `marsPhotosRepository.getMarsPhotos()`. (dia 33, afbeelding) Video MAD Skills *Architecture: The Data Layer*. (dia 33, afbeelding)
+
+**Architectuur proftaak** (dia 34): bestudeer met je profgroep developer.android.com/topic/architecture en *Crash course on the Android UI layer* deel 1 en 2 (medium.com/bumble-tech). Voor registratie en inloggen: Credential Manager (developer.android.com/identity/sign-in/credential-manager, pl-coding.com/2024/10/28/credential-manager).
+
+### Aanvulling (niet uit de slides)
+- [Projectkeuze] Waar deze slides afwijken van een oplossing die het project al heeft, houdt het project zijn eigen oplossing aan; de slide-variant is dan alleen ter info. Bijvoorbeeld: Hilt → Koin, Navigation 2 → Navigation 3, `ApiOperation`/`safeApiCall` → `ApiStatusException` + `submit()`, remote/domain-mapping → gedeelde `contracts`.
+- [Projectkeuze] De UiState-afspraken (sealed UiState per laadscherm, `field = MutableStateFlow<…>(…)` i.p.v. `_uiState`/`asStateFlow()` zoals dia 17, ViewModel per flow, `SavedStateHandle`) komen uit de gastles state management van Dave Leeds (eigen slides, niet beschikbaar; punten via de gebruiker). Uitwerking: `.claude/uistate.md`.
+- [Let op: bronnen verschillen] Dia 31 zegt "Main: executie op IO thread"; de notities (en dia 27) zeggen terecht dat `Dispatchers.Main` op de main thread draait. Wij volgen de notities.
+- [Let op: bronnen verschillen] Dia 2 is een planning van een vorig jaar (inleveren 19-01-2025). De onderwerpen van les 11 (Ktor Client en Coil) en les 12 (data persistence) kloppen wel (bevestigd door de gebruiker, 2026-12-02); de data en de rest van dia 2 niet. Voor de overige lessen houden we Les 10 dia 2 aan.
+- [Let op: bronnen verschillen] SimpleRick (dia 15–20) gebruikt Hilt (`@Inject`) en Navigation 2; volgens les 8 dia 47 en les 10 gebruiken wij Koin en Navigation 3 (de notities van dia 10 zeggen dat ook).
+- [Projectkeuze] Onze app heeft de lagen van dia 4/9 al: `api/` (`createApiClient()` in `ApiClient.kt` met `defaultRequest` naar `localhost:8080`, vergelijkbaar met dia 6; afwijkend van `10.0.2.2` uit de slides werkt dat via `adb reverse` op emulator én tablet (bron: `NetworkConfig.kt` in `voorbeelden.md`; zie `.claude/device-testing.md`); `AuthRepository` als repository), `ui/viewmodels/` met `viewModelScope.launch` en `StateFlow` (dia 17, 30), Koin-modules in `dependencies/`. De `HttpClient` gebruikt `DefaultJson`, zodat de JSON gelijk is aan de server; geen eigen `Json { … }` zoals dia 6.
+- [Projectkeuze] Fouten: `AuthRepository` gooit `ApiStatusException` bij een niet-2xx-status en de ViewModel vangt die af (`submit()` → `SubmitStatus`), i.p.v. een `ApiOperation`-wrapper zoals dia 14. Let op: Ktor Client gooit standaard géén exception bij 4xx/5xx (tenzij `expectSuccess = true`), daarom controleert onze `successBody()` de status zelf.
+- [Projectregel] Remote- vs domeinmodel (dia 12): onze API-modellen staan in `contracts` en worden door server en app gedeeld, dus voor de eigen API is geen remote-mapping nodig. Mapping naar UI-modellen gebeurt in `shared/src/ui/models/`; RDW-mapping zit op de server (zie `decisions.md`).
+- [Repo: pjfmast/ktor-android-incident-demo @ 4c7a26d] Waarschijnlijk de Incident-app van dia 22 (zelfde schermen Lijst/Kaart/Profiel); de link staat niet in de slides. Code: `voorbeelden.md` → *ktor-android-incident-demo*.
+- [Extern: ktor.io/docs/client-engines.html] Ktor Client kiest per platform een engine (OkHttp op Android, Darwin op iOS); onze `shared/module.yaml` heeft beide. Coil heeft een KMP-versie (Coil 3, `io.coil-kt.coil3`) als we afbeeldingen nodig hebben. [Projectkeuze] Coil nog niet toevoegen; komt later apart.

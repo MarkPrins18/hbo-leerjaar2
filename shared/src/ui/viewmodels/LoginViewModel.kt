@@ -1,4 +1,4 @@
-package nl.carsharing.app.ui.screens
+package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,31 +25,36 @@ class LoginViewModel(
     private val session: Session
 ) : ViewModel() {
 
-    val state: StateFlow<LoginUiState>
+    val uiState: StateFlow<LoginUiState>
         field = MutableStateFlow(LoginUiState())
 
     fun onEmailChange(email: String) {
-        state.update { it.copy(email = email, status = it.status.clearedError()) }
+        uiState.update { it.copy(email = email, status = it.status.clearedError()) }
     }
 
     fun onPasswordChange(password: String) {
-        state.update { it.copy(password = password, status = it.status.clearedError()) }
+        uiState.update { it.copy(password = password, status = it.status.clearedError()) }
     }
 
     fun onTogglePasswordVisible() {
-        state.update { it.copy(passwordVisible = !it.passwordVisible) }
+        uiState.update { it.copy(passwordVisible = !it.passwordVisible) }
     }
 
     fun onLogin() {
-        val form = state.value
+        val form = uiState.value
         if (!form.canSubmit) return
-        state.update { it.copy(status = SubmitStatus.Loading) }
+        uiState.update { it.copy(status = SubmitStatus.Loading) }
 
         viewModelScope.launch {
             val status = submit {
                 session.save(authRepository.login(form.email.trim(), form.password))
             }
-            state.update { it.copy(status = status) }
+            uiState.update { it.copy(status = status) }
         }
+    }
+
+    /** Called after navigating away on [SubmitStatus.Success], so the navigation does not fire again. */
+    fun onNavigated() {
+        uiState.update { it.copy(status = SubmitStatus.Idle) }
     }
 }

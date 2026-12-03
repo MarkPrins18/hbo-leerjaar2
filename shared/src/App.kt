@@ -5,20 +5,31 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import nl.carsharing.app.di.appModules
+import nl.carsharing.app.api.Session
+import nl.carsharing.app.dependencies.appModules
 import nl.carsharing.app.navigation.Route
 import nl.carsharing.app.navigation.carSharingSavedStateConfig
 import nl.carsharing.app.ui.components.NavigationTab
 import nl.carsharing.app.ui.screens.*
 import nl.carsharing.app.ui.theme.CarSharingTheme
 import org.koin.compose.KoinApplication
+import org.koin.compose.koinInject
 import org.koin.dsl.koinConfiguration
 
 @Composable
@@ -32,96 +43,219 @@ fun App() {
 @Composable
 private fun AppContent() {
     CarSharingTheme {
-        val backStack = rememberNavBackStack(carSharingSavedStateConfig, Route.Login)
+        val session = koinInject<Session>()
+        // Session is the only source of truth: after process death the token is gone, the saved stacks are not
+        val token by session.token.collectAsStateWithLifecycle()
+        val loggedIn = token != null
+        val isLoggedIn = { session.token.value != null }
+        var currentTab by rememberSaveable { mutableStateOf(NavigationTab.Search) }
+        val tabStacks = mapOf(
+            NavigationTab.Search to rememberNavBackStack(carSharingSavedStateConfig, NavigationTab.Search.root),
+            NavigationTab.Rides to rememberNavBackStack(carSharingSavedStateConfig, NavigationTab.Rides.root),
+            NavigationTab.Account to rememberNavBackStack(carSharingSavedStateConfig, NavigationTab.Account.root),
+        )
+        // Entry lambdas can outlive a recomposition, so they look up the active stack via this
+        val currentStack = { tabStacks.getValue(currentTab) }
 
-        val onTabClick: (NavigationTab) -> Unit = { tab ->
-            backStack.clear()
-            backStack.add(
-                when (tab) {
-                    NavigationTab.Rides -> Route.Rides
-                    NavigationTab.Search -> Route.Search
-                    NavigationTab.Account -> Route.Account
-                }
-            )
+        val navigate: (Route) -> Unit = { route ->
+            val stack = currentStack()
+            if (stack.lastOrNull() != route) stack.add(route)
         }
-        val navigate: (Route) -> Unit = { route -> if (backStack.lastOrNull() != route) backStack.add(route) }
-        val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeLastOrNull() }
+        val navigateLoggedIn: (Route) -> Unit = { route ->
+            navigate(if (isLoggedIn()) route else Route.Login(redirect = route))
+        }
+        val goBack: () -> Unit = {
+            val stack = currentStack()
+            if (stack.size > 1) stack.removeLastOrNull()
+            else if (currentTab != NavigationTab.Search) currentTab = NavigationTab.Search
+        }
+        // Rides and Account are empty while logged out (see clearLoggedInStacks), so their root is added when shown
+        val showTab: (NavigationTab) -> Unit = { tab ->
+            val stack = tabStacks.getValue(tab)
+            if (stack.isEmpty()) stack.add(tab.root)
+            currentTab = tab
+        }
+        // Also for cross-tab navigation, e.g. from the Search stack to the Rides root
+        val showTabRoot: (NavigationTab) -> Unit = { tab ->
+            val stack = tabStacks.getValue(tab)
+            while (stack.size > 1) stack.removeLastOrNull()
+            showTab(tab)
+        }
+        val onTabClick: (NavigationTab) -> Unit = { tab ->
+            when {
+                tab == currentTab -> showTabRoot(tab)
+                tab != NavigationTab.Search && !isLoggedIn() -> navigate(Route.Login(redirect = tab.root))
+                else -> showTab(tab)
+            }
+        }
+        // Login/Register are popped, so back does not return to them and their state (with the password) is cleared
+        val onLoggedIn: () -> Unit = {
+            val stack = currentStack()
+            val redirect = stack.filterIsInstance<Route.Login>().last().redirect
+            stack.removeAll { it is Route.Login || it is Route.Register }
+            val tab = NavigationTab.entries.firstOrNull { it.root == redirect }
+            if (tab != null) showTabRoot(tab) else navigate(redirect)
+        }
+        // Emptied, not reset to their root: only a root that leaves the stack counts as popped,
+        // so the decorators clear its saved state and ViewModels and the next user gets a fresh screen
+        val clearLoggedInStacks: () -> Unit = {
+            tabStacks.getValue(NavigationTab.Rides).clear()
+            tabStacks.getValue(NavigationTab.Account).clear()
+            currentTab = NavigationTab.Search
+        }
+        val logout: () -> Unit = {
+            session.clear()
+            val searchStack = tabStacks.getValue(NavigationTab.Search)
+            while (searchStack.size > 1) searchStack.removeLastOrNull()
+            clearLoggedInStacks()
+        }
 
-        // Replaces the stack, so "back" does not return to login
-        val showFirstTab: () -> Unit = {
-            backStack.clear()
-            backStack.add(Route.Search)
+        // Restored stacks may hold screens that need login (e.g. after process death): back to public Search
+        LaunchedEffect(loggedIn) {
+            if (!loggedIn) {
+                tabStacks.getValue(NavigationTab.Search).removeAll { it is Route.Reservation }
+                clearLoggedInStacks()
+            }
+        }
+
+        val entryProvider = entryProvider<NavKey> {
+            entry<Route.Login> {
+                LoginScreen(onLoggedIn = onLoggedIn, onRegisterClick = { navigate(Route.Register) })
+            }
+            entry<Route.Register> {
+                RegisterScreen(onBack = goBack, onRegistered = onLoggedIn)
+            }
+            entry<Route.Search> {
+                HomeScreen(onCarClick = { navigate(Route.CarDetail(it)) }, onTabClick = onTabClick)
+            }
+            entry<Route.CarDetail> {
+                // TODO backend: pass route.carId to CarDetailScreen so it loads that car instead of the sample car
+                CarDetailScreen(
+                    onBack = goBack,
+                    onRentClick = { navigateLoggedIn(Route.Reservation(it)) },
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.Reservation> {
+                // TODO backend: pass route.carId to ReservationScreen so it reserves that car instead of the sample car
+                ReservationScreen(
+                    onBack = goBack,
+                    onGoToReservations = {
+                        goBack()
+                        showTabRoot(NavigationTab.Rides)
+                    },
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.Rides> {
+                // TODO: onRoute (Google Maps) is not connected yet
+                MyReservationsScreen(
+                    onViewRide = { navigate(Route.ActiveRide) },
+                    onStartRide = { navigate(Route.ActiveRide) },
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.ActiveRide> {
+                // TODO: onRoute (Google Maps) is not connected yet
+                ActiveRideScreen(
+                    onBack = goBack,
+                    onFinished = { showTabRoot(NavigationTab.Rides) },
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.Account> {
+                // TODO: pass darkMode/onDarkModeChange from an app setting that CarSharingTheme also uses; the theme now follows the system
+                AccountScreen(
+                    onMyCarsClick = { navigate(Route.MyCars) },
+                    onRideHistoryClick = { navigate(Route.RideHistory) },
+                    onLogout = logout,
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.RideHistory> {
+                RideHistoryScreen(onBack = goBack, onTabClick = onTabClick)
+            }
+            entry<Route.MyCars> {
+                MyCarsScreen(
+                    onBack = goBack,
+                    onAddCar = { navigate(Route.AddCar) },
+                    onEditCar = { navigate(Route.EditCar(it)) },
+                    onRentalTermsClick = { navigate(Route.RentalTerms(it)) },
+                    onCostsClick = { navigate(Route.CarCost(it)) },
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.AddCar> {
+                CarFormScreen(
+                    onBack = goBack,
+                    onCarCreated = {
+                        val stack = currentStack()
+                        if (stack.lastOrNull() == Route.AddCar) {
+                            stack.removeLastOrNull()
+                            stack.add(Route.EditCar(it))
+                        }
+                    },
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.EditCar> { route ->
+                CarFormScreen(
+                    carId = route.carId,
+                    onBack = goBack,
+                    onSaved = goBack,
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.CarCost> {
+                // TODO backend: pass route.carId to CarCostScreen so it loads that car instead of the sample car
+                CarCostScreen(onBack = goBack, onTabClick = onTabClick)
+            }
+            entry<Route.RentalTerms> {
+                // TODO backend: pass route.carId to RentalTermsScreen so it loads the terms of that car
+                RentalTermsScreen(onBack = goBack, onSaved = goBack, onTabClick = onTabClick)
+            }
+        }
+
+        // Every stack is decorated, also when not shown, so its entries are not treated as popped
+        // and keep their saved state and ViewModels (android/nav3-recipes multiplestacks)
+        val tabEntries = mapOf(
+            NavigationTab.Search to rememberStackEntries(tabStacks.getValue(NavigationTab.Search), entryProvider),
+            NavigationTab.Rides to rememberStackEntries(tabStacks.getValue(NavigationTab.Rides), entryProvider),
+            NavigationTab.Account to rememberStackEntries(tabStacks.getValue(NavigationTab.Account), entryProvider),
+        )
+        // Search stays below the other tabs, so back on their root goes to Search
+        val entries = when {
+            currentTab == NavigationTab.Search -> tabEntries.getValue(NavigationTab.Search)
+            else -> tabEntries.getValue(NavigationTab.Search) + tabEntries.getValue(currentTab)
         }
 
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
             NavDisplay(
-                backStack = backStack,
+                entries = entries,
                 onBack = goBack,
                 modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
-                entryProvider = entryProvider {
-                    entry<Route.Login> {
-                        LoginScreen(onLoggedIn = showFirstTab, onRegisterClick = { backStack.add(Route.Register) })
-                    }
-                    entry<Route.Register> {
-                        RegisterScreen(onBack = { backStack.removeLastOrNull() }, onRegistered = showFirstTab)
-                    }
-                    entry<Route.Search> {
-                        HomeScreen(onCarClick = { navigate(Route.CarDetail(it)) }, onTabClick = onTabClick)
-                    }
-                    entry<Route.CarDetail> {
-                        // TODO backend: pass route.carId to CarDetailScreen so it loads that car instead of the sample car
-                        CarDetailScreen(onBack = goBack, onTabClick = onTabClick)
-                    }
-                    entry<Route.Rides> {
-                        PlaceholderScreen(tab = NavigationTab.Rides, onTabClick = onTabClick)
-                    }
-                    entry<Route.Account> {
-                        PlaceholderScreen(
-                            tab = NavigationTab.Account,
-                            onTabClick = onTabClick,
-                            onMyCarsClick = { navigate(Route.MyCars) }
-                        )
-                    }
-                    entry<Route.MyCars> {
-                        // TODO: S12 RentalTermsScreen (route + screen) for onRentalTermsClick
-                        MyCarsScreen(
-                            onBack = goBack,
-                            onAddCar = { navigate(Route.AddCar) },
-                            onEditCar = { navigate(Route.EditCar(it)) },
-                            onCostsClick = { navigate(Route.CarCost(it)) },
-                            onTabClick = onTabClick
-                        )
-                    }
-                    entry<Route.AddCar> {
-                        CarFormScreen(
-                            onBack = goBack,
-                            onCarCreated = {
-                                if (backStack.lastOrNull() == Route.AddCar) {
-                                    backStack.removeLastOrNull()
-                                    backStack.add(Route.EditCar(it))
-                                }
-                            },
-                            onTabClick = onTabClick
-                        )
-                    }
-                    entry<Route.EditCar> { route ->
-                        CarFormScreen(
-                            carId = route.carId,
-                            onBack = goBack,
-                            onSaved = goBack,
-                            onTabClick = onTabClick
-                        )
-                    }
-                    entry<Route.CarCost> {
-                        // TODO backend: pass route.carId to CarCostScreen so it loads that car instead of the sample car
-                        CarCostScreen(onBack = goBack, onTabClick = onTabClick)
-                    }
-                },
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                ),
             )
         }
     }
 }
+
+// Own decorators per stack, so the same route in two stacks does not share state or ViewModels
+@Composable
+private fun rememberStackEntries(
+    stack: List<NavKey>,
+    entryProvider: (NavKey) -> NavEntry<NavKey>,
+): List<NavEntry<NavKey>> = rememberDecoratedNavEntries(
+    backStack = stack,
+    entryDecorators = listOf(
+        rememberSaveableStateHolderNavEntryDecorator(),
+        rememberViewModelStoreNavEntryDecorator(),
+    ),
+    entryProvider = entryProvider,
+)
+
+private val NavigationTab.root: Route
+    get() = when (this) {
+        NavigationTab.Search -> Route.Search
+        NavigationTab.Rides -> Route.Rides
+        NavigationTab.Account -> Route.Account
+    }

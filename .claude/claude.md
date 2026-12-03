@@ -17,7 +17,7 @@ Schoolproject autodeelplatform: Ktor-API (`server`) + Compose-app (`shared`, And
 - Werk altijd via subagents: de hoofdagent verdeelt en coördineert alleen. Bouwen, testen, mergen en de build-controle gaan ook naar subagents. Korte vragen zonder codewijziging mag je direct beantwoorden. Worktree-agents kunnen van een oudere commit starten: laat de integrator cherry-picken op de doelbranch.
 
 ## Regels
-- Alleen Kotlin stdlib, geen `java.*`. Server: geen DI-library; dependencies via constructors vanuit `Routing.kt`. App (`shared`): Koin.
+- Alleen Kotlin stdlib, geen `java.*`. Server: geen DI-library; dependencies via constructors vanuit `Routing.kt`. App (`shared`): Koin volgens `.claude/koin.md`.
 - Route → Service → Repository. Routes kennen alleen services.
 - Validatie in `services/CarValidation.kt`.
 - Fouten: gooi alleen exceptions uit `services/Exception.kt` (niet Ktor's); `StatusPages.kt` handelt ze af, nooit zelf foutcodes responden.
@@ -27,10 +27,14 @@ Schoolproject autodeelplatform: Ktor-API (`server`) + Compose-app (`shared`, And
 
 ## Modules
 - `contracts`: alleen `@Serializable` klassen (`contracts.models`/`requests`/`responses`), geen logica, geen server-only velden.
-- `shared`: Compose-UI (Android+iOS), zoals de demo's van de docent. Schermen: `ui/screens/<Naam>Screen.kt` met `@Preview`; theme `ui/theme/`; HTTP-client `api/`. Teksten in `composeResources/values/strings.xml` (NL) én `values-en/` (EN) via `stringResource(Res.string.x)`, nooit hard.
+- `shared`: Compose-UI (Android+iOS), zoals de demo's van de docent. Schermen: `ui/screens/<Naam>Screen.kt` met `@Preview`; theme `ui/theme/`; HTTP-client `api/`; Koin-modules per feature in `dependencies/`. Teksten in `composeResources/values/strings.xml` (NL) én `values-en/` (EN) via `stringResource(Res.string.x)`, nooit hard; taalonafhankelijke format-/eenheidstrings (alleen placeholders, eenheden of symbolen) alleen in `values/`.
 - `androidApp` / `iosApp`: alleen het startpunt dat `App()` toont.
 
 ## Lees eerst
 - `.claude/decisions.md` vóór wijzigingen aan RDW-import, mappers of datamodellen.
 - `.claude/testing.md` vóór tests schrijven.
 - `.claude/database.md` vóór wijzigingen aan tabellen of seeddata.
+- `.claude/koin.md` vóór Koin, ViewModels of `dependencies/` aanpassen.
+- `.claude/uistate.md` vóór ViewModels of schermen met state.
+- `.claude/nav3.md` vóór navigatie, routes of nieuwe schermen aanpassen.
+- `.claude/device-testing.md` vóór testen op een toestel (tablet/emulator) of het serveradres aanpassen.

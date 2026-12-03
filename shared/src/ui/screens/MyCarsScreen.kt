@@ -13,15 +13,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalTime
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
-import nl.carsharing.app.ui.formatDecimal
-import nl.carsharing.app.ui.formatMoney
-import nl.carsharing.app.ui.formatTrimmed
-import nl.carsharing.app.ui.jsonSaver
 import nl.carsharing.app.ui.icons.*
+import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.util.*
 import org.jetbrains.compose.resources.stringResource
-
-data class MyCarItem(val car: CarDetail, val terms: RentalTermsDetail?)
 
 private val SheetLabelWidth = 112.dp
 
@@ -132,51 +128,49 @@ fun MyCarsContent(
     modifier: Modifier = Modifier
 ) {
     ScreenScaffold(stringResource(Res.string.my_cars_title), NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
-        Box(bodyModifier) {
-            LazyColumn(
-                contentPadding = ScreenContentPadding,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                item { SectionHeader(stringResource(Res.string.my_cars_your_cars, cars.size)) }
-                if (cars.isEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(Res.string.my_cars_no_cars),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                items(cars, key = { item -> item.car.id }) { item ->
-                    MyCarRow(item, onClick = { onCarClick(item.car.id) })
-                }
+        LazyColumn(
+            contentPadding = ScreenContentPadding,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = bodyModifier
+        ) {
+            item { SectionHeader(stringResource(Res.string.my_cars_your_cars, cars.size)) }
+            if (cars.isEmpty()) {
                 item {
-                    PrimaryButton(
-                        text = stringResource(Res.string.my_cars_add),
-                        onClick = onAddCar,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    Text(
+                        text = stringResource(Res.string.my_cars_no_cars),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            if (selectedCar != null) {
-                val id = selectedCar.car.id
-                MyCarSheet(
-                    item = selectedCar,
-                    currentPhoto = currentPhoto,
-                    onPhotoChange = onPhotoChange,
-                    onDismiss = onDismissSheet,
-                    onEdit = { onEditCar(id) },
-                    onRentalTerms = { onRentalTermsClick(id) },
-                    onCosts = { onCostsClick(id) },
-                    onDelete = { onDeleteCar(id) }
+            items(cars, key = { item -> item.car.id }) { item ->
+                MyCarRow(item, onClick = { onCarClick(item.car.id) })
+            }
+            item {
+                PrimaryButton(
+                    text = stringResource(Res.string.my_cars_add),
+                    onClick = onAddCar,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                 )
-                if (deleteConfirmOpen) {
-                    DeleteCarDialog(
-                        carName = selectedCar.car.name,
-                        onConfirm = { onConfirmDelete(id) },
-                        onCancel = onCancelDelete
-                    )
-                }
+            }
+        }
+        if (selectedCar != null) {
+            val id = selectedCar.car.id
+            MyCarSheet(
+                item = selectedCar,
+                currentPhoto = currentPhoto,
+                onPhotoChange = onPhotoChange,
+                onDismiss = onDismissSheet,
+                onEdit = { onEditCar(id) },
+                onRentalTerms = { onRentalTermsClick(id) },
+                onCosts = { onCostsClick(id) },
+                onDelete = { onDeleteCar(id) }
+            )
+            if (deleteConfirmOpen) {
+                DeleteCarDialog(
+                    carName = selectedCar.car.name,
+                    onConfirm = { onConfirmDelete(id) },
+                    onCancel = onCancelDelete
+                )
             }
         }
     }
@@ -232,21 +226,35 @@ private fun MyCarSheet(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    OverlayDialog(title = item.car.name, onDismiss = onDismiss, modifier = modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = item.car.licensePlate,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
-            )
-            RentalStatusChip(forRent = item.terms != null)
-        }
-        PhotoCarousel(item.car.photoCount, currentPhoto, onPhotoChange, framed = false)
-        CarChips(item.car, lastChip = item.car.color)
-        CarSummaryCard(item)
-        SheetActions(onEdit, onRentalTerms, onCosts, onDelete)
+    AppDialog(onDismissRequest = onDismiss, modifier = modifier) {
+        MyCarSheetContent(item, currentPhoto, onPhotoChange, onEdit, onRentalTerms, onCosts, onDelete)
     }
+}
+
+@Composable
+private fun ColumnScope.MyCarSheetContent(
+    item: MyCarItem,
+    currentPhoto: Int,
+    onPhotoChange: (Int) -> Unit,
+    onEdit: () -> Unit,
+    onRentalTerms: () -> Unit,
+    onCosts: () -> Unit,
+    onDelete: () -> Unit
+) {
+    DialogTitle(item.car.name)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = item.car.licensePlate,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        RentalStatusChip(forRent = item.terms != null)
+    }
+    PhotoCarousel(item.car.photoCount, currentPhoto, onPhotoChange, framed = false)
+    CarChips(item.car, lastChip = item.car.color)
+    CarSummaryCard(item)
+    SheetActions(onEdit, onRentalTerms, onCosts, onDelete)
 }
 
 @Composable
@@ -317,35 +325,65 @@ private fun DeleteCarDialog(
     carName: String,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
+) {
+    AppDialog(onDismissRequest = onCancel, modifier = modifier) {
+        DeleteCarDialogContent(carName, onConfirm, onCancel)
+    }
+}
+
+@Composable
+private fun ColumnScope.DeleteCarDialogContent(
+    carName: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
     errorMessage: String? = null
 ) {
-    OverlayDialog(title = stringResource(Res.string.my_cars_delete_title), onDismiss = onCancel, modifier = modifier) {
-        Text(
-            text = stringResource(Res.string.my_cars_delete_text, carName),
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Text(
-            text = stringResource(Res.string.my_cars_delete_not_possible),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        errorMessage?.let {
-            Text(text = it, style = MaterialTheme.typography.bodyMedium, color = LocalAppColors.current.errorText)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            SecondaryButton(stringResource(Res.string.dialog_cancel), onCancel, Modifier.weight(1f))
-            SecondaryButton(stringResource(Res.string.my_cars_delete), onConfirm, Modifier.weight(1f), icon = AppIcons.Delete)
-        }
+    DialogTitle(stringResource(Res.string.my_cars_delete_title))
+    Text(
+        text = stringResource(Res.string.my_cars_delete_text, carName),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    Text(
+        text = stringResource(Res.string.my_cars_delete_not_possible),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    errorMessage?.let {
+        Text(text = it, style = MaterialTheme.typography.bodyMedium, color = LocalAppColors.current.errorText)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        SecondaryButton(stringResource(Res.string.dialog_cancel), onCancel, Modifier.weight(1f))
+        SecondaryButton(stringResource(Res.string.my_cars_delete), onConfirm, Modifier.weight(1f), icon = AppIcons.Delete)
     }
 }
 
 @Composable
 private fun MyCarsPreviewPhone(selectedCar: MyCarItem?, modifier: Modifier = Modifier, deleteConfirmOpen: Boolean = false) {
+    Box(
+        modifier
+            .width(360.dp)
+            .fillMaxHeight()
+            .border(BorderRegular, MaterialTheme.colorScheme.outline)
+    ) {
+        MyCarsPreviewList()
+        if (selectedCar != null) {
+            DialogPreviewFrame {
+                MyCarSheetContent(selectedCar, 0, { }, { }, { }, { }, { })
+            }
+            if (deleteConfirmOpen) {
+                DialogPreviewFrame { DeleteCarDialogContent(selectedCar.car.name, { }, { }) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MyCarsPreviewList() {
     MyCarsContent(
         cars = sampleMyCars,
-        selectedCar = selectedCar,
-        deleteConfirmOpen = deleteConfirmOpen,
+        selectedCar = null,
+        deleteConfirmOpen = false,
         currentPhoto = 0,
         onPhotoChange = { },
         onCarClick = { },
@@ -358,11 +396,7 @@ private fun MyCarsPreviewPhone(selectedCar: MyCarItem?, modifier: Modifier = Mod
         onDeleteCar = { },
         onConfirmDelete = { },
         onCancelDelete = { },
-        onTabClick = { },
-        modifier = modifier
-            .width(360.dp)
-            .fillMaxHeight()
-            .border(BorderRegular, MaterialTheme.colorScheme.outline)
+        onTabClick = { }
     )
 }
 
@@ -402,11 +436,13 @@ private fun DeleteCarConfirmPreview() {
 @Composable
 private fun DeleteCarErrorPreview() {
     CarSharingTheme {
-        DeleteCarDialog(
-            carName = sampleMyCars.first().car.name,
-            onConfirm = { },
-            onCancel = { },
-            errorMessage = stringResource(Res.string.my_cars_delete_in_use)
-        )
+        DialogPreviewFrame {
+            DeleteCarDialogContent(
+                carName = sampleMyCars.first().car.name,
+                onConfirm = { },
+                onCancel = { },
+                errorMessage = stringResource(Res.string.my_cars_delete_in_use)
+            )
+        }
     }
 }

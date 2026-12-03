@@ -4,10 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,25 +21,28 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.viewmodels.*
 import org.koin.compose.viewmodel.koinViewModel
 import org.jetbrains.compose.resources.stringResource
 
-/** S04: log in with email and password. Calls [onLoggedIn] once the token is kept. */
 @Composable
 fun LoginScreen(
-    onLoggedIn: () -> Unit,
-    onRegisterClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLoggedIn: () -> Unit = { },
+    onRegisterClick: () -> Unit = { },
     viewModel: LoginViewModel = koinViewModel()
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(state.status) {
-        if (state.status == SubmitStatus.Success) onLoggedIn()
+    LaunchedEffect(uiState.status) {
+        if (uiState.status == SubmitStatus.Success) {
+            onLoggedIn()
+            viewModel.onNavigated()
+        }
     }
 
     LoginContent(
-        state = state,
+        uiState = uiState,
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
         onTogglePasswordVisible = viewModel::onTogglePasswordVisible,
@@ -54,7 +54,7 @@ fun LoginScreen(
 
 @Composable
 fun LoginContent(
-    state: LoginUiState,
+    uiState: LoginUiState,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onTogglePasswordVisible: () -> Unit,
@@ -77,26 +77,26 @@ fun LoginContent(
         Spacer(Modifier.height(8.dp))
         Text(stringResource(Res.string.auth_email), style = MaterialTheme.typography.bodyMedium)
         CompactTextField(
-            value = state.email,
+            value = uiState.email,
             onValueChange = onEmailChange,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth()
         )
         Text(stringResource(Res.string.auth_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(
-            value = state.password,
+            value = uiState.password,
             onValueChange = onPasswordChange,
-            visible = state.passwordVisible,
+            visible = uiState.passwordVisible,
             onToggleVisible = onTogglePasswordVisible,
             modifier = Modifier.fillMaxWidth()
         )
         PrimaryButton(
             text = stringResource(Res.string.login_button),
             onClick = onLogin,
-            enabled = state.canSubmit,
+            enabled = uiState.canSubmit,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
         )
-        SubmitFeedback(state.status)
+        SubmitFeedback(uiState.status)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(top = 8.dp)
@@ -114,51 +114,12 @@ fun LoginContent(
     }
 }
 
-/** Screen frame for login and register: a [TitleBar] without bottom navigation, the user is not logged in yet. */
-@Composable
-internal fun AuthFrame(
-    title: String,
-    modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TitleBar(title, onBack = onBack)
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(ScreenContentPadding),
-            content = content
-        )
-    }
-}
-
-/** Spinner while the form is sent, the error message when it failed. */
-@Composable
-internal fun SubmitFeedback(status: SubmitStatus, modifier: Modifier = Modifier) {
-    when (status) {
-        SubmitStatus.Loading -> CircularProgressIndicator(
-            modifier = modifier.padding(top = 4.dp).size(24.dp),
-            strokeWidth = 2.dp
-        )
-        is SubmitStatus.Error -> Text(
-            text = stringResource(status.error.message),
-            style = MaterialTheme.typography.bodyMedium,
-            color = LocalAppColors.current.errorText,
-            modifier = modifier
-        )
-        SubmitStatus.Idle, SubmitStatus.Success -> { }
-    }
-}
-
 private val sampleLoginState = LoginUiState(email = "eigenaar1@carshare.nl", password = "Geheim123!")
 
 @Composable
-private fun LoginPreviewPhone(state: LoginUiState) {
+private fun LoginPreviewPhone(uiState: LoginUiState) {
     LoginContent(
-        state = state,
+        uiState = uiState,
         onEmailChange = { },
         onPasswordChange = { },
         onTogglePasswordVisible = { },

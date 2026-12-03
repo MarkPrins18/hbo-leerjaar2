@@ -1,7 +1,5 @@
 package nl.carsharing.app.api
 
-import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.client.request.bearerAuth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -18,9 +16,4 @@ class Session {
     fun clear() {
         token.value = null
     }
-}
-
-/** Adds the session token as `Authorization: Bearer ...` to a request for a protected route. */
-fun HttpRequestBuilder.authorize(session: Session) {
-    session.token.value?.let { bearerAuth(it) }
 }
