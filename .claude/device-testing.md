@@ -4,8 +4,20 @@ De app praat met `DEFAULT_BASE_URL` in `shared/src/api/ApiClient.kt` (nu `LOCAL_
 
 ## Stappen
 1. **Server starten** (eigen terminal, blijft draaien): `.\kotlin.bat run -m server` (macOS/Linux: `./kotlin run -m server`).
-   - Verplicht: omgevingsvariabele `JWT_SECRET` (minstens 32 tekens), anders start de server niet.
+   - Verplicht: omgevingsvariabele `JWT_SECRET` (minstens 32 tekens), anders start de server niet. `DB_PASSWORD` moet gelijk zijn aan het wachtwoord waarmee het H2-bestand is aangemaakt.
    - Optioneel: `RDW_APP_TOKEN` (RDW-import), `GEMINI_API_KEY` (`/cost-data`, `/fuel-cost`, `/tco`). Zie README.
+   - **Waar de waarden staan:** in de IntelliJ-runconfiguratie `server` (type Amper.Run), in `.idea/workspace.xml` onder `RunManager` → `<configuration name="server">` → `<envs>`. Nu staan daar `DB_PASSWORD`, `GEMINI_API_KEY` en `RDW_APP_TOKEN`; `JWT_SECRET` staat er niet. `.idea/` staat in `.gitignore` en wordt niet getrackt.
+   - **Alleen lezen. Nooit wijzigen, nooit tonen, loggen of naar een ander bestand kopiëren; alleen als omgevingsvariabele aan het serverproces meegeven.** Ook niet in rapporten, commits of commandoregels met de waarde erin.
+   - Agent (PowerShell, alles in één commando want de shell-state blijft niet bewaard; met `run_in_background`):
+     ```powershell
+     [xml]$ws = Get-Content .idea\workspace.xml -Raw
+     $server = $ws.project.component | Where-Object name -eq 'RunManager' | ForEach-Object { $_.configuration } | Where-Object name -eq 'server'
+     foreach ($e in $server.envs.env) { Set-Item -Path "env:$($e.name)" -Value $e.value }
+     if (-not $env:JWT_SECRET) { $env:JWT_SECRET = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 48 | ForEach-Object { [char]$_ }) }
+     .\kotlin.bat run -m server
+     ```
+     Zet alleen de omgeving van dit proces; er wordt niets getoond of weggeschreven. Een `Write-Output`/`echo` van `$env:...` of `$e.value` is verboden.
+   - Ontbreekt een variabele: `JWT_SECRET` → tijdelijke willekeurige waarde alleen voor dat proces (regel hierboven; tokens zijn na een herstart ongeldig, dus opnieuw inloggen) en meld dat aan de gebruiker. `DB_PASSWORD` → niet raden; stoppen en het de gebruiker vragen. Optionele variabelen → weglaten en melden welke functies dan niet werken. Nooit zelf iets in de runconfiguratie of `.idea/` zetten.
    - Check: `http://localhost:8080/swagger` op de pc.
 2. **Tablet aansluiten**: Ontwikkelaarsopties → USB-foutopsporing aan, USB-kabel erin, op de tablet "USB-foutopsporing toestaan" bevestigen.
 3. **Poort doorsturen**: `scripts\android-device.bat` (macOS/Linux: `sh scripts/android-device.sh`). Toont `adb devices` en zet `adb reverse tcp:8080 tcp:8080` op elk verbonden toestel; met een serial als argument alleen op dat toestel. **Opnieuw draaien na elke keer aansluiten** of na herstart van emulator/adb. `unauthorized` = toestemming op het toestel nog niet bevestigd.
