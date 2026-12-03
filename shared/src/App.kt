@@ -199,7 +199,7 @@ private fun AppContent() {
             }
             entry<Route.RentalTerms> {
                 // TODO backend: pass route.carId to RentalTermsScreen so it loads the terms of that car
-                RentalTermsScreen(onBack = goBack, onTabClick = onTabClick)
+                RentalTermsScreen(onBack = goBack, onSaved = goBack, onTabClick = onTabClick)
             }
         }
 
