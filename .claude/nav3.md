@@ -5,29 +5,39 @@
 - `shared/src/App.kt`: alle stacks, de navigatiefuncties, één `entryProvider { entry<Route.X> { … } }` en `NavDisplay(entries = …)`.
 
 ## Stacks
-- `authStack` (start `Route.Login`): Login en Register.
-- `tabStacks: Map<NavigationTab, NavBackStack>`: per tab een eigen `rememberNavBackStack(carSharingSavedStateConfig, <root>)`. Roots: Search → `Route.Search`, Rides → `Route.Rides`, Account → `Route.Account`.
-- Actieve stack: `loggedIn` en `currentTab` (beide `rememberSaveable`). Niet ingelogd → `authStack`, anders `tabStacks.getValue(currentTab)`.
-- Elke stack wordt altijd gedecoreerd via `rememberStackEntries` (`rememberDecoratedNavEntries` met een eigen `rememberSaveableStateHolderNavEntryDecorator` + `rememberViewModelStoreNavEntryDecorator`), ook als hij niet zichtbaar is. Uitzondering: `authStack` krijgt na inloggen een lege lijst, zodat de decorators Login/Register als gepopt zien en hun state en ViewModels (incl. wachtwoord) wissen. `NavDisplay` krijgt: niet ingelogd → auth-entries; tab Search → Search-entries; andere tab → Search-entries + entries van die tab.
+- `tabStacks: Map<NavigationTab, NavBackStack>`: per tab een eigen `rememberNavBackStack(carSharingSavedStateConfig, tab.root)`. Er is geen aparte login-stack: Login/Register komen bovenop de actieve stack.
+- Actieve stack: `currentTab` (`rememberSaveable`) → `tabStacks.getValue(currentTab)`. `loggedIn` (`rememberSaveable`) bepaalt alleen of Login ertussen komt.
+- Elke stack wordt altijd gedecoreerd via `rememberStackEntries` (`rememberDecoratedNavEntries` met een eigen `rememberSaveableStateHolderNavEntryDecorator` + `rememberViewModelStoreNavEntryDecorator`), ook als hij niet zichtbaar is. `NavDisplay` krijgt: tab Search → Search-entries; andere tab → Search-entries + entries van die tab.
 - Waarom: geef je `NavDisplay` alleen de actieve `backStack`, dan zien de decorators de entries van de verlaten tab als gepopt en wissen ze `rememberSaveable`-state en ViewModels (getest op tablet: kenteken in AddCar, zoekterm op Zoeken en verwijderde auto op Mijn auto's waren weg na een tabwissel). Eigen decorators per stack: dezelfde route in twee stacks deelt geen state.
 
+## Navigatiekaart (S00)
+- Search (openbaar): `Search` (S01) → `CarDetail(carId)` (S02) → [Huren] `Reservation(carId)` (S03, login nodig).
+- Rides (login): `Rides` = `MyReservationsScreen` (S06) → [Start rit]/banner [Bekijken] `ActiveRide` (S07).
+- Account (login): `Account` = `AccountScreen` (placeholder tot S08 er is) → `MyCars` (S10) → `AddCar`/`EditCar(carId)` (S11), `RentalTerms(carId)` (S12), `CarCost(carId)` (S13); `Account` → `RideHistory` (S09).
+- Dialogen en bottom sheets (S03a, S07a/b, S09a, S10a) zijn state in het scherm, geen routes.
+
 ## Gedrag
-- Inloggen/registreren: `showFirstTab` zet `loggedIn = true` en `currentTab = Search` en snoeit `authStack` terug tot Login (later uitloggen landt op Login). Terug gaat dus niet naar login.
+- Login (S00): Zoeken is openbaar. `navigateLoggedIn(route)` (bij [Huren]) en een tik op tab Ritten/Account zonder login zetten `Route.Login(redirect)` bovenop de actieve stack; `redirect` is de gewenste route of tab-root. Terug vanaf Login/Register = gewoon pop, dus terug naar waar je was, niet ingelogd.
+- `onLoggedIn` (Login én Register, want registreren logt in): haalt Login/Register van de stack (terug komt dus niet meer op Login, en de decorators wissen hun state en ViewModels incl. wachtwoord), zet `loggedIn = true` en gaat naar `redirect`: tab-root → `showTabRoot(tab)`, anders `navigate(redirect)` (Reservation op de Search-stack).
+- Uitloggen (`logout`, S08 → S01): `Session.clear()` (token wissen), `loggedIn = false`, alle stacks terug naar hun root, `currentTab = Search`.
 - Tab-klik (`onTabClick`): andere tab → `currentTab` wisselen; de stack van die tab blijft bewaard. Dezelfde tab nogmaals → terug naar de root van die tab.
 - `navigate(route)`: voegt toe aan de actieve stack, niet als dezelfde route er al bovenop staat.
 - `goBack`: pop; op de root van Rides/Account → naar de Search-tab.
+- Cross-tab: `showTabRoot(tab)` zet de stack van `tab` terug naar de root en wisselt erheen. S03a [Naar mijn ritten] = `goBack()` (Reservation van de Search-stack af, Zoeken toont weer CarDetail) + `showTabRoot(Rides)`. S07b [Sluiten] = `showTabRoot(Rides)`.
 - Systeem-terug op de root van Rides/Account: Search-entries liggen eronder, dus `NavDisplay` roept `onBack` (`goBack`) aan, die naar Search wisselt. Op de root van Search handelt `NavDisplay` niets af (app naar achtergrond).
 - Entry-lambdas lezen de stack via `currentStack()`, omdat ze een recompositie kunnen overleven.
 
 ## Bron
 De slides (`informatie/slides-p2.md`, Navigation 3, dia 11-24) behandelen alleen één back stack. Het patroon met een stack per tab, gedecoreerde entries per stack en Search onder de andere tabs komt uit android nav3-recipes `multiplestacks/` (`informatie/voorbeelden.md`). Waarom afgeweken: tabs onthouden waar je was, inclusief schermstate.
+Login bovenop de stack met een doel-route (`Login(redirect)`, na inloggen Login eraf en door naar het doel) komt uit android nav3-recipes `conditional/`. Waarom: S00 maakt Zoeken openbaar en vraagt pas login bij [Huren] of tab Ritten/Account.
 
 ## Nieuw scherm toevoegen
 1. Route in `Routes.kt`: `@Serializable data object X : Route` of `data class X(val carId: Int) : Route`. Het scherm komt op de stack van de tab waar je vandaan navigeert.
 2. Scherm in `ui/screens/<Naam>Screen.kt` (zie *Schermen*).
 3. In `App.kt`: `entry<Route.X> { route -> XScreen(carId = route.carId, onBack = goBack, onTabClick = onTabClick) }`.
 4. Vanaf een ander scherm: callback invullen met `navigate(Route.X)`; terug met `goBack`. Niet rechtstreeks `add`/`removeLastOrNull` op een stack. Bewuste uitzondering: `onCarCreated` vervangt `AddCar` door `EditCar`, zodat terug niet naar het lege formulier gaat.
-5. Nieuwe tab-root: ook een waarde in `NavigationTab` (`ui/components/BottomNavigationBar.kt`) een entry in `tabStacks` en in `tabEntries`.
+5. Nieuwe tab-root: ook een waarde in `NavigationTab` (`ui/components/BottomNavigationBar.kt`), in `NavigationTab.root` (`App.kt`), een entry in `tabStacks` en in `tabEntries`.
+6. Login nodig: `navigateLoggedIn(Route.X)` in plaats van `navigate`.
 
 ## Schermen
 - Schermen kennen de back stack niet: ze krijgen callbacks (`onBack`, `onTabClick`, `onCarClick`, …) die `App.kt` invult.

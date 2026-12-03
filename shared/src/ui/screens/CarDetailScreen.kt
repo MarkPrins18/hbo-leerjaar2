@@ -43,7 +43,7 @@ fun CarDetailScreen(
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
         onBack = onBack,
-        // TODO backend: use the loaded car's id; renting (POST /reservations) is not connected yet, App.kt ignores onRentClick
+        // TODO backend: use the loaded car's id instead of sampleCar.id
         onRentClick = { onRentClick(sampleCar.id) },
         onTabClick = onTabClick,
         modifier = modifier

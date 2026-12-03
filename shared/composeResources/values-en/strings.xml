@@ -227,4 +227,7 @@
     <string name="ride_history_date_label">Date</string>
     <string name="ride_history_time_label">Start – end</string>
     <string name="ride_history_duration_label">Duration</string>
+
+    <string name="account_logout">Log out</string>
+    <string name="rental_terms_title">Rental terms</string>
 </resources>

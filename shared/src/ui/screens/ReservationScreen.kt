@@ -54,7 +54,10 @@ fun ReservationScreen(
             }
         },
         confirmation = confirmation,
-        onDismissConfirmation = { confirmation = null },
+        onDismissConfirmation = {
+            confirmation = null
+            onBack()
+        },
         onBack = onBack,
         onGoToReservations = onGoToReservations,
         onTabClick = onTabClick,

@@ -12,35 +12,23 @@ import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.theme.*
 import org.jetbrains.compose.resources.stringResource
 
-/** Temporary tab root until S06 Rides and S08 Account are built. */
+// TODO S12: content (car, price, pickup, return, [Opslaan]) per the wireframe; for now only title, back and tab bar
 @Composable
-fun PlaceholderScreen(
-    tab: NavigationTab,
-    onTabClick: (NavigationTab) -> Unit,
+fun RentalTermsScreen(
     modifier: Modifier = Modifier,
-    onMyCarsClick: (() -> Unit)? = null
+    onBack: () -> Unit = { },
+    onTabClick: (NavigationTab) -> Unit = { }
 ) {
-    ScreenScaffold(stringResource(tab.label), tab, onTabClick, modifier) { bodyModifier ->
-        Column(bodyModifier.fillMaxWidth().padding(ScreenContentPadding)) {
-            if (onMyCarsClick != null) {
-                SecondaryButton(
-                    text = stringResource(Res.string.my_cars_title),
-                    onClick = onMyCarsClick,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+    ScreenScaffold(stringResource(Res.string.rental_terms_title), NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
+        Column(bodyModifier.fillMaxWidth().padding(ScreenContentPadding)) { }
     }
 }
 
 @Preview(widthDp = 384, heightDp = 824)
 @Composable
-private fun PlaceholderScreenPreview() {
+private fun RentalTermsScreenPreview() {
     CarSharingTheme {
-        PlaceholderScreen(
-            tab = NavigationTab.Account,
-            onTabClick = { },
-            onMyCarsClick = { },
+        RentalTermsScreen(
             modifier = Modifier
                 .padding(12.dp)
                 .width(360.dp)

@@ -10,8 +10,8 @@ import kotlinx.serialization.modules.subclassesOfSealed
 
 @Serializable
 sealed interface Route : NavKey {
-    // Before the tabs
-    @Serializable data object Login : Route
+    // Login and register go on top of the current stack; after login the app continues to [redirect]
+    @Serializable data class Login(val redirect: Route) : Route
     @Serializable data object Register : Route
 
     // Tab roots
@@ -19,12 +19,21 @@ sealed interface Route : NavKey {
     @Serializable data object Rides : Route
     @Serializable data object Account : Route
 
-    // Screens within a tab
+    // Screens on the Search stack
     @Serializable data class CarDetail(val carId: Int) : Route
+    @Serializable data class Reservation(val carId: Int) : Route
+
+    // Screens on the Rides stack
+    // TODO check whether ActiveRide needs a reservationId/rideId instead of loading GET /rides/active
+    @Serializable data object ActiveRide : Route
+
+    // Screens on the Account stack
+    @Serializable data object RideHistory : Route
     @Serializable data object MyCars : Route
     @Serializable data object AddCar : Route
     @Serializable data class EditCar(val carId: Int) : Route
     @Serializable data class CarCost(val carId: Int) : Route
+    @Serializable data class RentalTerms(val carId: Int) : Route
 }
 
 @OptIn(ExperimentalSerializationApi::class)

@@ -19,6 +19,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import nl.carsharing.app.api.Session
 import nl.carsharing.app.dependencies.appModules
 import nl.carsharing.app.navigation.Route
 import nl.carsharing.app.navigation.carSharingSavedStateConfig
@@ -26,6 +27,7 @@ import nl.carsharing.app.ui.components.NavigationTab
 import nl.carsharing.app.ui.screens.*
 import nl.carsharing.app.ui.theme.CarSharingTheme
 import org.koin.compose.KoinApplication
+import org.koin.compose.koinInject
 import org.koin.dsl.koinConfiguration
 
 @Composable
@@ -39,72 +41,120 @@ fun App() {
 @Composable
 private fun AppContent() {
     CarSharingTheme {
+        val session = koinInject<Session>()
         var loggedIn by rememberSaveable { mutableStateOf(false) }
         var currentTab by rememberSaveable { mutableStateOf(NavigationTab.Search) }
-        val authStack = rememberNavBackStack(carSharingSavedStateConfig, Route.Login)
         val tabStacks = mapOf(
-            NavigationTab.Search to rememberNavBackStack(carSharingSavedStateConfig, Route.Search),
-            NavigationTab.Rides to rememberNavBackStack(carSharingSavedStateConfig, Route.Rides),
-            NavigationTab.Account to rememberNavBackStack(carSharingSavedStateConfig, Route.Account),
+            NavigationTab.Search to rememberNavBackStack(carSharingSavedStateConfig, NavigationTab.Search.root),
+            NavigationTab.Rides to rememberNavBackStack(carSharingSavedStateConfig, NavigationTab.Rides.root),
+            NavigationTab.Account to rememberNavBackStack(carSharingSavedStateConfig, NavigationTab.Account.root),
         )
         // Entry lambdas can outlive a recomposition, so they look up the active stack via this
-        val currentStack = { if (loggedIn) tabStacks.getValue(currentTab) else authStack }
+        val currentStack = { tabStacks.getValue(currentTab) }
 
-        val onTabClick: (NavigationTab) -> Unit = { tab ->
-            if (tab == currentTab) {
-                val stack = tabStacks.getValue(tab)
-                while (stack.size > 1) stack.removeLastOrNull()
-            } else {
-                currentTab = tab
-            }
-        }
         val navigate: (Route) -> Unit = { route ->
             val stack = currentStack()
             if (stack.lastOrNull() != route) stack.add(route)
         }
+        val navigateLoggedIn: (Route) -> Unit = { route ->
+            navigate(if (loggedIn) route else Route.Login(redirect = route))
+        }
         val goBack: () -> Unit = {
             val stack = currentStack()
             if (stack.size > 1) stack.removeLastOrNull()
-            else if (loggedIn && currentTab != NavigationTab.Search) currentTab = NavigationTab.Search
+            else if (currentTab != NavigationTab.Search) currentTab = NavigationTab.Search
         }
-
-        // Separate stacks, so "back" does not return to login
-        val showFirstTab: () -> Unit = {
-            while (authStack.size > 1) authStack.removeLastOrNull()
-            currentTab = NavigationTab.Search
+        // Also for cross-tab navigation, e.g. from the Search stack to the Rides root
+        val showTabRoot: (NavigationTab) -> Unit = { tab ->
+            val stack = tabStacks.getValue(tab)
+            while (stack.size > 1) stack.removeLastOrNull()
+            currentTab = tab
+        }
+        val onTabClick: (NavigationTab) -> Unit = { tab ->
+            when {
+                tab == currentTab -> showTabRoot(tab)
+                tab != NavigationTab.Search && !loggedIn -> navigate(Route.Login(redirect = tab.root))
+                else -> currentTab = tab
+            }
+        }
+        // Login/Register are popped, so back does not return to them and their state (with the password) is cleared
+        val onLoggedIn: () -> Unit = {
+            val stack = currentStack()
+            val redirect = stack.filterIsInstance<Route.Login>().last().redirect
+            stack.removeAll { it is Route.Login || it is Route.Register }
             loggedIn = true
+            val tab = NavigationTab.entries.firstOrNull { it.root == redirect }
+            if (tab != null) showTabRoot(tab) else navigate(redirect)
+        }
+        val logout: () -> Unit = {
+            session.clear()
+            loggedIn = false
+            tabStacks.values.forEach { stack -> while (stack.size > 1) stack.removeLastOrNull() }
+            currentTab = NavigationTab.Search
         }
 
         val entryProvider = entryProvider<NavKey> {
             entry<Route.Login> {
-                LoginScreen(onLoggedIn = showFirstTab, onRegisterClick = { navigate(Route.Register) })
+                LoginScreen(onLoggedIn = onLoggedIn, onRegisterClick = { navigate(Route.Register) })
             }
             entry<Route.Register> {
-                RegisterScreen(onBack = goBack, onRegistered = showFirstTab)
+                RegisterScreen(onBack = goBack, onRegistered = onLoggedIn)
             }
             entry<Route.Search> {
                 HomeScreen(onCarClick = { navigate(Route.CarDetail(it)) }, onTabClick = onTabClick)
             }
             entry<Route.CarDetail> {
                 // TODO backend: pass route.carId to CarDetailScreen so it loads that car instead of the sample car
-                CarDetailScreen(onBack = goBack, onTabClick = onTabClick)
-            }
-            entry<Route.Rides> {
-                PlaceholderScreen(tab = NavigationTab.Rides, onTabClick = onTabClick)
-            }
-            entry<Route.Account> {
-                PlaceholderScreen(
-                    tab = NavigationTab.Account,
-                    onTabClick = onTabClick,
-                    onMyCarsClick = { navigate(Route.MyCars) }
+                CarDetailScreen(
+                    onBack = goBack,
+                    onRentClick = { navigateLoggedIn(Route.Reservation(it)) },
+                    onTabClick = onTabClick
                 )
             }
+            entry<Route.Reservation> {
+                // TODO backend: pass route.carId to ReservationScreen so it reserves that car instead of the sample car
+                ReservationScreen(
+                    onBack = goBack,
+                    onGoToReservations = {
+                        goBack()
+                        showTabRoot(NavigationTab.Rides)
+                    },
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.Rides> {
+                // TODO: onRoute (Google Maps) is not connected yet
+                MyReservationsScreen(
+                    onViewRide = { navigate(Route.ActiveRide) },
+                    onStartRide = { navigate(Route.ActiveRide) },
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.ActiveRide> {
+                // TODO: onRoute (Google Maps) is not connected yet
+                ActiveRideScreen(
+                    onBack = goBack,
+                    onFinished = { showTabRoot(NavigationTab.Rides) },
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.Account> {
+                AccountScreen(
+                    onMyCarsClick = { navigate(Route.MyCars) },
+                    onRideHistoryClick = { navigate(Route.RideHistory) },
+                    onLogout = logout,
+                    onTabClick = onTabClick
+                )
+            }
+            entry<Route.RideHistory> {
+                RideHistoryScreen(onBack = goBack, onTabClick = onTabClick)
+            }
             entry<Route.MyCars> {
-                // TODO: S12 RentalTermsScreen (route + screen) for onRentalTermsClick
                 MyCarsScreen(
                     onBack = goBack,
                     onAddCar = { navigate(Route.AddCar) },
                     onEditCar = { navigate(Route.EditCar(it)) },
+                    onRentalTermsClick = { navigate(Route.RentalTerms(it)) },
                     onCostsClick = { navigate(Route.CarCost(it)) },
                     onTabClick = onTabClick
                 )
@@ -134,12 +184,14 @@ private fun AppContent() {
                 // TODO backend: pass route.carId to CarCostScreen so it loads that car instead of the sample car
                 CarCostScreen(onBack = goBack, onTabClick = onTabClick)
             }
+            entry<Route.RentalTerms> {
+                // TODO backend: pass route.carId to RentalTermsScreen so it loads the terms of that car
+                RentalTermsScreen(onBack = goBack, onTabClick = onTabClick)
+            }
         }
 
         // Every stack is decorated, also when not shown, so its entries are not treated as popped
         // and keep their saved state and ViewModels (android/nav3-recipes multiplestacks)
-        // Once logged in the decorators see Login/Register as popped, so their state and ViewModels (with the password) are cleared
-        val authEntries = rememberStackEntries(if (loggedIn) emptyList() else authStack, entryProvider)
         val tabEntries = mapOf(
             NavigationTab.Search to rememberStackEntries(tabStacks.getValue(NavigationTab.Search), entryProvider),
             NavigationTab.Rides to rememberStackEntries(tabStacks.getValue(NavigationTab.Rides), entryProvider),
@@ -147,7 +199,6 @@ private fun AppContent() {
         )
         // Search stays below the other tabs, so back on their root goes to Search
         val entries = when {
-            !loggedIn -> authEntries
             currentTab == NavigationTab.Search -> tabEntries.getValue(NavigationTab.Search)
             else -> tabEntries.getValue(NavigationTab.Search) + tabEntries.getValue(currentTab)
         }
@@ -175,3 +226,10 @@ private fun rememberStackEntries(
     ),
     entryProvider = entryProvider,
 )
+
+private val NavigationTab.root: Route
+    get() = when (this) {
+        NavigationTab.Search -> Route.Search
+        NavigationTab.Rides -> Route.Rides
+        NavigationTab.Account -> Route.Account
+    }

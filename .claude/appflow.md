@@ -7,7 +7,7 @@ Zoveel mogelijk zit in `shared`, zodat Android en iOS het delen. `androidApp` en
 | Ik zoek… | Bestand |
 |---|---|
 | een scherm | `shared/src/ui/screens/<Naam>Screen.kt` |
-| tijdelijk scherm voor tab Ritten/Account | `shared/src/ui/screens/PlaceholderScreen.kt` |
+| tijdelijk Account-scherm (tot S08) | `shared/src/ui/screens/AccountScreen.kt` |
 | onderdelen die schermen delen (knoppen, velden, titelbalk, bottom bar) | `shared/src/ui/components/` |
 | de tabs van de bottom bar | `shared/src/ui/components/BottomNavigationBar.kt` (`NavigationTab`) |
 | iconen | `shared/src/ui/icons/` (`AppIcons.<Naam>`) |
@@ -42,7 +42,7 @@ shared/                          ← ALLES wat Android en iOS delen
 │   └── ui/
 │       ├── components/          gedeelde onderdelen (ScreenScaffold, BottomNavigationBar, knoppen, …)
 │       ├── icons/               AppIcons
-│       ├── screens/             één bestand per scherm (HomeScreen.kt, …, PlaceholderScreen.kt)
+│       ├── screens/             één bestand per scherm (HomeScreen.kt, …, AccountScreen.kt)
 │       └── theme/               Theme.kt, Type.kt, Border.kt (+ Palettes/previews)
 └── composeResources/
     ├── values/strings.xml       teksten NL (standaard)
@@ -86,7 +86,7 @@ MainActivity.kt                           ContentView.swift
                        ↓
               Scaffold
                        ↓
-              NavDisplay                   stack: authStack of tabStacks[currentTab]
+              NavDisplay                   stack: tabStacks[currentTab]
                        ↓                   routes: navigation/Routes.kt
               bovenste route → scherm      bv. Route.Search → HomeScreen (ui/screens/HomeScreen.kt)
                ├─ tekst:   stringResource(Res.string.x)    → composeResources/values*/strings.xml
@@ -108,14 +108,14 @@ MainActivity.kt                           ContentView.swift
 ### Gedeelde UI
 1. `shared/src/App.kt`: `CarSharingTheme { Scaffold { innerPadding -> NavDisplay(…, Modifier.padding(innerPadding)) } }`.
 2. `shared/src/ui/theme/Theme.kt`: `isSystemInDarkTheme()` kiest de donkere of lichte kleuren van `CarSharingPalette` (lettertypen uit `Type.kt`).
-3. `NavDisplay` toont het scherm van de bovenste route op de back stack; bij de start is dat `Route.Login` → `LoginScreen`, na inloggen `Route.Search` → `HomeScreen`.
+3. `NavDisplay` toont het scherm van de bovenste route op de back stack; bij de start is dat `Route.Search` → `HomeScreen` (Zoeken, zonder login). Login komt pas bij [Huren] of tab Ritten/Account.
 
 ### Navigatie (Navigation 3)
-Zie `.claude/nav3.md`: routes, de stacks (login + één per tab), tab/terug-gedrag en het stappenplan voor een nieuw scherm. Kort:
+Zie `.claude/nav3.md`: routes, de stacks (één per tab), login-flow, tab/terug-gedrag en het stappenplan voor een nieuw scherm. Kort:
 1. Routes staan in `shared/src/navigation/Routes.kt`; `App.kt` koppelt ze in `entryProvider { entry<Route.X> { … } }` aan een scherm.
 2. Navigeren via `navigate(Route.X)` en `goBack` in `App.kt`, niet rechtstreeks op een stack.
 3. Schermen kennen de back stack niet: ze krijgen callbacks (`onBack`, `onTabClick`, …). De bottom bar tekent elk scherm zelf via `ScreenScaffold`.
-4. Ritten en Account tonen voorlopig `PlaceholderScreen`; Account heeft daarop een knop naar Mijn auto's (`Route.MyCars`).
+4. Ritten toont `MyReservationsScreen`; Account toont voorlopig `AccountScreen` (placeholder tot S08) met knoppen naar Mijn auto's, Rittenhistorie en Uitloggen.
 
 ### Tekst toevoegen
 1. Zet de tekst in **beide** bestanden met dezelfde `name`:
