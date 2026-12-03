@@ -75,7 +75,7 @@ fun AccountScreen(
 ) {
     var dialog by rememberSaveable { mutableStateOf<AccountDialog?>(null) }
     // TODO: the choice only changes the label here; it must switch the app language (and be remembered)
-    var language by remember { mutableStateOf(AppLanguage.Dutch) }
+    var language by rememberSaveable { mutableStateOf(AppLanguage.Dutch) }
     val account = sampleAccount
 
     AccountContent(
