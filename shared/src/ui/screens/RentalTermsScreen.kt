@@ -5,19 +5,23 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.serialization.Serializable
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
+import nl.carsharing.app.ui.jsonSaver
 import nl.carsharing.app.ui.theme.*
 import org.jetbrains.compose.resources.*
 
 private const val TIME_DIGITS = 4
 
+@Serializable
 data class RentalTermsForm(
     val pricePerDay: String = "",
     val pickupLocation: String = "",
@@ -77,7 +81,7 @@ fun RentalTermsScreen(
     onSaved: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { }
 ) {
-    var form by remember { mutableStateOf(sampleRentalTermsForm) }
+    var form by rememberSaveable(stateSaver = jsonSaver()) { mutableStateOf(sampleRentalTermsForm) }
 
     RentalTermsContent(
         carName = "Toyota Yaris",
@@ -225,15 +229,20 @@ private object TimeVisualTransformation : VisualTransformation {
     }
 }
 
-@Preview(widthDp = 360, heightDp = 800)
+@Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun RentalTermsScreenPreview() {
     CarSharingTheme {
-        RentalTermsScreen()
+        RentalTermsScreen(
+            modifier = Modifier
+                .padding(12.dp)
+                .width(360.dp)
+                .border(BorderRegular, MaterialTheme.colorScheme.outline)
+        )
     }
 }
 
-@Preview(widthDp = 360, heightDp = 800)
+@Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun RentalTermsScreenErrorPreview() {
     CarSharingTheme {
@@ -245,7 +254,11 @@ private fun RentalTermsScreenErrorPreview() {
             onFormChange = { },
             onSave = { },
             onBack = { },
-            onTabClick = { }
+            onTabClick = { },
+            modifier = Modifier
+                .padding(12.dp)
+                .width(360.dp)
+                .border(BorderRegular, MaterialTheme.colorScheme.outline)
         )
     }
 }

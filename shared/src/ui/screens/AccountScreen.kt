@@ -49,7 +49,7 @@ data class ProblemReport(
     val steps: String
 )
 
-private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Language }
+enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Language }
 
 private val sampleAccount = AccountSummary(
     email = "jan@voorbeeld.nl",
@@ -59,6 +59,9 @@ private val sampleAccount = AccountSummary(
 )
 
 private fun isValidEmail(email: String): Boolean = EMAIL_PATTERN.matches(email.trim())
+
+private fun isValidPassword(password: String): Boolean =
+    PasswordRequirement.entries.all { it.isMetBy(password) } && password.encodeToByteArray().size <= PASSWORD_MAX_BYTES
 
 @Composable
 fun AccountScreen(
@@ -70,63 +73,30 @@ fun AccountScreen(
     onLogout: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { }
 ) {
-    var dialog by remember { mutableStateOf<AccountDialog?>(null) }
-    var language by remember { mutableStateOf(AppLanguage.Dutch) }
-    val account = sampleAccount
+    var dialog by rememberSaveable { mutableStateOf<AccountDialog?>(null) }
+    var language by rememberSaveable { mutableStateOf(AppLanguage.Dutch) }
 
     AccountContent(
-        account = account,
+        account = sampleAccount,
         darkMode = darkMode,
         language = language,
-        onEditAccountClick = { dialog = AccountDialog.Options },
+        dialog = dialog,
+        onDialogChange = { dialog = it },
         onDarkModeChange = onDarkModeChange,
-        onLanguageClick = { dialog = AccountDialog.Language },
+        onLanguageChange = {
+            language = it
+            dialog = null
+        },
         onMyCarsClick = onMyCarsClick,
         onRideHistoryClick = onRideHistoryClick,
+        onDeleteAccount = {
+            dialog = null
+            onLogout()
+        },
         onLogout = onLogout,
-        onReportProblemClick = { dialog = AccountDialog.ReportProblem },
         onTabClick = onTabClick,
         modifier = modifier
     )
-
-    when (dialog) {
-        AccountDialog.Options -> AccountOptionsDialog(
-            email = account.email,
-            onChangeEmailClick = { dialog = AccountDialog.ChangeEmail },
-            onChangePasswordClick = { dialog = AccountDialog.ChangePassword },
-            onDeleteAccountClick = { dialog = AccountDialog.DeleteAccount },
-            onDismiss = { dialog = null }
-        )
-        AccountDialog.ChangeEmail -> ChangeEmailDialog(
-            currentEmail = account.email,
-            onConfirm = { _, _ -> dialog = AccountDialog.Options },
-            onDismiss = { dialog = AccountDialog.Options }
-        )
-        AccountDialog.ChangePassword -> ChangePasswordDialog(
-            onConfirm = { _, _ -> dialog = AccountDialog.Options },
-            onDismiss = { dialog = AccountDialog.Options }
-        )
-        AccountDialog.DeleteAccount -> DeleteAccountDialog(
-            onConfirm = {
-                dialog = null
-                onLogout()
-            },
-            onDismiss = { dialog = AccountDialog.Options }
-        )
-        AccountDialog.ReportProblem -> ReportProblemDialog(
-            onConfirm = { dialog = null },
-            onDismiss = { dialog = null }
-        )
-        AccountDialog.Language -> LanguageDialog(
-            selectedLanguage = language,
-            onConfirm = {
-                language = it
-                dialog = null
-            },
-            onDismiss = { dialog = null }
-        )
-        null -> { }
-    }
 }
 
 @Composable
@@ -134,63 +104,99 @@ fun AccountContent(
     account: AccountSummary,
     darkMode: Boolean,
     language: AppLanguage,
-    onEditAccountClick: () -> Unit,
+    dialog: AccountDialog?,
+    onDialogChange: (AccountDialog?) -> Unit,
     onDarkModeChange: (Boolean) -> Unit,
-    onLanguageClick: () -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     onMyCarsClick: () -> Unit,
     onRideHistoryClick: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onLogout: () -> Unit,
-    onReportProblemClick: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     ScreenScaffold(stringResource(Res.string.account_title), NavigationTab.Account, onTabClick, modifier) { bodyModifier ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = bodyModifier
-                .verticalScroll(rememberScrollState())
-                .padding(ScreenContentPadding)
-        ) {
-            ProfileRow(account.email, onEditAccountClick)
+        Box(bodyModifier) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(ScreenContentPadding)
+            ) {
+                ProfileRow(account.email, onClick = { onDialogChange(AccountDialog.Options) })
 
-            SectionHeader(stringResource(Res.string.account_section_appearance), Modifier.padding(top = 8.dp))
-            ToggleRow(AppIcons.DarkMode, stringResource(Res.string.account_dark_mode), darkMode, onDarkModeChange)
+                SectionHeader(stringResource(Res.string.account_section_appearance), Modifier.padding(top = 8.dp))
+                ToggleRow(AppIcons.DarkMode, stringResource(Res.string.account_dark_mode), darkMode, onDarkModeChange)
 
-            SectionHeader(stringResource(Res.string.account_language), Modifier.padding(top = 8.dp))
-            MenuRow(
-                icon = AppIcons.Language,
-                label = stringResource(Res.string.account_language),
-                onClick = onLanguageClick,
-                value = stringResource(language.label)
-            )
+                SectionHeader(stringResource(Res.string.account_language), Modifier.padding(top = 8.dp))
+                MenuRow(
+                    icon = AppIcons.Language,
+                    label = stringResource(Res.string.account_language),
+                    onClick = { onDialogChange(AccountDialog.Language) },
+                    value = stringResource(language.label)
+                )
 
-            SectionHeader(stringResource(Res.string.account_section_your_cars), Modifier.padding(top = 8.dp))
-            MenuRow(AppIcons.Key, stringResource(Res.string.account_my_cars, account.carCount), onMyCarsClick)
+                SectionHeader(stringResource(Res.string.account_section_your_cars), Modifier.padding(top = 8.dp))
+                MenuRow(AppIcons.Key, stringResource(Res.string.account_my_cars, account.carCount), onMyCarsClick)
 
-            SectionHeader(stringResource(Res.string.ride_history_stat_rides), Modifier.padding(top = 8.dp))
-            MenuRow(AppIcons.Schedule, stringResource(Res.string.account_ride_history_count, account.completedRides), onRideHistoryClick)
+                SectionHeader(stringResource(Res.string.ride_history_stat_rides), Modifier.padding(top = 8.dp))
+                MenuRow(AppIcons.Schedule, stringResource(Res.string.account_ride_history_count, account.completedRides), onRideHistoryClick)
 
-            SectionHeader(stringResource(Res.string.account_bonus_points), Modifier.padding(top = 8.dp))
-            StatRow(
-                firstLabel = stringResource(Res.string.account_balance),
-                firstValue = account.bonusPoints.toString(),
-                secondLabel = stringResource(Res.string.account_completed_rides),
-                secondValue = account.completedRides.toString(),
-                emphasizeFirst = true
-            )
+                SectionHeader(stringResource(Res.string.account_bonus_points), Modifier.padding(top = 8.dp))
+                StatRow(
+                    firstLabel = stringResource(Res.string.account_balance),
+                    firstValue = account.bonusPoints.toString(),
+                    secondLabel = stringResource(Res.string.account_completed_rides),
+                    secondValue = account.completedRides.toString(),
+                    emphasizeFirst = true
+                )
 
-            SecondaryButton(
-                text = stringResource(Res.string.account_logout),
-                onClick = onLogout,
-                icon = AppIcons.Logout,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
-            )
-            MenuRow(
-                icon = AppIcons.BugReport,
-                label = stringResource(Res.string.account_report_problem),
-                onClick = onReportProblemClick,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+                SecondaryButton(
+                    text = stringResource(Res.string.account_logout),
+                    onClick = onLogout,
+                    icon = AppIcons.Logout,
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+                )
+                MenuRow(
+                    icon = AppIcons.BugReport,
+                    label = stringResource(Res.string.account_report_problem),
+                    onClick = { onDialogChange(AccountDialog.ReportProblem) },
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            when (dialog) {
+                AccountDialog.Options -> AccountOptionsDialog(
+                    email = account.email,
+                    onChangeEmailClick = { onDialogChange(AccountDialog.ChangeEmail) },
+                    onChangePasswordClick = { onDialogChange(AccountDialog.ChangePassword) },
+                    onDeleteAccountClick = { onDialogChange(AccountDialog.DeleteAccount) },
+                    onDismiss = { onDialogChange(null) }
+                )
+                AccountDialog.ChangeEmail -> ChangeEmailDialog(
+                    currentEmail = account.email,
+                    onConfirm = { _, _ -> onDialogChange(AccountDialog.Options) },
+                    onDismiss = { onDialogChange(AccountDialog.Options) }
+                )
+                AccountDialog.ChangePassword -> ChangePasswordDialog(
+                    onConfirm = { _, _ -> onDialogChange(AccountDialog.Options) },
+                    onDismiss = { onDialogChange(AccountDialog.Options) }
+                )
+                AccountDialog.DeleteAccount -> DeleteAccountDialog(
+                    onConfirm = { onDeleteAccount() },
+                    onDismiss = { onDialogChange(AccountDialog.Options) }
+                )
+                AccountDialog.ReportProblem -> ReportProblemDialog(
+                    onConfirm = { onDialogChange(null) },
+                    onDismiss = { onDialogChange(null) }
+                )
+                AccountDialog.Language -> LanguageDialog(
+                    selectedLanguage = language,
+                    onConfirm = onLanguageChange,
+                    onDismiss = { onDialogChange(null) }
+                )
+                null -> { }
+            }
         }
     }
 }
@@ -299,12 +305,7 @@ private fun AccountOptionsDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    FormDialog(
-        title = stringResource(Res.string.account_title),
-        onDismiss = onDismiss,
-        confirmButton = { SecondaryButton(stringResource(Res.string.common_close), onDismiss) },
-        modifier = modifier
-    ) {
+    OverlayDialog(title = stringResource(Res.string.account_title), onDismiss = onDismiss, modifier = modifier) {
         Text(email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         DialogOptionRow(AppIcons.Mail, stringResource(Res.string.account_change_email), onChangeEmailClick)
@@ -312,6 +313,11 @@ private fun AccountOptionsDialog(
         DialogOptionRow(AppIcons.Lock, stringResource(Res.string.account_change_password), onChangePasswordClick)
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         DialogOptionRow(AppIcons.Delete, stringResource(Res.string.account_delete_account), onDeleteAccountClick)
+        SecondaryButton(
+            text = stringResource(Res.string.common_close),
+            onClick = onDismiss,
+            modifier = Modifier.align(Alignment.End).padding(top = 8.dp)
+        )
     }
 }
 
@@ -325,19 +331,8 @@ private fun ChangeEmailDialog(
     var newEmail by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
-    val emailInvalid = newEmail.isNotBlank() && !isValidEmail(newEmail)
 
-    FormDialog(
-        title = stringResource(Res.string.account_change_email),
-        onDismiss = onDismiss,
-        confirmButton = {
-            PrimaryButton(stringResource(Res.string.common_save), onClick = {
-                if (isValidEmail(newEmail) && password.isNotEmpty()) onConfirm(newEmail.trim(), password)
-            })
-        },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
-        modifier = modifier
-    ) {
+    OverlayDialog(title = stringResource(Res.string.account_change_email), onDismiss = onDismiss, modifier = modifier) {
         Text(
             text = stringResource(Res.string.account_current_email, currentEmail),
             style = MaterialTheme.typography.bodyMedium,
@@ -351,10 +346,10 @@ private fun ChangeEmailDialog(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth()
         )
-        if (emailInvalid) {
+        if (newEmail.isNotBlank() && !isValidEmail(newEmail)) {
             Text(
                 text = stringResource(Res.string.account_email_invalid),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = LocalAppColors.current.errorText
             )
         }
@@ -364,6 +359,12 @@ private fun ChangeEmailDialog(
             text = stringResource(Res.string.account_email_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        DialogButtons(
+            confirmText = stringResource(Res.string.common_save),
+            confirmEnabled = isValidEmail(newEmail) && password.isNotEmpty(),
+            onConfirm = { onConfirm(newEmail.trim(), password) },
+            onCancel = onDismiss
         )
     }
 }
@@ -381,27 +382,20 @@ private fun ChangePasswordDialog(
     var newVisible by rememberSaveable { mutableStateOf(false) }
     var repeatedVisible by rememberSaveable { mutableStateOf(false) }
 
-    FormDialog(
-        title = stringResource(Res.string.account_change_password),
-        onDismiss = onDismiss,
-        confirmButton = {
-            PrimaryButton(stringResource(Res.string.common_save), onClick = {
-                if (currentPassword.isNotEmpty() && isValidPassword(newPassword) && newPassword == repeatedPassword) {
-                    onConfirm(currentPassword, newPassword)
-                }
-            })
-        },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
-        modifier = modifier
-    ) {
+    OverlayDialog(title = stringResource(Res.string.account_change_password), onDismiss = onDismiss, modifier = modifier) {
         Text(stringResource(Res.string.account_current_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(currentPassword, { currentPassword = it }, currentVisible, { currentVisible = !currentVisible }, Modifier.fillMaxWidth())
         Text(stringResource(Res.string.account_new_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(newPassword, { newPassword = it }, newVisible, { newVisible = !newVisible }, Modifier.fillMaxWidth())
         Text(stringResource(Res.string.account_repeat_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(repeatedPassword, { repeatedPassword = it }, repeatedVisible, { repeatedVisible = !repeatedVisible }, Modifier.fillMaxWidth())
-        Spacer(Modifier.height(4.dp))
-        PasswordChecklist(password = newPassword, repeatedPassword = repeatedPassword)
+        PasswordChecklist(password = newPassword, repeatedPassword = repeatedPassword, modifier = Modifier.padding(top = 4.dp))
+        DialogButtons(
+            confirmText = stringResource(Res.string.common_save),
+            confirmEnabled = currentPassword.isNotEmpty() && isValidPassword(newPassword) && newPassword == repeatedPassword,
+            onConfirm = { onConfirm(currentPassword, newPassword) },
+            onCancel = onDismiss
+        )
     }
 }
 
@@ -414,26 +408,25 @@ private fun DeleteAccountDialog(
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
-    FormDialog(
-        title = stringResource(Res.string.account_delete_account),
-        onDismiss = onDismiss,
-        confirmButton = {
-            PrimaryButton(stringResource(Res.string.account_delete), onClick = {
-                if (password.isNotEmpty()) onConfirm(password)
-            })
-        },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
-        modifier = modifier
-    ) {
+    OverlayDialog(title = stringResource(Res.string.account_delete_account), onDismiss = onDismiss, modifier = modifier) {
         Text(stringResource(Res.string.account_delete_warning), style = MaterialTheme.typography.bodyMedium)
         Text(
             text = stringResource(Res.string.account_delete_restriction),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(Modifier.height(4.dp))
-        Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = stringResource(Res.string.account_confirm_password),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 4.dp)
+        )
         PasswordField(password, { password = it }, passwordVisible, { passwordVisible = !passwordVisible }, Modifier.fillMaxWidth())
+        DialogButtons(
+            confirmText = stringResource(Res.string.account_delete),
+            confirmEnabled = password.isNotEmpty(),
+            onConfirm = { onConfirm(password) },
+            onCancel = onDismiss
+        )
     }
 }
 
@@ -447,17 +440,7 @@ private fun ReportProblemDialog(
     var summary by rememberSaveable { mutableStateOf("") }
     var steps by rememberSaveable { mutableStateOf("") }
 
-    FormDialog(
-        title = stringResource(Res.string.account_report_problem),
-        onDismiss = onDismiss,
-        confirmButton = {
-            PrimaryButton(stringResource(Res.string.report_send), onClick = {
-                if (summary.isNotBlank()) onConfirm(ProblemReport(type, summary.trim(), steps.trim()))
-            })
-        },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
-        modifier = modifier
-    ) {
+    OverlayDialog(title = stringResource(Res.string.account_report_problem), onDismiss = onDismiss, modifier = modifier) {
         Text(
             text = stringResource(Res.string.report_intro),
             style = MaterialTheme.typography.bodyMedium,
@@ -483,6 +466,12 @@ private fun ReportProblemDialog(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        DialogButtons(
+            confirmText = stringResource(Res.string.report_send),
+            confirmEnabled = summary.isNotBlank(),
+            onConfirm = { onConfirm(ProblemReport(type, summary.trim(), steps.trim())) },
+            onCancel = onDismiss
+        )
     }
 }
 
@@ -495,13 +484,7 @@ private fun LanguageDialog(
 ) {
     var language by rememberSaveable { mutableStateOf(selectedLanguage) }
 
-    FormDialog(
-        title = stringResource(Res.string.account_language),
-        onDismiss = onDismiss,
-        confirmButton = { PrimaryButton(stringResource(Res.string.common_save), onClick = { onConfirm(language) }) },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
-        modifier = modifier
-    ) {
+    OverlayDialog(title = stringResource(Res.string.account_language), onDismiss = onDismiss, modifier = modifier) {
         Text(
             text = stringResource(Res.string.language_hint),
             style = MaterialTheme.typography.bodyMedium,
@@ -517,11 +500,28 @@ private fun LanguageDialog(
                 )
             }
         }
+        DialogButtons(
+            confirmText = stringResource(Res.string.common_save),
+            confirmEnabled = true,
+            onConfirm = { onConfirm(language) },
+            onCancel = onDismiss
+        )
     }
 }
 
-private fun isValidPassword(password: String): Boolean =
-    PasswordRequirement.entries.all { it.isMetBy(password) } && password.encodeToByteArray().size <= PASSWORD_MAX_BYTES
+@Composable
+private fun DialogButtons(
+    confirmText: String,
+    confirmEnabled: Boolean,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.padding(top = 8.dp)) {
+        SecondaryButton(stringResource(Res.string.dialog_cancel), onCancel, Modifier.weight(1f))
+        PrimaryButton(confirmText, onConfirm, Modifier.weight(1f), enabled = confirmEnabled)
+    }
+}
 
 @Composable
 private fun PasswordChecklist(password: String, repeatedPassword: String, modifier: Modifier = Modifier) {
@@ -585,66 +585,88 @@ private fun RadioOptionRow(
     }
 }
 
-@Preview(widthDp = 360, heightDp = 800)
+@Composable
+private fun AccountPreviewPhone(dialog: AccountDialog?, darkMode: Boolean = false) {
+    AccountContent(
+        account = sampleAccount,
+        darkMode = darkMode,
+        language = AppLanguage.Dutch,
+        dialog = dialog,
+        onDialogChange = { },
+        onDarkModeChange = { },
+        onLanguageChange = { },
+        onMyCarsClick = { },
+        onRideHistoryClick = { },
+        onDeleteAccount = { },
+        onLogout = { },
+        onTabClick = { },
+        modifier = Modifier
+            .padding(12.dp)
+            .width(360.dp)
+            .border(BorderRegular, MaterialTheme.colorScheme.outline)
+    )
+}
+
+@Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun AccountScreenPreview() {
     CarSharingTheme {
-        AccountScreen()
+        AccountPreviewPhone(dialog = null)
     }
 }
 
-@Preview(widthDp = 360, heightDp = 800)
+@Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun AccountScreenDarkPreview() {
     CarSharingTheme(darkTheme = true) {
-        AccountScreen(darkMode = true)
+        AccountPreviewPhone(dialog = null, darkMode = true)
     }
 }
 
-@Preview
+@Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun AccountOptionsDialogPreview() {
     CarSharingTheme {
-        AccountOptionsDialog("jan@voorbeeld.nl", { }, { }, { }, { })
+        AccountPreviewPhone(dialog = AccountDialog.Options)
     }
 }
 
-@Preview
+@Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun ChangeEmailDialogPreview() {
     CarSharingTheme {
-        ChangeEmailDialog("jan@voorbeeld.nl", { _, _ -> }, { })
+        AccountPreviewPhone(dialog = AccountDialog.ChangeEmail)
     }
 }
 
-@Preview
+@Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun ChangePasswordDialogPreview() {
     CarSharingTheme {
-        ChangePasswordDialog({ _, _ -> }, { })
+        AccountPreviewPhone(dialog = AccountDialog.ChangePassword)
     }
 }
 
-@Preview
+@Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun DeleteAccountDialogPreview() {
     CarSharingTheme {
-        DeleteAccountDialog({ }, { })
+        AccountPreviewPhone(dialog = AccountDialog.DeleteAccount)
     }
 }
 
-@Preview
+@Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun ReportProblemDialogPreview() {
     CarSharingTheme {
-        ReportProblemDialog({ }, { })
+        AccountPreviewPhone(dialog = AccountDialog.ReportProblem)
     }
 }
 
-@Preview
+@Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun LanguageDialogPreview() {
     CarSharingTheme {
-        LanguageDialog(AppLanguage.Dutch, { }, { })
+        AccountPreviewPhone(dialog = AccountDialog.Language)
     }
 }

@@ -20,10 +20,12 @@ sealed interface Route : NavKey {
     @Serializable data object Rides : Route
     @Serializable data object Account : Route
 
+    @Serializable data object RideHistory : Route
     @Serializable data object MyCars : Route
     @Serializable data object AddCar : Route
     @Serializable data class EditCar(val carId: Int) : Route
     @Serializable data class CarCost(val carId: Int) : Route
+    @Serializable data class RentalTerms(val carId: Int) : Route
 }
 
 @OptIn(ExperimentalSerializationApi::class)

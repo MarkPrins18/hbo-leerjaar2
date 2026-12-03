@@ -12,6 +12,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import nl.carsharing.app.api.Session
 import nl.carsharing.app.di.appModules
 import nl.carsharing.app.navigation.Route
 import nl.carsharing.app.navigation.carSharingSavedStateConfig
@@ -19,6 +20,7 @@ import nl.carsharing.app.ui.components.NavigationTab
 import nl.carsharing.app.ui.screens.*
 import nl.carsharing.app.ui.theme.CarSharingTheme
 import org.koin.compose.KoinApplication
+import org.koin.compose.koinInject
 import org.koin.dsl.koinConfiguration
 
 @Composable
@@ -32,6 +34,7 @@ fun App() {
 @Composable
 private fun AppContent() {
     CarSharingTheme {
+        val session = koinInject<Session>()
         val backStack = rememberNavBackStack(carSharingSavedStateConfig, Route.Login)
 
         val onTabClick: (NavigationTab) -> Unit = { tab ->
@@ -51,6 +54,12 @@ private fun AppContent() {
         val showFirstTab: () -> Unit = {
             backStack.clear()
             backStack.add(Route.Search)
+        }
+
+        val logout: () -> Unit = {
+            session.clear()
+            backStack.clear()
+            backStack.add(Route.Login)
         }
 
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -76,18 +85,22 @@ private fun AppContent() {
                         PlaceholderScreen(tab = NavigationTab.Rides, onTabClick = onTabClick)
                     }
                     entry<Route.Account> {
-                        PlaceholderScreen(
-                            tab = NavigationTab.Account,
-                            onTabClick = onTabClick,
-                            onMyCarsClick = { navigate(Route.MyCars) }
+                        AccountScreen(
+                            onMyCarsClick = { navigate(Route.MyCars) },
+                            onRideHistoryClick = { navigate(Route.RideHistory) },
+                            onLogout = logout,
+                            onTabClick = onTabClick
                         )
                     }
+                    entry<Route.RideHistory> {
+                        RideHistoryScreen(onBack = goBack, onTabClick = onTabClick)
+                    }
                     entry<Route.MyCars> {
-                        // TODO: S12 RentalTermsScreen (route + screen) for onRentalTermsClick
                         MyCarsScreen(
                             onBack = goBack,
                             onAddCar = { navigate(Route.AddCar) },
                             onEditCar = { navigate(Route.EditCar(it)) },
+                            onRentalTermsClick = { navigate(Route.RentalTerms(it)) },
                             onCostsClick = { navigate(Route.CarCost(it)) },
                             onTabClick = onTabClick
                         )
@@ -115,6 +128,10 @@ private fun AppContent() {
                     entry<Route.CarCost> {
                         // TODO backend: pass route.carId to CarCostScreen so it loads that car instead of the sample car
                         CarCostScreen(onBack = goBack, onTabClick = onTabClick)
+                    }
+                    entry<Route.RentalTerms> {
+                        // TODO backend: pass route.carId to RentalTermsScreen so it loads that car instead of the sample car
+                        RentalTermsScreen(onBack = goBack, onSaved = goBack, onTabClick = onTabClick)
                     }
                 },
                 entryDecorators = listOf(
