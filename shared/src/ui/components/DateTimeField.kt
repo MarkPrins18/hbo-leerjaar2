@@ -21,8 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
@@ -35,6 +37,7 @@ import nl.carsharing.app.resources.dialog_cancel
 import nl.carsharing.app.resources.dialog_ok
 import nl.carsharing.app.resources.select_date_time
 import nl.carsharing.app.ui.icons.AppIcons
+import nl.carsharing.app.ui.jsonSaver
 import nl.carsharing.app.ui.icons.DateRange
 import nl.carsharing.app.ui.theme.CarSharingTheme
 import org.jetbrains.compose.resources.stringResource
@@ -53,17 +56,15 @@ val DateTimeFormat = LocalDateTime.Format {
     minute()
 }
 
-/**
- * Read-only text field that opens a date picker followed by a time picker when tapped.
- */
 @Composable
 fun DateTimeField(
     value: LocalDateTime?,
     onValueChange: (LocalDateTime) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showDatePicker by remember { mutableStateOf(false) }
-    var pickedDate by remember { mutableStateOf<LocalDate?>(null) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var pickedDate by rememberSaveable(stateSaver = jsonSaver<LocalDate?>()) { mutableStateOf(null) }
+    val selectLabel = stringResource(Res.string.select_date_time)
 
     Box(modifier) {
         CompactTextField(
@@ -81,7 +82,11 @@ fun DateTimeField(
             },
             modifier = Modifier.fillMaxWidth()
         )
-        Box(Modifier.matchParentSize().clickable { showDatePicker = true })
+        Box(
+            Modifier
+                .matchParentSize()
+                .clickable(onClickLabel = selectLabel, role = Role.Button) { showDatePicker = true }
+        )
     }
 
     if (showDatePicker) {

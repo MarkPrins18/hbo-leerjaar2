@@ -1,8 +1,4 @@
-/*
- * Design exploration: coloured palettes from Palettes.kt, each shown on all screens in light and dark mode.
- * Kept as example material for the assessment; not used by the app.
- * Chosen for production: Teal A, refined in TealStylingPreview.kt into CarSharingPalette (Theme.kt).
- */
+// Design exploration kept for the assessment, not used by the app; production uses CarSharingPalette (Theme.kt).
 package nl.carsharing.app.ui.theme
 
 import androidx.compose.foundation.border
@@ -29,7 +25,6 @@ import nl.carsharing.app.ui.screens.MyCarsPreviewSingle
 private const val PhoneWidth = 360
 private const val PhoneHeight = 800
 
-// One phone per screen; each lambda gets the phone modifier (size + border).
 private val AllPhones: List<@Composable (Modifier) -> Unit> = listOf(
     { HomeScreen(modifier = it) },
     { CarDetailScreen(modifier = it) },
@@ -41,7 +36,6 @@ private val AllPhones: List<@Composable (Modifier) -> Unit> = listOf(
 )
 
 // Size: 7 phones x 360 + 6 gaps x 24 + 2 x 12 padding = 2688 wide; label 12 + 28 + 12 + 2 rows x (800 + 2 x 12) = 1700 high.
-// Also used by TealStylingPreview.kt.
 @Composable
 internal fun PaletteRows(palette: Palette) {
     Column {
@@ -57,10 +51,6 @@ internal fun PaletteRows(palette: Palette) {
     }
 }
 
-/**
- * The given phones in [palette]: a light row on top and a dark row below.
- * Size: n phones x 360 + (n - 1) gaps x 24 + 2 x 12 padding wide; 2 rows x (800 + 2 x 12) = 1648 high.
- */
 @Composable
 internal fun LightDarkRows(palette: Palette, phones: List<@Composable (Modifier) -> Unit>) {
     Column {

@@ -60,6 +60,10 @@
     <string name="my_cars_terms">Terms</string>
     <string name="my_cars_costs">Costs</string>
     <string name="my_cars_delete">Delete</string>
+    <string name="my_cars_delete_title">Delete car</string>
+    <string name="my_cars_delete_text">%1$s will be deleted permanently. This cannot be undone.</string>
+    <string name="my_cars_delete_not_possible">Not possible during a reservation or ride.</string>
+    <string name="my_cars_delete_in_use">This car still has an active reservation or a ride in progress.</string>
 
     <string name="fuel_petrol">Petrol</string>
     <string name="fuel_diesel">Diesel</string>
@@ -89,9 +93,6 @@
     <string name="form_rdw">RDW</string>
     <string name="form_year_color">· %1$d · %2$s</string>
     <string name="form_rdw_details">%1$s · %2$d kg curb weight · %3$s</string>
-    <string name="form_rejected_registered">✗ This licence plate is already registered</string>
-    <string name="form_rejected_not_found">✗ No vehicle found at the RDW</string>
-    <string name="form_rejected_invalid">✗ Not a Dutch licence plate (e.g. AB-123-C)</string>
     <string name="form_add_photo">Add photo</string>
     <string name="form_location_here">Car is here</string>
     <string name="form_coordinates">%1$s, %2$s</string>
@@ -122,29 +123,136 @@
     <string name="cost_price_per_litre">Price per litre</string>
     <string name="cost_price_per_kwh">Price per kWh</string>
     <string name="cost_price_per_kg">Price per kg</string>
+    <!-- S04/S05 login en registreren -->
+    <string name="login_title">Log in</string>
+    <string name="login_subtitle">Log in to rent a car or to rent out yours</string>
+    <string name="login_button">Log in</string>
+    <string name="login_no_account">No account yet?</string>
+    <string name="auth_email">Email address</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+    <string name="auth_error_invalid_credentials">Incorrect email address or password</string>
+    <string name="auth_error_email_taken">An account with this email address already exists</string>
+    <string name="auth_error_invalid_input">Invalid input, check your email address and password</string>
+    <string name="auth_error_network">Cannot reach the server, check your connection</string>
+    <string name="auth_error_unknown">Something went wrong, please try again later</string>
+    <string name="register_title">Register</string>
+    <string name="register_repeat_password">Repeat password</string>
+    <string name="register_strength">Strength</string>
+    <string name="register_strength_weak">Weak</string>
+    <string name="register_strength_medium">Medium</string>
+    <string name="register_strength_strong">Strong</string>
+    <string name="register_requirement_min_length">At least %1$d characters</string>
+    <string name="register_requirement_uppercase">An uppercase letter</string>
+    <string name="register_requirement_lowercase">A lowercase letter</string>
+    <string name="register_requirement_digit">A digit</string>
+    <string name="register_requirement_special">A special character (e.g. ! or #)</string>
+    <string name="register_requirement_match">Passwords match</string>
+    <string name="register_requirement_max_bytes">At most %1$d bytes long (special characters can count double)</string>
+
+    <string name="reservation_title">Reserve</string>
+    <string name="reservation_period">Period</string>
+    <string name="reservation_start">Start time</string>
+    <string name="reservation_end">End time</string>
+    <string name="reservation_confirm">Confirm reservation</string>
+    <string name="reservation_confirmed">Reservation confirmed</string>
+    <string name="reservation_car">Car</string>
+    <string name="reservation_from">From</string>
+    <string name="reservation_to">To</string>
+    <string name="reservation_status">Status</string>
+    <string name="reservation_status_confirmed">Confirmed</string>
+    <string name="reservation_total">Total price</string>
+    <string name="reservation_close">Close</string>
+    <string name="reservation_to_rides">To my rides</string>
+    <string name="reservation_car_name">%1$s (%2$s)</string>
+    <string name="reservation_error_period">The end time must be after the start time.</string>
+
+    <string name="my_reservations_active_ride">Ride in progress</string>
+    <string name="my_reservations_status_active">Active</string>
+    <string name="my_reservations_started_at">Started at %1$s</string>
+    <string name="my_reservations_view">View</string>
+    <string name="my_reservations_list">My reservations (%1$d)</string>
+    <string name="my_reservations_status_pending">Pending</string>
+    <string name="my_reservations_status_confirmed">Confirmed</string>
+    <string name="my_reservations_status_cancelled">Cancelled</string>
+    <string name="my_reservations_status_completed">Completed</string>
+    <string name="my_reservations_total">total</string>
+    <string name="my_reservations_route">Route</string>
+    <string name="my_reservations_from">From %1$s</string>
+    <string name="my_reservations_until">Until %1$s</string>
+    <string name="my_reservations_start_ride">Start ride</string>
+    <string name="my_reservations_cancel">Cancel</string>
+    <string name="my_reservations_date_time">%1$s %2$d %3$s  %4$s</string>
+    <string-array name="my_reservations_weekdays">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+    <string-array name="my_reservations_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+
+    <string name="active_ride_stat_driving_time">Driving time</string>
+    <string name="active_ride_stat_total_time">Total time</string>
+    <string name="active_ride_stat_distance">Distance</string>
+    <string name="active_ride_stat_avg_speed">Avg. speed</string>
+    <string name="active_ride_speed_unit">km/h</string>
+    <string name="active_ride_speed_value">%1$d km/h</string>
+    <string name="active_ride_finish">Finish ride</string>
+    <string name="active_ride_started_until">Started at %1$s · reservation until %3$s %2$d, %4$s</string>
+    <string name="active_ride_park_hint">Park the car and then finish the ride.</string>
+    <string name="active_ride_measured">measured via GPS/sensors (read-only)</string>
+    <string name="active_ride_distance_m">%1$s m</string>
+    <string name="active_ride_avg_acceleration">Avg. acceleration</string>
+    <string name="active_ride_avg_deceleration">Avg. deceleration</string>
+    <string name="active_ride_acceleration_value">%1$s m/s²</string>
+    <string name="active_ride_parking_spot">Parking spot</string>
+    <string name="active_ride_coordinates">%1$s, %2$s</string>
+    <string name="active_ride_finish_confirm">Confirm finishing ride</string>
+    <string name="active_ride_finished">Ride finished</string>
+    <string name="active_ride_ended_at">Ended</string>
+    <string name="active_ride_bonus_points">Bonus points</string>
+    <string name="active_ride_bonus_value">+%1$d</string>
+
+    <string name="ride_history_title">Ride history</string>
+    <string name="ride_history_section">Completed rides</string>
+    <string name="ride_history_stat_rides">Rides</string>
+    <string name="ride_history_stat_total_distance">Total distance</string>
+    <string name="ride_history_empty">You have not completed any rides yet</string>
+    <string name="ride_history_date">%1$s %2$d %3$s %4$d</string>
+    <string name="ride_history_time_range">%1$s – %2$s</string>
+    <string name="ride_history_distance_duration">%1$s  ·  %2$s</string>
+    <string name="ride_history_duration_minutes">%1$d min</string>
+    <string name="ride_history_duration_hours">%1$d h %2$d min</string>
+    <string name="ride_history_details">Ride details</string>
+    <string name="ride_history_date_label">Date</string>
+    <string name="ride_history_time_label">Start – end</string>
+    <string name="ride_history_duration_label">Duration</string>
 
     <string name="common_close">Close</string>
     <string name="common_save">Save</string>
-    <string name="common_show_password">Show password</string>
-    <string name="common_hide_password">Hide password</string>
-
-    <string name="password_strength">Strength</string>
-    <string name="password_strength_weak">Weak</string>
-    <string name="password_strength_medium">Medium</string>
-    <string name="password_strength_strong">Strong</string>
-    <string name="password_rule_length">At least 8 characters</string>
-    <string name="password_rule_uppercase">An uppercase letter</string>
-    <string name="password_rule_lowercase">A lowercase letter</string>
-    <string name="password_rule_digit">A number</string>
-    <string name="password_rule_special">A special character (e.g. ! or #)</string>
-    <string name="password_rule_match">Passwords match</string>
 
     <string name="account_title">Account</string>
     <string name="account_edit_details">Edit details</string>
     <string name="account_bonus_points">Bonus points</string>
     <string name="account_completed_rides">Completed rides</string>
     <string name="account_my_cars">My cars (%1$d)</string>
-    <string name="account_ride_history">Ride history</string>
     <string name="account_dark_mode">Dark mode</string>
     <string name="account_language">Language</string>
     <string name="account_report_problem">Report a problem</string>
@@ -183,20 +291,6 @@
     <string name="language_hint">Choose the language of the app</string>
     <string name="language_dutch">Nederlands</string>
     <string name="language_english">English</string>
-
-    <string name="ride_history_rides">Rides</string>
-    <string name="ride_history_total_distance">Total distance</string>
-    <string name="ride_history_points">+%1$d points</string>
-    <string name="ride_history_empty_title">No rides yet</string>
-    <string name="ride_status_completed">Completed</string>
-    <string name="ride_details_title">Ride details</string>
-    <string name="ride_details_date">Date</string>
-    <string name="ride_details_time">Start – end</string>
-    <string name="ride_details_duration">Duration</string>
-    <string name="ride_details_distance">Distance</string>
-    <string name="ride_details_avg_speed">Avg. speed</string>
-    <string name="ride_details_avg_acceleration">Avg. acceleration</string>
-    <string name="ride_details_avg_deceleration">Avg. deceleration</string>
 
     <string name="rental_terms_title">Rental terms</string>
     <string name="rental_terms_for_rent">For rent</string>

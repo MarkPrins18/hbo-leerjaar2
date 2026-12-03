@@ -167,7 +167,7 @@ fun AccountContent(
             SectionHeader(stringResource(Res.string.account_section_your_cars), Modifier.padding(top = 8.dp))
             MenuRow(AppIcons.Key, stringResource(Res.string.account_my_cars, account.carCount), onMyCarsClick)
 
-            SectionHeader(stringResource(Res.string.ride_history_rides), Modifier.padding(top = 8.dp))
+            SectionHeader(stringResource(Res.string.ride_history_stat_rides), Modifier.padding(top = 8.dp))
             MenuRow(AppIcons.Schedule, stringResource(Res.string.account_ride_history_count, account.completedRides), onRideHistoryClick)
 
             SectionHeader(stringResource(Res.string.account_bonus_points), Modifier.padding(top = 8.dp))
@@ -324,6 +324,7 @@ private fun ChangeEmailDialog(
 ) {
     var newEmail by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
     val emailInvalid = newEmail.isNotBlank() && !isValidEmail(newEmail)
 
     FormDialog(
@@ -358,7 +359,7 @@ private fun ChangeEmailDialog(
             )
         }
         Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(password, { password = it })
+        PasswordField(password, { password = it }, passwordVisible, { passwordVisible = !passwordVisible }, Modifier.fillMaxWidth())
         Text(
             text = stringResource(Res.string.account_email_hint),
             style = MaterialTheme.typography.bodySmall,
@@ -376,6 +377,9 @@ private fun ChangePasswordDialog(
     var currentPassword by rememberSaveable { mutableStateOf("") }
     var newPassword by rememberSaveable { mutableStateOf("") }
     var repeatedPassword by rememberSaveable { mutableStateOf("") }
+    var currentVisible by rememberSaveable { mutableStateOf(false) }
+    var newVisible by rememberSaveable { mutableStateOf(false) }
+    var repeatedVisible by rememberSaveable { mutableStateOf(false) }
 
     FormDialog(
         title = stringResource(Res.string.account_change_password),
@@ -391,11 +395,11 @@ private fun ChangePasswordDialog(
         modifier = modifier
     ) {
         Text(stringResource(Res.string.account_current_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(currentPassword, { currentPassword = it })
+        PasswordField(currentPassword, { currentPassword = it }, currentVisible, { currentVisible = !currentVisible }, Modifier.fillMaxWidth())
         Text(stringResource(Res.string.account_new_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(newPassword, { newPassword = it })
+        PasswordField(newPassword, { newPassword = it }, newVisible, { newVisible = !newVisible }, Modifier.fillMaxWidth())
         Text(stringResource(Res.string.account_repeat_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(repeatedPassword, { repeatedPassword = it })
+        PasswordField(repeatedPassword, { repeatedPassword = it }, repeatedVisible, { repeatedVisible = !repeatedVisible }, Modifier.fillMaxWidth())
         Spacer(Modifier.height(4.dp))
         PasswordChecklist(password = newPassword, repeatedPassword = repeatedPassword)
     }
@@ -408,6 +412,7 @@ private fun DeleteAccountDialog(
     modifier: Modifier = Modifier
 ) {
     var password by rememberSaveable { mutableStateOf("") }
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
     FormDialog(
         title = stringResource(Res.string.account_delete_account),
@@ -428,7 +433,7 @@ private fun DeleteAccountDialog(
         )
         Spacer(Modifier.height(4.dp))
         Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(password, { password = it })
+        PasswordField(password, { password = it }, passwordVisible, { passwordVisible = !passwordVisible }, Modifier.fillMaxWidth())
     }
 }
 
@@ -511,6 +516,25 @@ private fun LanguageDialog(
                     onClick = { language = option }
                 )
             }
+        }
+    }
+}
+
+private fun isValidPassword(password: String): Boolean =
+    PasswordRequirement.entries.all { it.isMetBy(password) } && password.encodeToByteArray().size <= PASSWORD_MAX_BYTES
+
+@Composable
+private fun PasswordChecklist(password: String, repeatedPassword: String, modifier: Modifier = Modifier) {
+    val metRequirements = PasswordRequirement.entries.filter { it.isMetBy(password) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
+        StrengthRow(metRequirements.size)
+        PasswordRequirement.entries.forEach { requirement ->
+            RequirementRow(stringResource(requirement.label, PASSWORD_MIN_LENGTH), met = requirement in metRequirements)
+        }
+        RequirementRow(stringResource(Res.string.register_requirement_match), password.isNotEmpty() && password == repeatedPassword)
+        if (password.encodeToByteArray().size > PASSWORD_MAX_BYTES) {
+            RequirementRow(stringResource(Res.string.register_requirement_max_bytes, PASSWORD_MAX_BYTES), met = false)
         }
     }
 }

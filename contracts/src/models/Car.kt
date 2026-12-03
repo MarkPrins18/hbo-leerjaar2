@@ -8,10 +8,6 @@ enum class FuelType {
     PETROL, DIESEL, LPG
 }
 
-/**
- * The RDW-based vehicle type ("voertuigsoort"), used to determine
- * which MRB (Dutch road tax) rate structure applies.
- */
 @Serializable
 enum class VehicleType {
     PASSENGER_CAR,
@@ -32,24 +28,14 @@ sealed class Car {
     abstract val doors: Int?
     abstract val vehicleType: VehicleType
 
-    /**
-     * Ready-to-drive weight in kg (RDW "massa rijklaar"): curb weight including
-     * fuel, fluids and driver. Required input for the Dutch MRB (road tax) calculation.
-     */
     abstract val readyToDriveWeightKg: Int
 
-    /**
-     * Combined consumption per 100 km. Unit differs per subtype:
-     * - ICECar: liters per 100 km
-     * - BEVCar: kWh per 100 km
-     * - FCEVCar: kg H2 per 100 km
-     */
+    /** Per 100 km: liters (ICE), kWh (BEV) or kg H2 (FCEV). */
     abstract val consumptionCombined: Double?
 
-    /** Combined CO2 emission in g/km. Used for MRB discounts on EV/PHEV vehicles. */
     abstract val co2EmissionCombined: Double?
 
-    /** MRB (Dutch road tax) per quarter in EUR, for a private owner in the province of Noord-Brabant. */
+    /** Per quarter in EUR, for a private owner in Noord-Brabant. */
     abstract val roadTaxPerQuarter: Double?
 }
 

@@ -1,6 +1,6 @@
 package clients
 
-/** MRB (Dutch road tax) rules for 2026, filled in from the Belastingdienst. Sent to Gemini as context. */
+/** MRB rules 2026 from the Belastingdienst. */
 val ROAD_TAX_RULES_2026 = """
     Motorrijtuigenbelasting (MRB) 2026 - personenauto, particuliere eigenaar, provincie Noord-Brabant
     Bron: Belastingdienst, rekenhulp "Motorrijtuigenbelasting berekenen" (https://www.belastingdienst.nl), peildatum: 15 oktober 2026

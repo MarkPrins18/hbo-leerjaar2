@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 
 class StatusPagesRoutesTest {
 
-    // ---------- onbekende route ----------
+    // ---------- unknown route ----------
 
     @Test
     fun `onbekende route geeft 404 als ErrorResponse`() = e2eTest { client ->
@@ -21,7 +21,7 @@ class StatusPagesRoutesTest {
         assertEquals(ErrorResponse(404, "Deze route bestaat niet"), response.body<ErrorResponse>())
     }
 
-    // ---------- verkeerde methode ----------
+    // ---------- wrong method ----------
 
     @Test
     fun `verkeerde methode op een bestaande route geeft 405 als ErrorResponse`() = e2eTest { client ->

@@ -2,11 +2,6 @@ package models
 
 import kotlin.time.Instant
 
-/**
- * userId the driver, only set during an active ride
- * rideId the ride this position belongs to, only set during an active ride
- * speed the speed in meters per second, if known
- */
 data class Location(
     val id: Int,
     val carId: Int,

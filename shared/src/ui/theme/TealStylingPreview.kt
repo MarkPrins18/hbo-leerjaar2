@@ -1,8 +1,4 @@
-/*
- * Design exploration: styling variants of Teal A (borders vs. filled blocks, three dark modes).
- * Kept as example material for the assessment; not used by the app.
- * Chosen for production: variant 4 "deep ink", now CarSharingPalette in Theme.kt.
- */
+// Design exploration kept for the assessment, not used by the app; variant 4 became CarSharingPalette (Theme.kt).
 package nl.carsharing.app.ui.theme
 
 import androidx.compose.material3.darkColorScheme
@@ -12,12 +8,8 @@ import androidx.compose.ui.tooling.preview.Preview
 
 // The labels are the palette names: preview-only, so hardcoded instead of string resources.
 
-// 1. Reference: Teal A as in Palettes.kt.
 private val TealCurrentPalette = TealPalette.copy(name = "Teal A – current")
 
-// 2. Filled: no frames around blocks; cards and list rows get a fill a shade off the background
-//    (like the navigation bar), fields, secondary buttons and tiles a slightly stronger shade so they
-//    still stand out inside a filled card. Dark: the teal-black of Teal A, with lighter fills.
 private val TealFilledPalette = TealPalette.copy(
     name = "Teal A – filled, no borders",
     lightApp = TealPalette.lightApp.copy(
@@ -36,8 +28,6 @@ private val TealFilledPalette = TealPalette.copy(
     )
 )
 
-// 3. Warm charcoal: neutral warm greys with a hint of teal only in the header and emphasized card,
-//    elevation by lighter surfaces, muted teal/amber accents and warm off-white text.
 private val TealWarmCharcoalPalette = TealFilledPalette.copy(
     name = "Teal A – dark: warm charcoal",
     dark = darkColorScheme(
@@ -75,9 +65,7 @@ private val TealWarmCharcoalPalette = TealFilledPalette.copy(
     )
 )
 
-// 4. Deep ink: light = filled (2), dark = cool blue-grey ink with almost no teal; teal only for the
-//    selected tab and the emphasized blocks, amber only for the main button. Chosen as production palette,
-//    so it is shown from CarSharingPalette in Theme.kt.
+// Chosen as production palette, so shown from CarSharingPalette in Theme.kt.
 private val TealDeepInkPalette = CarSharingPalette.copy(name = "Teal A – dark: deep ink, muted accents")
 
 @Preview(widthDp = 2700, heightDp = 1700)

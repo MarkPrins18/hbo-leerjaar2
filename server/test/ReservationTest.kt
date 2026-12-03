@@ -106,7 +106,6 @@ private class FakeReservationRentalTermsRepository(vararg rentalTerms: RentalTer
 
     override suspend fun getRentalTermsByCarId(carId: Int): RentalTerms? = rentalTerms[carId]
 
-    override suspend fun carExists(carId: Int): Boolean = TODO()
     override suspend fun saveRentalTerms(carId: Int, request: RentalTermsRequest): RentalTerms = TODO()
     override suspend fun getAllRentalTerms(): List<RentalTerms> = TODO()
 }
@@ -347,13 +346,13 @@ class ReservationServiceTest {
 // ==================== 3. E2E: reservation routes ====================
 
 class ReservationRoutesTest {
-    // Seed: reservering 4 is van gebruiker 3, start op 2099-01-15 en is CONFIRMED.
+    // Seed: reservation 4 belongs to user 3, starts on 2099-01-15 and is CONFIRMED.
     private val seedReservationId = 4
     private val seedRenterId = 3
     private val otherUserId = 2
     private val thirdUserId = 3
     private val seedOwnerOfCar1 = 1
-    // Seed: auto 8 is van gebruiker 1 en heeft geen huurvoorwaarden; auto 1 kost 89.00 per dag
+    // Seed: car 8 belongs to user 1 and has no rental terms; car 1 costs 89.00 per day
     private val carWithoutTermsId = 8
     private val seedPricePerDayCar1 = 89.0
 
@@ -443,6 +442,27 @@ class ReservationRoutesTest {
         assertEquals(HttpStatusCode.Conflict, client.reserve(validBody, thirdUserToken).status)
     }
 
+    @Test
+    fun `tijdsblok van een geannuleerde reservering kan opnieuw gereserveerd worden`() = e2eTest { client ->
+        val token = client.login(otherUserId)
+        val cancelled = client.reserve(validBody, token).body<Reservation>()
+        client.cancel(cancelled.id, token)
+
+        assertEquals(HttpStatusCode.Created, client.reserve(validBody, client.login(thirdUserId)).status)
+    }
+
+    @Test
+    fun `aansluitende reserveringen op dezelfde auto geven allemaal 201`() = e2eTest { client ->
+        val token = client.login(otherUserId)
+        val morning = """{ "carId": 1, "startTime": "2099-03-01T09:00:00Z", "endTime": "2099-03-01T12:00:00Z" }"""
+        val afternoon = """{ "carId": 1, "startTime": "2099-03-01T12:00:00Z", "endTime": "2099-03-01T15:00:00Z" }"""
+        val early = """{ "carId": 1, "startTime": "2099-03-01T06:00:00Z", "endTime": "2099-03-01T09:00:00Z" }"""
+
+        assertEquals(HttpStatusCode.Created, client.reserve(morning, token).status)
+        assertEquals(HttpStatusCode.Created, client.reserve(afternoon, token).status)
+        assertEquals(HttpStatusCode.Created, client.reserve(early, token).status)
+    }
+
     // ---------- GET /reservations ----------
 
     @Test
@@ -451,7 +471,7 @@ class ReservationRoutesTest {
 
         val response = client.get("/reservations") { bearerAuth(token) }
 
-        // Seed: gebruiker 3 heeft reservering 1 (2026-09-20) en 4 (2099-01-15)
+        // Seed: user 3 has reservations 1 (2026-09-20) and 4 (2099-01-15)
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(listOf(1, seedReservationId), response.body<List<Reservation>>().map { it.id })
     }

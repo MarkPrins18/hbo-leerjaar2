@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -15,13 +16,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.format.char
+import kotlinx.serialization.Serializable
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.formatDecimal
+import nl.carsharing.app.ui.jsonSaver
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.theme.*
 import org.jetbrains.compose.resources.stringResource
 
+@Serializable
 data class SearchFilters(
     val maxPrice: String = "",
     val maxDistanceKm: String = "",
@@ -49,7 +53,7 @@ private val ShortDateTimeFormat = LocalDateTime.Format {
     minute()
 }
 
-/** Case-insensitive match on the name, or on price and distance as shown (`,` and `.` both work as decimal separator). */
+//check: prices are compared without thousands separator, while formatMoney shows "€ 1.250,00" (search "1.250" fails)
 fun matchesQuery(car: CarListItem, query: String, decimalSeparator: String): Boolean {
     val needle = query.trim().lowercase()
     if (needle.isEmpty()) return true
@@ -71,19 +75,15 @@ private val sampleLastSearch = SearchFilters(
     startTime = LocalDateTime(2026, 11, 20, 10, 0)
 )
 
-/**
- * S01: search for available cars. Holds the screen state; filled with sample data until the
- * ViewModel and API are connected.
- */
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
     onCarClick: (Int) -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { }
 ) {
-    var query by remember { mutableStateOf("") }
-    var filtersExpanded by remember { mutableStateOf(false) }
-    var filters by remember { mutableStateOf(SearchFilters()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var filtersExpanded by rememberSaveable { mutableStateOf(false) }
+    var filters by rememberSaveable(stateSaver = jsonSaver()) { mutableStateOf(SearchFilters()) }
 
     HomeContent(
         query = query,
@@ -92,9 +92,12 @@ fun HomeScreen(
         onToggleFilters = { filtersExpanded = !filtersExpanded },
         filters = filters,
         onFiltersChange = { filters = it },
+        // TODO backend: GET /cars with the filters as query parameters (maxPrice, maxDistanceKm, startTime, endTime) and show the result
         onSearch = { },
+        // TODO backend: remember the last search actually sent to GET /cars instead of sampleLastSearch
         lastSearch = sampleLastSearch,
         onRestoreLastSearch = { filters = sampleLastSearch },
+        // TODO backend: show the cars from GET /cars instead of sampleCars
         cars = sampleCars,
         onCarClick = onCarClick,
         onTabClick = onTabClick,
@@ -301,15 +304,7 @@ private fun CarRow(car: CarListItem, onClick: () -> Unit, modifier: Modifier = M
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold
         )
-        Row {
-            Text(
-                text = stringResource(Res.string.price_amount, formatDecimal(car.pricePerDay, 2, separator)),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(stringResource(Res.string.price_per_day), style = MaterialTheme.typography.bodyMedium)
-        }
+        PriceRow(car.pricePerDay)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = AppIcons.LocationOn,

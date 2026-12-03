@@ -10,18 +10,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// Border widths. One logical element (a car, a result, a popup) is one block; parts inside a
-// block get no frame of their own, at most a separator.
-// thick: popup and emphasized results, regular: a block, field: input fields and secondary
-// buttons, thin: separators (in the lighter outlineVariant colour).
+// One logical element (a car, a result, a popup) is one block; parts inside it get no frame, at most a separator.
 val BorderThick = 1.5.dp
 val BorderRegular = 1.dp
 val BorderField = 0.75.dp
 val BorderThin = 0.5.dp
 
-/**
- * Block background: [fill] in [shape], plus a border when [bordered] (by default when the palette uses block borders).
- */
 @Composable
 fun Modifier.block(
     fill: Color,

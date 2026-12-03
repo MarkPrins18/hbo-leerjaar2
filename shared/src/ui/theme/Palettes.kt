@@ -4,11 +4,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// Design exploration: coloured palettes compared in PalettePreview.kt; production uses CarSharingPalette (Theme.kt).
-// Every role gets its own colour on purpose: light, subtly tinted backgrounds, a header that differs from
-// the navigation bar and separate colours for chips, tiles, cards, photo placeholders and buttons.
-
-// --- Teal A – calm: teal header, pale mint navigation, slate-blue chips and a warm amber call-to-action. ---
+// Design exploration for PalettePreview.kt; production uses CarSharingPalette (Theme.kt).
 
 val TealPalette = Palette(
     name = "Teal A – calm",
@@ -31,7 +27,6 @@ val TealPalette = Palette(
         surfaceContainerHighest = Color(0xFFDCE9E7),
         outline = Color(0xFF8FA8A4), outlineVariant = Color(0xFFD3E3E0)
     ),
-    // Dark variant: teal-black surfaces, light teal accents and the same amber call-to-action.
     dark = darkColorScheme(
         primary = Color(0xFF5FD4C4), onPrimary = Color(0xFF00382F),
         primaryContainer = Color(0xFF005047), onPrimaryContainer = Color(0xFFB8F0E6),
@@ -53,7 +48,6 @@ val TealPalette = Palette(
     ),
     lightApp = AppColors(
         header = Color(0xFF00695C), onHeader = White,
-        // Teal A only: selected tab gets the amber of the button with dark on-amber icon and label.
         navigation = Color(0xFFE3F1EE), navigationSelected = Color(0xFF3D2600),
         navigationUnselected = Color(0xFF566B68), navigationIndicator = Color(0xFFFFB74D),
         success = Color(0xFF2E7D32), onSuccess = White, successText = Color(0xFF2E7D32),
@@ -65,7 +59,6 @@ val TealPalette = Palette(
     ),
     darkApp = AppColors(
         header = Color(0xFF0D3B35), onHeader = Color(0xFFE0F5F1),
-        // Teal A only: same amber indicator in dark mode, dark on-amber icon and label.
         navigation = Color(0xFF101C1B), navigationSelected = Color(0xFF3D2600),
         navigationUnselected = Color(0xFF8AA19D), navigationIndicator = Color(0xFFFFB74D),
         success = Color(0xFF66BB6A), onSuccess = Color(0xFF0B2E0D), successText = Color(0xFF81C784),
@@ -76,8 +69,6 @@ val TealPalette = Palette(
         button = Color(0xFFFFB74D), onButton = Color(0xFF3D2600)
     )
 )
-
-// --- Teal B – bold header: bright teal header on a deep teal navigation bar with amber selection. ---
 
 val TealBoldPalette = Palette(
     name = "Teal B – bold header",
@@ -100,7 +91,6 @@ val TealBoldPalette = Palette(
         surfaceContainerHighest = Color(0xFFDAE8E8),
         outline = Color(0xFF7FA0A0), outlineVariant = Color(0xFFCFE1E1)
     ),
-    // Dark variant: near-black teal navigation, deep teal header and amber highlights.
     dark = darkColorScheme(
         primary = Color(0xFF6FDCCB), onPrimary = Color(0xFF00332B),
         primaryContainer = Color(0xFF00574E), onPrimaryContainer = Color(0xFFA7F2E5),
@@ -144,8 +134,6 @@ val TealBoldPalette = Palette(
     )
 )
 
-// --- Teal + Peach A – soft: teal header on warm cream, pale peach navigation, peach call-to-action. ---
-
 val TealPeachPalette = Palette(
     name = "Teal + Peach A – soft",
     light = lightColorScheme(
@@ -167,7 +155,6 @@ val TealPeachPalette = Palette(
         surfaceContainerHighest = Color(0xFFF2E1D8),
         outline = Color(0xFFB8A195), outlineVariant = Color(0xFFEEDDD3)
     ),
-    // Dark variant: deep teal-black with soft peach highlights.
     dark = darkColorScheme(
         primary = Color(0xFF5CC8B8), onPrimary = Color(0xFF00332D),
         primaryContainer = Color(0xFF00514A), onPrimaryContainer = Color(0xFFC2EAE3),
@@ -211,8 +198,6 @@ val TealPeachPalette = Palette(
     )
 )
 
-// --- Teal + Peach B – peach header: peach header with dark text, teal navigation and teal buttons. ---
-
 val TealPeachHeaderPalette = Palette(
     name = "Teal + Peach B – peach header",
     light = lightColorScheme(
@@ -234,7 +219,6 @@ val TealPeachHeaderPalette = Palette(
         surfaceContainerHighest = Color(0xFFEFE2D7),
         outline = Color(0xFFB3A293), outlineVariant = Color(0xFFEBDDD0)
     ),
-    // Dark variant: burnt peach header, deep teal navigation, light teal buttons.
     dark = darkColorScheme(
         primary = Color(0xFF66D2C2), onPrimary = Color(0xFF00352E),
         primaryContainer = Color(0xFF00564D), onPrimaryContainer = Color(0xFFB4F0E5),
@@ -278,8 +262,6 @@ val TealPeachHeaderPalette = Palette(
     )
 )
 
-// --- Indigo + Coral A – indigo header: deep indigo header, pale lavender navigation, coral call-to-action. ---
-
 val IndigoCoralPalette = Palette(
     name = "Indigo + Coral A – indigo header",
     light = lightColorScheme(
@@ -301,7 +283,6 @@ val IndigoCoralPalette = Palette(
         surfaceContainerHighest = Color(0xFFE3E1F4),
         outline = Color(0xFF9A98C2), outlineVariant = Color(0xFFDDDBF0)
     ),
-    // Dark variant: midnight indigo with coral highlights.
     dark = darkColorScheme(
         primary = Color(0xFFB4B2FF), onPrimary = Color(0xFF1E1C66),
         primaryContainer = Color(0xFF34328A), onPrimaryContainer = Color(0xFFE0DFFF),
@@ -345,8 +326,6 @@ val IndigoCoralPalette = Palette(
     )
 )
 
-// --- Indigo + Coral B – coral navigation: indigo header on a blush background, coral navigation bar, indigo buttons. ---
-
 val IndigoCoralNavPalette = Palette(
     name = "Indigo + Coral B – coral navigation",
     light = lightColorScheme(
@@ -368,7 +347,6 @@ val IndigoCoralNavPalette = Palette(
         surfaceContainerHighest = Color(0xFFEFE0DE),
         outline = Color(0xFFAE9AA6), outlineVariant = Color(0xFFEBDBDB)
     ),
-    // Dark variant: indigo header, burnt coral navigation, light indigo buttons.
     dark = darkColorScheme(
         primary = Color(0xFFB4B2FF), onPrimary = Color(0xFF1E1C66),
         primaryContainer = Color(0xFF34328A), onPrimaryContainer = Color(0xFFE0DFFF),
