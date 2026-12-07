@@ -107,19 +107,34 @@ fun Car.toCarDetailsForm(decimalSeparator: String): CarDetailsForm {
         doors = doors?.toString().orEmpty(),
         readyToDriveWeightKg = readyToDriveWeightKg.toString(),
         co2Emission = co2EmissionCombined.text(),
-        roadTaxPerQuarter = roadTaxPerQuarter.text(),
-        // The server has no endpoint for the location of one car; the form only sets a new one.
-        latitude = null,
-        longitude = null,
-        // TODO backend: number of photos from GET /cars/{id}/photos
-        photoCount = 0
+        roadTaxPerQuarter = roadTaxPerQuarter.text()
     )
 }
 
 /**
- * Only the fields that differ from [original]; `null` means "unchanged" for the server, so an empty or
- * unreadable number is not sent either. Validate the form before calling this.
+ * Whether [toCarChangeDto] can send every field: each number readable and no field emptied. The server
+ * reads `null` as "unchanged" and cannot empty a field, so only a field without a value may stay empty.
  */
+fun CarDetailsForm.canSave(original: Car): Boolean {
+    fun field(text: String, old: Any?, read: (String) -> Any? = { it }) = if (text.isBlank()) old == null else read(text) != null
+    val int = { text: String -> text.trim().toIntOrNull() }
+    val decimal = { text: String -> text.toDecimalOrNull() }
+    return field(licensePlate, original.licensePlate) &&
+        field(brand, original.brand) &&
+        field(model, original.model) &&
+        field(trim, original.trim) &&
+        field(productionYear, original.productionYear, int) &&
+        field(color, original.color) &&
+        field(seats, original.seats, int) &&
+        field(doors, original.doors, int) &&
+        field(readyToDriveWeightKg, original.readyToDriveWeightKg, int) &&
+        field(capacity, original.capacity, decimal) &&
+        field(consumption, original.consumptionCombined, decimal) &&
+        field(co2Emission, original.co2EmissionCombined, decimal) &&
+        field(roadTaxPerQuarter, original.roadTaxPerQuarter, decimal)
+}
+
+/** Only the fields that differ from [original]; `null` means "unchanged" for the server. Check [canSave] first. */
 fun CarDetailsForm.toCarChangeDto(original: Car): CarChangeDto {
     fun <T> changed(new: T?, old: T?): T? = new.takeIf { it != old }
     val ice = original as? ICECar

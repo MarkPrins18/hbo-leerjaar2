@@ -1,27 +1,39 @@
 package nl.carsharing.app.sample
 
+import contracts.models.FuelType
+import contracts.models.ICECar
 import contracts.models.VehicleType
+import contracts.responses.LocationResponse
+import kotlin.time.Instant
 import kotlinx.datetime.LocalTime
 import nl.carsharing.app.ui.models.*
-import nl.carsharing.app.ui.util.formatTrimmed
 
 // TODO backend: the ViewModels load these from the server; then only the previews use them
 internal object SampleCars {
-    val yaris = CarDetail(
+    val yarisCar = ICECar(
         id = 1,
-        name = "Toyota Yaris",
-        productionYear = 2021,
-        energyType = EnergyType.Petrol,
-        automaticTransmission = true,
-        seats = 5,
-        doors = 5,
+        userId = 1,
         licensePlate = "AB-123-C",
+        brand = "Toyota",
+        model = "Yaris",
+        productionYear = 2021,
         trim = "1.5 Hybrid",
         color = "Wit",
-        consumption = 3.8,
-        capacity = 36.0,
-        photoCount = 3
+        seats = 5,
+        doors = 5,
+        vehicleType = VehicleType.PASSENGER_CAR,
+        readyToDriveWeightKg = 1165,
+        consumptionCombined = 3.8,
+        co2EmissionCombined = 86.0,
+        roadTaxPerQuarter = 98.0,
+        fuelType = FuelType.PETROL,
+        tankCapacityL = 36.0,
+        automaticTransmission = true
     )
+
+    val yaris = yarisCar.toCarDetail().copy(photoCount = 3)
+
+    val yarisLocation = LocationResponse(yaris.id, 51.5890, 4.7760, Instant.parse("2026-12-01T09:00:00Z"))
 
     val tesla = CarDetail(2, "Tesla Model 3", 2022, EnergyType.Electric, false, 5, 4, "XY-456-Z", null, "Zwart", 14.5, 60.0, 2)
 
@@ -61,31 +73,11 @@ internal object SampleCars {
 
     fun myCar(id: Int): MyCarItem = myCars.find { it.car.id == id } ?: myCars.first()
 
-    val detailsForm = CarDetailsForm(
-        licensePlate = yaris.licensePlate,
-        brand = "Toyota",
-        model = "Yaris",
-        trim = yaris.trim.orEmpty(),
-        productionYear = yaris.productionYear.toString(),
-        color = yaris.color,
-        energyType = yaris.energyType,
-        capacity = formatTrimmed(yaris.capacity, 1, ","),
-        consumption = formatTrimmed(yaris.consumption ?: 0.0, 1, ","),
-        automaticTransmission = yaris.automaticTransmission,
-        vehicleType = VehicleType.PASSENGER_CAR,
-        seats = yaris.seats.toString(),
-        doors = yaris.doors.toString(),
-        readyToDriveWeightKg = "1165",
-        co2Emission = "86",
-        roadTaxPerQuarter = "98",
-        latitude = 51.5890,
-        longitude = 4.7760,
-        photoCount = yaris.photoCount
-    )
+    val detailsForm = yarisCar.toCarDetailsForm(",")
 
     val importForm = CarImportForm(
         licensePlate = yaris.licensePlate,
-        driveType = DriveType.Fuel,
+        driveType = yaris.energyType.drive,
         capacity = detailsForm.capacity,
         automaticTransmission = yaris.automaticTransmission
     )

@@ -12,6 +12,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import contracts.models.VehicleType
+import contracts.responses.LocationResponse
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.components.*
@@ -21,6 +22,7 @@ import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.util.*
 import nl.carsharing.app.ui.viewmodels.AddCarUiState
 import nl.carsharing.app.ui.viewmodels.AddCarViewModel
+import nl.carsharing.app.ui.viewmodels.EditCarUiState
 import nl.carsharing.app.ui.viewmodels.EditCarViewModel
 import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.*
@@ -66,15 +68,16 @@ fun EditCarScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(uiState.saved) {
-        if (uiState.saved) {
+    val status = (uiState as? EditCarUiState.Success)?.status
+    LaunchedEffect(status) {
+        if (status == SubmitStatus.Success) {
             onSaved()
             viewModel.onNavigated()
         }
     }
 
     EditCarContent(
-        form = uiState.form,
+        uiState = uiState,
         onFormChange = viewModel::onFormChange,
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
@@ -82,6 +85,7 @@ fun EditCarScreen(
         onAddPhoto = { },
         onSetLocation = viewModel::onSetLocation,
         onSave = viewModel::onSave,
+        onRetry = viewModel::refresh,
         onBack = onBack,
         onTabClick = onTabClick,
         modifier = modifier
@@ -149,154 +153,177 @@ fun AddCarContent(
 
 @Composable
 fun EditCarContent(
-    form: CarDetailsForm,
+    uiState: EditCarUiState,
     onFormChange: (CarDetailsForm) -> Unit,
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
     onAddPhoto: () -> Unit,
     onSetLocation: () -> Unit,
     onSave: () -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val title = (uiState as? EditCarUiState.Success)?.original?.let { "${it.brand} ${it.model}" } ?: stringResource(Res.string.detail_car)
+    ScreenScaffold(title, NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
+        when (uiState) {
+            EditCarUiState.Loading -> LoadingIndicator(bodyModifier)
+            is EditCarUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
+            is EditCarUiState.Success ->
+                EditCarForm(uiState, onFormChange, currentPhoto, onPhotoChange, onAddPhoto, onSetLocation, onSave, bodyModifier)
+        }
+    }
+}
+
+@Composable
+private fun EditCarForm(
+    uiState: EditCarUiState.Success,
+    onFormChange: (CarDetailsForm) -> Unit,
+    currentPhoto: Int,
+    onPhotoChange: (Int) -> Unit,
+    onAddPhoto: () -> Unit,
+    onSetLocation: () -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val form = uiState.form
     val energy = form.energyType
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(ScreenContentPadding)
+    ) {
+        val photoModifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
+        PhotoCarousel(uiState.photoCount, currentPhoto, onPhotoChange, photoModifier)
+        AddPhotoTile(onAddPhoto, photoModifier.fillMaxWidth())
+        LocationRow(uiState.location, onSetLocation)
 
-    ScreenScaffold("${form.brand} ${form.model}", NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = bodyModifier
-                .verticalScroll(rememberScrollState())
-                .padding(ScreenContentPadding)
+        SectionHeader(stringResource(Res.string.detail_car))
+        TextFormRow(
+            stringResource(Res.string.detail_license_plate),
+            form.licensePlate,
+            placeholder = stringResource(Res.string.detail_license_plate_placeholder)
+        ) { onFormChange(form.copy(licensePlate = it)) }
+        TextFormRow(
+            stringResource(Res.string.form_brand),
+            form.brand,
+            placeholder = stringResource(Res.string.form_brand_placeholder)
+        ) { onFormChange(form.copy(brand = it)) }
+        TextFormRow(
+            stringResource(Res.string.form_model),
+            form.model,
+            placeholder = stringResource(Res.string.form_model_placeholder)
+        ) { onFormChange(form.copy(model = it)) }
+        TextFormRow(
+            stringResource(Res.string.detail_trim),
+            form.trim,
+            placeholder = stringResource(Res.string.detail_trim_placeholder)
+        ) { onFormChange(form.copy(trim = it)) }
+        TextFormRow(
+            stringResource(Res.string.form_production_year),
+            form.productionYear,
+            number = true,
+            placeholder = stringResource(Res.string.form_production_year_placeholder)
         ) {
-            val photoModifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
-            PhotoCarousel(form.photoCount, currentPhoto, onPhotoChange, photoModifier)
-            AddPhotoTile(onAddPhoto, photoModifier.fillMaxWidth())
-            LocationRow(form.latitude, form.longitude, onSetLocation)
+            onFormChange(form.copy(productionYear = it))
+        }
+        TextFormRow(
+            stringResource(Res.string.detail_color),
+            form.color,
+            placeholder = stringResource(Res.string.detail_color_placeholder)
+        ) { onFormChange(form.copy(color = it)) }
 
-            SectionHeader(stringResource(Res.string.detail_car))
-            TextFormRow(
-                stringResource(Res.string.detail_license_plate),
-                form.licensePlate,
-                placeholder = stringResource(Res.string.detail_license_plate_placeholder)
-            ) { onFormChange(form.copy(licensePlate = it)) }
-            TextFormRow(
-                stringResource(Res.string.form_brand),
-                form.brand,
-                placeholder = stringResource(Res.string.form_brand_placeholder)
-            ) { onFormChange(form.copy(brand = it)) }
-            TextFormRow(
-                stringResource(Res.string.form_model),
-                form.model,
-                placeholder = stringResource(Res.string.form_model_placeholder)
-            ) { onFormChange(form.copy(model = it)) }
-            TextFormRow(
-                stringResource(Res.string.detail_trim),
-                form.trim,
-                placeholder = stringResource(Res.string.detail_trim_placeholder)
-            ) { onFormChange(form.copy(trim = it)) }
-            TextFormRow(
-                stringResource(Res.string.form_production_year),
-                form.productionYear,
-                number = true,
-                placeholder = stringResource(Res.string.form_production_year_placeholder)
-            ) {
-                onFormChange(form.copy(productionYear = it))
-            }
-            TextFormRow(
-                stringResource(Res.string.detail_color),
-                form.color,
-                placeholder = stringResource(Res.string.detail_color_placeholder)
-            ) { onFormChange(form.copy(color = it)) }
-
-            SectionHeader(stringResource(Res.string.form_drive))
-            if (energy.isFuel) {
-                FormRow(stringResource(Res.string.drive_fuel)) { fieldModifier ->
-                    DropdownField(
-                        value = stringResource(energy.label),
-                        options = FuelTypes.map { stringResource(it.label) },
-                        onSelect = { onFormChange(form.copy(energyType = FuelTypes[it])) },
-                        modifier = fieldModifier
-                    )
-                }
-            }
-            TextFormRow(
-                stringResource(energy.drive.capacityLabel),
-                form.capacity,
-                number = true,
-                placeholder = stringResource(energy.drive.capacityPlaceholder)
-            ) {
-                onFormChange(form.copy(capacity = it))
-            }
-            TextFormRow(
-                stringResource(energy.drive.consumptionLabel),
-                form.consumption,
-                number = true,
-                placeholder = stringResource(energy.drive.consumptionPlaceholder)
-            ) {
-                onFormChange(form.copy(consumption = it))
-            }
-            if (energy.isFuel) {
-                CheckboxFormRow(stringResource(Res.string.detail_automatic), form.automaticTransmission) {
-                    onFormChange(form.copy(automaticTransmission = it))
-                }
-            }
-
-            SectionHeader(stringResource(Res.string.form_other))
-            FormRow(stringResource(Res.string.form_vehicle_type)) { fieldModifier ->
+        SectionHeader(stringResource(Res.string.form_drive))
+        if (energy.isFuel) {
+            FormRow(stringResource(Res.string.drive_fuel)) { fieldModifier ->
                 DropdownField(
-                    value = stringResource(vehicleTypeLabel(form.vehicleType)),
-                    options = VehicleType.entries.map { stringResource(vehicleTypeLabel(it)) },
-                    onSelect = { onFormChange(form.copy(vehicleType = VehicleType.entries[it])) },
+                    value = stringResource(energy.label),
+                    options = FuelTypes.map { stringResource(it.label) },
+                    onSelect = { onFormChange(form.copy(energyType = FuelTypes[it])) },
                     modifier = fieldModifier
                 )
             }
-            FormRow(stringResource(Res.string.form_seats_doors)) { fieldModifier ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = fieldModifier) {
-                    NumberField(
-                        form.seats,
-                        { onFormChange(form.copy(seats = it)) },
-                        Modifier.weight(1f),
-                        stringResource(Res.string.form_seats_placeholder)
-                    )
-                    NumberField(
-                        form.doors,
-                        { onFormChange(form.copy(doors = it)) },
-                        Modifier.weight(1f),
-                        stringResource(Res.string.form_doors_placeholder)
-                    )
-                }
+        }
+        TextFormRow(
+            stringResource(energy.drive.capacityLabel),
+            form.capacity,
+            number = true,
+            placeholder = stringResource(energy.drive.capacityPlaceholder)
+        ) {
+            onFormChange(form.copy(capacity = it))
+        }
+        TextFormRow(
+            stringResource(energy.drive.consumptionLabel),
+            form.consumption,
+            number = true,
+            placeholder = stringResource(energy.drive.consumptionPlaceholder)
+        ) {
+            onFormChange(form.copy(consumption = it))
+        }
+        if (energy.isFuel) {
+            CheckboxFormRow(stringResource(Res.string.detail_automatic), form.automaticTransmission) {
+                onFormChange(form.copy(automaticTransmission = it))
             }
-            TextFormRow(
-                stringResource(Res.string.form_weight),
-                form.readyToDriveWeightKg,
-                number = true,
-                placeholder = stringResource(Res.string.form_weight_placeholder)
-            ) {
-                onFormChange(form.copy(readyToDriveWeightKg = it))
-            }
-            TextFormRow(
-                stringResource(Res.string.form_co2),
-                form.co2Emission,
-                number = true,
-                placeholder = stringResource(Res.string.form_co2_placeholder)
-            ) {
-                onFormChange(form.copy(co2Emission = it))
-            }
-            TextFormRow(
-                stringResource(Res.string.form_road_tax),
-                form.roadTaxPerQuarter,
-                number = true,
-                placeholder = stringResource(Res.string.form_road_tax_placeholder)
-            ) {
-                onFormChange(form.copy(roadTaxPerQuarter = it))
-            }
-            PrimaryButton(
-                text = stringResource(Res.string.form_save),
-                onClick = onSave,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        }
+
+        SectionHeader(stringResource(Res.string.form_other))
+        FormRow(stringResource(Res.string.form_vehicle_type)) { fieldModifier ->
+            DropdownField(
+                value = stringResource(vehicleTypeLabel(form.vehicleType)),
+                options = VehicleType.entries.map { stringResource(vehicleTypeLabel(it)) },
+                onSelect = { onFormChange(form.copy(vehicleType = VehicleType.entries[it])) },
+                modifier = fieldModifier
             )
         }
+        FormRow(stringResource(Res.string.form_seats_doors)) { fieldModifier ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = fieldModifier) {
+                NumberField(
+                    form.seats,
+                    { onFormChange(form.copy(seats = it)) },
+                    Modifier.weight(1f),
+                    stringResource(Res.string.form_seats_placeholder)
+                )
+                NumberField(
+                    form.doors,
+                    { onFormChange(form.copy(doors = it)) },
+                    Modifier.weight(1f),
+                    stringResource(Res.string.form_doors_placeholder)
+                )
+            }
+        }
+        TextFormRow(
+            stringResource(Res.string.form_weight),
+            form.readyToDriveWeightKg,
+            number = true,
+            placeholder = stringResource(Res.string.form_weight_placeholder)
+        ) {
+            onFormChange(form.copy(readyToDriveWeightKg = it))
+        }
+        TextFormRow(
+            stringResource(Res.string.form_co2),
+            form.co2Emission,
+            number = true,
+            placeholder = stringResource(Res.string.form_co2_placeholder)
+        ) {
+            onFormChange(form.copy(co2Emission = it))
+        }
+        TextFormRow(
+            stringResource(Res.string.form_road_tax),
+            form.roadTaxPerQuarter,
+            number = true,
+            placeholder = stringResource(Res.string.form_road_tax_placeholder)
+        ) {
+            onFormChange(form.copy(roadTaxPerQuarter = it))
+        }
+        PrimaryButton(
+            text = stringResource(Res.string.form_save),
+            onClick = onSave,
+            enabled = uiState.canSave,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        )
+        SubmitFeedback(uiState.status)
     }
 }
 
@@ -330,8 +357,7 @@ private fun AddPhotoTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 private fun LocationRow(
-    latitude: Double?,
-    longitude: Double?,
+    location: LocationResponse?,
     onSetLocation: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -341,13 +367,13 @@ private fun LocationRow(
             onClick = onSetLocation,
             icon = AppIcons.LocationOn
         )
-        if (latitude != null && longitude != null) {
+        if (location != null) {
             Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(
                     Res.string.form_coordinates,
-                    formatDecimal(latitude, 4, "."),
-                    formatDecimal(longitude, 4, ".")
+                    formatDecimal(location.latitude, 4, "."),
+                    formatDecimal(location.longitude, 4, ".")
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -364,13 +390,19 @@ internal fun CarFormPreviewSingle(edit: Boolean) {
         .border(BorderRegular, MaterialTheme.colorScheme.outline)
     if (edit) {
         EditCarContent(
-            form = SampleCars.detailsForm,
+            uiState = EditCarUiState.Success(
+                form = SampleCars.detailsForm,
+                original = SampleCars.yarisCar,
+                photoCount = SampleCars.yaris.photoCount,
+                location = SampleCars.yarisLocation
+            ),
             onFormChange = { },
             currentPhoto = 0,
             onPhotoChange = { },
             onAddPhoto = { },
             onSetLocation = { },
             onSave = { },
+            onRetry = { },
             onBack = { },
             onTabClick = { },
             modifier = phone

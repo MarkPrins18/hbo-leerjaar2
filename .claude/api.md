@@ -50,8 +50,9 @@ class CarRepository(private val client: HttpClient) {
   | `RentalTerms.toRentalTermsDetail()` | geen `returnLocation` = inleveren op het ophaaladres |
   | `CarMapResponse.toCarListItem(fromLatitude, fromLongitude)` | `null` zonder prijs (geen voorwaarden) of zonder locatie; afstand met `distanceKm()` (`ui/util/Distance.kt`). Gebruik `mapNotNull` |
   | `CarImportForm.toCarDto()` | capaciteit in het veld van de gekozen aandrijving |
-  | `Car.toCarDetailsForm(decimalSeparator)` | separator in de ViewModel ophalen met `getString(Res.string.decimal_separator)` (suspend, in het `load`-blok); `latitude`/`longitude` `null`, de server geeft geen locatie per auto |
-  | `CarDetailsForm.toCarChangeDto(original: Car)` | alleen gewijzigde velden (`null` = ongewijzigd); eerst valideren, een onleesbaar getal wordt `null` |
+  | `Car.toCarDetailsForm(decimalSeparator)` | separator in de ViewModel ophalen met `getString(Res.string.decimal_separator)` (suspend, in het `load`-blok); alleen invoervelden (geen locatie/foto's, zie `uistate.md` sectie 6) |
+  | `CarDetailsForm.canSave(original: Car)` | elk getal leesbaar en geen veld leeggemaakt: de server kan een veld niet leegmaken (`null` = ongewijzigd) |
+  | `CarDetailsForm.toCarChangeDto(original: Car)` | alleen gewijzigde velden (`null` = ongewijzigd); eerst `canSave`, anders wordt een onleesbaar getal stil `null` |
 - Getallen uit een invoerveld lezen: `String.toDecimalOrNull()` (`ui/util/Formatting.kt`, komma of punt), niet zelf `toDouble()`.
 
 ## 3. Fouten: één route

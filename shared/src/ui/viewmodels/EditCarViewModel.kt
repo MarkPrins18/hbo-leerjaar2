@@ -2,46 +2,89 @@ package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import contracts.models.Car
+import contracts.responses.LocationResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import nl.carsharing.app.sample.SampleCars
+import kotlinx.coroutines.launch
+import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.CarDetailsForm
+import nl.carsharing.app.ui.models.canSave
+import nl.carsharing.app.ui.models.toCarChangeDto
+import nl.carsharing.app.ui.models.toCarDetailsForm
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 
-data class EditCarUiState(
-    val form: CarDetailsForm,
-    val saved: Boolean = false
-)
+sealed interface EditCarUiState {
+    data object Loading : EditCarUiState
+
+    // The server has no endpoint for one car's location, so location stays null until the user sets it
+    data class Success(
+        val form: CarDetailsForm,
+        val original: Car,
+        val photoCount: Int = 0,
+        val location: LocationResponse? = null,
+        val status: SubmitStatus = SubmitStatus.Idle
+    ) : EditCarUiState {
+        val canSave: Boolean
+            get() = form.canSave(original) && status != SubmitStatus.Loading
+    }
+
+    data class Error(val message: StringResource) : EditCarUiState
+}
 
 /** State and events of editing a car (S11 variant B). */
 class EditCarViewModel(
-    carId: Int,
+    private val carId: Int,
+    private val carRepository: CarRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    // TODO backend: fill the form from GET /cars/{carId} instead of SampleCars.detailsForm
     val uiState: StateFlow<EditCarUiState>
-        field = MutableStateFlow(EditCarUiState(form = savedStateHandle.getJson(FORM) ?: SampleCars.detailsForm))
+        field = MutableStateFlow<EditCarUiState>(EditCarUiState.Loading)
+
+    init { refresh() }
+
+    fun refresh() = load(uiState, EditCarUiState.Loading, EditCarUiState::Error, 404 to Res.string.car_detail_error_not_found) {
+        val car = carRepository.getCar(carId)
+        val form = savedStateHandle.getJson(FORM) ?: car.toCarDetailsForm(getString(Res.string.decimal_separator))
+        // TODO backend: photoCount from GET /cars/{id}/photos
+        EditCarUiState.Success(form, car)
+    }
 
     fun onFormChange(form: CarDetailsForm) {
+        if (uiState.value !is EditCarUiState.Success) return
         savedStateHandle.setJson(FORM, form)
-        uiState.update { it.copy(form = form) }
+        uiState.update { if (it is EditCarUiState.Success) it.copy(form = form, status = it.status.clearedError()) else it }
     }
 
-    // TODO backend: send the device location with PUT /cars/{id}/location
+    // TODO GPS: read the device location (expect/actual; HomeViewModel still uses a fixed one), send it with
+    //  carRepository.updateLocation(carId, latitude, longitude) through submit() and put the response in Success.location
     fun onSetLocation() { }
 
-    // TODO backend: save the form with PATCH /cars/{id}
     fun onSave() {
-        uiState.update { it.copy(saved = true) }
+        val state = uiState.value
+        if (state !is EditCarUiState.Success || !state.canSave) return
+        uiState.value = state.copy(status = SubmitStatus.Loading)
+
+        viewModelScope.launch {
+            val status = submit(409 to Res.string.car_error_plate_exists) {
+                carRepository.updateCar(carId, state.form.toCarChangeDto(state.original))
+            }
+            uiState.update { if (it is EditCarUiState.Success) it.copy(status = status) else it }
+        }
     }
 
-    /** Called after navigating away on [EditCarUiState.saved], so the navigation does not fire again. */
+    /** Called after navigating away on [SubmitStatus.Success], so the navigation does not fire again. */
     fun onNavigated() {
-        uiState.update { it.copy(saved = false) }
+        uiState.update { if (it is EditCarUiState.Success) it.copy(status = SubmitStatus.Idle) else it }
     }
 
     private companion object {
+        // Only the user's edits: the handle is written on the first change, so it wins over the loaded car on restore
         const val FORM = "form"
     }
 }

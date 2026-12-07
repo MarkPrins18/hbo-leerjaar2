@@ -94,12 +94,19 @@ Bv. auto bewerken: eerst de auto ophalen, dan pas velden tonen (projectkeuze):
 ```kotlin
 sealed interface EditCarUiState {
     data object Loading : EditCarUiState
-    data class Success(val form: CarDetailsForm, val status: SubmitStatus = SubmitStatus.Idle) : EditCarUiState
+    data class Success(
+        val form: CarDetailsForm,          // alleen invoer van de gebruiker
+        val original: Car,                 // zoals geladen: voor toCarChangeDto en canSave
+        val photoCount: Int = 0,           // serverdata naast het formulier
+        val location: LocationResponse? = null,
+        val status: SubmitStatus = SubmitStatus.Idle
+    ) : EditCarUiState { val canSave: Boolean get() = form.canSave(original) && status != SubmitStatus.Loading }
     data class Error(val message: StringResource) : EditCarUiState
 }
 ```
-- Wanneer: het formulier kan pas getoond worden na een request (bestaande gegevens bewerken). Begint het formulier leeg, dan de `data class` hierboven.
+- Wanneer: het formulier kan pas getoond worden na een request (bestaande gegevens bewerken). Begint het formulier leeg, dan de `data class` hierboven. Toegepast in `EditCarViewModel`.
 - Velden wijzigen alleen in `Success`: `uiState.update { if (it is EditCarUiState.Success) it.copy(form = …) else it }`.
+- Knop alleen aan als het formulier te versturen is (`canSave`/`canSubmit` als property op de UiState, zoals `LoginUiState.canSubmit`); de ViewModel controleert hem ook vóór `submit`. Het scherm navigeert op `(uiState as? Success)?.status == SubmitStatus.Success`.
 - `Error` is de laadfout; een fout bij opslaan zit in `status`.
 
 ## 2. Declaratie: read-only naar buiten, `field` erbinnen
@@ -121,7 +128,7 @@ val uiState: StateFlow<MyCarsUiState>
 - `rememberSaveable` in het scherm alleen voor puur visuele state: dialoog open, uitgeklapte sectie, gekozen tab, foto-index (projectkeuze).
 - Geen Compose-state (`mutableStateOf`) in de ViewModel, alleen `StateFlow` (slides les 10 dia 7; `koin.md` don't 8).
 - ViewModels halen data uit een **repository** (`api/`, `api.md`), nooit uit `sample/`. Voorbeelddata (`shared/src/sample/`, `components.md`) is voor previews; een ViewModel gebruikt hem alleen zolang zijn feature nog niet is omgezet (`// TODO backend`).
-- Omgezet naar de server (voorbeeld voor de rest): `CarDetailViewModel` (Loading/Success/Error) en `MyCarsViewModel` (met Empty en `deleteStatus`). Home, AddCar/EditCar en CarCost hebben nog voorbeelddata in de ViewModel (`data class`-UiState); `CarRepository` en de mappers (`ui/models/CarMappers.kt`, `api.md`) staan klaar. TODO: Reservation, MyReservations, ActiveRide en RideHistory gebruiken nog rememberSaveable + voorbeelddata; tot ze zijn omgezet zijn ze geen voorbeeld.
+- Omgezet naar de server (voorbeeld voor de rest): `CarDetailViewModel` (Loading/Success/Error), `MyCarsViewModel` (met Empty en `deleteStatus`), `AddCarViewModel` (formulier + `submit`) en `EditCarViewModel` (eerst laden, dan formulier, met `SavedStateHandle`). Home en CarCost hebben nog voorbeelddata in de ViewModel (`data class`-UiState); `CarRepository` en de mappers (`ui/models/CarMappers.kt`, `api.md`) staan klaar. TODO: Reservation, MyReservations, ActiveRide en RideHistory gebruiken nog rememberSaveable + voorbeelddata; tot ze zijn omgezet zijn ze geen voorbeeld.
 
 ## 4. Netwerkrequests
 VM zet `Loading` → repository in `viewModelScope.launch` → `Success`/`Empty`/`Error` (Dave Leeds; slides les 11 dia 16–17, 30). Dat doet `load()`, dus één regel per request en geen try/catch in de ViewModel (projectkeuze):
@@ -192,10 +199,11 @@ Meerdere requests voor één scherm (auto + voorwaarden, lijst + voorwaarden per
 ## 6. `SavedStateHandle`
 `SavedStateHandle` ≈ `rememberSaveable` voor de ViewModel: waarden overleven dat het OS de app afsluit (Dave Leeds).
 - Wat erin: alle invoer van de gebruiker (velden, filters, zoekterm) en resultaten van acties die al gedaan zijn (bv. de laatst verstuurde zoekopdracht). **Nooit** wachtwoorden, tokens of `status` (projectkeuze).
-- Niet erin: data van de server (of nu voorbeelddata): die laadt de ViewModel opnieuw in `init`. Puur visuele state (dialoog open, foto-index, uitgeklapte filters, gekozen auto in de sheet) blijft `rememberSaveable` in het scherm.
+- Niet erin: data van de server (of nu voorbeelddata): die laadt de ViewModel opnieuw in `init`. Een formulier-model bevat dus alleen invoervelden; serverdata die het scherm ernaast toont (foto's, locatie, het origineel) staat in `Success`, niet in het formulier (projectkeuze).
+- Bewerken van geladen data (`EditCarViewModel`): de handle wordt pas geschreven bij de eerste wijziging. Bij herstel laadt de ViewModel altijd eerst van de server en neemt dan het opgeslagen formulier in plaats van het geladen formulier (`savedStateHandle.getJson(FORM) ?: car.toCarDetailsForm(…)`): de invoer van de gebruiker wint, het origineel komt vers van de server. Puur visuele state (dialoog open, foto-index, uitgeklapte filters, gekozen auto in de sheet) blijft `rememberSaveable` in het scherm.
 - Geen extra dependency: `koin-compose-viewmodel` 4.2.2 → `koin-core-viewmodel` → `lifecycle-viewmodel-savedstate` (api).
-- Koin levert hem zelf: zet `SavedStateHandle` als constructor-parameter en registreer met `viewModelOf(::X)`, ook samen met een `Int` uit `parametersOf(carId)` (`EditCarViewModel(carId: Int, savedStateHandle: SavedStateHandle)`). Alleen via `koinViewModel()` en alleen in de constructor gebruiken.
-- Gekozen schrijfwijze (toegepast in `HomeViewModel`, `AddCarViewModel`, `EditCarViewModel`, `CarCostViewModel`): `uiState` wordt bij het maken gevuld uit de handle; elk event schrijft eerst de handle en daarna `uiState.update`:
+- Koin levert hem zelf: zet `SavedStateHandle` als constructor-parameter en registreer met `viewModelOf(::X)`, ook samen met een `Int` uit `parametersOf(carId)` (`EditCarViewModel(carId: Int, carRepository: CarRepository, savedStateHandle: SavedStateHandle)`). Alleen via `koinViewModel()` en alleen in de constructor gebruiken.
+- Gekozen schrijfwijze (toegepast in `HomeViewModel`, `AddCarViewModel`, `CarCostViewModel`; `EditCarViewModel` leest hem in het `load`-blok, zie hierboven): `uiState` wordt bij het maken gevuld uit de handle; elk event schrijft eerst de handle en daarna `uiState.update`:
   ```kotlin
   class CarCostViewModel(carId: Int, private val savedStateHandle: SavedStateHandle) : ViewModel() {
       val uiState: StateFlow<CarCostUiState>

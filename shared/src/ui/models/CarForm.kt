@@ -54,8 +54,5 @@ data class CarDetailsForm(
     val doors: String,
     val readyToDriveWeightKg: String,
     val co2Emission: String,
-    val roadTaxPerQuarter: String,
-    val latitude: Double?,
-    val longitude: Double?,
-    val photoCount: Int
+    val roadTaxPerQuarter: String
 )

@@ -3,11 +3,11 @@
 ## 1. Voorbeelddata (sample data)
 
 - Alle voorbeelddata staat in `shared/src/sample/` (package `nl.carsharing.app.sample`): **één bestand per feature, één `internal object` per bestand**.
-  - `SampleCars`: `yaris`, `tesla`, `nexo` (`CarDetail`), `terms`, `teslaTerms` (`RentalTermsDetail`), `all` (`CarListItem`, zoeklijst), `myCars` (`MyCarItem`), `myCar(id)`, `detailsForm` (`CarDetailsForm`), `importForm` (`CarImportForm`).
+  - `SampleCars`: `yarisCar` (`contracts` `ICECar`, de bron van de Yaris), `yaris`, `tesla`, `nexo` (`CarDetail`), `yarisLocation` (`LocationResponse`), `terms`, `teslaTerms` (`RentalTermsDetail`), `all` (`CarListItem`, zoeklijst), `myCars` (`MyCarItem`), `myCar(id)`, `detailsForm` (`CarDetailsForm`), `importForm` (`CarImportForm`).
   - `SampleCarCosts`: `tco`, `fuelCost`.
   - `SampleSearch`: `lastSearch`.
   - Nieuwe feature → nieuw bestand `Sample<Feature>.kt` met `object Sample<Feature>`.
-- **Eén definitie per entiteit.** Een auto, kenteken of adres staat er één keer; afgeleide vormen (lijstitem, formulier, kosten) bouw je vanuit de bron (`yaris.licensePlate`, `yaris.id`, `formatTrimmed(yaris.capacity, …)`). Alleen als een mapping meer dan een paar regels is: literal, maar verwijs naar gedeelde waarden.
+- **Eén definitie per entiteit.** Een auto, kenteken of adres staat er één keer; afgeleide vormen (lijstitem, formulier, kosten) bouw je vanuit de bron, liefst met de echte mapper (`yarisCar.toCarDetail()`, `yarisCar.toCarDetailsForm(",")`, `yaris.licensePlate`). Alleen als een mapping meer dan een paar regels is: literal, maar verwijs naar gedeelde waarden.
 - **Geen voorbeelddata** in `ui/models/` of in schermbestanden (`private val sampleX`). Previews gebruiken `SampleCars.yaris` enz.; een variant maak je met `.copy(...)` op een bestaand object, niet met een nieuwe kopie van dezelfde auto.
 - `sample/` is voor **previews**. ViewModels halen data uit een repository (`api.md`, `uistate.md`); een ViewModel gebruikt `sample/` alleen zolang zijn feature nog niet is omgezet (`// TODO backend`). Car-feature: `CarRepository` staat klaar.
 - Nederlandse domeinwaarden zoals kleur (`"Wit"`) of adres zijn **data** (zoals de server ze levert), geen UI-teksten: niet naar `strings.xml`.
