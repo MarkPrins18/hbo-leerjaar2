@@ -173,11 +173,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
     fun refresh() {
         uiState.value = MyCarsUiState.Loading
         loader.load({ message -> uiState.value = MyCarsUiState.Error(message) }) {
-            val cars = coroutineScope {
-                carRepository.myCars().map { car ->
-                    async { MyCarItem(car.toCarDetail(), carRepository.rentalTerms(car.id)?.toRentalTermsDetail()) }
-                }.awaitAll()
-            }
+            val cars = carRepository.myCars().map { it.toMyCarItem() }
             uiState.value = MyCarsUiState.Success(cars)
         }
     }
@@ -191,7 +187,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 - `refresh()` geeft `Unit` en is ook de retry van het scherm (`onRetry = viewModel::refresh`).
 - `CancellationException` gooit de `Loader` altijd opnieuw; daarna `catch (e: Exception)`. Netwerkfouten herkennen met `kotlinx.io.IOException`, nooit `java.io`.
 
-Meerdere requests voor één scherm (auto + voorwaarden, lijst + voorwaarden per auto): tegelijk met `coroutineScope { async { … } }` binnen het `load`-blok; faalt er één, dan gooit `coroutineScope` die fout en gaat die naar `onError` (`CarDetailViewModel`, `MyCarsViewModel`).
+Meerdere requests voor één scherm (auto + voorwaarden): tegelijk met `coroutineScope { async { … } }` binnen het `load`-blok; faalt er één, dan gooit `coroutineScope` die fout en gaat die naar `onError` (`CarDetailViewModel`). Niet per item van een lijst: dan geeft het lijstendpoint de extra data mee (`api.md` sectie 4).
 
 `uiState` binnen de klasse doorgeven werkt: daar is het de `MutableStateFlow` uit `field` (getest met de build, 2026-12-02).
 

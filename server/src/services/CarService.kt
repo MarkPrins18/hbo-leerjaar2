@@ -9,6 +9,7 @@ import repositories.PhotoRepository
 import repositories.RentalTermsRepository
 import repositories.ReservationRepository
 import contracts.responses.CarMapResponse
+import contracts.responses.MyCarResponse
 
 class CarService(
     private val carRepository: CarRepository,
@@ -31,7 +32,12 @@ class CarService(
     suspend fun getCarById(carId: Int): Car =
         carRepository.getCarById(carId) ?: throw carNotFound(carId)
 
-    suspend fun getCarsByOwner(userId: Int): List<Car> = carRepository.getCarsByUserId(userId)
+    /** With the rental terms, so the app does not need a request per car. */
+    suspend fun getCarsByOwner(userId: Int): List<MyCarResponse> {
+        val cars = carRepository.getCarsByUserId(userId)
+        val rentalTermsByCarId = getRentalTermsByCarId()
+        return cars.map { MyCarResponse(it, rentalTermsByCarId[it.id]) }
+    }
 
     suspend fun getCarByLicensePlate(licensePlate: String): Car =
         carRepository.getCarByLicensePlate(licensePlate)

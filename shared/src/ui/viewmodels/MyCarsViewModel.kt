@@ -2,9 +2,6 @@ package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -13,8 +10,7 @@ import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.my_cars_delete_in_use
 import nl.carsharing.app.ui.models.MyCarItem
-import nl.carsharing.app.ui.models.toCarDetail
-import nl.carsharing.app.ui.models.toRentalTermsDetail
+import nl.carsharing.app.ui.models.toMyCarItem
 import org.jetbrains.compose.resources.StringResource
 
 sealed interface MyCarsUiState {
@@ -36,11 +32,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
     fun refresh() {
         uiState.value = MyCarsUiState.Loading
         loader.load({ message -> uiState.value = MyCarsUiState.Error(message) }) {
-            val cars = coroutineScope {
-                carRepository.myCars().map { car ->
-                    async { MyCarItem(car.toCarDetail(), carRepository.rentalTerms(car.id)?.toRentalTermsDetail()) }
-                }.awaitAll()
-            }
+            val cars = carRepository.myCars().map { it.toMyCarItem() }
             uiState.value = if (cars.isEmpty()) MyCarsUiState.Empty else MyCarsUiState.Success(cars)
         }
     }

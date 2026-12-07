@@ -10,6 +10,7 @@ import contracts.requests.CarChangeDto
 import contracts.requests.CarDto
 import contracts.responses.CarMapResponse
 import contracts.responses.FuelCostResponse
+import contracts.responses.MyCarResponse
 import contracts.responses.TcoResponse
 import nl.carsharing.app.ui.util.distanceKm
 import nl.carsharing.app.ui.util.formatTrimmed
@@ -70,6 +71,8 @@ fun RentalTerms.toRentalTermsDetail(): RentalTermsDetail = RentalTermsDetail(
     returnOpen = returnTimeStart,
     returnClose = returnTimeEnd
 )
+
+fun MyCarResponse.toMyCarItem(): MyCarItem = MyCarItem(car.toCarDetail(), rentalTerms?.toRentalTermsDetail())
 
 /** `null` without a price (no rental terms, so not rentable) or without a location (no distance). */
 fun CarMapResponse.toCarListItem(fromLatitude: Double, fromLongitude: Double): CarListItem? {

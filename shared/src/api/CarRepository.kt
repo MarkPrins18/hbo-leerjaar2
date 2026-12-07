@@ -8,6 +8,7 @@ import contracts.requests.LocationRequest
 import contracts.responses.CarMapResponse
 import contracts.responses.FuelCostResponse
 import contracts.responses.LocationResponse
+import contracts.responses.MyCarResponse
 import contracts.responses.TcoResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -50,7 +51,7 @@ class CarRepository(private val client: HttpClient) {
 
     suspend fun getCar(carId: Int): Car = client.get("cars/$carId").body()
 
-    suspend fun myCars(): List<Car> = client.get("cars/mine").body()
+    suspend fun myCars(): List<MyCarResponse> = client.get("cars/mine").body()
 
     /** `null` when the owner has not set rental terms yet. */
     suspend fun rentalTerms(carId: Int): RentalTerms? = try {

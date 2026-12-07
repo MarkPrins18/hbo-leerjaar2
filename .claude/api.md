@@ -50,6 +50,7 @@ class CarRepository(private val client: HttpClient) {
   |---|---|
   | `Car.toCarDetail()` | `photoCount = 0` tot de foto-endpoints gebruikt worden (TODO) |
   | `RentalTerms.toRentalTermsDetail()` | geen `returnLocation` = inleveren op het ophaaladres |
+  | `MyCarResponse.toMyCarItem()` | auto + voorwaarden (of `null`) |
   | `CarMapResponse.toCarListItem(fromLatitude, fromLongitude)` | `null` zonder prijs (geen voorwaarden) of zonder locatie; afstand met `distanceKm()` (`ui/util/Distance.kt`). Gebruik `mapNotNull` |
   | `TcoResponse.toTcoDetail()` | `perKm = annualTotal / annualKm` (de app vraagt alleen > 0 km) |
   | `FuelCostResponse.toFuelCostDetail()` | alleen bedragen; het label van de prijs komt van `energyType.drive.priceLabel` |
@@ -100,7 +101,7 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 - Welke status een endpoint geeft: zie de `throw` in de service op de server (`server/src/services/`) en `server/src/StatusPages.kt`.
 
 ## 4. Nieuw endpoint toevoegen (stappenplan)
-1. Controleer route, method, body en antwoord in `server/src/routes/` en de DTO in `contracts`. Auth nodig (`requireAuthentication`)? Dan moet de gebruiker ingelogd zijn, anders 401.
+1. Controleer route, method, body en antwoord in `server/src/routes/` en de DTO in `contracts`. Toont het scherm een lijst met per item extra data, dan levert het lijstendpoint die mee (`/cars/mine` met voorwaarden), geen request per item (N+1: traag, en één mislukte request maakt de hele lijst een fout). Auth nodig (`requireAuthentication`)? Dan moet de gebruiker ingelogd zijn, anders 401.
 2. Functie in de repository van die feature (of nieuwe `<Feature>Repository` + `singleOf` in `dependencies/<Feature>Module.kt`). Roept de server een externe dienst aan (`callExternal` in de service)? Zet `externalServiceTimeout()` in het request (sectie 1).
 3. Mapping naar het UI-model in `ui/models/` als het scherm iets anders nodig heeft dan de DTO.
 4. ViewModel: laden met een `Loader`, actie met `submit()`, featurespecifieke statussen als `status to Res.string.x` (`uistate.md`).
@@ -111,7 +112,7 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 |---|---|---|---|
 | `searchCars(lat, lon, maxPrice, maxDistanceKm, startTime, endTime)` | `GET /cars/map` | nee | Locatie gaat alleen mee samen met `maxDistanceKm` (server eist alle drie samen); `startTime`/`endTime` samen, eind na start (anders 400). Afstand tot de auto rekent de app zelf uit. |
 | `getCar(id)` | `GET /cars/{id}` | nee | |
-| `myCars()` | `GET /cars/mine` | ja | Zonder voorwaarden; die per auto via `rentalTerms`. |
+| `myCars()` | `GET /cars/mine` | ja | `MyCarResponse`: auto + voorwaarden (`null` = nog geen voorwaarden), in één request. |
 | `rentalTerms(id)` | `GET /cars/{id}/rental-terms` | nee | 404 → `null` |
 | `deleteCar(id)` | `DELETE /cars/{id}` | eigenaar | 409 = actieve reservering of lopende rit |
 | `importCar(CarDto)` | `POST /cars/import` | ja | `externalServiceTimeout()` (RDW). 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
