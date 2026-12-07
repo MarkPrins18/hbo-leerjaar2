@@ -107,6 +107,7 @@ fun AddCarContent(
             CompactTextField(
                 value = form.licensePlate,
                 onValueChange = { onFormChange(form.copy(licensePlate = it)) },
+                placeholder = stringResource(Res.string.detail_license_plate_placeholder),
                 modifier = Modifier.fillMaxWidth()
             )
             Text(stringResource(Res.string.form_drive), style = MaterialTheme.typography.bodyMedium)
@@ -119,7 +120,12 @@ fun AddCarContent(
                     )
                 }
             }
-            TextFormRow(stringResource(form.driveType.capacityLabel), form.capacity, number = true) {
+            TextFormRow(
+                stringResource(form.driveType.capacityLabel),
+                form.capacity,
+                number = true,
+                placeholder = stringResource(capacityPlaceholder(form.driveType))
+            ) {
                 onFormChange(form.copy(capacity = it))
             }
             if (form.driveType == DriveType.Fuel) {
@@ -164,14 +170,39 @@ fun CarDetailsContent(
             LocationRow(form.latitude, form.longitude, onSetLocation)
 
             SectionHeader(stringResource(Res.string.detail_car))
-            TextFormRow(stringResource(Res.string.detail_license_plate), form.licensePlate) { onFormChange(form.copy(licensePlate = it)) }
-            TextFormRow(stringResource(Res.string.form_brand), form.brand) { onFormChange(form.copy(brand = it)) }
-            TextFormRow(stringResource(Res.string.form_model), form.model) { onFormChange(form.copy(model = it)) }
-            TextFormRow(stringResource(Res.string.detail_trim), form.trim) { onFormChange(form.copy(trim = it)) }
-            TextFormRow(stringResource(Res.string.form_production_year), form.productionYear, number = true) {
+            TextFormRow(
+                stringResource(Res.string.detail_license_plate),
+                form.licensePlate,
+                placeholder = stringResource(Res.string.detail_license_plate_placeholder)
+            ) { onFormChange(form.copy(licensePlate = it)) }
+            TextFormRow(
+                stringResource(Res.string.form_brand),
+                form.brand,
+                placeholder = stringResource(Res.string.form_brand_placeholder)
+            ) { onFormChange(form.copy(brand = it)) }
+            TextFormRow(
+                stringResource(Res.string.form_model),
+                form.model,
+                placeholder = stringResource(Res.string.form_model_placeholder)
+            ) { onFormChange(form.copy(model = it)) }
+            TextFormRow(
+                stringResource(Res.string.detail_trim),
+                form.trim,
+                placeholder = stringResource(Res.string.detail_trim_placeholder)
+            ) { onFormChange(form.copy(trim = it)) }
+            TextFormRow(
+                stringResource(Res.string.form_production_year),
+                form.productionYear,
+                number = true,
+                placeholder = stringResource(Res.string.form_production_year_placeholder)
+            ) {
                 onFormChange(form.copy(productionYear = it))
             }
-            TextFormRow(stringResource(Res.string.detail_color), form.color) { onFormChange(form.copy(color = it)) }
+            TextFormRow(
+                stringResource(Res.string.detail_color),
+                form.color,
+                placeholder = stringResource(Res.string.detail_color_placeholder)
+            ) { onFormChange(form.copy(color = it)) }
 
             SectionHeader(stringResource(Res.string.form_drive))
             if (energy.isFuel) {
@@ -184,10 +215,20 @@ fun CarDetailsContent(
                     )
                 }
             }
-            TextFormRow(stringResource(capacityLabel(energy)), form.capacity, number = true) {
+            TextFormRow(
+                stringResource(capacityLabel(energy)),
+                form.capacity,
+                number = true,
+                placeholder = stringResource(capacityPlaceholder(energy))
+            ) {
                 onFormChange(form.copy(capacity = it))
             }
-            TextFormRow(stringResource(consumptionLabel(energy)), form.consumption, number = true) {
+            TextFormRow(
+                stringResource(consumptionLabel(energy)),
+                form.consumption,
+                number = true,
+                placeholder = stringResource(consumptionPlaceholder(energy))
+            ) {
                 onFormChange(form.copy(consumption = it))
             }
             if (energy.isFuel) {
@@ -207,17 +248,42 @@ fun CarDetailsContent(
             }
             FormRow(stringResource(Res.string.form_seats_doors)) { fieldModifier ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = fieldModifier) {
-                    NumberField(form.seats, { onFormChange(form.copy(seats = it)) }, Modifier.weight(1f))
-                    NumberField(form.doors, { onFormChange(form.copy(doors = it)) }, Modifier.weight(1f))
+                    NumberField(
+                        form.seats,
+                        { onFormChange(form.copy(seats = it)) },
+                        Modifier.weight(1f),
+                        stringResource(Res.string.form_seats_placeholder)
+                    )
+                    NumberField(
+                        form.doors,
+                        { onFormChange(form.copy(doors = it)) },
+                        Modifier.weight(1f),
+                        stringResource(Res.string.form_doors_placeholder)
+                    )
                 }
             }
-            TextFormRow(stringResource(Res.string.form_weight), form.readyToDriveWeightKg, number = true) {
+            TextFormRow(
+                stringResource(Res.string.form_weight),
+                form.readyToDriveWeightKg,
+                number = true,
+                placeholder = stringResource(Res.string.form_weight_placeholder)
+            ) {
                 onFormChange(form.copy(readyToDriveWeightKg = it))
             }
-            TextFormRow(stringResource(Res.string.form_co2), form.co2Emission, number = true) {
+            TextFormRow(
+                stringResource(Res.string.form_co2),
+                form.co2Emission,
+                number = true,
+                placeholder = stringResource(Res.string.form_co2_placeholder)
+            ) {
                 onFormChange(form.copy(co2Emission = it))
             }
-            TextFormRow(stringResource(Res.string.form_road_tax), form.roadTaxPerQuarter, number = true) {
+            TextFormRow(
+                stringResource(Res.string.form_road_tax),
+                form.roadTaxPerQuarter,
+                number = true,
+                placeholder = stringResource(Res.string.form_road_tax_placeholder)
+            ) {
                 onFormChange(form.copy(roadTaxPerQuarter = it))
             }
             PrimaryButton(
@@ -239,6 +305,24 @@ private fun consumptionLabel(energy: EnergyType): StringResource = when {
     energy.isFuel -> Res.string.form_consumption_l
     energy == EnergyType.Electric -> Res.string.form_consumption_kwh
     else -> Res.string.form_consumption_kg
+}
+
+private fun capacityPlaceholder(energy: EnergyType): StringResource = when {
+    energy.isFuel -> Res.string.form_tank_capacity_l_placeholder
+    energy == EnergyType.Electric -> Res.string.form_battery_capacity_kwh_placeholder
+    else -> Res.string.form_tank_capacity_kg_placeholder
+}
+
+private fun capacityPlaceholder(drive: DriveType): StringResource = when (drive) {
+    DriveType.Fuel -> Res.string.form_tank_capacity_l_placeholder
+    DriveType.Electric -> Res.string.form_battery_capacity_kwh_placeholder
+    DriveType.Hydrogen -> Res.string.form_tank_capacity_kg_placeholder
+}
+
+private fun consumptionPlaceholder(energy: EnergyType): StringResource = when {
+    energy.isFuel -> Res.string.form_consumption_l_placeholder
+    energy == EnergyType.Electric -> Res.string.form_consumption_kwh_placeholder
+    else -> Res.string.form_consumption_kg_placeholder
 }
 
 private fun vehicleTypeLabel(type: VehicleType): StringResource = when (type) {

@@ -186,10 +186,20 @@ private fun FilterFields(
     modifier: Modifier = Modifier
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
-        TextFormRow(stringResource(Res.string.home_max_price), filters.maxPrice, number = true) {
+        TextFormRow(
+            stringResource(Res.string.home_max_price),
+            filters.maxPrice,
+            number = true,
+            placeholder = stringResource(Res.string.home_max_price_placeholder)
+        ) {
             onFiltersChange(filters.copy(maxPrice = it))
         }
-        TextFormRow(stringResource(Res.string.home_max_distance), filters.maxDistanceKm, number = true) {
+        TextFormRow(
+            stringResource(Res.string.home_max_distance),
+            filters.maxDistanceKm,
+            number = true,
+            placeholder = stringResource(Res.string.home_max_distance_placeholder)
+        ) {
             onFiltersChange(filters.copy(maxDistanceKm = it))
         }
         FormRow(stringResource(Res.string.home_period_start)) { fieldModifier ->

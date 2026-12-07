@@ -36,6 +36,7 @@
     <string name="detail_license_plate">Licence plate</string>
     <string name="detail_trim">Trim</string>
     <string name="detail_color">Colour</string>
+    <string name="detail_color_placeholder">White</string>
     <string name="detail_consumption">Consumption</string>
     <string name="detail_tank_capacity">Tank capacity</string>
     <string name="detail_battery_capacity">Battery capacity</string>
@@ -76,9 +77,13 @@
     <string name="form_tank_capacity_l">Tank capacity (l)</string>
     <string name="form_battery_capacity_kwh">Battery capacity (kWh)</string>
     <string name="form_tank_capacity_kg">Tank capacity (kg H2)</string>
+    <string name="form_tank_capacity_kg_placeholder">6.3</string>
     <string name="form_consumption_l">Consumption (l/100 km)</string>
+    <string name="form_consumption_l_placeholder">3.8</string>
     <string name="form_consumption_kwh">Consumption (kWh/100 km)</string>
+    <string name="form_consumption_kwh_placeholder">14.5</string>
     <string name="form_consumption_kg">Consumption (kg/100 km)</string>
+    <string name="form_consumption_kg_placeholder">0.95</string>
     <string name="form_check_rdw">Check with RDW</string>
     <string name="form_add_photo">Add photo</string>
     <string name="form_location_here">Car is here</string>

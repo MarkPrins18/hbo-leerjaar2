@@ -80,6 +80,7 @@ fun CarCostContent(
                 icon = AppIcons.DateRange,
                 label = stringResource(Res.string.cost_annual_km),
                 value = annualKm,
+                placeholder = stringResource(Res.string.cost_annual_km_placeholder),
                 onValueChange = onAnnualKmChange,
                 onCalculate = onCalculateTco
             ) {
@@ -91,6 +92,7 @@ fun CarCostContent(
                 icon = AppIcons.Straighten,
                 label = stringResource(Res.string.cost_distance),
                 value = distanceKm,
+                placeholder = stringResource(Res.string.cost_distance_placeholder),
                 onValueChange = onDistanceKmChange,
                 onCalculate = onCalculateFuelCost
             ) {
@@ -125,6 +127,7 @@ private fun CostBlock(
     icon: ImageVector,
     label: String,
     value: String,
+    placeholder: String,
     onValueChange: (String) -> Unit,
     onCalculate: () -> Unit,
     modifier: Modifier = Modifier,
@@ -143,6 +146,7 @@ private fun CostBlock(
             CompactTextField(
                 value = value,
                 onValueChange = onValueChange,
+                placeholder = placeholder,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.width(80.dp)
             )

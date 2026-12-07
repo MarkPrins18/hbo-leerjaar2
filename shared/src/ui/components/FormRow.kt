@@ -33,10 +33,16 @@ fun FormRow(
 }
 
 @Composable
-fun NumberField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+fun NumberField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = ""
+) {
     CompactTextField(
         value = value,
         onValueChange = onValueChange,
+        placeholder = placeholder,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = modifier
     )
@@ -48,13 +54,14 @@ fun TextFormRow(
     value: String,
     modifier: Modifier = Modifier,
     number: Boolean = false,
+    placeholder: String = "",
     onValueChange: (String) -> Unit
 ) {
     FormRow(label, modifier) { fieldModifier ->
         if (number) {
-            NumberField(value, onValueChange, fieldModifier)
+            NumberField(value, onValueChange, fieldModifier, placeholder)
         } else {
-            CompactTextField(value = value, onValueChange = onValueChange, modifier = fieldModifier)
+            CompactTextField(value = value, onValueChange = onValueChange, placeholder = placeholder, modifier = fieldModifier)
         }
     }
 }
