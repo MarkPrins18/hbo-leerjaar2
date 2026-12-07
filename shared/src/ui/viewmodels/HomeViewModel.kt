@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.models.CarListItem
 import nl.carsharing.app.ui.models.SearchFilters
-import nl.carsharing.app.ui.models.sampleCars
 
 data class HomeUiState(
     val query: String = "",
@@ -63,12 +63,12 @@ class HomeViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
     }
 }
 
-// TODO backend: GET /cars with the location and filters as query parameters instead of filtering sampleCars
+// TODO backend: GET /cars with the location and filters as query parameters instead of filtering SampleCars.all
 @Suppress("UNUSED_PARAMETER")
 private fun searchCars(filters: SearchFilters, latitude: Double, longitude: Double): List<CarListItem> {
     val maxPrice = filters.maxPrice.toDecimalOrNull()
     val maxDistance = filters.maxDistanceKm.toDecimalOrNull()
-    return sampleCars.filter { car ->
+    return SampleCars.all.filter { car ->
         (maxPrice == null || car.pricePerDay <= maxPrice) && (maxDistance == null || car.distanceKm <= maxDistance)
     }
 }

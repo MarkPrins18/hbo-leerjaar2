@@ -15,8 +15,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.datetime.LocalDateTime
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleCars
+import nl.carsharing.app.sample.SampleSearch
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
@@ -25,12 +26,6 @@ import nl.carsharing.app.ui.util.*
 import nl.carsharing.app.ui.viewmodels.HomeViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-private val sampleLastSearch = SearchFilters(
-    maxPrice = "50",
-    maxDistanceKm = "10",
-    startTime = LocalDateTime(2026, 11, 20, 10, 0)
-)
 
 @Composable
 fun HomeScreen(
@@ -286,9 +281,9 @@ internal fun HomePreviewSingle(modifier: Modifier = Modifier) {
         filters = SearchFilters(),
         onFiltersChange = { },
         onSearch = { },
-        lastSearch = sampleLastSearch,
+        lastSearch = SampleSearch.lastSearch,
         onRestoreLastSearch = { },
-        cars = sampleCars,
+        cars = SampleCars.all,
         onCarClick = { },
         onTabClick = { },
         modifier = modifier
@@ -333,12 +328,12 @@ private fun HomeScreenFiltersExpandedPreview() {
             onQueryChange = { },
             filtersExpanded = true,
             onToggleFilters = { },
-            filters = sampleLastSearch,
+            filters = SampleSearch.lastSearch,
             onFiltersChange = { },
             onSearch = { },
-            lastSearch = sampleLastSearch,
+            lastSearch = SampleSearch.lastSearch,
             onRestoreLastSearch = { },
-            cars = sampleCars,
+            cars = SampleCars.all,
             onCarClick = { },
             onTabClick = { }
         )

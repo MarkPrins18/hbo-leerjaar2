@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import contracts.responses.*
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleCarCosts
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
@@ -204,15 +206,15 @@ private fun FuelCostResult(fuelCost: FuelCostResponse, modifier: Modifier = Modi
 @Composable
 internal fun CarCostPreviewSingle(modifier: Modifier = Modifier) {
     CarCostContent(
-        car = sampleCar,
+        car = SampleCars.yaris,
         annualKm = "15000",
         onAnnualKmChange = { },
         onCalculateTco = { },
-        tco = sampleTco,
+        tco = SampleCarCosts.tco,
         distanceKm = "100",
         onDistanceKmChange = { },
         onCalculateFuelCost = { },
-        fuelCost = sampleFuelCost,
+        fuelCost = SampleCarCosts.fuelCost,
         onBack = { },
         onTabClick = { },
         modifier = modifier

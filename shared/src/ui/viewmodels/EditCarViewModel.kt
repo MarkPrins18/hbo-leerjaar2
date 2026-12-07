@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.models.CarDetailsForm
-import nl.carsharing.app.ui.models.sampleDetailsForm
 
 data class EditCarUiState(
     val form: CarDetailsForm,
@@ -19,9 +19,9 @@ class EditCarViewModel(
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    // TODO backend: fill the form from GET /cars/{carId} instead of sampleDetailsForm
+    // TODO backend: fill the form from GET /cars/{carId} instead of SampleCars.detailsForm
     val uiState: StateFlow<EditCarUiState>
-        field = MutableStateFlow(EditCarUiState(form = savedStateHandle.getJson(FORM) ?: sampleDetailsForm))
+        field = MutableStateFlow(EditCarUiState(form = savedStateHandle.getJson(FORM) ?: SampleCars.detailsForm))
 
     fun onFormChange(form: CarDetailsForm) {
         savedStateHandle.setJson(FORM, form)

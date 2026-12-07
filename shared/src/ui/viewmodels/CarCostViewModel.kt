@@ -7,10 +7,9 @@ import contracts.responses.TcoResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import nl.carsharing.app.sample.SampleCarCosts
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.models.CarDetail
-import nl.carsharing.app.ui.models.sampleFuelCost
-import nl.carsharing.app.ui.models.sampleMyCar
-import nl.carsharing.app.ui.models.sampleTco
 
 data class CarCostUiState(
     val car: CarDetail,
@@ -30,7 +29,7 @@ class CarCostViewModel(
     val uiState: StateFlow<CarCostUiState>
         field = MutableStateFlow(
             CarCostUiState(
-                car = sampleMyCar(carId).car,
+                car = SampleCars.myCar(carId).car,
                 annualKm = savedStateHandle[ANNUAL_KM] ?: "15000",
                 distanceKm = savedStateHandle[DISTANCE_KM] ?: "100"
             )
@@ -51,14 +50,14 @@ class CarCostViewModel(
         uiState.update { it.copy(distanceKm = distanceKm) }
     }
 
-    // TODO backend: GET /cars/{id}/tco?annualKm= instead of sampleTco
+    // TODO backend: GET /cars/{id}/tco?annualKm= instead of SampleCarCosts.tco
     fun onCalculateTco() {
-        uiState.update { it.copy(tco = sampleTco) }
+        uiState.update { it.copy(tco = SampleCarCosts.tco) }
     }
 
-    // TODO backend: GET /cars/{id}/fuel-cost?distanceKm= instead of sampleFuelCost
+    // TODO backend: GET /cars/{id}/fuel-cost?distanceKm= instead of SampleCarCosts.fuelCost
     fun onCalculateFuelCost() {
-        uiState.update { it.copy(fuelCost = sampleFuelCost) }
+        uiState.update { it.copy(fuelCost = SampleCarCosts.fuelCost) }
     }
 
     private companion object {

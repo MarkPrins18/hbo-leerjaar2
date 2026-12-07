@@ -12,6 +12,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
@@ -351,7 +352,7 @@ private fun MyCarsPreviewPhone(selectedCar: MyCarItem?, modifier: Modifier = Mod
 @Composable
 private fun MyCarsPreviewList() {
     MyCarsContent(
-        cars = sampleMyCars,
+        cars = SampleCars.myCars,
         selectedCar = null,
         deleteConfirmOpen = false,
         currentPhoto = 0,
@@ -372,7 +373,7 @@ private fun MyCarsPreviewList() {
 
 @Composable
 internal fun MyCarsPreviewSingle(sheetOpen: Boolean) {
-    MyCarsPreviewPhone(selectedCar = if (sheetOpen) sampleMyCars.first() else null)
+    MyCarsPreviewPhone(selectedCar = if (sheetOpen) SampleCars.myCars.first() else null)
 }
 
 @Composable
@@ -382,7 +383,7 @@ internal fun MyCarsPreviewRow() {
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
     ) {
         MyCarsPreviewPhone(selectedCar = null)
-        MyCarsPreviewPhone(selectedCar = sampleMyCars.first())
+        MyCarsPreviewPhone(selectedCar = SampleCars.myCars.first())
     }
 }
 
@@ -398,7 +399,7 @@ private fun MyCarsScreenPreview() {
 @Composable
 private fun DeleteCarConfirmPreview() {
     CarSharingTheme {
-        MyCarsPreviewPhone(selectedCar = sampleMyCars.first(), modifier = Modifier.padding(12.dp), deleteConfirmOpen = true)
+        MyCarsPreviewPhone(selectedCar = SampleCars.myCars.first(), modifier = Modifier.padding(12.dp), deleteConfirmOpen = true)
     }
 }
 
@@ -408,7 +409,7 @@ private fun DeleteCarErrorPreview() {
     CarSharingTheme {
         DialogPreviewFrame {
             DeleteCarDialogContent(
-                carName = sampleMyCars.first().car.name,
+                carName = SampleCars.myCars.first().car.name,
                 onConfirm = { },
                 onCancel = { },
                 errorMessage = stringResource(Res.string.my_cars_delete_in_use)

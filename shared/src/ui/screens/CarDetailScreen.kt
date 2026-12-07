@@ -11,6 +11,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.CarSharingTheme
@@ -120,8 +121,8 @@ private fun RentRow(pricePerDay: Double, onRentClick: () -> Unit, modifier: Modi
 @Composable
 internal fun CarDetailPreviewSingle(modifier: Modifier = Modifier) {
     CarDetailContent(
-        car = sampleCar,
-        terms = sampleTerms,
+        car = SampleCars.yaris,
+        terms = SampleCars.terms,
         currentPhoto = 0,
         onPhotoChange = { },
         onBack = { },
@@ -144,15 +145,8 @@ private fun CarDetailScreenPreview() {
 private fun CarDetailElectricPreview() {
     CarSharingTheme {
         CarDetailContent(
-            car = sampleCar.copy(
-                name = "Tesla Model 3",
-                energyType = EnergyType.Electric,
-                trim = null,
-                consumption = 14.5,
-                capacity = 60.0,
-                photoCount = 1
-            ),
-            terms = sampleTerms.copy(pricePerDay = 79.0, returnOpen = null, returnClose = null),
+            car = SampleCars.tesla,
+            terms = SampleCars.terms.copy(pricePerDay = SampleCars.teslaTerms.pricePerDay, returnOpen = null, returnClose = null),
             currentPhoto = 0,
             onPhotoChange = { },
             onBack = { },

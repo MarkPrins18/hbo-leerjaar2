@@ -43,19 +43,3 @@ data class RentalTermsDetail(
     val returnOpen: LocalTime?,
     val returnClose: LocalTime?
 )
-
-internal val sampleCar = CarDetail(
-    id = 1,
-    name = "Toyota Yaris",
-    productionYear = 2021,
-    energyType = EnergyType.Petrol,
-    automaticTransmission = true,
-    seats = 5,
-    doors = 5,
-    licensePlate = "AB-123-C",
-    trim = "1.5 Hybrid",
-    color = "Wit",
-    consumption = 3.8,
-    capacity = 36.0,
-    photoCount = 3
-)

@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import contracts.models.VehicleType
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
@@ -25,13 +26,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 private val FuelTypes = listOf(EnergyType.Petrol, EnergyType.Diesel, EnergyType.Lpg)
-
-private val sampleImportForm = CarImportForm(
-    licensePlate = "AB-123-C",
-    driveType = DriveType.Fuel,
-    capacity = "36",
-    automaticTransmission = true
-)
 
 @Composable
 fun AddCarScreen(
@@ -311,7 +305,7 @@ internal fun CarFormPreviewSingle(details: Boolean) {
         .border(BorderRegular, MaterialTheme.colorScheme.outline)
     if (details) {
         CarDetailsContent(
-            form = sampleDetailsForm,
+            form = SampleCars.detailsForm,
             onFormChange = { },
             currentPhoto = 0,
             onPhotoChange = { },
@@ -324,7 +318,7 @@ internal fun CarFormPreviewSingle(details: Boolean) {
         )
     } else {
         AddCarContent(
-            form = sampleImportForm,
+            form = SampleCars.importForm,
             onFormChange = { },
             onCheck = { },
             onBack = { },

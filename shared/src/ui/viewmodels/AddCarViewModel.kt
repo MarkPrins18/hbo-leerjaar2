@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.models.CarImportForm
-import nl.carsharing.app.ui.models.sampleCar
 
 data class AddCarUiState(
     val form: CarImportForm = CarImportForm(),
@@ -24,9 +24,9 @@ class AddCarViewModel(private val savedStateHandle: SavedStateHandle) : ViewMode
         uiState.update { it.copy(form = form) }
     }
 
-    // TODO backend: POST /cars/import with the form and use the created car's id instead of sampleCar.id
+    // TODO backend: POST /cars/import with the form and use the created car's id instead of SampleCars.yaris.id
     fun onCheck() {
-        uiState.update { it.copy(createdCarId = sampleCar.id) }
+        uiState.update { it.copy(createdCarId = SampleCars.yaris.id) }
     }
 
     /** Called after navigating to the created car, so the navigation does not fire again. */
