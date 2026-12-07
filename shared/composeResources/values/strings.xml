@@ -51,6 +51,7 @@
     <string name="detail_return">Inleveren</string>
     <string name="detail_opening_hours">%1$s - %2$s</string>
     <string name="detail_rent">Huren</string>
+    <string name="detail_not_for_rent">Deze auto is nu niet te huur</string>
     <string name="car_detail_error_not_found">Deze auto bestaat niet meer</string>
 
     <string name="my_cars_title">Mijn auto's</string>

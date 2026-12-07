@@ -77,9 +77,15 @@ fun CarDetailContent(
                 )
                 CarChips(car, lastChip = car.doors?.let { stringResource(Res.string.detail_doors, it) })
                 CarCard(car)
-                uiState.terms?.let { terms ->
-                    RentalTermsCard(terms)
-                    RentRow(terms.pricePerDay, onRentClick)
+                if (uiState.terms == null) {
+                    Text(
+                        text = stringResource(Res.string.detail_not_for_rent),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    RentalTermsCard(uiState.terms)
+                    RentRow(uiState.terms.pricePerDay, onRentClick)
                 }
             }
         }
@@ -147,12 +153,15 @@ private fun CarDetailScreenPreview() {
 @Composable
 private fun CarDetailElectricPreview() {
     CarSharingTheme {
-        CarDetailPreview(
-            CarDetailUiState.Success(
-                car = SampleCars.tesla,
-                terms = SampleCars.terms.copy(pricePerDay = SampleCars.teslaTerms.pricePerDay, returnOpen = null, returnClose = null)
-            )
-        )
+        CarDetailPreview(CarDetailUiState.Success(SampleCars.tesla, SampleCars.teslaTerms))
+    }
+}
+
+@Preview
+@Composable
+private fun CarDetailNotForRentPreview() {
+    CarSharingTheme {
+        CarDetailPreview(CarDetailUiState.Success(SampleCars.nexo, terms = null))
     }
 }
 
