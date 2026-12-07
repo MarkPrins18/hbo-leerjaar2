@@ -16,7 +16,6 @@ import nl.carsharing.app.ui.models.canSave
 import nl.carsharing.app.ui.models.toCarChangeDto
 import nl.carsharing.app.ui.models.toCarDetailsForm
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 
 sealed interface EditCarUiState {
     data object Loading : EditCarUiState
@@ -36,8 +35,10 @@ sealed interface EditCarUiState {
     data class Error(val message: StringResource) : EditCarUiState
 }
 
+// decimalSeparator comes from the screen (Res.string.decimal_separator), so the ViewModel resolves no texts
 class EditCarViewModel(
     private val carId: Int,
+    private val decimalSeparator: String,
     private val carRepository: CarRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -53,7 +54,7 @@ class EditCarViewModel(
         uiState.value = EditCarUiState.Loading
         loader.load({ message -> uiState.value = EditCarUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
             val car = carRepository.getCar(carId)
-            val form = savedStateHandle.getJson(FORM) ?: car.toCarDetailsForm(getString(Res.string.decimal_separator))
+            val form = savedStateHandle.getJson(FORM) ?: car.toCarDetailsForm(decimalSeparator)
             // TODO backend: photoCount from GET /cars/{id}/photos
             uiState.value = EditCarUiState.Success(form, car)
         }

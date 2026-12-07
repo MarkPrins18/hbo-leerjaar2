@@ -64,7 +64,8 @@ fun EditCarScreen(
     onBack: () -> Unit = { },
     onSaved: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { },
-    viewModel: EditCarViewModel = koinViewModel { parametersOf(carId) }
+    decimalSeparator: String = stringResource(Res.string.decimal_separator),
+    viewModel: EditCarViewModel = koinViewModel { parametersOf(carId, decimalSeparator) }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
