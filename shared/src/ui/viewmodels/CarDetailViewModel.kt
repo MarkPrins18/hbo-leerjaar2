@@ -1,18 +1,41 @@
 package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import nl.carsharing.app.sample.SampleCars
+import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.resources.Res
+import nl.carsharing.app.resources.car_detail_error_not_found
 import nl.carsharing.app.ui.models.CarDetail
 import nl.carsharing.app.ui.models.RentalTermsDetail
+import nl.carsharing.app.ui.models.toCarDetail
+import nl.carsharing.app.ui.models.toRentalTermsDetail
+import org.jetbrains.compose.resources.StringResource
 
-data class CarDetailUiState(val car: CarDetail, val terms: RentalTermsDetail)
+sealed interface CarDetailUiState {
+    data object Loading : CarDetailUiState
+    // terms null: the owner has removed the rental terms since the search, so the car cannot be rented
+    data class Success(val car: CarDetail, val terms: RentalTermsDetail?) : CarDetailUiState
+    data class Error(val message: StringResource) : CarDetailUiState
+}
 
 /** State of the car detail screen (S02). */
-class CarDetailViewModel(carId: Int) : ViewModel() {
+class CarDetailViewModel(
+    private val carId: Int,
+    private val carRepository: CarRepository
+) : ViewModel() {
 
-    // TODO backend: load the car (GET /cars/{id}) and its terms (GET /cars/{id}/rental-terms) instead of the sample data
     val uiState: StateFlow<CarDetailUiState>
-        field = MutableStateFlow(SampleCars.myCar(carId).let { CarDetailUiState(it.car, it.terms ?: SampleCars.terms) })
+        field = MutableStateFlow<CarDetailUiState>(CarDetailUiState.Loading)
+
+    init { refresh() }
+
+    fun refresh() = load(uiState, CarDetailUiState.Loading, CarDetailUiState::Error, 404 to Res.string.car_detail_error_not_found) {
+        coroutineScope {
+            val terms = async { carRepository.rentalTerms(carId) }
+            CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail(), terms.await()?.toRentalTermsDetail())
+        }
+    }
 }

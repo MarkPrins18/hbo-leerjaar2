@@ -51,6 +51,7 @@
     <string name="detail_return">Inleveren</string>
     <string name="detail_opening_hours">%1$s - %2$s</string>
     <string name="detail_rent">Huren</string>
+    <string name="car_detail_error_not_found">Deze auto bestaat niet meer</string>
 
     <string name="my_cars_title">Mijn auto's</string>
     <string name="my_cars_your_cars">Jouw auto's (%1$d)</string>
@@ -159,6 +160,7 @@
     <string name="error_not_found">Niet gevonden</string>
     <string name="error_network">Server niet bereikbaar, controleer je verbinding</string>
     <string name="error_unknown">Er ging iets mis, probeer het later opnieuw</string>
+    <string name="load_retry">Opnieuw proberen</string>
     <string name="register_title">Registreren</string>
     <string name="register_repeat_password">Herhaal wachtwoord</string>
 
