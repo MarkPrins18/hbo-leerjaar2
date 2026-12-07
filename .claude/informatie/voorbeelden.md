@@ -601,7 +601,7 @@ class ListViewModel(museumRepository: MuseumRepository) : ViewModel() {
 
 - Opstap naar les 12 (data persistence): alleen `InMemoryMuseumStorage` vervangen door echte opslag; repository en ViewModel blijven gelijk. Bij ons is `api/Session.kt` de eerste kandidaat (token staat nu alleen in het geheugen).
 - [Let op: bronnen verschillen] `koin.md` zegt "Repository: geen interface" en state via `MutableStateFlow` + `viewModelScope.launch`; slides les 9 dia 31 noemen een interface juist geschikt voor een database en fakes. Tot de les 12-slides of akkoord blijft `koin.md` de lijn.
-- Kanttekening: de template heeft geen loading- of error-state en slikt fouten in (`MuseumApi.kt`: `catch (e: Exception)` → `printStackTrace()` + `emptyList()`), dus een fout ziet eruit als een lege lijst. Onze sealed `UiState` + `ApiStatusException` blijft de lijn.
+- Kanttekening: de template heeft geen loading- of error-state en slikt fouten in (`MuseumApi.kt`: `catch (e: Exception)` → `printStackTrace()` + `emptyList()`), dus een fout ziet eruit als een lege lijst. Onze sealed `UiState` + `load()`/`errorMessage()` (`.claude/api.md`) blijft de lijn.
 
 <!-- Format:
 ### <onderwerp>

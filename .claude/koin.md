@@ -33,7 +33,7 @@ Alle Koin-registratie staat hier, per feature één bestand:
 |---|---|
 | `AppModules.kt` | `coreModule` (`HttpClient`, `Session`) en `val appModules = listOf(coreModule, authModule, …)` |
 | `AuthModule.kt` | `authModule`: `AuthRepository` + `LoginViewModel` + `RegisterViewModel` |
-| `CarModule.kt` | `carModule`: `HomeViewModel`, `CarDetailViewModel`, `MyCarsViewModel`, `AddCarViewModel`, `EditCarViewModel`, `CarCostViewModel` (nog zonder repository: voorbeelddata) |
+| `CarModule.kt` | `carModule`: `CarRepository` + `HomeViewModel`, `CarDetailViewModel`, `MyCarsViewModel`, `AddCarViewModel`, `EditCarViewModel`, `CarCostViewModel` (ViewModels gebruiken de repository nog niet: voorbeelddata) |
 | `<Feature>Module.kt` | `<feature>Module`: repository + ViewModels van die feature |
 
 ### Registreren: ViewModel → `viewModelOf`, al het andere → `singleOf`
@@ -43,7 +43,7 @@ Alle Koin-registratie staat hier, per feature één bestand:
 - Uitzondering: `single { createApiClient(get()) }`. `createApiClient` is een functie met een default-parameter (`baseUrl`); de constructor-DSL vult elke parameter in en kent geen defaults.
 
 ### Stappenplan: nieuwe feature/scherm met ViewModel
-1. **Repository** in `api/<Feature>Repository.kt`: `class <Feature>Repository(private val client: HttpClient)` met `suspend`-functies. Geen interface; geen `Session` nodig, want de `HttpClient` stuurt het token zelf mee.
+1. **Repository** in `api/<Feature>Repository.kt`: `class <Feature>Repository(private val client: HttpClient)` met `suspend`-functies. Geen interface; geen `Session` nodig, want de `HttpClient` stuurt het token zelf mee. Details: `api.md`.
 2. **ViewModel** in `ui/viewmodels/<Naam>ViewModel.kt`, dependencies alleen via de constructor (slides-p2 *ViewModel in Compose*, dia 4–7). `UiState` (vorm, declaratie met `field`, netwerkrequests, foutmeldingen): volg `.claude/uistate.md`.
 3. **Registreren** in `dependencies/<Feature>Module.kt`:
    ```kotlin
@@ -109,7 +109,7 @@ class AuthRepository(private val client: HttpClient) {
     suspend fun register(email: String, password: String): UserResponse
 }
 ```
-Niet-2xx → `ApiStatusException(status)`.
+Niet-2xx → Ktor-`ResponseException` (`expectSuccess` in de client); de ViewModel krijgt de fouttekst via `submit()`/`load()` (`api.md`).
 
 **ViewModel** (`ui/viewmodels/LoginViewModel.kt`): formulier, dus `data class LoginUiState(email, password, passwordVisible, status: SubmitStatus)`.
 ```kotlin
@@ -120,7 +120,7 @@ class LoginViewModel(
     val uiState: StateFlow<LoginUiState>
         field = MutableStateFlow(LoginUiState())
 
-    fun onLogin() { /* viewModelScope.launch { submit { session.save(authRepository.login(…)) } } */ }
+    fun onLogin() { /* viewModelScope.launch { submit(401 to Res.string.auth_error_invalid_credentials, …) { session.save(authRepository.login(…)) } } */ }
     fun onNavigated() { uiState.update { it.copy(status = SubmitStatus.Idle) } }
 }
 ```

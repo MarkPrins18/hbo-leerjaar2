@@ -9,7 +9,7 @@
   - Nieuwe feature → nieuw bestand `Sample<Feature>.kt` met `object Sample<Feature>`.
 - **Eén definitie per entiteit.** Een auto, kenteken of adres staat er één keer; afgeleide vormen (lijstitem, formulier, kosten) bouw je vanuit de bron (`yaris.licensePlate`, `yaris.id`, `formatTrimmed(yaris.capacity, …)`). Alleen als een mapping meer dan een paar regels is: literal, maar verwijs naar gedeelde waarden.
 - **Geen voorbeelddata** in `ui/models/` of in schermbestanden (`private val sampleX`). Previews gebruiken `SampleCars.yaris` enz.; een variant maak je met `.copy(...)` op een bestaand object, niet met een nieuwe kopie van dezelfde auto.
-- ViewModels gebruiken `sample/` alleen **tot de repository er is** (`// TODO backend` in de bestanden). Daarna is `sample/` alleen voor previews.
+- `sample/` is voor **previews**. ViewModels halen data uit een repository (`api.md`, `uistate.md`); een ViewModel gebruikt `sample/` alleen zolang zijn feature nog niet is omgezet (`// TODO backend`). Car-feature: `CarRepository` staat klaar.
 - Nederlandse domeinwaarden zoals kleur (`"Wit"`) of adres zijn **data** (zoals de server ze levert), geen UI-teksten: niet naar `strings.xml`.
 
 ## 2. Invoervelden
