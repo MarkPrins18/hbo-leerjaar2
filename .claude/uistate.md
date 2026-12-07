@@ -76,7 +76,7 @@ val uiState: StateFlow<MyCarsUiState>
 - Data en ingevulde velden staan in de ViewModel, niet in `remember`/`rememberSaveable` van het scherm (Dave Leeds; slides les 11 dia 8: `remember { TaskApi() }` + `mutableStateOf` is "nog niet de juiste architectuur").
 - `rememberSaveable` in het scherm alleen voor puur visuele state: dialoog open, uitgeklapte sectie, gekozen tab, foto-index (projectkeuze).
 - Geen Compose-state (`mutableStateOf`) in de ViewModel, alleen `StateFlow` (slides les 10 dia 7; `koin.md` don't 8).
-- TODO: de bestaande schermen (Home, CarDetail, MyCars, CarForm, CarCost, Reservation, MyReservations, ActiveRide, RideHistory) gebruiken nog rememberSaveable + voorbeelddata; deze week omzetten naar een ViewModel volgens dit document. Tot dan zijn ze geen voorbeeld.
+- Home, CarDetail, MyCars, AddCar/EditCar en CarCost hebben een ViewModel met voorbeelddata (`ui/models/SampleData.kt`, geladen in `init`; nog een `data class`-UiState, de sealed vorm komt met de repository). TODO: Reservation, MyReservations, ActiveRide en RideHistory gebruiken nog rememberSaveable + voorbeelddata; tot ze zijn omgezet zijn ze geen voorbeeld.
 
 ## 4. Netwerkrequests
 VM zet `Loading` → repository in `viewModelScope.launch` → `Success`/`Empty`/`Error` (Dave Leeds; slides les 11 dia 16–17, 30). Dat doet `load()`, dus één regel per request en geen try/catch in de ViewModel (projectkeuze):
@@ -130,7 +130,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
   3. Parent-entry krijgt een vaste content key (de standaard `"$key:${key::class}"` is `internal`), child-entry verwijst ernaar. **Illustratie:** `Route.AddCarCost`/`AddCarCostScreen` bestaan niet in onze app; alleen om de vorm te tonen.
      ```kotlin
      entry<Route.AddCar>(clazzContentKey = { it.toContentKey() }) {
-         CarFormScreen(…)                                  // koinViewModel<AddCarViewModel>()
+         AddCarScreen(…)                                   // koinViewModel<AddCarViewModel>()
      }
      entry<Route.AddCarCost>(metadata = SharedViewModelStoreNavEntryDecorator.parent(Route.AddCar.toContentKey())) {
          AddCarCostScreen(…)
@@ -146,26 +146,25 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
   - Alternatief: de hele flow als één entry met de stap in de UiState. Simpeler qua navigatie, maar dan moet het scherm "terug" tussen stappen zelf afhandelen.
   - Niet `koinViewModel(viewModelStoreOwner = <owner buiten NavDisplay>)`: die ViewModel leeft dan zo lang als de app en houdt een oud formulier vast.
 
-## 6. `SavedStateHandle` (nog niet toegepast)
+## 6. `SavedStateHandle`
 `SavedStateHandle` ≈ `rememberSaveable` voor de ViewModel: waarden overleven dat het OS de app afsluit (Dave Leeds).
-- Alleen voor lange formulieren (auto toevoegen, reserveren). **Nooit** wachtwoorden of tokens (projectkeuze).
-- Geen extra dependency: `koin-compose-viewmodel` 4.2.2 → `koin-core-viewmodel` → `lifecycle-viewmodel-savedstate` (api). Getest: `import androidx.lifecycle.SavedStateHandle` compileert in `shared` (2026-12-02).
-- Koin levert hem zelf: zet `SavedStateHandle` als constructor-parameter en registreer gewoon met `viewModelOf(::AddCarViewModel)`. Koin maakt hem uit de `CreationExtras` van de Nav3-entry (`AndroidParametersHolder` in koin-core-viewmodel, common code). Alleen via `koinViewModel()` en alleen in de constructor gebruiken.
-- Lezen/schrijven met `getMutableStateFlow` (common API van `SavedStateHandle`):
+- Wat erin: alle invoer van de gebruiker (velden, filters, zoekterm) en resultaten van acties die al gedaan zijn (bv. de laatst verstuurde zoekopdracht). **Nooit** wachtwoorden, tokens of `status` (projectkeuze).
+- Niet erin: data van de server (of nu voorbeelddata): die laadt de ViewModel opnieuw in `init`. Puur visuele state (dialoog open, foto-index, uitgeklapte filters, gekozen auto in de sheet) blijft `rememberSaveable` in het scherm.
+- Geen extra dependency: `koin-compose-viewmodel` 4.2.2 → `koin-core-viewmodel` → `lifecycle-viewmodel-savedstate` (api).
+- Koin levert hem zelf: zet `SavedStateHandle` als constructor-parameter en registreer met `viewModelOf(::X)`, ook samen met een `Int` uit `parametersOf(carId)` (`EditCarViewModel(carId: Int, savedStateHandle: SavedStateHandle)`). Alleen via `koinViewModel()` en alleen in de constructor gebruiken.
+- Gekozen schrijfwijze (toegepast in `HomeViewModel`, `AddCarViewModel`, `EditCarViewModel`, `CarCostViewModel`): `uiState` wordt bij het maken gevuld uit de handle; elk event schrijft eerst de handle en daarna `uiState.update`:
   ```kotlin
-  class AddCarViewModel(
-      private val carRepository: CarRepository,
-      private val savedStateHandle: SavedStateHandle
-  ) : ViewModel() {
-      private val licensePlate = savedStateHandle.getMutableStateFlow("licensePlate", "")
+  class CarCostViewModel(carId: Int, private val savedStateHandle: SavedStateHandle) : ViewModel() {
+      val uiState: StateFlow<CarCostUiState>
+          field = MutableStateFlow(CarCostUiState(annualKm = savedStateHandle[ANNUAL_KM] ?: "15000", …))
 
-      fun onLicensePlateChange(value: String) {
-          licensePlate.value = value
+      fun onAnnualKmChange(annualKm: String) {
+          savedStateHandle[ANNUAL_KM] = annualKm
+          uiState.update { it.copy(annualKm = annualKm) }
       }
   }
   ```
-  Combineer die velden met `combine(…).stateIn(viewModelScope, …)` tot de `uiState`, of schrijf bij elke wijziging zowel `uiState` als `savedStateHandle["key"]`. Kies dit bij de eerste toepassing.
-- Alleen types die in een `SavedState` passen (String, Int, Boolean, …) of via `savedStateHandle.saved { }` met kotlinx.serialization.
+- Types: String, Int, Boolean, … direct; een `@Serializable` formulier als JSON-string met `getJson`/`setJson` uit `ui/viewmodels/SavedStateJson.kt`.
 
 ## 7. Don'ts
 1. Geen `MutableStateFlow` publiek; geen `_uiState` + `asStateFlow()`.
