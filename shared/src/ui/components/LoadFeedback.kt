@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.load_retry
 import nl.carsharing.app.ui.theme.LocalAppColors
+import nl.carsharing.app.ui.viewmodels.LoadState
+import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -40,5 +42,15 @@ fun LoadError(message: StringResource, onRetry: () -> Unit, modifier: Modifier =
             textAlign = TextAlign.Center
         )
         SecondaryButton(stringResource(Res.string.load_retry), onRetry)
+    }
+}
+
+/** One block of a screen whose blocks load separately: same spinner and error text as [SubmitFeedback], or [content]. */
+@Composable
+fun <T> LoadStateContent(state: LoadState<T>, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+    when (state) {
+        LoadState.Loading -> SubmitFeedback(SubmitStatus.Loading, modifier)
+        is LoadState.Error -> SubmitFeedback(SubmitStatus.Error(state.message), modifier)
+        is LoadState.Success -> content(state.value)
     }
 }
