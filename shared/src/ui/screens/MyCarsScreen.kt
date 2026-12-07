@@ -10,47 +10,18 @@ import androidx.compose.ui.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlinx.datetime.LocalTime
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.util.*
+import nl.carsharing.app.ui.viewmodels.MyCarsViewModel
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 private val SheetLabelWidth = 112.dp
-
-private val sampleMyCars = listOf(
-    MyCarItem(
-        car = CarDetail(1, "Toyota Yaris", 2021, EnergyType.Petrol, true, 5, 5, "AB-123-C", "1.5 Hybrid", "Wit", 3.8, 36.0, 3),
-        terms = RentalTermsDetail(
-            pricePerDay = 45.0,
-            pickupAddress = "Hoofdstraat 1, Breda",
-            pickupOpen = LocalTime(8, 0),
-            pickupClose = LocalTime(20, 0),
-            returnAddress = "Hoofdstraat 1, Breda",
-            returnOpen = LocalTime(8, 0),
-            returnClose = LocalTime(22, 0)
-        )
-    ),
-    MyCarItem(
-        car = CarDetail(2, "Tesla Model 3", 2022, EnergyType.Electric, false, 5, 4, "XY-456-Z", null, "Zwart", 14.5, 60.0, 2),
-        terms = RentalTermsDetail(
-            pricePerDay = 79.0,
-            pickupAddress = "Stationsplein 5, Breda",
-            pickupOpen = null,
-            pickupClose = null,
-            returnAddress = "Stationsplein 5, Breda",
-            returnOpen = null,
-            returnClose = null
-        )
-    ),
-    MyCarItem(
-        car = CarDetail(3, "Hyundai Nexo", 2020, EnergyType.Hydrogen, false, 5, 5, "GH-789-K", null, "Blauw", 0.95, 6.3, 1),
-        terms = null
-    )
-)
 
 @Composable
 fun MyCarsScreen(
@@ -60,14 +31,14 @@ fun MyCarsScreen(
     onEditCar: (Int) -> Unit = { },
     onRentalTermsClick: (Int) -> Unit = { },
     onCostsClick: (Int) -> Unit = { },
-    onTabClick: (NavigationTab) -> Unit = { }
+    onTabClick: (NavigationTab) -> Unit = { },
+    viewModel: MyCarsViewModel = koinViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedCarId by rememberSaveable { mutableStateOf<Int?>(null) }
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
     var deleteConfirmOpen by rememberSaveable { mutableStateOf(false) }
-    // TODO backend: load the cars with GET /cars/mine instead of sampleMyCars; drop deletedCarIds and reload after a delete
-    var deletedCarIds by rememberSaveable(stateSaver = jsonSaver<List<Int>>()) { mutableStateOf(emptyList()) }
-    val cars = sampleMyCars.filter { it.car.id !in deletedCarIds }
+    val cars = uiState.cars
 
     MyCarsContent(
         cars = cars,
@@ -96,8 +67,7 @@ fun MyCarsScreen(
         },
         onDeleteCar = { deleteConfirmOpen = true },
         onConfirmDelete = {
-            // TODO backend: DELETE /cars/{id} instead of the local deletedCarIds; show my_cars_delete_in_use in the dialog on 409
-            deletedCarIds = deletedCarIds + it
+            viewModel.onDeleteCar(it)
             deleteConfirmOpen = false
             selectedCarId = null
         },
