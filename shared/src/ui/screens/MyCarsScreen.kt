@@ -354,12 +354,7 @@ private fun MyCarsPreviewPhone(
     selectedCar: MyCarItem? = null,
     deleteStatus: SubmitStatus? = null
 ) {
-    Box(
-        modifier
-            .width(360.dp)
-            .fillMaxHeight()
-            .border(BorderRegular, MaterialTheme.colorScheme.outline)
-    ) {
+    Box(modifier) {
         MyCarsContent(
             uiState = uiState,
             selectedCarId = null,
@@ -391,29 +386,35 @@ private fun MyCarsPreviewPhone(
 }
 
 @Composable
-internal fun MyCarsPreviewSingle(sheetOpen: Boolean) {
+internal fun MyCarsPreviewSingle(sheetOpen: Boolean, modifier: Modifier = Modifier) {
     MyCarsPreviewPhone(
         uiState = MyCarsUiState.Success(SampleCars.myCars),
+        modifier = modifier,
         selectedCar = if (sheetOpen) SampleCars.myCars.first() else null
     )
 }
 
 @Composable
-private fun MyCarsPreviewRow(content: @Composable RowScope.() -> Unit) {
+private fun MyCarsPreviewRow(content: @Composable RowScope.(phone: Modifier) -> Unit) {
+    val phone = Modifier
+        .width(360.dp)
+        .fillMaxHeight()
+        .border(BorderRegular, MaterialTheme.colorScheme.outline)
     Row(
         horizontalArrangement = Arrangement.spacedBy(24.dp),
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp),
-        content = content
-    )
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
+    ) {
+        content(phone)
+    }
 }
 
 @Preview(widthDp = 768, heightDp = 824)
 @Composable
 private fun MyCarsScreenPreview() {
     CarSharingTheme {
-        MyCarsPreviewRow {
-            MyCarsPreviewSingle(sheetOpen = false)
-            MyCarsPreviewSingle(sheetOpen = true)
+        MyCarsPreviewRow { phone ->
+            MyCarsPreviewSingle(sheetOpen = false, modifier = phone)
+            MyCarsPreviewSingle(sheetOpen = true, modifier = phone)
         }
     }
 }
@@ -422,10 +423,10 @@ private fun MyCarsScreenPreview() {
 @Composable
 private fun MyCarsStatesPreview() {
     CarSharingTheme {
-        MyCarsPreviewRow {
-            MyCarsPreviewPhone(MyCarsUiState.Empty)
-            MyCarsPreviewPhone(MyCarsUiState.Loading)
-            MyCarsPreviewPhone(MyCarsUiState.Error(Res.string.error_network))
+        MyCarsPreviewRow { phone ->
+            MyCarsPreviewPhone(MyCarsUiState.Empty, phone)
+            MyCarsPreviewPhone(MyCarsUiState.Loading, phone)
+            MyCarsPreviewPhone(MyCarsUiState.Error(Res.string.error_network), phone)
         }
     }
 }
@@ -437,9 +438,9 @@ private fun DeleteCarPreview() {
     val car = SampleCars.myCars.first()
 
     CarSharingTheme {
-        MyCarsPreviewRow {
-            MyCarsPreviewPhone(cars, selectedCar = car, deleteStatus = SubmitStatus.Idle)
-            MyCarsPreviewPhone(cars, selectedCar = car, deleteStatus = SubmitStatus.Error(Res.string.my_cars_delete_in_use))
+        MyCarsPreviewRow { phone ->
+            MyCarsPreviewPhone(cars, phone, selectedCar = car, deleteStatus = SubmitStatus.Idle)
+            MyCarsPreviewPhone(cars, phone, selectedCar = car, deleteStatus = SubmitStatus.Error(Res.string.my_cars_delete_in_use))
         }
     }
 }

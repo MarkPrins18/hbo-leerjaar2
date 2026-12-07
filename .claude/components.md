@@ -9,7 +9,8 @@
   - Nieuwe feature → nieuw bestand `Sample<Feature>.kt` met `object Sample<Feature>`.
 - **Eén definitie per entiteit.** Een auto, kenteken of adres staat er één keer; afgeleide vormen (lijstitem, formulier, kosten) bouw je vanuit de bron, liefst met de echte mapper (`yarisCar.toCarDetail()`, `yarisCar.toCarDetailsForm(",")`, `yaris.licensePlate`). Alleen als een mapping meer dan een paar regels is: literal, maar verwijs naar gedeelde waarden.
 - **Geen voorbeelddata** in `ui/models/` of in schermbestanden (`private val sampleX`). Previews gebruiken `SampleCars.yaris` enz.; een variant maak je met `.copy(...)` op een bestaand object, niet met een nieuwe kopie van dezelfde auto.
-- `sample/` is voor **previews**. ViewModels halen data uit een repository (`api.md`, `uistate.md`); een ViewModel gebruikt `sample/` alleen zolang zijn feature nog niet is omgezet (`// TODO backend`). Car-feature: `CarRepository` staat klaar.
+- `sample/` is voor **previews**. ViewModels halen data uit een repository (`api.md`, `uistate.md`); een ViewModel gebruikt `sample/` alleen zolang zijn feature nog niet is omgezet (`// TODO backend`). Alle car-ViewModels zijn omgezet.
+- Preview-helpers die `PalettePreview` gebruikt: `<Naam>PreviewSingle(…, modifier: Modifier = Modifier)` tekent geen eigen telefoonkader; de aanroeper geeft het kader mee (`PalettePreview`, `<Naam>PreviewRow`). Helpers die alleen in het eigen bestand gebruikt worden zijn `private`.
 - Nederlandse domeinwaarden zoals kleur (`"Wit"`) of adres zijn **data** (zoals de server ze levert), geen UI-teksten: niet naar `strings.xml`.
 
 ## 2. Invoervelden

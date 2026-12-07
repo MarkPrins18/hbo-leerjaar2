@@ -383,11 +383,7 @@ private fun LocationRow(
 }
 
 @Composable
-internal fun CarFormPreviewSingle(edit: Boolean) {
-    val phone = Modifier
-        .width(360.dp)
-        .fillMaxHeight()
-        .border(BorderRegular, MaterialTheme.colorScheme.outline)
+internal fun CarFormPreviewSingle(edit: Boolean, modifier: Modifier = Modifier) {
     if (edit) {
         EditCarContent(
             uiState = EditCarUiState.Success(
@@ -405,7 +401,7 @@ internal fun CarFormPreviewSingle(edit: Boolean) {
             onRetry = { },
             onBack = { },
             onTabClick = { },
-            modifier = phone
+            modifier = modifier
         )
     } else {
         AddCarContent(
@@ -414,19 +410,23 @@ internal fun CarFormPreviewSingle(edit: Boolean) {
             onCheck = { },
             onBack = { },
             onTabClick = { },
-            modifier = phone
+            modifier = modifier
         )
     }
 }
 
 @Composable
-internal fun CarFormPreviewRow() {
+private fun CarFormPreviewRow() {
+    val phone = Modifier
+        .width(360.dp)
+        .fillMaxHeight()
+        .border(BorderRegular, MaterialTheme.colorScheme.outline)
     Row(
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
     ) {
-        CarFormPreviewSingle(edit = false)
-        CarFormPreviewSingle(edit = true)
+        CarFormPreviewSingle(edit = false, modifier = phone)
+        CarFormPreviewSingle(edit = true, modifier = phone)
     }
 }
 

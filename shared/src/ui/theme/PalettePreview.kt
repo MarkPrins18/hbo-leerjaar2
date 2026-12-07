@@ -28,10 +28,10 @@ private const val PhoneHeight = 800
 private val AllPhones: List<@Composable (Modifier) -> Unit> = listOf(
     { HomePreviewSingle(modifier = it) },
     { CarDetailPreviewSingle(modifier = it) },
-    { MyCarsPreviewSingle(sheetOpen = false) },
-    { MyCarsPreviewSingle(sheetOpen = true) },
-    { CarFormPreviewSingle(edit = false) },
-    { CarFormPreviewSingle(edit = true) },
+    { MyCarsPreviewSingle(sheetOpen = false, modifier = it) },
+    { MyCarsPreviewSingle(sheetOpen = true, modifier = it) },
+    { CarFormPreviewSingle(edit = false, modifier = it) },
+    { CarFormPreviewSingle(edit = true, modifier = it) },
     { CarCostPreviewSingle(modifier = it) }
 )
 
