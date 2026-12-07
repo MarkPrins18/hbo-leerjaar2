@@ -23,6 +23,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import nl.carsharing.app.api.Session
 import nl.carsharing.app.dependencies.appModules
+import nl.carsharing.app.dev.KeepTokenAcrossProcessDeath // TODO(review): remove together with TemporaryTokenPersistence.kt
 import nl.carsharing.app.navigation.Route
 import nl.carsharing.app.navigation.carSharingSavedStateConfig
 import nl.carsharing.app.ui.components.NavigationTab
@@ -44,6 +45,7 @@ fun App() {
 private fun AppContent() {
     CarSharingTheme {
         val session = koinInject<Session>()
+        KeepTokenAcrossProcessDeath(session) // TODO(review): remove together with TemporaryTokenPersistence.kt
         // Session is the only source of truth: after process death the token is gone, the saved stacks are not
         val token by session.token.collectAsStateWithLifecycle()
         val loggedIn = token != null
