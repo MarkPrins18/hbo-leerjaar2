@@ -1,0 +1,9 @@
+package nl.carsharing.app.dependencies
+
+import nl.carsharing.app.ui.viewmodels.HomeViewModel
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.dsl.module
+
+val carModule = module {
+    viewModelOf(::HomeViewModel)
+}
