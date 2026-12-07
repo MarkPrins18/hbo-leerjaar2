@@ -79,7 +79,7 @@ fun EditCarContent(
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val title = (uiState as? EditCarUiState.Success)?.original?.let { "${it.brand} ${it.model}" } ?: stringResource(Res.string.detail_car)
+    val title = (uiState as? EditCarUiState.Success)?.original?.name ?: stringResource(Res.string.detail_car)
     ScreenScaffold(title, NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
         when (uiState) {
             EditCarUiState.Loading -> LoadingIndicator(bodyModifier)
@@ -198,8 +198,8 @@ private fun OtherSection(form: CarDetailsForm, onFormChange: (CarDetailsForm) ->
     SectionHeader(stringResource(Res.string.form_other))
     FormRow(stringResource(Res.string.form_vehicle_type)) { fieldModifier ->
         DropdownField(
-            value = stringResource(vehicleTypeLabel(form.vehicleType)),
-            options = VehicleType.entries.map { stringResource(vehicleTypeLabel(it)) },
+            value = stringResource(form.vehicleType.label),
+            options = VehicleType.entries.map { stringResource(it.label) },
             onSelect = { onFormChange(form.copy(vehicleType = VehicleType.entries[it])) },
             modifier = fieldModifier
         )
@@ -238,11 +238,6 @@ private fun OtherSection(form: CarDetailsForm, onFormChange: (CarDetailsForm) ->
         number = true,
         placeholder = stringResource(Res.string.form_road_tax_placeholder)
     ) { onFormChange(form.copy(roadTaxPerQuarter = it)) }
-}
-
-private fun vehicleTypeLabel(type: VehicleType): StringResource = when (type) {
-    VehicleType.PASSENGER_CAR -> Res.string.vehicle_passenger_car
-    VehicleType.LIGHT_COMMERCIAL_VEHICLE -> Res.string.vehicle_light_commercial
 }
 
 @Composable

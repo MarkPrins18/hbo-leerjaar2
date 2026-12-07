@@ -45,7 +45,7 @@ class CarRepository(private val client: HttpClient) {
   ```
 - Query-parameters met `parameter("naam", waarde)`; `null` wordt niet meegestuurd. `Instant` gaat als ISO-8601 (`2027-01-15T10:00:00Z`), zoals de server verwacht.
 - Mapping: DTO → UI-model als extension in `ui/models/` (bv. `fun Car.toCarDetail(): CarDetail`), formulier → request-DTO ook daar. De ViewModel roept de mapping aan.
-- Car-mappers staan samen in `ui/models/CarMappers.kt` (één plek, gedeelde private helpers als `Car.energyType`):
+- Car-mappers staan samen in `ui/models/CarMappers.kt` (één plek, gedeelde private helpers als `Car.energyType`; `Car.name` (merk + model) is publiek, ook voor schermtitels):
   | Mapper | Bijzonder |
   |---|---|
   | `Car.toCarDetail()` | `photoCount = 0` tot de foto-endpoints gebruikt worden (TODO) |

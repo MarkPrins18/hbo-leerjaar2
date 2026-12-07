@@ -33,6 +33,13 @@ enum class DriveType(
     )
 }
 
+// VehicleType comes from contracts (no Compose resources there), so its label is an extension here
+val VehicleType.label: StringResource
+    get() = when (this) {
+        VehicleType.PASSENGER_CAR -> Res.string.vehicle_passenger_car
+        VehicleType.LIGHT_COMMERCIAL_VEHICLE -> Res.string.vehicle_light_commercial
+    }
+
 @Serializable
 data class CarImportForm(
     val licensePlate: String = "",

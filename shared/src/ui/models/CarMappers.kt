@@ -16,7 +16,7 @@ import nl.carsharing.app.ui.util.distanceKm
 import nl.carsharing.app.ui.util.formatTrimmed
 import nl.carsharing.app.ui.util.toDecimalOrNull
 
-private val Car.name: String get() = "$brand $model"
+val Car.name: String get() = "$brand $model"
 
 private val Car.capacity: Double
     get() = when (this) {
