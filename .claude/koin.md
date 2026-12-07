@@ -33,7 +33,7 @@ Alle Koin-registratie staat hier, per feature één bestand:
 |---|---|
 | `AppModules.kt` | `coreModule` (`HttpClient`, `Session`) en `val appModules = listOf(coreModule, authModule, …)` |
 | `AuthModule.kt` | `authModule`: `AuthRepository` + `LoginViewModel` + `RegisterViewModel` |
-| `CarModule.kt` | `carModule`: `CarRepository` + `HomeViewModel`, `CarDetailViewModel`, `MyCarsViewModel`, `AddCarViewModel`, `EditCarViewModel`, `CarCostViewModel` (`HomeViewModel` nog voorbeelddata, de rest de repository) |
+| `CarModule.kt` | `carModule`: `CarRepository` + `HomeViewModel`, `CarDetailViewModel`, `MyCarsViewModel`, `AddCarViewModel`, `EditCarViewModel`, `CarCostViewModel` |
 | `<Feature>Module.kt` | `<feature>Module`: repository + ViewModels van die feature |
 
 ### Registreren: ViewModel → `viewModelOf`, al het andere → `singleOf`
@@ -50,7 +50,7 @@ Alle Koin-registratie staat hier, per feature één bestand:
    val carModule = module {
        singleOf(::CarRepository)
        viewModelOf(::MyCarsViewModel)
-       viewModelOf(::CarDetailViewModel)   // class CarDetailViewModel(repository: CarRepository, carId: Int)
+       viewModelOf(::CarDetailViewModel)   // class CarDetailViewModel(carId: Int, carRepository: CarRepository)
    }
    ```
 4. **Toevoegen** aan `appModules` in `AppModules.kt`.
@@ -67,6 +67,11 @@ Alle Koin-registratie staat hier, per feature één bestand:
    }
    ```
    - Met route-argument: `viewModel: CarDetailViewModel = koinViewModel { parametersOf(carId) }`. `viewModelOf` vult de `Int`-parameter uit `parametersOf` (op type: twee parameters van hetzelfde type kan niet, dan `viewModel { (a: Int, b: Int) -> … }`).
+   - Taalafhankelijke waarde voor de ViewModel (die zet zelf geen tekst om, `uistate.md` sectie 3): als default-parameter vóór `viewModel` en mee in `parametersOf`, zoals `EditCarScreen`:
+     ```kotlin
+     decimalSeparator: String = stringResource(Res.string.decimal_separator),
+     viewModel: EditCarViewModel = koinViewModel { parametersOf(carId, decimalSeparator) }
+     ```
    - `<Naam>Content` krijgt alleen waarden en callbacks, geen ViewModel: zo werkt `@Preview` zonder Koin.
 6. **Navigeren na succes** (vast patroon): het scherm navigeert en zet daarna de status terug, zodat het na rotatie/recompositie niet opnieuw afgaat.
    ```kotlin
@@ -87,20 +92,10 @@ val coreModule = module {
     single { createApiClient(get()) }   // get() = Session
     singleOf(::Session)
 }
-
-val appModules = listOf(coreModule, authModule)
 ```
+- `appModules` (zelfde bestand) somt alle feature-modules op; zie de code voor de actuele lijst.
 - `Session` (`api/Session.kt`) is een `StateFlow<String?>` met de JWT. Het token staat alleen in geheugen (`//check`, les 12 data persistence); bewust, opslaan komt later.
-- Token via de client (`api/ApiClient.kt`): `defaultRequest` draait bij elke request, dus elke request krijgt het actuele token.
-  ```kotlin
-  fun createApiClient(session: Session, baseUrl: String = DEFAULT_BASE_URL): HttpClient = HttpClient {
-      install(ContentNegotiation) { json(DefaultJson) }
-      defaultRequest {
-          url(baseUrl.trimEnd('/') + "/")
-          session.token.value?.let { bearerAuth(it) }
-      }
-  }
-  ```
+- De client (`api/ApiClient.kt`, uitleg in `api.md` sectie 1) krijgt `Session`: `defaultRequest` stuurt bij elke request het actuele token mee, en een 401 op dat token wist `Session`. Code niet hierheen kopiëren; lees het bestand.
 
 **Repository** (`api/AuthRepository.kt`): gewone klasse, krijgt de `HttpClient` via de constructor.
 ```kotlin
@@ -109,7 +104,7 @@ class AuthRepository(private val client: HttpClient) {
     suspend fun register(email: String, password: String): UserResponse
 }
 ```
-Niet-2xx → Ktor-`ResponseException` (`expectSuccess` in de client); de ViewModel krijgt de fouttekst via `submit()`/`load()` (`api.md`).
+Niet-2xx → Ktor-`ResponseException` (`expectSuccess` in de client); de ViewModel krijgt de fouttekst via `submit()`/`Loader.load()` (`api.md`).
 
 **ViewModel** (`ui/viewmodels/LoginViewModel.kt`): formulier, dus `data class LoginUiState(email, password, passwordVisible, status: SubmitStatus)`.
 ```kotlin
@@ -164,4 +159,4 @@ fun LoginScreen(
 5. Registreren alleen in `dependencies/<Feature>Module.kt` en de module toevoegen aan `appModules` (anders crash pas tijdens runtime: `NoDefinitionFoundException`).
 6. Route-argumenten via `parametersOf`, niet via een setter.
 7. `collectAsStateWithLifecycle()`, niet `collectAsState()`.
-8. Geen Compose-state (`mutableStateOf`, `@Composable`) in een ViewModel; state als `StateFlow`.
+8. Geen Compose-state (`mutableStateOf`, `@Composable`) in een ViewModel; state als `StateFlow`. Ook geen `getString`: een taalafhankelijke waarde komt via `parametersOf` (stap 5).

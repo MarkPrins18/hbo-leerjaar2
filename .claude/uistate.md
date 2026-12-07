@@ -16,20 +16,18 @@ Per scherm een eigen type (Dave Leeds `MatchUiState`; slides les 11 dia 16–17)
 sealed interface MyCarsUiState {
     data object Loading : MyCarsUiState
     data class Success(val cars: List<MyCarItem>) : MyCarsUiState
-    data object Empty : MyCarsUiState
     data class Error(val message: StringResource) : MyCarsUiState
 }
 ```
 - `Success` bevat precies wat het scherm toont, liefst UI-modellen uit `ui/models/` (Dave Leeds; projectkeuze).
-- `Empty` alleen bij lijsten (requirements: loading/error/empty/success; zit niet in Dave's voorbeeld).
+- **Lege lijst = `Success(emptyList())`, geen apart `Empty`.** De Content toont bij een lege lijst de lege tekst. Zo is "leeg" overal dezelfde vorm: een heel scherm (MyCars) en een blok (`LoadState<List<…>>` op Home). De requirements (loading/error/empty/success) vragen een lege *weergave*, geen extra state (projectkeuze). TODO S10: `MyCarsUiState.Empty` bestaat nog en gaat eruit.
 - `Error` krijgt een `StringResource`, geen `String`: geen hardcoded tekst, werkt in NL en EN (projectkeuze; `CLAUDE.md`). Slides les 11 dia 17 gebruiken `exception.message`; dat doen wij niet.
 - Het scherm kiest met `when` (uit `MyCarsScreen.kt`; `LoadingIndicator`/`LoadError` staan in `ui/components/LoadFeedback.kt`, `onRetry` = `viewModel::refresh`):
   ```kotlin
   when (uiState) {
       MyCarsUiState.Loading -> LoadingIndicator(bodyModifier)
       is MyCarsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
-      MyCarsUiState.Empty -> MyCarsList(emptyList(), …)
-      is MyCarsUiState.Success -> MyCarsList(uiState.cars, …)
+      is MyCarsUiState.Success -> MyCarsList(uiState.cars, …)   // toont zelf de lege tekst bij emptyList()
   }
   ```
 - Titel van de `ScreenScaffold` hangt van de data af (CarDetail): in Loading/Error een vaste tekst (`detail_car`).
@@ -63,7 +61,7 @@ fun onSave() {
     }
 }
 ```
-- `submit(vararg status to tekst) { }` geeft `Success`, of `Error(errorMessage(e, …))`: dezelfde fouttekst als `load()` (één fouttype: `StringResource`; generiek + featurespecifiek, zie `api.md` sectie 3).
+- `submit(vararg status to tekst) { }` geeft `Success`, of `Error(errorMessage(e, …))`: dezelfde fouttekst als `Loader.load()` (één fouttype: `StringResource`; generiek + featurespecifiek, zie `api.md` sectie 3).
 - Veld wijzigen → `status = it.status.clearedError()` (oude foutmelding weg). Tonen: `SubmitFeedback(status)` (spinner of fouttekst).
 
 **Eenmalig gevolg (navigeren na succes), één patroon** (projectkeuze; `koin.md` stap 6): de ViewModel zet `status = Success` (en eventueel het resultaat in de UiState, bv. `createdCarId`, binnen het `submit`-blok); het scherm reageert in `LaunchedEffect` en zet hem terug met `onNavigated()`, zodat het na rotatie/recompositie niet opnieuw afgaat. Geen `Channel`/`SharedFlow` voor events en geen losse `saved: Boolean`.
@@ -120,17 +118,23 @@ data class CarCostUiState(
     val fuelCost: LoadState<FuelCostDetail>? = null
 ) { val canCalculateTco: Boolean get() = annualKm.toKmOrNull() != null }
 
-tcoJob?.cancel()
-tcoJob = loadBlock({ tco -> uiState.update { it.copy(tco = tco) } }, 502 to Res.string.cost_error_estimate_failed) {
-    carRepository.tco(carId, annualKm).toTcoDetail()
+private val tcoLoader = Loader(viewModelScope)
+
+fun onCalculateTco() {
+    val annualKm = uiState.value.annualKm.toKmOrNull() ?: return
+    uiState.update { it.copy(tco = LoadState.Loading) }
+    tcoLoader.load({ message -> uiState.update { it.copy(tco = LoadState.Error(message)) } }, 502 to Res.string.cost_error_estimate_failed) {
+        val tco = carRepository.tco(carId, annualKm).toTcoDetail()
+        uiState.update { it.copy(tco = LoadState.Success(tco)) }
+    }
 }
 ```
-- `LoadState` (`Loading`/`Success(value)`/`Error(StringResource)`) en `loadBlock(set, vararg status to tekst) { request }` staan in `ui/viewmodels/LoadState.kt`; zelfde foutafhandeling als `load()`.
-- Alle blokken starten tegelijk in `init`; elke `loadBlock` heeft zijn eigen `Job`, opnieuw berekenen doet eerst `job?.cancel()` (sectie 4).
-- Scherm: het hoofdblok (hier de auto) met `LoadingIndicator`/`LoadError`; elk ander blok met `LoadStateContent(state) { … }` (`SubmitFeedback.kt`: kleine spinner of fouttekst op de plek van het resultaat).
+- `LoadState` (`Loading`/`Success(value)`/`Error(StringResource)`) staat in `ui/viewmodels/LoadState.kt`. Elk blok heeft zijn eigen `Loader` (sectie 4), dus opnieuw berekenen annuleert alleen de vorige request van dat blok.
+- Alle blokken starten tegelijk in `init`.
+- Scherm: het hoofdblok (hier de auto) met `LoadingIndicator`/`LoadError`; elk ander blok met `LoadStateContent(state) { … }` (`ui/components/LoadFeedback.kt`: kleine spinner of fouttekst op de plek van het resultaat).
 - Ongeldige invoer gaat niet naar de server: knop uit via `canX` op de UiState (zoals `canSave`), de ViewModel controleert hem ook.
 - Niet gebruiken als het scherm pas iets kan tonen na één request: dan de sealed interface hierboven.
-- Lijst als blok (Home): `LoadState<List<…>>`; leeg = `Success(emptyList())`, het scherm toont dan de lege tekst (geen apart `Empty`). Begint het zoeken al in `init`, dan betekent leeg altijd "geen resultaten", nooit "nog niet gezocht".
+- Lijst als blok (Home): `LoadState<List<…>>`; leeg = `Success(emptyList())` (sectie 1). Begint het zoeken al in `init`, dan betekent leeg altijd "geen resultaten", nooit "nog niet gezocht".
 - Filteren in de app (zoekterm op Home, de server kent geen tekstzoeken): in de ViewModel bij invoer en bij een nieuw resultaat, niet in de composable (die filtert anders bij elke recompositie). Het ongefilterde resultaat staat in een private property.
 
 ## 2. Declaratie: read-only naar buiten, `field` erbinnen
@@ -151,40 +155,51 @@ val uiState: StateFlow<MyCarsUiState>
 - Data en ingevulde velden staan in de ViewModel, niet in `remember`/`rememberSaveable` van het scherm (Dave Leeds; slides les 11 dia 8: `remember { TaskApi() }` + `mutableStateOf` is "nog niet de juiste architectuur").
 - `rememberSaveable` in het scherm alleen voor puur visuele state: dialoog open, uitgeklapte sectie, gekozen tab, foto-index (projectkeuze).
 - Geen Compose-state (`mutableStateOf`) in de ViewModel, alleen `StateFlow` (slides les 10 dia 7; `koin.md` don't 8).
+- De ViewModel zet geen tekst om: geen `getString`/`stringResource`. Teksten blijven `StringResource` in de UiState en het scherm zet ze om, zodat ze meewisselen met de taal (slides les 10 dia 7: ViewModel vrij van Compose; projectkeuze). Heeft de ViewModel een taalafhankelijke waarde nodig, dan geeft het scherm die mee via `parametersOf`. Toegepast: het decimaalteken voor het formulier van `EditCarViewModel` (`koin.md` stap 5).
 - ViewModels halen data uit een **repository** (`api/`, `api.md`), nooit uit `sample/`. Voorbeelddata (`shared/src/sample/`, `components.md`) is voor previews; een ViewModel gebruikt hem alleen zolang zijn feature nog niet is omgezet (`// TODO backend`).
-- Omgezet naar de server (voorbeeld voor de rest): `CarDetailViewModel` (Loading/Success/Error), `MyCarsViewModel` (met Empty en `deleteStatus`), `AddCarViewModel` (formulier + `submit`) en `EditCarViewModel` (eerst laden, dan formulier, met `SavedStateHandle`) en `CarCostViewModel` (blokken met elk een `LoadState`). `HomeViewModel` (invoer + resultaat als `LoadState`, zoekterm gefilterd in de ViewModel). TODO: Reservation, MyReservations, ActiveRide en RideHistory gebruiken nog rememberSaveable + voorbeelddata; tot ze zijn omgezet zijn ze geen voorbeeld.
+- Omgezet naar de server (voorbeeld voor de rest): `CarDetailViewModel` (Loading/Success/Error), `MyCarsViewModel` (met `deleteStatus`), `AddCarViewModel` (formulier + `submit`) en `EditCarViewModel` (eerst laden, dan formulier, met `SavedStateHandle`) en `CarCostViewModel` (blokken met elk een `LoadState`). `HomeViewModel` (invoer + resultaat als `LoadState`, zoekterm gefilterd in de ViewModel). TODO: Reservation, MyReservations, ActiveRide en RideHistory gebruiken nog rememberSaveable + voorbeelddata; tot ze zijn omgezet zijn ze geen voorbeeld.
 
 ## 4. Netwerkrequests
-VM zet `Loading` → repository in `viewModelScope.launch` → `Success`/`Empty`/`Error` (Dave Leeds; slides les 11 dia 16–17, 30). Dat doet `load()`, dus één regel per request en geen try/catch in de ViewModel (projectkeuze):
+VM zet `Loading` → repository in `viewModelScope.launch` → `Success`/`Error` (Dave Leeds; slides les 11 dia 16–17, 30). De ViewModel zet zelf `Loading` en `Success`, zoals dia 17; het starten, de try/catch, de fouttekst en het annuleren van de vorige request doet een `Loader` (projectkeuze):
 ```kotlin
 class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
     val uiState: StateFlow<MyCarsUiState>
         field = MutableStateFlow<MyCarsUiState>(MyCarsUiState.Loading)
 
+    private val loader = Loader(viewModelScope)
+
     init { refresh() }
 
-    fun refresh() = load(uiState, MyCarsUiState.Loading, MyCarsUiState::Error) {
-        val cars = coroutineScope {
-            carRepository.myCars().map { car ->
-                async { MyCarItem(car.toCarDetail(), carRepository.rentalTerms(car.id)?.toRentalTermsDetail()) }
-            }.awaitAll()
+    fun refresh() {
+        uiState.value = MyCarsUiState.Loading
+        loader.load({ message -> uiState.value = MyCarsUiState.Error(message) }) {
+            val cars = coroutineScope {
+                carRepository.myCars().map { car ->
+                    async { MyCarItem(car.toCarDetail(), carRepository.rentalTerms(car.id)?.toRentalTermsDetail()) }
+                }.awaitAll()
+            }
+            uiState.value = MyCarsUiState.Success(cars)
         }
-        if (cars.isEmpty()) MyCarsUiState.Empty else MyCarsUiState.Success(cars)
     }
 }
 ```
-Meerdere requests voor één scherm (auto + voorwaarden, lijst + voorwaarden per auto): tegelijk met `coroutineScope { async { … } }` binnen het `load`-blok; faalt er één, dan gooit `coroutineScope` die fout en zet `load()` `Error` (`CarDetailViewModel`, `MyCarsViewModel`).
+`Loader` staat in `ui/viewmodels/Loader.kt` (KDoc met voorbeeld):
+- `Loader(viewModelScope)` heeft één functie: `load(onError, vararg status to tekst) { request }`. Die annuleert eerst de vorige request van díe loader, voert `request` uit in de scope en geeft bij een fout `errorMessage(e, …)` aan `onError`. Featurespecifiek: `loader.load({ … }, 404 to Res.string.car_detail_error_not_found) { … }`.
+- Waarom annuleren in de `Loader`: retry, verversen na verwijderen en opnieuw zoeken kunnen starten terwijl de vorige request nog loopt; een oud antwoord mag dan geen nieuw overschrijven. In de helper kan geen ViewModel het vergeten en houdt geen ViewModel zelf een `Job` bij (projectkeuze; slides les 11 dia 27: een `Job` is een cancelbare unit of work).
+- Eén `Loader` per ding dat los laadt: `loader` voor het hele scherm, of één per blok (`carLoader`/`tcoLoader`/`fuelCostLoader` in `CarCostViewModel`, `searchLoader` in `HomeViewModel`).
+- **Declareer elke `Loader` boven `init { refresh() }`.** Kotlin voert properties en `init` op volgorde uit; staat de loader eronder, dan is hij in `refresh()` nog `null` (crash bij het maken van de ViewModel).
+- `refresh()` geeft `Unit` en is ook de retry van het scherm (`onRetry = viewModel::refresh`).
+- `CancellationException` gooit de `Loader` altijd opnieuw; daarna `catch (e: Exception)`. Netwerkfouten herkennen met `kotlinx.io.IOException`, nooit `java.io`.
+
+Meerdere requests voor één scherm (auto + voorwaarden, lijst + voorwaarden per auto): tegelijk met `coroutineScope { async { … } }` binnen het `load`-blok; faalt er één, dan gooit `coroutineScope` die fout en gaat die naar `onError` (`CarDetailViewModel`, `MyCarsViewModel`).
 
 `uiState` binnen de klasse doorgeven werkt: daar is het de `MutableStateFlow` uit `field` (getest met de build, 2026-12-02).
 
-`load()` staat in `ui/viewmodels/LoadState.kt`:
-- `load(state, loading, error, vararg status to tekst) { request }` zet `loading`, voert `request` uit in `viewModelScope` en zet het resultaat, of bij een fout `error(errorMessage(e, …))`. Featurespecifiek: `load(uiState, Loading, ::Error, 404 to Res.string.car_detail_error_not_found) { … }`.
-- `CancellationException` wordt altijd opnieuw gegooid; daarna `catch (e: Exception)`. Netwerkfouten herkennen met `kotlinx.io.IOException`, nooit `java.io`.
-- `load()` geeft de `Job` terug. Kan een scherm opnieuw laden terwijl een vorige request nog loopt (retry, verversen na wijziging), bewaar de `Job` en doe `job?.cancel()` vóór de volgende `load()`, anders kan een oud antwoord een nieuw overschrijven (projectkeuze).
 - Fouttekst: `errorMessage()` in `ui/viewmodels/ErrorMessage.kt`, dezelfde als bij `submit()`. Tabel met generieke teksten en hoe je een eigen tekst per status toevoegt: `api.md` sectie 3.
-- De `HttpClient` gooit bij elke niet-2xx-status (`expectSuccess = true`); de repository vangt niets, `load()`/`submit()` vangen (projectkeuze, slides-p2 les 11 *Aanvulling*).
+- De `HttpClient` gooit bij elke niet-2xx-status (`expectSuccess = true`); de repository vangt niets, `Loader.load()`/`submit()` vangen (projectkeuze, slides-p2 les 11 *Aanvulling*).
 - Geen `ApiOperation`/`safeApiCall` (slides les 11 dia 14): projectkeuze les 11 *Aanvulling*.
-- Acties (opslaan, verwijderen) gaan via `submit()` (sectie 1), niet via `load()`.
+- Acties (opslaan, verwijderen) gaan via `submit()` (sectie 1), niet via een `Loader`. Een actie annuleert niets; dubbel versturen voorkomt `status != SubmitStatus.Loading` in `canSubmit`/`canSave`.
+- Verlopen token (401 op een request met het huidige token) en timeouts handelt de `HttpClient` af (`api.md` sectie 1); de ViewModel doet daar niets voor.
 - **Focus is Android. Vóór iOS-werk: AI legt de foutafhandeling (welke exceptions Ktor/Darwin gooit) eerst opnieuw voor aan de gebruiker; niet zelf aanpassen.** (`//check` in `ErrorMessage.kt`.)
 
 ## 5. ViewModel per scherm; gedeeld alleen bij één onopgeslagen object
@@ -247,16 +262,17 @@ Meerdere requests voor één scherm (auto + voorwaarden, lijst + voorwaarden per
 3. Geen `String` met tekst in `Error`; altijd `StringResource`.
 4. Geen data of formuliervelden in `remember`/`rememberSaveable`; die horen in de ViewModel.
 5. Geen netwerkcall vanuit een composable (`LaunchedEffect { repository… }`, `rememberCoroutineScope`); altijd via de ViewModel.
-6. Geen eigen try/catch of `when (status)` in de ViewModel en geen `ApiOperation`-wrapper: gebruik `load()`/`submit()` met `status to tekst`.
+6. Geen eigen try/catch, `Job`/`cancel()` of `when (status)` in de ViewModel en geen `ApiOperation`-wrapper: gebruik `Loader.load()`/`submit()` met `status to tekst`.
 7. Geen `java.io` (wel `kotlinx.io.IOException`); geen `CancellationException` opslokken (eerst opnieuw gooien, dan `catch (e: Exception)`).
 8. Geen wachtwoord of token in `SavedStateHandle`.
 9. Geen gedeelde ViewModel als er per stap al iets naar de server gaat.
+10. Geen `getString`/`stringResource` in de ViewModel; geen apart `Empty` (lege lijst = `Success(emptyList())`).
 
 ## 8. Checklist: nieuw scherm met UiState
-- [ ] Laadt data → `sealed interface <Naam>UiState` (Loading, Success, Error(StringResource), Empty bij lijst); formulier → `data class` met `status`; eerst laden, dan formulier → `Success(form, status)`.
+- [ ] Laadt data → `sealed interface <Naam>UiState` (Loading, Success, Error(StringResource); lege lijst = `Success(emptyList())`); formulier → `data class` met `status`; eerst laden, dan formulier → `Success(form, status)`.
 - [ ] `val uiState: StateFlow<…>` + `field = MutableStateFlow<…>(…)`.
 - [ ] Data uit een repository (`api.md`), niet uit `sample/`.
-- [ ] Laden met `load(uiState, <Naam>UiState.Loading, <Naam>UiState::Error) { … }`; acties met `submit { }`; eigen tekst per status als `409 to Res.string.x`; navigeren na succes via `status == Success` + `onNavigated()`.
+- [ ] Laden met een `Loader` boven `init` en `refresh()` volgens sectie 4; acties met `submit { }`; eigen tekst per status als `409 to Res.string.x`; navigeren na succes via `status == Success` + `onNavigated()`.
 - [ ] Foutteksten: generieke `error_*` bestaan al; alleen featurespecifieke `<feature>_error_*` toevoegen in `values/` én `values-en/`.
 - [ ] Scherm: `collectAsStateWithLifecycle()` en `when (uiState)`; alleen visuele state in `rememberSaveable`.
 - [ ] Stateless `<Naam>Content` met een `@Preview` per state.

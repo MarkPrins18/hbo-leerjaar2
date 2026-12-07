@@ -38,7 +38,7 @@ Elk invoerveld loopt via `ui/components/CompactTextField.kt` (of een wrapper). G
 ## 3. Auto-waarden tonen
 
 - Verbruik en capaciteit met eenheid: `car.consumptionText()` (`null` zonder verbruik) en `car.capacityText()` uit `ui/util/Formatting.kt`. Niet zelf `energyType.consumptionUnit` + `formatDecimal` combineren.
-- Laadscherm: `LoadingIndicator` en `LoadError(message, onRetry)` uit `ui/components/LoadFeedback.kt`; actie-status: `SubmitFeedback(status)` (`uistate.md`).
+- Laadscherm: `LoadingIndicator`, `LoadError(message, onRetry)` en per blok `LoadStateContent(state) { … }` uit `ui/components/LoadFeedback.kt`; actie-status: `SubmitFeedback(status)` uit `SubmitFeedback.kt` (`uistate.md`).
 
 ## 4. Nog te migreren
 

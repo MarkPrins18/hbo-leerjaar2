@@ -11,7 +11,7 @@ Voorbeelden uit de demo-repo's van de docent (pjfmast) en de andere repo's uit d
 |---|---|---|---|
 | [pjfmast/incident-list-demo-kmp](#incident-list-demo-kmp) | Lijst met `LazyColumn`, ViewModel + `StateFlow`, Kotlin Toolchain-opzet | 9 | Lijstscherm, ViewModel zonder DI, `module.yaml` van een KMP-app |
 | [pjfmast/incident-details-demo-kmp](#incident-details-demo-kmp) | `expect`/`actual`, datum formatteren zonder `java.time` | 9 | Platformspecifieke code, `LocalDateTime.Format` |
-| [pjfmast/Unscramble](#unscramble) | ViewModel + `UiState` + `StateFlow` (Android/Gradle) | 10 | Basispatroon ViewModel/UiState, ViewModel-unit-test |
+| [pjfmast/Unscramble](#unscramble) | ViewModel + `UiState` + `StateFlow` (Android/Gradle) | 10 | Basispatroon ViewModel/UiState |
 | [pjfmast/unscramble-ktc](#unscramble-ktc) | Unscramble gemigreerd naar KMP + Kotlin Toolchain | 10 | Zelfde patroon in KMP: explicit backing field, `viewModel { }`, `%1$d`-strings |
 | [pjfmast/HouseHelper-KTC](#househelper-ktc) | **Navigation 3** + **Koin** in KMP (KotlinConf-workshop) | 10 | Navigatie tussen schermen, argumenten, dialog-scene, ViewModel per scherm via Koin |
 | [pjfmast/ktor-android-incident-demo](#ktor-android-incident-demo) | Full-stack: Ktor-server + Android-app met Ktor Client, JWT, Koin, Nav3 | – (niet in slides) | App ↔ eigen API koppelen (Ktor Client, token opslaan), Koin-DSL; server-opzet ter vergelijking |
@@ -63,7 +63,7 @@ Platform-specifieke code staat in `src@<platform>`-mappen (Kotlin Toolchain-conv
 ### Unscramble
 https://github.com/pjfmast/Unscramble — bekeken @ `064ed50` (2025-11-27)
 
-**Waarvoor:** oplossing van het codelab *Unscramble* (Unit 4 pathway 1, Architecture components), gebruikt in les 10 voor "ViewModel exposes StateFlow". Een **UiState** is één data class met alles wat het scherm toont; de ViewModel houdt die in een private `MutableStateFlow` en geeft alleen een read-only `StateFlow` naar buiten. Raadplegen voor het basispatroon ViewModel ↔ scherm en een unit-test van een ViewModel. Let op: Android-only met Gradle (`java`-mappen, `R.string`); voor onze KMP-app is [unscramble-ktc](#unscramble-ktc) beter.
+**Waarvoor:** oplossing van het codelab *Unscramble* (Unit 4 pathway 1, Architecture components), gebruikt in les 10 voor "ViewModel exposes StateFlow". Een **UiState** is één data class met alles wat het scherm toont; de ViewModel houdt die in een private `MutableStateFlow` en geeft alleen een read-only `StateFlow` naar buiten. Raadplegen voor het basispatroon ViewModel ↔ scherm (de app krijgt geen tests, `.claude/testing.md`). Let op: Android-only met Gradle (`java`-mappen, `R.string`); voor onze KMP-app is [unscramble-ktc](#unscramble-ktc) beter.
 
 | Bestand | Wat zie je er |
 |---|---|
@@ -600,8 +600,8 @@ class ListViewModel(museumRepository: MuseumRepository) : ViewModel() {
 (`DetailViewModel` geeft alleen `museumRepository.getObjectById(objectId)` door; het scherm doet `collectAsStateWithLifecycle(initialValue = null)`.)
 
 - Opstap naar les 12 (data persistence): alleen `InMemoryMuseumStorage` vervangen door echte opslag; repository en ViewModel blijven gelijk. Bij ons is `api/Session.kt` de eerste kandidaat (token staat nu alleen in het geheugen).
-- [Let op: bronnen verschillen] `koin.md` zegt "Repository: geen interface" en state via `MutableStateFlow` + `viewModelScope.launch`; slides les 9 dia 31 noemen een interface juist geschikt voor een database en fakes. Tot de les 12-slides of akkoord blijft `koin.md` de lijn.
-- Kanttekening: de template heeft geen loading- of error-state en slikt fouten in (`MuseumApi.kt`: `catch (e: Exception)` → `printStackTrace()` + `emptyList()`), dus een fout ziet eruit als een lege lijst. Onze sealed `UiState` + `load()`/`errorMessage()` (`.claude/api.md`) blijft de lijn.
+- [Let op: bronnen verschillen] `koin.md` zegt "Repository: geen interface" en state via `MutableStateFlow` + `viewModelScope.launch`; slides les 9 dia 31 noemen een interface juist geschikt voor een database en fakes. De app krijgt geen tests (`.claude/testing.md`), dus fakes zijn geen reden voor een interface. Tot de les 12-slides of akkoord blijft `koin.md` de lijn.
+- Kanttekening: de template heeft geen loading- of error-state en slikt fouten in (`MuseumApi.kt`: `catch (e: Exception)` → `printStackTrace()` + `emptyList()`), dus een fout ziet eruit als een lege lijst. Onze sealed `UiState` + `Loader.load()`/`errorMessage()` (`.claude/api.md`) blijft de lijn.
 
 <!-- Format:
 ### <onderwerp>

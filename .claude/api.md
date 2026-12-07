@@ -2,12 +2,12 @@
 
 Hoe de app met de server praat: repositories, foutafhandeling, base URL en token. Hoe een ViewModel ze gebruikt: `uistate.md` sectie 4. Registreren: `koin.md`.
 
-Bronnen: slides-p2 les 11 (dia 4, 6, 9, 14); Ktor-docs *Response validation* (`expectSuccess`); projectkeuze.
+Bronnen: slides-p2 les 11 (dia 4, 6, 9, 14); Ktor-docs *Response validation* (`expectSuccess`, `handleResponseExceptionWithRequest`) en *Timeout* (`HttpTimeout`); projectkeuze.
 
 ## 1. Opbouw
 | Bestand | Wat |
 |---|---|
-| `api/ApiClient.kt` | `createApiClient(session)`: de ene `HttpClient` (Koin `single` in `coreModule`). JSON = `DefaultJson` (gelijk aan de server), base URL, token, `expectSuccess = true`. |
+| `api/ApiClient.kt` | `createApiClient(session)`: de ene `HttpClient` (Koin `single` in `coreModule`). JSON = `DefaultJson` (gelijk aan de server), base URL, token, `expectSuccess = true`, timeouts, uitloggen bij een afgewezen token. |
 | `api/Session.kt` | JWT van de ingelogde gebruiker (`StateFlow<String?>`). |
 | `api/<Feature>Repository.kt` | Eén repository per soort data (slides les 11 dia 4): `AuthRepository`, `CarRepository`, … |
 | `ui/viewmodels/ErrorMessage.kt` | `errorMessage(e, …)`: de **enige** plek waar een fout tekst wordt. |
@@ -15,6 +15,8 @@ Bronnen: slides-p2 les 11 (dia 4, 6, 9, 14); Ktor-docs *Response validation* (`e
 
 - **Base URL:** `DEFAULT_BASE_URL` in `ApiClient.kt` (nu `localhost:8080` via `adb reverse`, zie `device-testing.md`). Paden in repositories zonder `/` vooraan: `client.get("cars/mine")`.
 - **Token:** `defaultRequest` zet bij elke request het actuele token uit `Session` als `Authorization: Bearer`. Een repository doet niets met tokens en krijgt geen `Session`.
+- **Verlopen token (401):** het JWT verloopt na 60 min (`server/resources/application.yaml`). Geeft de server 401 op een request dat het *huidige* token meestuurde, dan wist de client `Session` (`HttpResponseValidator { handleResponseExceptionWithRequest { … } }` in `createApiClient`; de exception wordt daarna gewoon gegooid). `App.kt` reageert al op `token == null` (`LaunchedEffect(loggedIn)`): de ingelogde stacks gaan leeg en de gebruiker staat op Zoeken; het scherm toont kort `error_unauthorized`. Waarom alleen bij het huidige token: login stuurt geen token (401 = verkeerd wachtwoord, blijft gewoon een fout op het loginscherm) en een oud request mag een nieuwe sessie niet beëindigen. Een ViewModel of repository doet niets met 401.
+- **Timeouts:** `HttpTimeout` met vaste waarden, omdat de engines verschillen (OkHttp leest standaard 10 s, Darwin wacht 60 s). Standaard: verbinden 10 s, socket en hele request 20 s. Endpoints waarbij de server eerst een externe dienst aanroept (RDW, Gemini) krijgen `externalServiceTimeout()` (90 s, socket én request): de server wacht tot 60 s per aanroep en antwoordt dan zelf 502; dat antwoord moet nog aankomen. Waarden staan als constanten in `ApiClient.kt`. Nieuw traag endpoint (bv. foto-upload): eigen `timeout { }` in die repository-functie, niet de standaard verhogen.
 
 ## 2. Repository
 ```kotlin
@@ -52,25 +54,27 @@ class CarRepository(private val client: HttpClient) {
   | `TcoResponse.toTcoDetail()` | `perKm = annualTotal / annualKm` (de app vraagt alleen > 0 km) |
   | `FuelCostResponse.toFuelCostDetail()` | alleen bedragen; het label van de prijs komt van `energyType.drive.priceLabel` |
   | `CarImportForm.toCarDto()` | capaciteit in het veld van de gekozen aandrijving |
-  | `Car.toCarDetailsForm(decimalSeparator)` | separator in de ViewModel ophalen met `getString(Res.string.decimal_separator)` (suspend, in het `load`-blok); alleen invoervelden (geen locatie/foto's, zie `uistate.md` sectie 6) |
+  | `Car.toCarDetailsForm(decimalSeparator)` | separator komt van het scherm (`stringResource(Res.string.decimal_separator)` → `parametersOf`, zie `uistate.md` sectie 3), nooit `getString` in de ViewModel; alleen invoervelden (geen locatie/foto's, zie `uistate.md` sectie 6) |
   | `CarDetailsForm.canSave(original: Car)` | elk getal leesbaar en geen veld leeggemaakt: de server kan een veld niet leegmaken (`null` = ongewijzigd) |
   | `CarDetailsForm.toCarChangeDto(original: Car)` | alleen gewijzigde velden (`null` = ongewijzigd); eerst `canSave`, anders wordt een onleesbaar getal stil `null` |
 - Getallen uit een invoerveld lezen: `String.toDecimalOrNull()` (`ui/util/Formatting.kt`, komma of punt), niet zelf `toDouble()`.
 
 ## 3. Fouten: één route
 1. `expectSuccess = true` in `createApiClient`: elke niet-2xx-response gooit een Ktor-`ResponseException` (`ClientRequestException` 4xx, `ServerResponseException` 5xx). Zonder die vlag gooit Ktor niets en mislukt pas `body()` (Ktor-docs *Response validation*).
-2. Geen verbinding / server uit: `kotlinx.io.IOException`.
-3. `load()` en `submit()` vangen alles en roepen `errorMessage(e, …)` aan; het resultaat is een `StringResource`.
+2. Geen verbinding / server uit: `kotlinx.io.IOException` (ook `ConnectTimeoutException`).
+3. Server antwoordt te traag: `HttpRequestTimeoutException` of `SocketTimeoutException` (beide een `IOException`, dus vóór `IOException` in de `when`).
+4. `Loader.load()` en `submit()` vangen alles en roepen `errorMessage(e, …)` aan; het resultaat is een `StringResource`.
 
 Generieke teksten (`errorMessage` in `ui/viewmodels/ErrorMessage.kt`):
 
 | Fout | String-key |
 |---|---|
 | 400 | `error_invalid_input` |
-| 401 | `error_unauthorized` |
+| 401 | `error_unauthorized` (en de client wist `Session`, sectie 1) |
 | 403 | `error_forbidden` |
 | 404 | `error_not_found` |
 | overige status (409, 422, 5xx, …) | `error_unknown` |
+| `HttpRequestTimeoutException`, `SocketTimeoutException` | `error_timeout` |
 | `IOException` | `error_network` |
 | andere exception (bv. JSON past niet) | `error_unknown` |
 
@@ -87,19 +91,19 @@ val status = submit(
     carRepository.importCar(request)
 }
 
-fun refresh() = load(uiState, CarDetailUiState.Loading, CarDetailUiState::Error, 404 to Res.string.car_detail_error_not_found) {
-    CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail(), carRepository.rentalTerms(carId)?.toRentalTermsDetail())
+loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
+    uiState.value = CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail(), carRepository.rentalTerms(carId)?.toRentalTermsDetail())
 }
 ```
 - Tekst toevoegen: nieuwe key `<feature>_error_<wat>` in `values/strings.xml` én `values-en/strings.xml`. Dezelfde betekenis in meer schermen = één key (`car_error_plate_exists` bij importeren én bewerken).
-- Geen eigen `when (status)` of try/catch in de ViewModel; geen generieke tekst (401/403/404/netwerk) opnieuw definiëren.
+- Geen eigen `when (status)` of try/catch in de ViewModel; geen generieke tekst (401/403/404/netwerk/timeout) opnieuw definiëren.
 - Welke status een endpoint geeft: zie de `throw` in de service op de server (`server/src/services/`) en `server/src/StatusPages.kt`.
 
 ## 4. Nieuw endpoint toevoegen (stappenplan)
 1. Controleer route, method, body en antwoord in `server/src/routes/` en de DTO in `contracts`. Auth nodig (`requireAuthentication`)? Dan moet de gebruiker ingelogd zijn, anders 401.
-2. Functie in de repository van die feature (of nieuwe `<Feature>Repository` + `singleOf` in `dependencies/<Feature>Module.kt`).
+2. Functie in de repository van die feature (of nieuwe `<Feature>Repository` + `singleOf` in `dependencies/<Feature>Module.kt`). Roept de server een externe dienst aan (`callExternal` in de service)? Zet `externalServiceTimeout()` in het request (sectie 1).
 3. Mapping naar het UI-model in `ui/models/` als het scherm iets anders nodig heeft dan de DTO.
-4. ViewModel: laden met `load()`, actie met `submit()`, featurespecifieke statussen als `status to Res.string.x` (`uistate.md`).
+4. ViewModel: laden met een `Loader`, actie met `submit()`, featurespecifieke statussen als `status to Res.string.x` (`uistate.md`).
 5. `.\kotlin.bat build`.
 
 ## 5. Endpoints van de car-schermen (`CarRepository`)
@@ -110,11 +114,11 @@ fun refresh() = load(uiState, CarDetailUiState.Loading, CarDetailUiState::Error,
 | `myCars()` | `GET /cars/mine` | ja | Zonder voorwaarden; die per auto via `rentalTerms`. |
 | `rentalTerms(id)` | `GET /cars/{id}/rental-terms` | nee | 404 → `null` |
 | `deleteCar(id)` | `DELETE /cars/{id}` | eigenaar | 409 = actieve reservering of lopende rit |
-| `importCar(CarDto)` | `POST /cars/import` | ja | 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
+| `importCar(CarDto)` | `POST /cars/import` | ja | `externalServiceTimeout()` (RDW). 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
 | `updateCar(id, CarChangeDto)` | `PATCH /cars/{id}` | eigenaar | 409 = kenteken bestaat al |
 | `updateLocation(id, lat, lon)` | `PUT /cars/{id}/location` | eigenaar | |
-| `tco(id, annualKm)` | `GET /cars/{id}/tco` | eigenaar | zonder `annualKm` de serverdefault; 502 = Gemini faalt, 422 = verbruik/wegenbelasting nog onbekend (`cost_error_estimate_failed`) |
-| `fuelCost(id, distanceKm)` | `GET /cars/{id}/fuel-cost` | eigenaar | 502/422 als bij `tco` |
+| `tco(id, annualKm)` | `GET /cars/{id}/tco` | eigenaar | `externalServiceTimeout()` (Gemini); zonder `annualKm` de serverdefault; 502 = Gemini faalt, 422 = verbruik/wegenbelasting nog onbekend (`cost_error_estimate_failed`) |
+| `fuelCost(id, distanceKm)` | `GET /cars/{id}/fuel-cost` | eigenaar | als bij `tco` |
 
 "eigenaar" = ingelogd én eigenaar, anders 403.
 
@@ -124,3 +128,4 @@ fun refresh() = load(uiState, CarDetailUiState.Loading, CarDetailUiState::Error,
 3. Geen statuscheck per request (`if (!status.isSuccess())`): dat doet `expectSuccess`.
 4. Geen `e.message` of server-`message` tonen; altijd een `StringResource` via `errorMessage`.
 5. Geen `java.*` (netwerkfout = `kotlinx.io.IOException`).
+6. Geen eigen 401-afhandeling (uitloggen, navigeren) in een ViewModel of scherm: dat doen `ApiClient.kt` en `App.kt`.
