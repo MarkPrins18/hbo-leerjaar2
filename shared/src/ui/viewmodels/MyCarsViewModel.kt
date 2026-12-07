@@ -1,23 +1,62 @@
 package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import nl.carsharing.app.sample.SampleCars
+import kotlinx.coroutines.launch
+import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.resources.Res
+import nl.carsharing.app.resources.my_cars_delete_in_use
 import nl.carsharing.app.ui.models.MyCarItem
+import nl.carsharing.app.ui.models.toCarDetail
+import nl.carsharing.app.ui.models.toRentalTermsDetail
+import org.jetbrains.compose.resources.StringResource
 
-data class MyCarsUiState(val cars: List<MyCarItem> = emptyList())
+sealed interface MyCarsUiState {
+    data object Loading : MyCarsUiState
+    data class Success(val cars: List<MyCarItem>, val deleteStatus: SubmitStatus = SubmitStatus.Idle) : MyCarsUiState
+    data object Empty : MyCarsUiState
+    data class Error(val message: StringResource) : MyCarsUiState
+}
 
 /** State and events of my cars (S10, S10a). */
-class MyCarsViewModel : ViewModel() {
+class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 
-    // TODO backend: load the cars with GET /cars/mine instead of SampleCars.myCars
     val uiState: StateFlow<MyCarsUiState>
-        field = MutableStateFlow(MyCarsUiState(SampleCars.myCars))
+        field = MutableStateFlow<MyCarsUiState>(MyCarsUiState.Loading)
 
-    // TODO backend: DELETE /cars/{id} and reload; show my_cars_delete_in_use in the dialog on 409
+    init { refresh() }
+
+    fun refresh() = load(uiState, MyCarsUiState.Loading, MyCarsUiState::Error) {
+        val cars = coroutineScope {
+            carRepository.myCars().map { car ->
+                async { MyCarItem(car.toCarDetail(), carRepository.rentalTerms(car.id)?.toRentalTermsDetail()) }
+            }.awaitAll()
+        }
+        if (cars.isEmpty()) MyCarsUiState.Empty else MyCarsUiState.Success(cars)
+    }
+
     fun onDeleteCar(carId: Int) {
-        uiState.update { state -> state.copy(cars = state.cars.filterNot { it.car.id == carId }) }
+        val state = uiState.value
+        if (state !is MyCarsUiState.Success || state.deleteStatus == SubmitStatus.Loading) return
+        uiState.value = state.copy(deleteStatus = SubmitStatus.Loading)
+        viewModelScope.launch {
+            val status = submit(409 to Res.string.my_cars_delete_in_use) { carRepository.deleteCar(carId) }
+            uiState.update { if (it is MyCarsUiState.Success) it.copy(deleteStatus = status) else it }
+        }
+    }
+
+    fun onDeleteDismissed() {
+        uiState.update { if (it is MyCarsUiState.Success) it.copy(deleteStatus = it.deleteStatus.clearedError()) else it }
+    }
+
+    /** Called after the screen closed the dialog and sheet on [SubmitStatus.Success]; reloads without the car. */
+    fun onDeleted() {
+        refresh()
     }
 }
