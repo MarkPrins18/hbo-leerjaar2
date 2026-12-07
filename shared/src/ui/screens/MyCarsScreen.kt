@@ -26,6 +26,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private val SheetLabelWidth = 112.dp
 
+// The sheet and the delete dialog are windows over the screen, so the Screen shows them next to the Content.
 @Composable
 fun MyCarsScreen(
     modifier: Modifier = Modifier,
@@ -41,9 +42,9 @@ fun MyCarsScreen(
     var selectedCarId by rememberSaveable { mutableStateOf<Int?>(null) }
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
     var deleteConfirmOpen by rememberSaveable { mutableStateOf(false) }
-    val deleteStatus = (uiState as? MyCarsUiState.Success)?.deleteStatus
-    LaunchedEffect(deleteStatus) {
-        if (deleteStatus == SubmitStatus.Success) {
+    val success = uiState as? MyCarsUiState.Success
+    LaunchedEffect(success?.deleteStatus) {
+        if (success?.deleteStatus == SubmitStatus.Success) {
             deleteConfirmOpen = false
             selectedCarId = null
             viewModel.onDeleted()
@@ -52,59 +53,54 @@ fun MyCarsScreen(
 
     MyCarsContent(
         uiState = uiState,
-        selectedCarId = selectedCarId,
-        deleteConfirmOpen = deleteConfirmOpen,
-        currentPhoto = currentPhoto,
-        onPhotoChange = { currentPhoto = it },
         onRetry = viewModel::refresh,
         onCarClick = {
             selectedCarId = it
             currentPhoto = 0
         },
-        onDismissSheet = { selectedCarId = null },
-        onBack = onBack,
         onAddCar = onAddCar,
-        onEditCar = {
-            selectedCarId = null
-            onEditCar(it)
-        },
-        onRentalTermsClick = {
-            selectedCarId = null
-            onRentalTermsClick(it)
-        },
-        onCostsClick = {
-            selectedCarId = null
-            onCostsClick(it)
-        },
-        onDeleteCar = {
-            viewModel.onDeleteDialogOpened()
-            deleteConfirmOpen = true
-        },
-        onConfirmDelete = viewModel::onDeleteCar,
-        onCancelDelete = { deleteConfirmOpen = false },
+        onBack = onBack,
         onTabClick = onTabClick,
         modifier = modifier
     )
+
+    val selectedCar = success?.cars?.find { it.car.id == selectedCarId }
+    if (success == null || selectedCar == null) return
+    val carId = selectedCar.car.id
+    fun closeSheetAnd(navigate: (Int) -> Unit) {
+        selectedCarId = null
+        navigate(carId)
+    }
+    MyCarSheet(
+        item = selectedCar,
+        currentPhoto = currentPhoto,
+        onPhotoChange = { currentPhoto = it },
+        onDismiss = { selectedCarId = null },
+        onEdit = { closeSheetAnd(onEditCar) },
+        onRentalTerms = { closeSheetAnd(onRentalTermsClick) },
+        onCosts = { closeSheetAnd(onCostsClick) },
+        onDelete = {
+            viewModel.onDeleteDialogOpened()
+            deleteConfirmOpen = true
+        }
+    )
+    if (deleteConfirmOpen) {
+        DeleteCarDialog(
+            carName = selectedCar.car.name,
+            status = success.deleteStatus,
+            onConfirm = { viewModel.onDeleteCar(carId) },
+            onCancel = { deleteConfirmOpen = false }
+        )
+    }
 }
 
 @Composable
 fun MyCarsContent(
     uiState: MyCarsUiState,
-    selectedCarId: Int?,
-    deleteConfirmOpen: Boolean,
-    currentPhoto: Int,
-    onPhotoChange: (Int) -> Unit,
     onRetry: () -> Unit,
     onCarClick: (Int) -> Unit,
-    onDismissSheet: () -> Unit,
-    onBack: () -> Unit,
     onAddCar: () -> Unit,
-    onEditCar: (Int) -> Unit,
-    onRentalTermsClick: (Int) -> Unit,
-    onCostsClick: (Int) -> Unit,
-    onDeleteCar: (Int) -> Unit,
-    onConfirmDelete: (Int) -> Unit,
-    onCancelDelete: () -> Unit,
+    onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -112,31 +108,7 @@ fun MyCarsContent(
         when (uiState) {
             MyCarsUiState.Loading -> LoadingIndicator(bodyModifier)
             is MyCarsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
-            is MyCarsUiState.Success -> {
-                MyCarsList(uiState.cars, onCarClick, onAddCar, bodyModifier)
-                val selectedCar = uiState.cars.find { it.car.id == selectedCarId }
-                if (selectedCar != null) {
-                    val id = selectedCar.car.id
-                    MyCarSheet(
-                        item = selectedCar,
-                        currentPhoto = currentPhoto,
-                        onPhotoChange = onPhotoChange,
-                        onDismiss = onDismissSheet,
-                        onEdit = { onEditCar(id) },
-                        onRentalTerms = { onRentalTermsClick(id) },
-                        onCosts = { onCostsClick(id) },
-                        onDelete = { onDeleteCar(id) }
-                    )
-                    if (deleteConfirmOpen) {
-                        DeleteCarDialog(
-                            carName = selectedCar.car.name,
-                            status = uiState.deleteStatus,
-                            onConfirm = { onConfirmDelete(id) },
-                            onCancel = onCancelDelete
-                        )
-                    }
-                }
-            }
+            is MyCarsUiState.Success -> MyCarsList(uiState.cars, onCarClick, onAddCar, bodyModifier)
         }
     }
 }
@@ -346,7 +318,7 @@ private fun ColumnScope.DeleteCarDialogContent(
     }
 }
 
-// The sheet and the delete dialog are drawn in a frame, because a real dialog does not show in a preview.
+// A Dialog window does not show in a preview, so the sheet and the delete dialog are drawn in a frame.
 @Composable
 private fun MyCarsPreviewPhone(
     uiState: MyCarsUiState,
@@ -355,32 +327,10 @@ private fun MyCarsPreviewPhone(
     deleteStatus: SubmitStatus? = null
 ) {
     Box(modifier) {
-        MyCarsContent(
-            uiState = uiState,
-            selectedCarId = null,
-            deleteConfirmOpen = false,
-            currentPhoto = 0,
-            onPhotoChange = { },
-            onRetry = { },
-            onCarClick = { },
-            onDismissSheet = { },
-            onBack = { },
-            onAddCar = { },
-            onEditCar = { },
-            onRentalTermsClick = { },
-            onCostsClick = { },
-            onDeleteCar = { },
-            onConfirmDelete = { },
-            onCancelDelete = { },
-            onTabClick = { }
-        )
+        MyCarsContent(uiState, onRetry = { }, onCarClick = { }, onAddCar = { }, onBack = { }, onTabClick = { })
         if (selectedCar != null) {
-            DialogPreviewFrame {
-                MyCarSheetContent(selectedCar, 0, { }, { }, { }, { }, { })
-            }
-            deleteStatus?.let {
-                DialogPreviewFrame { DeleteCarDialogContent(selectedCar.car.name, it, { }, { }) }
-            }
+            DialogPreviewFrame { MyCarSheetContent(selectedCar, 0, { }, { }, { }, { }, { }) }
+            deleteStatus?.let { DialogPreviewFrame { DeleteCarDialogContent(selectedCar.car.name, it, { }, { }) } }
         }
     }
 }
@@ -394,25 +344,11 @@ internal fun MyCarsPreviewSingle(sheetOpen: Boolean, modifier: Modifier = Modifi
     )
 }
 
-@Composable
-private fun MyCarsPreviewRow(content: @Composable RowScope.(phone: Modifier) -> Unit) {
-    val phone = Modifier
-        .width(360.dp)
-        .fillMaxHeight()
-        .border(BorderRegular, MaterialTheme.colorScheme.outline)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
-    ) {
-        content(phone)
-    }
-}
-
 @Preview(widthDp = 768, heightDp = 824)
 @Composable
 private fun MyCarsScreenPreview() {
     CarSharingTheme {
-        MyCarsPreviewRow { phone ->
+        PhonePreviewRow { phone ->
             MyCarsPreviewSingle(sheetOpen = false, modifier = phone)
             MyCarsPreviewSingle(sheetOpen = true, modifier = phone)
         }
@@ -423,7 +359,7 @@ private fun MyCarsScreenPreview() {
 @Composable
 private fun MyCarsStatesPreview() {
     CarSharingTheme {
-        MyCarsPreviewRow { phone ->
+        PhonePreviewRow { phone ->
             MyCarsPreviewPhone(MyCarsUiState.Success(emptyList()), phone)
             MyCarsPreviewPhone(MyCarsUiState.Loading, phone)
             MyCarsPreviewPhone(MyCarsUiState.Error(Res.string.error_network), phone)
@@ -431,15 +367,16 @@ private fun MyCarsStatesPreview() {
     }
 }
 
-@Preview(widthDp = 768, heightDp = 824)
+@Preview(widthDp = 1152, heightDp = 824)
 @Composable
 private fun DeleteCarPreview() {
     val cars = MyCarsUiState.Success(SampleCars.myCars)
     val car = SampleCars.myCars.first()
 
     CarSharingTheme {
-        MyCarsPreviewRow { phone ->
+        PhonePreviewRow { phone ->
             MyCarsPreviewPhone(cars, phone, selectedCar = car, deleteStatus = SubmitStatus.Idle)
+            MyCarsPreviewPhone(cars, phone, selectedCar = car, deleteStatus = SubmitStatus.Loading)
             MyCarsPreviewPhone(cars, phone, selectedCar = car, deleteStatus = SubmitStatus.Error(Res.string.my_cars_delete_in_use))
         }
     }

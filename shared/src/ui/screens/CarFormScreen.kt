@@ -416,25 +416,13 @@ internal fun CarFormPreviewSingle(edit: Boolean, modifier: Modifier = Modifier) 
     }
 }
 
-@Composable
-private fun CarFormPreviewRow() {
-    val phone = Modifier
-        .width(360.dp)
-        .fillMaxHeight()
-        .border(BorderRegular, MaterialTheme.colorScheme.outline)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
-    ) {
-        CarFormPreviewSingle(edit = false, modifier = phone)
-        CarFormPreviewSingle(edit = true, modifier = phone)
-    }
-}
-
 @Preview(widthDp = 768, heightDp = 824)
 @Composable
 private fun CarFormScreenPreview() {
     CarSharingTheme {
-        CarFormPreviewRow()
+        PhonePreviewRow { phone ->
+            CarFormPreviewSingle(edit = false, modifier = phone)
+            CarFormPreviewSingle(edit = true, modifier = phone)
+        }
     }
 }
