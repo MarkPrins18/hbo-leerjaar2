@@ -3,8 +3,8 @@
 ## 1. Voorbeelddata (sample data)
 
 - Alle voorbeelddata staat in `shared/src/sample/` (package `nl.carsharing.app.sample`): **één bestand per feature, één `internal object` per bestand**.
-  - `SampleCars`: `yarisCar` (`contracts` `ICECar`, de bron van de Yaris), `yaris`, `tesla`, `nexo` (`CarDetail`), `yarisLocation` (`LocationResponse`), `terms`, `teslaTerms` (`RentalTermsDetail`), `all` (`CarListItem`, zoeklijst), `myCars` (`MyCarItem`), `myCar(id)`, `detailsForm` (`CarDetailsForm`), `importForm` (`CarImportForm`).
-  - `SampleCarCosts`: `tco`, `fuelCost`.
+  - `SampleCars`: `yarisCar` (`contracts` `ICECar`, de bron van de Yaris), `yaris`, `tesla`, `nexo` (`CarDetail`), `yarisLocation` (`LocationResponse`), `terms`, `teslaTerms` (`RentalTermsDetail`), `all` (`CarListItem`, zoeklijst), `myCars` (`MyCarItem`), `detailsForm` (`CarDetailsForm`), `importForm` (`CarImportForm`).
+  - `SampleCarCosts`: `tco` (`TcoDetail`), `fuelCost` (`FuelCostDetail`), via de mappers uit een response.
   - `SampleSearch`: `lastSearch`.
   - Nieuwe feature → nieuw bestand `Sample<Feature>.kt` met `object Sample<Feature>`.
 - **Eén definitie per entiteit.** Een auto, kenteken of adres staat er één keer; afgeleide vormen (lijstitem, formulier, kosten) bouw je vanuit de bron, liefst met de echte mapper (`yarisCar.toCarDetail()`, `yarisCar.toCarDetailsForm(",")`, `yaris.licensePlate`). Alleen als een mapping meer dan een paar regels is: literal, maar verwijs naar gedeelde waarden.
@@ -27,7 +27,7 @@ Elk invoerveld loopt via `ui/components/CompactTextField.kt` (of een wrapper). G
 
 - **Placeholder** = grijze voorbeeldtekst (`onSurfaceVariant`), alleen zichtbaar zolang het veld leeg is; verdwijnt zodra je typt. Het is geen standaardwaarde: de state blijft `""`.
 - Elk vrij tekst-/getalveld krijgt een placeholder. Waarde uit de wireframe (`diagrams/wireframes/Sxx_*.puml`); toont de wireframe een leeg veld, kies een realistisch voorbeeld (liefst gelijk aan de voorbeelddata).
-- **Sleutel:** label-sleutel `x` → `x_placeholder` (bv. `form_brand` → `form_brand_placeholder`, `home_search_placeholder`). Twee velden onder één label: eigen sleutel per veld (`form_seats_placeholder`, `form_doors_placeholder`). Wisselt het label per type (aandrijving), dan staan label en placeholder als property op het enum, één bron per begrip (`DriveType.capacityLabel`/`capacityPlaceholder`; vanaf een `EnergyType` via `energy.drive`). Geen `when`-helpers in het scherm.
+- **Sleutel:** label-sleutel `x` → `x_placeholder` (bv. `form_brand` → `form_brand_placeholder`, `home_search_placeholder`). Twee velden onder één label: eigen sleutel per veld (`form_seats_placeholder`, `form_doors_placeholder`). Wisselt het label per type (aandrijving), dan staan label en placeholder als property op het enum, één bron per begrip (`DriveType.capacityLabel`/`capacityPlaceholder`; vanaf een `EnergyType` via `energy.drive`). Geen `when`-helpers in het scherm en geen keuze op een eenheid-tekst uit een response (`"kWh"`): de prijslabel op S13 is `energyType.drive.priceLabel`.
 - **`values/` vs `values-en/`:**
   - Taalonafhankelijk (kenteken `AB-123-C`, gehele getallen `2021`/`15000`, merk/model `Toyota`/`Yaris`, `1.5 Hybrid`) → **alleen** `values/strings.xml`.
   - Taalafhankelijk (decimaal `3,8` ↔ `3.8`, kleur `Wit` ↔ `White`, alles met woorden) → in **beide** `values/` en `values-en/`.

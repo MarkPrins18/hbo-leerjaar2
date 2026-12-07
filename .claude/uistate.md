@@ -8,7 +8,7 @@ Bronnen (staan achter elke regel):
 - **Requirements**: `informatie/requirements-kort.md`.
 - **Projectkeuze**: besluit van ons team.
 
-## 1. Drie vormen UiState
+## 1. Vormen van UiState
 
 ### Scherm dat data laadt → sealed interface
 Per scherm een eigen type (Dave Leeds `MatchUiState`; slides les 11 dia 16–17):
@@ -109,6 +109,28 @@ sealed interface EditCarUiState {
 - Knop alleen aan als het formulier te versturen is (`canSave`/`canSubmit` als property op de UiState, zoals `LoginUiState.canSubmit`); de ViewModel controleert hem ook vóór `submit`. Het scherm navigeert op `(uiState as? Success)?.status == SubmitStatus.Success`.
 - `Error` is de laadfout; een fout bij opslaan zit in `status`.
 
+### Scherm met blokken die los laden → data class met een `LoadState<T>` per blok
+Bv. kosten (S13): de auto, de TCO en de verbruikskosten laden elk apart, zodat een trage of mislukte berekening (Gemini, 502) de rest niet verbergt (projectkeuze). Toegepast in `CarCostViewModel`:
+```kotlin
+data class CarCostUiState(
+    val annualKm: String,                              // invoer, uit SavedStateHandle
+    val distanceKm: String,
+    val car: LoadState<CarDetail> = LoadState.Loading,
+    val tco: LoadState<TcoDetail>? = null,             // null = nog niet berekend
+    val fuelCost: LoadState<FuelCostDetail>? = null
+) { val canCalculateTco: Boolean get() = annualKm.toKmOrNull() != null }
+
+tcoJob?.cancel()
+tcoJob = loadBlock({ tco -> uiState.update { it.copy(tco = tco) } }, 502 to Res.string.cost_error_estimate_failed) {
+    carRepository.tco(carId, annualKm).toTcoDetail()
+}
+```
+- `LoadState` (`Loading`/`Success(value)`/`Error(StringResource)`) en `loadBlock(set, vararg status to tekst) { request }` staan in `ui/viewmodels/LoadState.kt`; zelfde foutafhandeling als `load()`.
+- Alle blokken starten tegelijk in `init`; elke `loadBlock` heeft zijn eigen `Job`, opnieuw berekenen doet eerst `job?.cancel()` (sectie 4).
+- Scherm: het hoofdblok (hier de auto) met `LoadingIndicator`/`LoadError`; elk ander blok met `LoadStateContent(state) { … }` (`SubmitFeedback.kt`: kleine spinner of fouttekst op de plek van het resultaat).
+- Ongeldige invoer gaat niet naar de server: knop uit via `canX` op de UiState (zoals `canSave`), de ViewModel controleert hem ook.
+- Niet gebruiken als het scherm pas iets kan tonen na één request: dan de sealed interface hierboven.
+
 ## 2. Declaratie: read-only naar buiten, `field` erbinnen
 Publiek alleen lezen, privé schrijven (Dave Leeds; slides les 10 dia 4–5; docent unscramble-ktc, `voorbeelden.md`):
 ```kotlin
@@ -128,7 +150,7 @@ val uiState: StateFlow<MyCarsUiState>
 - `rememberSaveable` in het scherm alleen voor puur visuele state: dialoog open, uitgeklapte sectie, gekozen tab, foto-index (projectkeuze).
 - Geen Compose-state (`mutableStateOf`) in de ViewModel, alleen `StateFlow` (slides les 10 dia 7; `koin.md` don't 8).
 - ViewModels halen data uit een **repository** (`api/`, `api.md`), nooit uit `sample/`. Voorbeelddata (`shared/src/sample/`, `components.md`) is voor previews; een ViewModel gebruikt hem alleen zolang zijn feature nog niet is omgezet (`// TODO backend`).
-- Omgezet naar de server (voorbeeld voor de rest): `CarDetailViewModel` (Loading/Success/Error), `MyCarsViewModel` (met Empty en `deleteStatus`), `AddCarViewModel` (formulier + `submit`) en `EditCarViewModel` (eerst laden, dan formulier, met `SavedStateHandle`). Home en CarCost hebben nog voorbeelddata in de ViewModel (`data class`-UiState); `CarRepository` en de mappers (`ui/models/CarMappers.kt`, `api.md`) staan klaar. TODO: Reservation, MyReservations, ActiveRide en RideHistory gebruiken nog rememberSaveable + voorbeelddata; tot ze zijn omgezet zijn ze geen voorbeeld.
+- Omgezet naar de server (voorbeeld voor de rest): `CarDetailViewModel` (Loading/Success/Error), `MyCarsViewModel` (met Empty en `deleteStatus`), `AddCarViewModel` (formulier + `submit`) en `EditCarViewModel` (eerst laden, dan formulier, met `SavedStateHandle`) en `CarCostViewModel` (blokken met elk een `LoadState`). Home heeft nog voorbeelddata in de ViewModel (`data class`-UiState); `CarRepository` en de mappers (`ui/models/CarMappers.kt`, `api.md`) staan klaar. TODO: Reservation, MyReservations, ActiveRide en RideHistory gebruiken nog rememberSaveable + voorbeelddata; tot ze zijn omgezet zijn ze geen voorbeeld.
 
 ## 4. Netwerkrequests
 VM zet `Loading` → repository in `viewModelScope.launch` → `Success`/`Empty`/`Error` (Dave Leeds; slides les 11 dia 16–17, 30). Dat doet `load()`, dus één regel per request en geen try/catch in de ViewModel (projectkeuze):
@@ -205,7 +227,7 @@ Meerdere requests voor één scherm (auto + voorwaarden, lijst + voorwaarden per
 - Koin levert hem zelf: zet `SavedStateHandle` als constructor-parameter en registreer met `viewModelOf(::X)`, ook samen met een `Int` uit `parametersOf(carId)` (`EditCarViewModel(carId: Int, carRepository: CarRepository, savedStateHandle: SavedStateHandle)`). Alleen via `koinViewModel()` en alleen in de constructor gebruiken.
 - Gekozen schrijfwijze (toegepast in `HomeViewModel`, `AddCarViewModel`, `CarCostViewModel`; `EditCarViewModel` leest hem in het `load`-blok, zie hierboven): `uiState` wordt bij het maken gevuld uit de handle; elk event schrijft eerst de handle en daarna `uiState.update`:
   ```kotlin
-  class CarCostViewModel(carId: Int, private val savedStateHandle: SavedStateHandle) : ViewModel() {
+  class CarCostViewModel(carId: Int, carRepository: CarRepository, private val savedStateHandle: SavedStateHandle) : ViewModel() {
       val uiState: StateFlow<CarCostUiState>
           field = MutableStateFlow(CarCostUiState(annualKm = savedStateHandle[ANNUAL_KM] ?: "15000", …))
 

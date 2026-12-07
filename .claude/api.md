@@ -49,6 +49,8 @@ class CarRepository(private val client: HttpClient) {
   | `Car.toCarDetail()` | `photoCount = 0` tot de foto-endpoints gebruikt worden (TODO) |
   | `RentalTerms.toRentalTermsDetail()` | geen `returnLocation` = inleveren op het ophaaladres |
   | `CarMapResponse.toCarListItem(fromLatitude, fromLongitude)` | `null` zonder prijs (geen voorwaarden) of zonder locatie; afstand met `distanceKm()` (`ui/util/Distance.kt`). Gebruik `mapNotNull` |
+  | `TcoResponse.toTcoDetail()` | `perKm = annualTotal / annualKm` (de app vraagt alleen > 0 km) |
+  | `FuelCostResponse.toFuelCostDetail()` | alleen bedragen; het label van de prijs komt van `energyType.drive.priceLabel` |
   | `CarImportForm.toCarDto()` | capaciteit in het veld van de gekozen aandrijving |
   | `Car.toCarDetailsForm(decimalSeparator)` | separator in de ViewModel ophalen met `getString(Res.string.decimal_separator)` (suspend, in het `load`-blok); alleen invoervelden (geen locatie/foto's, zie `uistate.md` sectie 6) |
   | `CarDetailsForm.canSave(original: Car)` | elk getal leesbaar en geen veld leeggemaakt: de server kan een veld niet leegmaken (`null` = ongewijzigd) |
@@ -111,8 +113,8 @@ fun refresh() = load(uiState, CarDetailUiState.Loading, CarDetailUiState::Error,
 | `importCar(CarDto)` | `POST /cars/import` | ja | 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
 | `updateCar(id, CarChangeDto)` | `PATCH /cars/{id}` | eigenaar | 409 = kenteken bestaat al |
 | `updateLocation(id, lat, lon)` | `PUT /cars/{id}/location` | eigenaar | |
-| `tco(id, annualKm)` | `GET /cars/{id}/tco` | eigenaar | zonder `annualKm` de serverdefault |
-| `fuelCost(id, distanceKm)` | `GET /cars/{id}/fuel-cost` | eigenaar | |
+| `tco(id, annualKm)` | `GET /cars/{id}/tco` | eigenaar | zonder `annualKm` de serverdefault; 502 = Gemini faalt, 422 = verbruik/wegenbelasting nog onbekend (`cost_error_estimate_failed`) |
+| `fuelCost(id, distanceKm)` | `GET /cars/{id}/fuel-cost` | eigenaar | 502/422 als bij `tco` |
 
 "eigenaar" = ingelogd én eigenaar, anders 403.
 
