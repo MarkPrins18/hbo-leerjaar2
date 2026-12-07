@@ -16,9 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import nl.carsharing.app.ui.screens.AddCarPreviewSingle
 import nl.carsharing.app.ui.screens.CarCostPreviewSingle
 import nl.carsharing.app.ui.screens.CarDetailPreviewSingle
-import nl.carsharing.app.ui.screens.CarFormPreviewSingle
+import nl.carsharing.app.ui.screens.EditCarPreviewSingle
 import nl.carsharing.app.ui.screens.HomePreviewSingle
 import nl.carsharing.app.ui.screens.MyCarsPreviewSingle
 
@@ -30,8 +31,8 @@ private val AllPhones: List<@Composable (Modifier) -> Unit> = listOf(
     { CarDetailPreviewSingle(modifier = it) },
     { MyCarsPreviewSingle(sheetOpen = false, modifier = it) },
     { MyCarsPreviewSingle(sheetOpen = true, modifier = it) },
-    { CarFormPreviewSingle(edit = false, modifier = it) },
-    { CarFormPreviewSingle(edit = true, modifier = it) },
+    { AddCarPreviewSingle(modifier = it) },
+    { EditCarPreviewSingle(modifier = it) },
     { CarCostPreviewSingle(modifier = it) }
 )
 
