@@ -76,12 +76,12 @@ fun MyCarsScreen(
             selectedCarId = null
             onCostsClick(it)
         },
-        onDeleteCar = { deleteConfirmOpen = true },
-        onConfirmDelete = viewModel::onDeleteCar,
-        onCancelDelete = {
-            deleteConfirmOpen = false
-            viewModel.onDeleteDismissed()
+        onDeleteCar = {
+            viewModel.onDeleteDialogOpened()
+            deleteConfirmOpen = true
         },
+        onConfirmDelete = viewModel::onDeleteCar,
+        onCancelDelete = { deleteConfirmOpen = false },
         onTabClick = onTabClick,
         modifier = modifier
     )
@@ -112,7 +112,6 @@ fun MyCarsContent(
         when (uiState) {
             MyCarsUiState.Loading -> LoadingIndicator(bodyModifier)
             is MyCarsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
-            MyCarsUiState.Empty -> MyCarsList(emptyList(), onCarClick, onAddCar, bodyModifier)
             is MyCarsUiState.Success -> {
                 MyCarsList(uiState.cars, onCarClick, onAddCar, bodyModifier)
                 val selectedCar = uiState.cars.find { it.car.id == selectedCarId }
@@ -340,9 +339,10 @@ private fun ColumnScope.DeleteCarDialogContent(
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     SubmitFeedback(status)
+    val idle = status != SubmitStatus.Loading
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        SecondaryButton(stringResource(Res.string.dialog_cancel), onCancel, Modifier.weight(1f))
-        SecondaryButton(stringResource(Res.string.my_cars_delete), onConfirm, Modifier.weight(1f), icon = AppIcons.Delete)
+        SecondaryButton(stringResource(Res.string.dialog_cancel), onCancel, Modifier.weight(1f), enabled = idle)
+        SecondaryButton(stringResource(Res.string.my_cars_delete), onConfirm, Modifier.weight(1f), icon = AppIcons.Delete, enabled = idle)
     }
 }
 
@@ -424,7 +424,7 @@ private fun MyCarsScreenPreview() {
 private fun MyCarsStatesPreview() {
     CarSharingTheme {
         MyCarsPreviewRow { phone ->
-            MyCarsPreviewPhone(MyCarsUiState.Empty, phone)
+            MyCarsPreviewPhone(MyCarsUiState.Success(emptyList()), phone)
             MyCarsPreviewPhone(MyCarsUiState.Loading, phone)
             MyCarsPreviewPhone(MyCarsUiState.Error(Res.string.error_network), phone)
         }

@@ -23,9 +23,18 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlin.time.Instant
 
 class CarRepository(private val client: HttpClient) {
+
+    /**
+     * The id of every car this app imported, changed or deleted. ViewModels that show car data and stay alive
+     * further back in a stack reload on it (`uistate.md` section 4), so nobody returns to stale data.
+     */
+    val carChanges: SharedFlow<Int>
+        field = MutableSharedFlow<Int>()
 
     /**
      * Available cars with position and price. The server only accepts the location together with
@@ -62,6 +71,7 @@ class CarRepository(private val client: HttpClient) {
 
     suspend fun deleteCar(carId: Int) {
         client.delete("cars/$carId")
+        carChanges.emit(carId)
     }
 
     /** Fetches the car's data from the RDW and saves it for the logged-in user. */
@@ -69,18 +79,18 @@ class CarRepository(private val client: HttpClient) {
         externalServiceTimeout()
         contentType(ContentType.Application.Json)
         setBody(request)
-    }.body()
+    }.body<Car>().also { carChanges.emit(it.id) }
 
     suspend fun updateCar(carId: Int, change: CarChangeDto): Car = client.patch("cars/$carId") {
         contentType(ContentType.Application.Json)
         setBody(change)
-    }.body()
+    }.body<Car>().also { carChanges.emit(carId) }
 
     suspend fun updateLocation(carId: Int, latitude: Double, longitude: Double): LocationResponse =
         client.put("cars/$carId/location") {
             contentType(ContentType.Application.Json)
             setBody(LocationRequest(latitude, longitude))
-        }.body()
+        }.body<LocationResponse>().also { carChanges.emit(carId) }
 
     /** Without [annualKm] the server uses its default. */
     suspend fun tco(carId: Int, annualKm: Double? = null): TcoResponse = client.get("cars/$carId/tco") {

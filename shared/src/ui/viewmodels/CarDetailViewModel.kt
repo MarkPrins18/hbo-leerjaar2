@@ -6,6 +6,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.car_detail_error_not_found
@@ -32,7 +34,10 @@ class CarDetailViewModel(
 
     private val loader = Loader(viewModelScope)
 
-    init { refresh() }
+    init {
+        refresh()
+        viewModelScope.launch { carRepository.carChanges.filter { it == carId }.collect { refresh() } }
+    }
 
     fun refresh() {
         uiState.value = CarDetailUiState.Loading

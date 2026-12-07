@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import nl.carsharing.app.api.CarRepository
@@ -55,7 +56,10 @@ class HomeViewModel(
     private var foundCars: LoadState<List<CarListItem>> = LoadState.Loading
     private val searchLoader = Loader(viewModelScope)
 
-    init { refresh() }
+    init {
+        refresh()
+        viewModelScope.launch { carRepository.carChanges.collect { refresh() } }
+    }
 
     fun refresh() {
         search(uiState.value.lastSearch ?: SearchFilters())

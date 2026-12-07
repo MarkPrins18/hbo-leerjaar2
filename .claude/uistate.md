@@ -20,7 +20,7 @@ sealed interface MyCarsUiState {
 }
 ```
 - `Success` bevat precies wat het scherm toont, liefst UI-modellen uit `ui/models/` (Dave Leeds; projectkeuze).
-- **Lege lijst = `Success(emptyList())`, geen apart `Empty`.** De Content toont bij een lege lijst de lege tekst. Zo is "leeg" overal dezelfde vorm: een heel scherm (MyCars) en een blok (`LoadState<List<…>>` op Home). De requirements (loading/error/empty/success) vragen een lege *weergave*, geen extra state (projectkeuze). TODO S10: `MyCarsUiState.Empty` bestaat nog en gaat eruit.
+- **Lege lijst = `Success(emptyList())`, geen apart `Empty`.** De Content toont bij een lege lijst de lege tekst. Zo is "leeg" overal dezelfde vorm: een heel scherm (MyCars) en een blok (`LoadState<List<…>>` op Home). De requirements (loading/error/empty/success) vragen een lege *weergave*, geen extra state (projectkeuze).
 - `Error` krijgt een `StringResource`, geen `String`: geen hardcoded tekst, werkt in NL en EN (projectkeuze; `CLAUDE.md`). Slides les 11 dia 17 gebruiken `exception.message`; dat doen wij niet.
 - Het scherm kiest met `when` (uit `MyCarsScreen.kt`; `LoadingIndicator`/`LoadError` staan in `ui/components/LoadFeedback.kt`, `onRetry` = `viewModel::refresh`):
   ```kotlin
@@ -84,8 +84,9 @@ LaunchedEffect(uiState.status) {
 
 **Actie op een laadscherm** (bv. verwijderen op MyCars): de status zit in `Success` (`deleteStatus`), niet in een losse property, want zonder `Success` is er niets om te verwijderen. Toegepast in `MyCarsViewModel`:
 - `onDeleteCar(id)`: alleen in `Success` en niet als hij al `Loading` is; `submit(409 to …)` en het resultaat in `deleteStatus`. De dialoog toont `SubmitFeedback(deleteStatus)`.
-- Het scherm sluit dialoog en sheet pas bij `Success` (`LaunchedEffect(deleteStatus)`) en roept dan `onDeleted()` aan; die laadt opnieuw (`refresh()`). Niet in de ViewModel meteen herladen: dan wordt de state `Loading` voordat het scherm `Success` heeft gezien.
-- Annuleren → `onDeleteDismissed()` (`clearedError()`), anders staat de oude fout er bij de volgende keer nog.
+- Gelukt → de ViewModel haalt de auto lokaal uit `Success.cars` (in het `submit`-blok), geen `refresh()`: geen spinner, de scrollpositie blijft, en een mislukte herlaadrequest maakt van een gelukte verwijdering geen foutscherm.
+- Het scherm sluit dialoog en sheet bij `Success` (`LaunchedEffect(deleteStatus)`) en zet de status terug met `onDeleted()` (zoals `onNavigated()`).
+- Dialoog openen → `onDeleteDialogOpened()` (`clearedError()`). Niet bij annuleren: een request die na annuleren nog mislukt, zou zijn fout anders in de opnieuw geopende dialoog zetten. Tijdens `Loading` staan de knoppen van de dialoog uit.
 
 ### Scherm dat eerst laadt en daarna een formulier is → sealed interface met het formulier in `Success`
 Bv. auto bewerken: eerst de auto ophalen, dan pas velden tonen (projectkeuze):
@@ -191,6 +192,21 @@ Meerdere requests voor één scherm (auto + voorwaarden): tegelijk met `coroutin
 
 `uiState` binnen de klasse doorgeven werkt: daar is het de `MutableStateFlow` uit `field` (getest met de build, 2026-12-02).
 
+### Verversen na een wijziging op een ander scherm
+Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt niet vanzelf opnieuw: na auto toevoegen/bewerken/verwijderen toonde MyCars oude data. Daarom (projectkeuze):
+- `CarRepository.carChanges` (`SharedFlow<Int>`, het auto-id) gaat af na elke gelukte schrijfactie op een auto (`importCar`, `updateCar`, `updateLocation`, `deleteCar`). Nieuwe schrijffunctie op auto-data (bv. voorwaarden opslaan, foto's) → ook `carChanges.emit(carId)`.
+- Elke ViewModel die auto-data toont, luistert in `init`, ná `refresh()`:
+  ```kotlin
+  init {
+      refresh()
+      viewModelScope.launch { carRepository.carChanges.collect { refresh() } }            // HomeViewModel
+      // CarDetailViewModel: carRepository.carChanges.filter { it == carId }.collect { refresh() }
+  }
+  ```
+- Gewoon `refresh()`: het scherm is niet zichtbaar als de wijziging gebeurt (die doe je op een ander scherm), dus er is geen spinner in beeld. Uitzondering: een scherm dat zelf wijzigt en zichtbaar blijft (MyCars verwijdert) werkt zijn state lokaal bij en herlaadt zonder `Loading` (`reload()` in `MyCarsViewModel`: de lijst blijft staan, een fout alleen als er nog geen lijst is).
+- Toegepast: `MyCarsViewModel`, `CarDetailViewModel`, `HomeViewModel`. Een formulier (`EditCarViewModel`) luistert niet: het zou de invoer van de gebruiker overschrijven.
+- Waarom niet herladen bij terugkomen (lifecycle-resume in het scherm): dat laadt ook na elke tabwissel of terugkeer uit de achtergrond, met een spinner op het moment dat de gebruiker kijkt, en hangt af van hoe Nav3 de lifecycle per entry doorgeeft (bij ons met een stack per tab). Het signaal laadt alleen als er echt iets veranderd is, platformonafhankelijk. Geen replay: bij het openen laadt `init` al, dus niet dubbel. Na process death maakt Koin de ViewModels opnieuw en laden ze in `init`.
+
 - Fouttekst: `errorMessage()` in `ui/viewmodels/ErrorMessage.kt`, dezelfde als bij `submit()`. Tabel met generieke teksten en hoe je een eigen tekst per status toevoegt: `api.md` sectie 3.
 - De `HttpClient` gooit bij elke niet-2xx-status (`expectSuccess = true`); de repository vangt niets, `Loader.load()`/`submit()` vangen (projectkeuze, slides-p2 les 11 *Aanvulling*).
 - Geen `ApiOperation`/`safeApiCall` (slides les 11 dia 14): projectkeuze les 11 *Aanvulling*.
@@ -268,6 +284,7 @@ Meerdere requests voor één scherm (auto + voorwaarden): tegelijk met `coroutin
 - [ ] Laadt data → `sealed interface <Naam>UiState` (Loading, Success, Error(StringResource); lege lijst = `Success(emptyList())`); formulier → `data class` met `status`; eerst laden, dan formulier → `Success(form, status)`.
 - [ ] `val uiState: StateFlow<…>` + `field = MutableStateFlow<…>(…)`.
 - [ ] Data uit een repository (`api.md`), niet uit `sample/`.
+- [ ] Toont auto-data → in `init` luisteren naar `carRepository.carChanges` (sectie 4, *Verversen na een wijziging*).
 - [ ] Laden met een `Loader` boven `init` en `refresh()` volgens sectie 4; acties met `submit { }`; eigen tekst per status als `409 to Res.string.x`; navigeren na succes via `status == Success` + `onNavigated()`.
 - [ ] Foutteksten: generieke `error_*` bestaan al; alleen featurespecifieke `<feature>_error_*` toevoegen in `values/` én `values-en/`.
 - [ ] Scherm: `collectAsStateWithLifecycle()` en `when (uiState)`; alleen visuele state in `rememberSaveable`.

@@ -47,6 +47,7 @@ Login bovenop de stack met een doel-route (`Login(redirect)`, na inloggen Login 
 - Schermen kennen de back stack niet: ze krijgen callbacks (`onBack`, `onTabClick`, `onCarClick`, …) die `App.kt` invult.
 - Bottom bar en titelbalk via `ScreenScaffold(title, selectedTab, onTabClick, onBack = …)` uit `ui/components/ScreenScaffold.kt`; het scherm geeft zelf zijn `selectedTab` op.
 - Route-argumenten (bv. `carId`) gaan als parameter naar het scherm.
+- Terug na opslaan (`onSaved = goBack`) laadt het vorige scherm niet opnieuw: zijn ViewModel leeft door. Verversen gaat via `CarRepository.carChanges` (`uistate.md` sectie 4), niet via navigatie-callbacks of resultaten tussen schermen.
 - ViewModel: `koinViewModel()` als laatste default-parameter van het scherm, niet in `entry<…>`; met argument `koinViewModel { parametersOf(carId) }`. Zie `koin.md` en `uistate.md`. `rememberViewModelStoreNavEntryDecorator()` koppelt de ViewModel aan de entry.
 - `@Preview` op de stateless `<Naam>Content`, zonder Koin.
 - Teksten via `stringResource(Res.string.x)`, in `composeResources/values/strings.xml` én `values-en/strings.xml`.

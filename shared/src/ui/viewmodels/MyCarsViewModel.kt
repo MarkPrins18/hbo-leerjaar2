@@ -16,7 +16,6 @@ import org.jetbrains.compose.resources.StringResource
 sealed interface MyCarsUiState {
     data object Loading : MyCarsUiState
     data class Success(val cars: List<MyCarItem>, val deleteStatus: SubmitStatus = SubmitStatus.Idle) : MyCarsUiState
-    data object Empty : MyCarsUiState
     data class Error(val message: StringResource) : MyCarsUiState
 }
 
@@ -27,14 +26,28 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 
     private val loader = Loader(viewModelScope)
 
-    init { refresh() }
+    init {
+        refresh()
+        viewModelScope.launch { carRepository.carChanges.collect { reload() } }
+    }
 
     fun refresh() {
         uiState.value = MyCarsUiState.Loading
-        loader.load({ message -> uiState.value = MyCarsUiState.Error(message) }) {
+        reload()
+    }
+
+    // Without Loading: a list on screen (and its scroll position) stays until the new one arrives,
+    // and a failed reload only shows the error when there is no list yet.
+    private fun reload() {
+        loader.load({ message -> uiState.update { it as? MyCarsUiState.Success ?: MyCarsUiState.Error(message) } }) {
             val cars = carRepository.myCars().map { it.toMyCarItem() }
-            uiState.value = if (cars.isEmpty()) MyCarsUiState.Empty else MyCarsUiState.Success(cars)
+            uiState.update { (it as? MyCarsUiState.Success)?.copy(cars = cars) ?: MyCarsUiState.Success(cars) }
         }
+    }
+
+    /** A delete that failed after the dialog was cancelled must not show its error when the dialog opens again. */
+    fun onDeleteDialogOpened() {
+        uiState.update { if (it is MyCarsUiState.Success) it.copy(deleteStatus = it.deleteStatus.clearedError()) else it }
     }
 
     fun onDeleteCar(carId: Int) {
@@ -42,17 +55,16 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
         if (state !is MyCarsUiState.Success || state.deleteStatus == SubmitStatus.Loading) return
         uiState.value = state.copy(deleteStatus = SubmitStatus.Loading)
         viewModelScope.launch {
-            val status = submit(409 to Res.string.my_cars_delete_in_use) { carRepository.deleteCar(carId) }
+            val status = submit(409 to Res.string.my_cars_delete_in_use) {
+                carRepository.deleteCar(carId)
+                uiState.update { if (it is MyCarsUiState.Success) it.copy(cars = it.cars.filterNot { item -> item.car.id == carId }) else it }
+            }
             uiState.update { if (it is MyCarsUiState.Success) it.copy(deleteStatus = status) else it }
         }
     }
 
-    fun onDeleteDismissed() {
-        uiState.update { if (it is MyCarsUiState.Success) it.copy(deleteStatus = it.deleteStatus.clearedError()) else it }
-    }
-
-    /** Called after the screen closed the dialog and sheet on [SubmitStatus.Success]; reloads without the car. */
+    /** Called after the screen closed the dialog and sheet on [SubmitStatus.Success]. */
     fun onDeleted() {
-        refresh()
+        uiState.update { if (it is MyCarsUiState.Success) it.copy(deleteStatus = SubmitStatus.Idle) else it }
     }
 }
