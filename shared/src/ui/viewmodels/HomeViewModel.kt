@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.update
 import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.models.CarListItem
 import nl.carsharing.app.ui.models.SearchFilters
+import nl.carsharing.app.ui.util.toDecimalOrNull
 
 data class HomeUiState(
     val query: String = "",
@@ -72,5 +73,3 @@ private fun searchCars(filters: SearchFilters, latitude: Double, longitude: Doub
         (maxPrice == null || car.pricePerDay <= maxPrice) && (maxDistance == null || car.distanceKm <= maxDistance)
     }
 }
-
-private fun String.toDecimalOrNull(): Double? = trim().replace(',', '.').toDoubleOrNull()

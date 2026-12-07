@@ -51,6 +51,9 @@ fun formatTrimmed(value: Double, maxDecimals: Int, separator: String): String {
     return if (maxDecimals == 0) text else text.trimEnd('0').removeSuffix(separator)
 }
 
+/** Reads a number typed with a comma or a dot, whatever the app language. */
+fun String.toDecimalOrNull(): Double? = trim().replace(',', '.').toDoubleOrNull()
+
 @Composable
 fun formatMoney(value: Double, decimals: Int = 2): String = stringResource(
     Res.string.price_amount,
