@@ -15,6 +15,7 @@ import nl.carsharing.app.ui.util.toDecimalOrNull
 
 data class AddCarUiState(
     val form: CarImportForm = CarImportForm(),
+    // Set once the car exists; the screen navigates on it
     val createdCarId: Int? = null,
     val status: SubmitStatus = SubmitStatus.Idle
 ) {
@@ -57,9 +58,9 @@ class AddCarViewModel(
         }
     }
 
-    /** Called after navigating to the created car on [SubmitStatus.Success], so the navigation does not fire again. */
+    /** Called after navigating to [AddCarUiState.createdCarId], so the navigation does not fire again. */
     fun onNavigated() {
-        uiState.update { it.copy(status = SubmitStatus.Idle) }
+        uiState.update { it.copy(createdCarId = null, status = SubmitStatus.Idle) }
     }
 
     private companion object {

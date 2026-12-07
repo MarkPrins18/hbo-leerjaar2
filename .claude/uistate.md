@@ -64,19 +64,21 @@ fun onSave() {
 - `submit(vararg status to tekst) { }` geeft `Success`, of `Error(errorMessage(e, …))`: dezelfde fouttekst als `Loader.load()` (één fouttype: `StringResource`; generiek + featurespecifiek, zie `api.md` sectie 3).
 - Veld wijzigen → `status = it.status.clearedError()` (oude foutmelding weg). Tonen: `SubmitFeedback(status)` (spinner of fouttekst).
 
-**Eenmalig gevolg (navigeren na succes), één patroon** (projectkeuze; `koin.md` stap 6): de ViewModel zet `status = Success` (en eventueel het resultaat in de UiState, bv. `createdCarId`, binnen het `submit`-blok); het scherm reageert in `LaunchedEffect` en zet hem terug met `onNavigated()`, zodat het na rotatie/recompositie niet opnieuw afgaat. Geen `Channel`/`SharedFlow` voor events en geen losse `saved: Boolean`.
+**Eenmalig gevolg (navigeren na succes), één patroon** (projectkeuze; `koin.md` stap 6): het scherm reageert in `LaunchedEffect` op de trigger en zet hem terug met `onNavigated()`, zodat het na rotatie/recompositie niet opnieuw afgaat. Geen `Channel`/`SharedFlow` voor events en geen losse `saved: Boolean`.
+- Zonder resultaat (inloggen, opslaan): trigger = `status == SubmitStatus.Success`; `onNavigated()` zet `status = Idle` (`koin.md` stap 6).
+- Met resultaat dat de navigatie nodig heeft (id van de nieuwe auto): trigger = **het resultaat zelf**, een nullable veld in de UiState, gezet in het `submit`-blok. `onNavigated()` zet het terug op `null`. Niet `status == Success` + `createdCarId!!`: dan moeten twee velden samen kloppen en verbergt `!!` dat.
 ```kotlin
 // ViewModel
 val status = submit(409 to Res.string.car_error_plate_exists) {
     val car = carRepository.importCar(form.toCarDto())
     uiState.update { it.copy(createdCarId = car.id) }
 }
-fun onNavigated() { uiState.update { it.copy(status = SubmitStatus.Idle) } }
+fun onNavigated() { uiState.update { it.copy(createdCarId = null, status = SubmitStatus.Idle) } }
 
 // Screen
-LaunchedEffect(uiState.status) {
-    if (uiState.status == SubmitStatus.Success) {
-        onCarCreated(uiState.createdCarId!!)
+LaunchedEffect(uiState.createdCarId) {
+    uiState.createdCarId?.let { carId ->
+        onCarCreated(carId)
         viewModel.onNavigated()
     }
 }
@@ -285,7 +287,7 @@ Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt n
 - [ ] `val uiState: StateFlow<…>` + `field = MutableStateFlow<…>(…)`.
 - [ ] Data uit een repository (`api.md`), niet uit `sample/`.
 - [ ] Toont auto-data → in `init` luisteren naar `carRepository.carChanges` (sectie 4, *Verversen na een wijziging*).
-- [ ] Laden met een `Loader` boven `init` en `refresh()` volgens sectie 4; acties met `submit { }`; eigen tekst per status als `409 to Res.string.x`; navigeren na succes via `status == Success` + `onNavigated()`.
+- [ ] Laden met een `Loader` boven `init` en `refresh()` volgens sectie 4; acties met `submit { }`; eigen tekst per status als `409 to Res.string.x`; navigeren na succes via `status == Success` (of het resultaat zelf, zoals `createdCarId`) + `onNavigated()`.
 - [ ] Foutteksten: generieke `error_*` bestaan al; alleen featurespecifieke `<feature>_error_*` toevoegen in `values/` én `values-en/`.
 - [ ] Scherm: `collectAsStateWithLifecycle()` en `when (uiState)`; alleen visuele state in `rememberSaveable`.
 - [ ] Stateless `<Naam>Content` met een `@Preview` per state.

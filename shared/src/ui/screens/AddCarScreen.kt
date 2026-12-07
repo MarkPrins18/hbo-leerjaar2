@@ -28,9 +28,9 @@ fun AddCarScreen(
     viewModel: AddCarViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(uiState.status) {
-        if (uiState.status == SubmitStatus.Success) {
-            onCarCreated(uiState.createdCarId!!)
+    LaunchedEffect(uiState.createdCarId) {
+        uiState.createdCarId?.let { carId ->
+            onCarCreated(carId)
             viewModel.onNavigated()
         }
     }
