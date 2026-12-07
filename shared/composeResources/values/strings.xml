@@ -164,6 +164,7 @@
     <string name="error_forbidden">Je hebt hier geen toegang toe</string>
     <string name="error_not_found">Niet gevonden</string>
     <string name="error_network">Server niet bereikbaar, controleer je verbinding</string>
+    <string name="error_timeout">De server reageert te traag, probeer het opnieuw</string>
     <string name="error_unknown">Er ging iets mis, probeer het later opnieuw</string>
     <string name="load_retry">Opnieuw proberen</string>
     <string name="register_title">Registreren</string>

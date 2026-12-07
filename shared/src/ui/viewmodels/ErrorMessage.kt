@@ -1,5 +1,7 @@
 package nl.carsharing.app.ui.viewmodels
 
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.ResponseException
 import kotlinx.io.IOException
 import nl.carsharing.app.resources.*
@@ -22,6 +24,8 @@ fun errorMessage(e: Exception, vararg specific: Pair<Int, StringResource>): Stri
             else -> Res.string.error_unknown
         }
     }
+    // Before IOException, which both extend: the server is reachable but answers too slowly
+    is HttpRequestTimeoutException, is SocketTimeoutException -> Res.string.error_timeout
     is IOException -> Res.string.error_network
     else -> Res.string.error_unknown
 }

@@ -65,6 +65,7 @@ class CarRepository(private val client: HttpClient) {
 
     /** Fetches the car's data from the RDW and saves it for the logged-in user. */
     suspend fun importCar(request: CarDto): Car = client.post("cars/import") {
+        externalServiceTimeout()
         contentType(ContentType.Application.Json)
         setBody(request)
     }.body()
@@ -82,10 +83,12 @@ class CarRepository(private val client: HttpClient) {
 
     /** Without [annualKm] the server uses its default. */
     suspend fun tco(carId: Int, annualKm: Double? = null): TcoResponse = client.get("cars/$carId/tco") {
+        externalServiceTimeout()
         parameter("annualKm", annualKm)
     }.body()
 
     suspend fun fuelCost(carId: Int, distanceKm: Double): FuelCostResponse = client.get("cars/$carId/fuel-cost") {
+        externalServiceTimeout()
         parameter("distanceKm", distanceKm)
     }.body()
 }
