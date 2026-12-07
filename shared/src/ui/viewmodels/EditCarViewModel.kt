@@ -45,13 +45,18 @@ class EditCarViewModel(
     val uiState: StateFlow<EditCarUiState>
         field = MutableStateFlow<EditCarUiState>(EditCarUiState.Loading)
 
+    private val loader = Loader(viewModelScope)
+
     init { refresh() }
 
-    fun refresh() = load(uiState, EditCarUiState.Loading, EditCarUiState::Error, 404 to Res.string.car_detail_error_not_found) {
-        val car = carRepository.getCar(carId)
-        val form = savedStateHandle.getJson(FORM) ?: car.toCarDetailsForm(getString(Res.string.decimal_separator))
-        // TODO backend: photoCount from GET /cars/{id}/photos
-        EditCarUiState.Success(form, car)
+    fun refresh() {
+        uiState.value = EditCarUiState.Loading
+        loader.load({ message -> uiState.value = EditCarUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
+            val car = carRepository.getCar(carId)
+            val form = savedStateHandle.getJson(FORM) ?: car.toCarDetailsForm(getString(Res.string.decimal_separator))
+            // TODO backend: photoCount from GET /cars/{id}/photos
+            uiState.value = EditCarUiState.Success(form, car)
+        }
     }
 
     fun onFormChange(form: CarDetailsForm) {

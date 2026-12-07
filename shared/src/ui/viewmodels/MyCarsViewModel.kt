@@ -29,15 +29,20 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
     val uiState: StateFlow<MyCarsUiState>
         field = MutableStateFlow<MyCarsUiState>(MyCarsUiState.Loading)
 
+    private val loader = Loader(viewModelScope)
+
     init { refresh() }
 
-    fun refresh() = load(uiState, MyCarsUiState.Loading, MyCarsUiState::Error) {
-        val cars = coroutineScope {
-            carRepository.myCars().map { car ->
-                async { MyCarItem(car.toCarDetail(), carRepository.rentalTerms(car.id)?.toRentalTermsDetail()) }
-            }.awaitAll()
+    fun refresh() {
+        uiState.value = MyCarsUiState.Loading
+        loader.load({ message -> uiState.value = MyCarsUiState.Error(message) }) {
+            val cars = coroutineScope {
+                carRepository.myCars().map { car ->
+                    async { MyCarItem(car.toCarDetail(), carRepository.rentalTerms(car.id)?.toRentalTermsDetail()) }
+                }.awaitAll()
+            }
+            uiState.value = if (cars.isEmpty()) MyCarsUiState.Empty else MyCarsUiState.Success(cars)
         }
-        if (cars.isEmpty()) MyCarsUiState.Empty else MyCarsUiState.Success(cars)
     }
 
     fun onDeleteCar(carId: Int) {

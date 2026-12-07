@@ -1,6 +1,7 @@
 package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,12 +30,17 @@ class CarDetailViewModel(
     val uiState: StateFlow<CarDetailUiState>
         field = MutableStateFlow<CarDetailUiState>(CarDetailUiState.Loading)
 
+    private val loader = Loader(viewModelScope)
+
     init { refresh() }
 
-    fun refresh() = load(uiState, CarDetailUiState.Loading, CarDetailUiState::Error, 404 to Res.string.car_detail_error_not_found) {
-        coroutineScope {
-            val terms = async { carRepository.rentalTerms(carId) }
-            CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail(), terms.await()?.toRentalTermsDetail())
+    fun refresh() {
+        uiState.value = CarDetailUiState.Loading
+        loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
+            uiState.value = coroutineScope {
+                val terms = async { carRepository.rentalTerms(carId) }
+                CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail(), terms.await()?.toRentalTermsDetail())
+            }
         }
     }
 }

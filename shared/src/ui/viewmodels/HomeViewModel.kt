@@ -2,7 +2,7 @@ package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.Job
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -53,7 +53,7 @@ class HomeViewModel(
 
     // The server has no text search, so the query filters this result in the app.
     private var foundCars: LoadState<List<CarListItem>> = LoadState.Loading
-    private var searchJob: Job? = null
+    private val searchLoader = Loader(viewModelScope)
 
     init { refresh() }
 
@@ -84,13 +84,10 @@ class HomeViewModel(
     }
 
     private fun search(filters: SearchFilters) {
-        searchJob?.cancel()
-        searchJob = loadBlock({ cars ->
-            foundCars = cars
-            uiState.update { it.copy(cars = cars.matching(it.query)) }
-        }) {
+        showFoundCars(LoadState.Loading)
+        searchLoader.load({ message -> showFoundCars(LoadState.Error(message)) }) {
             val timeZone = TimeZone.currentSystemDefault()
-            carRepository.searchCars(
+            val cars = carRepository.searchCars(
                 latitude = FIXED_LATITUDE,
                 longitude = FIXED_LONGITUDE,
                 maxPrice = filters.maxPrice.toDecimalOrNull(),
@@ -98,7 +95,13 @@ class HomeViewModel(
                 startTime = filters.startTime?.toInstant(timeZone),
                 endTime = filters.endTime?.toInstant(timeZone)
             ).mapNotNull { it.toCarListItem(FIXED_LATITUDE, FIXED_LONGITUDE) }
+            showFoundCars(LoadState.Success(cars))
         }
+    }
+
+    private fun showFoundCars(cars: LoadState<List<CarListItem>>) {
+        foundCars = cars
+        uiState.update { it.copy(cars = cars.matching(it.query)) }
     }
 
     private fun LoadState<List<CarListItem>>.matching(query: String): LoadState<List<CarListItem>> =

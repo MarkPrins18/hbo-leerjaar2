@@ -2,7 +2,7 @@ package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.Job
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -48,16 +48,17 @@ class CarCostViewModel(
             )
         )
 
-    private var carJob: Job? = null
-    private var tcoJob: Job? = null
-    private var fuelCostJob: Job? = null
+    private val carLoader = Loader(viewModelScope)
+    private val tcoLoader = Loader(viewModelScope)
+    private val fuelCostLoader = Loader(viewModelScope)
 
     init { refresh() }
 
     fun refresh() {
-        carJob?.cancel()
-        carJob = loadBlock({ car -> uiState.update { it.copy(car = car) } }, 404 to Res.string.car_detail_error_not_found) {
-            carRepository.getCar(carId).toCarDetail()
+        uiState.update { it.copy(car = LoadState.Loading) }
+        carLoader.load({ message -> uiState.update { it.copy(car = LoadState.Error(message)) } }, 404 to Res.string.car_detail_error_not_found) {
+            val car = carRepository.getCar(carId).toCarDetail()
+            uiState.update { it.copy(car = LoadState.Success(car)) }
         }
         onCalculateTco()
         onCalculateFuelCost()
@@ -75,17 +76,19 @@ class CarCostViewModel(
 
     fun onCalculateTco() {
         val annualKm = uiState.value.annualKm.toKmOrNull() ?: return
-        tcoJob?.cancel()
-        tcoJob = loadBlock({ tco -> uiState.update { it.copy(tco = tco) } }, *ESTIMATE_ERRORS) {
-            carRepository.tco(carId, annualKm).toTcoDetail()
+        uiState.update { it.copy(tco = LoadState.Loading) }
+        tcoLoader.load({ message -> uiState.update { it.copy(tco = LoadState.Error(message)) } }, *ESTIMATE_ERRORS) {
+            val tco = carRepository.tco(carId, annualKm).toTcoDetail()
+            uiState.update { it.copy(tco = LoadState.Success(tco)) }
         }
     }
 
     fun onCalculateFuelCost() {
         val distanceKm = uiState.value.distanceKm.toKmOrNull() ?: return
-        fuelCostJob?.cancel()
-        fuelCostJob = loadBlock({ fuelCost -> uiState.update { it.copy(fuelCost = fuelCost) } }, *ESTIMATE_ERRORS) {
-            carRepository.fuelCost(carId, distanceKm).toFuelCostDetail()
+        uiState.update { it.copy(fuelCost = LoadState.Loading) }
+        fuelCostLoader.load({ message -> uiState.update { it.copy(fuelCost = LoadState.Error(message)) } }, *ESTIMATE_ERRORS) {
+            val fuelCost = carRepository.fuelCost(carId, distanceKm).toFuelCostDetail()
+            uiState.update { it.copy(fuelCost = LoadState.Success(fuelCost)) }
         }
     }
 
