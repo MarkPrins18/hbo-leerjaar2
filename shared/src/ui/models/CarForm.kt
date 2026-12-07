@@ -20,20 +20,6 @@ data class CarImportForm(
 )
 
 @Serializable
-sealed interface RdwCheckResult {
-    @Serializable
-    data class Approved(
-        val carId: Int,
-        val name: String,
-        val productionYear: Int,
-        val color: String,
-        val energyType: EnergyType,
-        val readyToDriveWeightKg: Int,
-        val vehicleType: VehicleType
-    ) : RdwCheckResult
-}
-
-@Serializable
 data class CarDetailsForm(
     val licensePlate: String,
     val brand: String,

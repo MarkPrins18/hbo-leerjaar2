@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import contracts.models.VehicleType
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
@@ -17,19 +18,13 @@ import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.util.*
+import nl.carsharing.app.ui.viewmodels.AddCarViewModel
+import nl.carsharing.app.ui.viewmodels.EditCarViewModel
 import org.jetbrains.compose.resources.*
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 private val FuelTypes = listOf(EnergyType.Petrol, EnergyType.Diesel, EnergyType.Lpg)
-
-private val sampleApproved = RdwCheckResult.Approved(
-    carId = 1,
-    name = "Toyota Yaris",
-    productionYear = 2021,
-    color = "Wit",
-    energyType = EnergyType.Petrol,
-    readyToDriveWeightKg = 1165,
-    vehicleType = VehicleType.PASSENGER_CAR
-)
 
 private val sampleImportForm = CarImportForm(
     licensePlate = "AB-123-C",
@@ -38,75 +33,63 @@ private val sampleImportForm = CarImportForm(
     automaticTransmission = true
 )
 
-private val sampleDetailsForm = CarDetailsForm(
-    licensePlate = "AB-123-C",
-    brand = "Toyota",
-    model = "Yaris",
-    trim = "1.5 Hybrid",
-    productionYear = "2021",
-    color = "Wit",
-    energyType = EnergyType.Petrol,
-    capacity = "36",
-    consumption = "3,8",
-    automaticTransmission = true,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    seats = "5",
-    doors = "5",
-    readyToDriveWeightKg = "1165",
-    co2Emission = "86",
-    roadTaxPerQuarter = "98",
-    latitude = 51.5890,
-    longitude = 4.7760,
-    photoCount = 3
-)
-
 @Composable
-fun CarFormScreen(
+fun AddCarScreen(
     modifier: Modifier = Modifier,
-    carId: Int? = null,
     onBack: () -> Unit = { },
     onCarCreated: (Int) -> Unit = { },
-    onSaved: () -> Unit = { },
-    onTabClick: (NavigationTab) -> Unit = { }
+    onTabClick: (NavigationTab) -> Unit = { },
+    viewModel: AddCarViewModel = koinViewModel()
 ) {
-    if (carId == null) {
-        var form by rememberSaveable(stateSaver = jsonSaver()) { mutableStateOf(CarImportForm()) }
-        var result by rememberSaveable(stateSaver = jsonSaver<RdwCheckResult?>()) { mutableStateOf(null) }
-
-        AddCarContent(
-            form = form,
-            onFormChange = { form = it },
-            onCheck = {
-                // TODO backend: POST /cars/import with the form; show its result and pass the created car's id instead of sampleApproved
-                result = sampleApproved
-                onCarCreated(sampleApproved.carId)
-            },
-            result = result,
-            onBack = onBack,
-            onTabClick = onTabClick,
-            modifier = modifier
-        )
-    } else {
-        // TODO backend: fill the form from GET /cars/{carId} instead of sampleDetailsForm
-        var form by rememberSaveable(stateSaver = jsonSaver()) { mutableStateOf(sampleDetailsForm) }
-        var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
-
-        CarDetailsContent(
-            form = form,
-            onFormChange = { form = it },
-            currentPhoto = currentPhoto,
-            onPhotoChange = { currentPhoto = it },
-            // TODO backend: pick a photo and upload it with POST /cars/{id}/photos
-            onAddPhoto = { },
-            // TODO backend: send the device location with PUT /cars/{id}/location
-            onSetLocation = { },
-            // TODO backend: save the form with PATCH /cars/{id} before calling onSaved
-            onSave = onSaved,
-            onBack = onBack,
-            onTabClick = onTabClick,
-            modifier = modifier
-        )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(uiState.createdCarId) {
+        uiState.createdCarId?.let {
+            onCarCreated(it)
+            viewModel.onNavigated()
+        }
     }
+
+    AddCarContent(
+        form = uiState.form,
+        onFormChange = viewModel::onFormChange,
+        onCheck = viewModel::onCheck,
+        onBack = onBack,
+        onTabClick = onTabClick,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun EditCarScreen(
+    carId: Int,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = { },
+    onSaved: () -> Unit = { },
+    onTabClick: (NavigationTab) -> Unit = { },
+    viewModel: EditCarViewModel = koinViewModel { parametersOf(carId) }
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(uiState.saved) {
+        if (uiState.saved) {
+            onSaved()
+            viewModel.onNavigated()
+        }
+    }
+
+    CarDetailsContent(
+        form = uiState.form,
+        onFormChange = viewModel::onFormChange,
+        currentPhoto = currentPhoto,
+        onPhotoChange = { currentPhoto = it },
+        // TODO backend: pick a photo and upload it with POST /cars/{id}/photos
+        onAddPhoto = { },
+        onSetLocation = viewModel::onSetLocation,
+        onSave = viewModel::onSave,
+        onBack = onBack,
+        onTabClick = onTabClick,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -114,7 +97,6 @@ fun AddCarContent(
     form: CarImportForm,
     onFormChange: (CarImportForm) -> Unit,
     onCheck: () -> Unit,
-    result: RdwCheckResult?,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
@@ -156,10 +138,6 @@ fun AddCarContent(
                 onClick = onCheck,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
             )
-            when (result) {
-                is RdwCheckResult.Approved -> ApprovedCard(result)
-                null -> { }
-            }
         }
     }
 }
@@ -275,47 +253,6 @@ private fun vehicleTypeLabel(type: VehicleType): StringResource = when (type) {
 }
 
 @Composable
-private fun ApprovedCard(result: RdwCheckResult.Approved, modifier: Modifier = Modifier) {
-    val colors = LocalAppColors.current
-
-    DetailCard(title = null, emphasized = true, modifier = modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(Res.string.form_approved),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.successText,
-                modifier = Modifier.weight(1f)
-            )
-            Chip(
-                text = stringResource(Res.string.form_rdw),
-                containerColor = colors.success,
-                contentColor = colors.onSuccess
-            )
-        }
-        Row {
-            Text(result.name, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.width(4.dp))
-            Text(
-                text = stringResource(Res.string.form_year_color, result.productionYear, result.color),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Text(
-            text = stringResource(
-                Res.string.form_rdw_details,
-                stringResource(result.energyType.label),
-                result.readyToDriveWeightKg,
-                stringResource(vehicleTypeLabel(result.vehicleType))
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
 private fun AddPhotoTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -390,7 +327,6 @@ internal fun CarFormPreviewSingle(details: Boolean) {
             form = sampleImportForm,
             onFormChange = { },
             onCheck = { },
-            result = sampleApproved,
             onBack = { },
             onTabClick = { },
             modifier = phone

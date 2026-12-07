@@ -186,7 +186,7 @@ private fun AppContent() {
                 )
             }
             entry<Route.AddCar> {
-                CarFormScreen(
+                AddCarScreen(
                     onBack = goBack,
                     onCarCreated = {
                         val stack = currentStack()
@@ -199,7 +199,7 @@ private fun AppContent() {
                 )
             }
             entry<Route.EditCar> { route ->
-                CarFormScreen(
+                EditCarScreen(
                     carId = route.carId,
                     onBack = goBack,
                     onSaved = goBack,
