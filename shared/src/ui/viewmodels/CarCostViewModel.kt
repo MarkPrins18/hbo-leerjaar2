@@ -34,7 +34,6 @@ data class CarCostUiState(
 
 private fun String.toKmOrNull(): Double? = toDecimalOrNull()?.takeIf { it > 0 }
 
-/** State and events of the cost calculation of a car (S13). */
 class CarCostViewModel(
     private val carId: Int,
     private val carRepository: CarRepository,

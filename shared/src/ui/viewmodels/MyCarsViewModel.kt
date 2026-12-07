@@ -24,7 +24,6 @@ sealed interface MyCarsUiState {
     data class Error(val message: StringResource) : MyCarsUiState
 }
 
-/** State and events of my cars (S10, S10a). */
 class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 
     val uiState: StateFlow<MyCarsUiState>

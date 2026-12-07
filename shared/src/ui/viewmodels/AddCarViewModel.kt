@@ -25,7 +25,6 @@ data class AddCarUiState(
             status != SubmitStatus.Loading
 }
 
-/** State and events of adding a car (S11 variant A). */
 class AddCarViewModel(
     private val carRepository: CarRepository,
     private val savedStateHandle: SavedStateHandle

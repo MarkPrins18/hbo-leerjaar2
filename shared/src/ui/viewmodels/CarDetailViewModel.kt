@@ -21,7 +21,6 @@ sealed interface CarDetailUiState {
     data class Error(val message: StringResource) : CarDetailUiState
 }
 
-/** State of the car detail screen (S02). */
 class CarDetailViewModel(
     private val carId: Int,
     private val carRepository: CarRepository

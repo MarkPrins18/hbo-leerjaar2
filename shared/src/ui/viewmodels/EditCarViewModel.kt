@@ -36,7 +36,6 @@ sealed interface EditCarUiState {
     data class Error(val message: StringResource) : EditCarUiState
 }
 
-/** State and events of editing a car (S11 variant B). */
 class EditCarViewModel(
     private val carId: Int,
     private val carRepository: CarRepository,
