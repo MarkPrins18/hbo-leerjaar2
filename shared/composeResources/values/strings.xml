@@ -153,12 +153,12 @@
     <string name="auth_error_invalid_credentials">Onjuist e-mailadres of wachtwoord</string>
     <string name="auth_error_email_taken">Er bestaat al een account met dit e-mailadres</string>
     <string name="auth_error_invalid_input">Ongeldige invoer, controleer je e-mailadres en wachtwoord</string>
-    <string name="auth_error_network">Server niet bereikbaar, controleer je verbinding</string>
-    <string name="auth_error_unknown">Er ging iets mis, probeer het later opnieuw</string>
-    <string name="load_error_unauthorized">Je sessie is verlopen, log opnieuw in</string>
-    <string name="load_error_not_found">Niet gevonden</string>
-    <string name="load_error_server">Er ging iets mis op de server, probeer het later opnieuw</string>
-    <string name="load_error_network">Geen verbinding, controleer je internet</string>
+    <string name="error_invalid_input">Ongeldige invoer, controleer de velden</string>
+    <string name="error_unauthorized">Je sessie is verlopen, log opnieuw in</string>
+    <string name="error_forbidden">Je hebt hier geen toegang toe</string>
+    <string name="error_not_found">Niet gevonden</string>
+    <string name="error_network">Server niet bereikbaar, controleer je verbinding</string>
+    <string name="error_unknown">Er ging iets mis, probeer het later opnieuw</string>
     <string name="register_title">Registreren</string>
     <string name="register_repeat_password">Herhaal wachtwoord</string>
 

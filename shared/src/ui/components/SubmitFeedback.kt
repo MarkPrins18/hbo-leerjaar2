@@ -20,7 +20,7 @@ fun SubmitFeedback(status: SubmitStatus, modifier: Modifier = Modifier) {
             strokeWidth = 2.dp
         )
         is SubmitStatus.Error -> Text(
-            text = stringResource(status.error.message),
+            text = stringResource(status.message),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalAppColors.current.errorText,
             modifier = modifier

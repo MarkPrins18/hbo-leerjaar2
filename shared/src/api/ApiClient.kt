@@ -16,8 +16,10 @@ const val DEFAULT_BASE_URL = LOCAL_BASE_URL
 /**
  * Same [DefaultJson] as the server, so the sealed `Car` is read via the `"type"` discriminator.
  * `defaultRequest` runs for every request, so it always sends the current token of [session].
+ * `expectSuccess` makes every non-2xx response throw a Ktor `ResponseException`; `errorMessage()` turns it into UI text.
  */
 fun createApiClient(session: Session, baseUrl: String = DEFAULT_BASE_URL): HttpClient = HttpClient {
+    expectSuccess = true
     install(ContentNegotiation) {
         json(DefaultJson)
     }

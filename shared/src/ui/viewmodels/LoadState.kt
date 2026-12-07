@@ -6,15 +6,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.io.IOException
-import nl.carsharing.app.api.ApiStatusException
-import nl.carsharing.app.resources.*
 import org.jetbrains.compose.resources.StringResource
 
+/** Sets [loading], runs [request] in [viewModelScope] and sets its result, or [error] with [errorMessage]. */
 fun <S> ViewModel.load(
     state: MutableStateFlow<S>,
     loading: S,
     error: (StringResource) -> S,
+    vararg messages: Pair<Int, StringResource>,
     request: suspend () -> S
 ): Job {
     state.value = loading
@@ -24,18 +23,7 @@ fun <S> ViewModel.load(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error(loadErrorFor(e))
+            error(errorMessage(e, *messages))
         }
     }
-}
-
-//check Android only: on iOS Ktor throws other exceptions for network errors; review with the user before iOS work
-fun loadErrorFor(e: Exception): StringResource = when (e) {
-    is ApiStatusException -> when (e.status) {
-        401 -> Res.string.load_error_unauthorized
-        404 -> Res.string.load_error_not_found
-        else -> Res.string.load_error_server
-    }
-    is IOException -> Res.string.load_error_network
-    else -> Res.string.load_error_server
 }
