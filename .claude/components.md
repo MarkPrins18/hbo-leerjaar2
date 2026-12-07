@@ -34,6 +34,11 @@ Elk invoerveld loopt via `ui/components/CompactTextField.kt` (of een wrapper). G
 - Gebruik: `placeholder = stringResource(Res.string.x_placeholder)`.
 - Geen placeholder voor wachtwoorden en dropdowns.
 
-## 3. Nog te migreren
+## 3. Auto-waarden tonen
+
+- Verbruik en capaciteit met eenheid: `car.consumptionText()` (`null` zonder verbruik) en `car.capacityText()` uit `ui/util/Formatting.kt`. Niet zelf `energyType.consumptionUnit` + `formatDecimal` combineren.
+- Laadscherm: `LoadingIndicator` en `LoadError(message, onRetry)` uit `ui/components/LoadFeedback.kt`; actie-status: `SubmitFeedback(status)` (`uistate.md`).
+
+## 4. Nog te migreren
 
 De schermen van teamgenoten (Account, ActiveRide, MyReservations, Reservation, RideHistory, RentalTerms, Login, Register) hebben nog **eigen `private val sampleX`** en velden **zonder placeholder**. Bij aanpassing: data naar `sample/` en placeholders toevoegen volgens dit document.

@@ -43,6 +43,16 @@ class CarRepository(private val client: HttpClient) {
   ```
 - Query-parameters met `parameter("naam", waarde)`; `null` wordt niet meegestuurd. `Instant` gaat als ISO-8601 (`2027-01-15T10:00:00Z`), zoals de server verwacht.
 - Mapping: DTO → UI-model als extension in `ui/models/` (bv. `fun Car.toCarDetail(): CarDetail`), formulier → request-DTO ook daar. De ViewModel roept de mapping aan.
+- Car-mappers staan samen in `ui/models/CarMappers.kt` (één plek, gedeelde private helpers als `Car.energyType`):
+  | Mapper | Bijzonder |
+  |---|---|
+  | `Car.toCarDetail()` | `photoCount = 0` tot de foto-endpoints gebruikt worden (TODO) |
+  | `RentalTerms.toRentalTermsDetail()` | geen `returnLocation` = inleveren op het ophaaladres |
+  | `CarMapResponse.toCarListItem(fromLatitude, fromLongitude)` | `null` zonder prijs (geen voorwaarden) of zonder locatie; afstand met `distanceKm()` (`ui/util/Distance.kt`). Gebruik `mapNotNull` |
+  | `CarImportForm.toCarDto()` | capaciteit in het veld van de gekozen aandrijving |
+  | `Car.toCarDetailsForm(decimalSeparator)` | separator in de ViewModel ophalen met `getString(Res.string.decimal_separator)` (suspend, in het `load`-blok); `latitude`/`longitude` `null`, de server geeft geen locatie per auto |
+  | `CarDetailsForm.toCarChangeDto(original: Car)` | alleen gewijzigde velden (`null` = ongewijzigd); eerst valideren, een onleesbaar getal wordt `null` |
+- Getallen uit een invoerveld lezen: `String.toDecimalOrNull()` (`ui/util/Formatting.kt`, komma of punt), niet zelf `toDouble()`.
 
 ## 3. Fouten: één route
 1. `expectSuccess = true` in `createApiClient`: elke niet-2xx-response gooit een Ktor-`ResponseException` (`ClientRequestException` 4xx, `ServerResponseException` 5xx). Zonder die vlag gooit Ktor niets en mislukt pas `body()` (Ktor-docs *Response validation*).
@@ -75,7 +85,7 @@ val status = submit(
 }
 
 fun refresh() = load(uiState, CarDetailUiState.Loading, CarDetailUiState::Error, 404 to Res.string.car_detail_error_not_found) {
-    CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail())
+    CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail(), carRepository.rentalTerms(carId)?.toRentalTermsDetail())
 }
 ```
 - Tekst toevoegen: nieuwe key `<feature>_error_<wat>` in `values/strings.xml` én `values-en/strings.xml`.

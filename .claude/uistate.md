@@ -23,15 +23,16 @@ sealed interface MyCarsUiState {
 - `Success` bevat precies wat het scherm toont, liefst UI-modellen uit `ui/models/` (Dave Leeds; projectkeuze).
 - `Empty` alleen bij lijsten (requirements: loading/error/empty/success; zit niet in Dave's voorbeeld).
 - `Error` krijgt een `StringResource`, geen `String`: geen hardcoded tekst, werkt in NL en EN (projectkeuze; `CLAUDE.md`). Slides les 11 dia 17 gebruiken `exception.message`; dat doen wij niet.
-- Het scherm kiest met `when`:
+- Het scherm kiest met `when` (uit `MyCarsScreen.kt`; `LoadingIndicator`/`LoadError` staan in `ui/components/LoadFeedback.kt`, `onRetry` = `viewModel::refresh`):
   ```kotlin
-  when (val state = uiState) {
-      MyCarsUiState.Loading -> LoadingIndicator()
-      MyCarsUiState.Empty -> EmptyText()
-      is MyCarsUiState.Error -> ErrorText(stringResource(state.message), onRetry = onRetry)
-      is MyCarsUiState.Success -> CarList(state.cars)
+  when (uiState) {
+      MyCarsUiState.Loading -> LoadingIndicator(bodyModifier)
+      is MyCarsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
+      MyCarsUiState.Empty -> MyCarsList(emptyList(), …)
+      is MyCarsUiState.Success -> MyCarsList(uiState.cars, …)
   }
   ```
+- Titel van de `ScreenScaffold` hangt van de data af (CarDetail): in Loading/Error een vaste tekst (`detail_car`).
 
 ### Formulier → data class met `status`
 Login, registreren, auto toevoegen, reserveren: één `data class` met de velden en een `SubmitStatus` (projectkeuze; slides les 10 dia 9 `GameUiState`, dia 20 `OrderUiState`):
@@ -83,6 +84,11 @@ LaunchedEffect(uiState.status) {
 }
 ```
 
+**Actie op een laadscherm** (bv. verwijderen op MyCars): de status zit in `Success` (`deleteStatus`), niet in een losse property, want zonder `Success` is er niets om te verwijderen. Toegepast in `MyCarsViewModel`:
+- `onDeleteCar(id)`: alleen in `Success` en niet als hij al `Loading` is; `submit(409 to …)` en het resultaat in `deleteStatus`. De dialoog toont `SubmitFeedback(deleteStatus)`.
+- Het scherm sluit dialoog en sheet pas bij `Success` (`LaunchedEffect(deleteStatus)`) en roept dan `onDeleted()` aan; die laadt opnieuw (`refresh()`). Niet in de ViewModel meteen herladen: dan wordt de state `Loading` voordat het scherm `Success` heeft gezien.
+- Annuleren → `onDeleteDismissed()` (`clearedError()`), anders staat de oude fout er bij de volgende keer nog.
+
 ### Scherm dat eerst laadt en daarna een formulier is → sealed interface met het formulier in `Success`
 Bv. auto bewerken: eerst de auto ophalen, dan pas velden tonen (projectkeuze):
 ```kotlin
@@ -115,7 +121,7 @@ val uiState: StateFlow<MyCarsUiState>
 - `rememberSaveable` in het scherm alleen voor puur visuele state: dialoog open, uitgeklapte sectie, gekozen tab, foto-index (projectkeuze).
 - Geen Compose-state (`mutableStateOf`) in de ViewModel, alleen `StateFlow` (slides les 10 dia 7; `koin.md` don't 8).
 - ViewModels halen data uit een **repository** (`api/`, `api.md`), nooit uit `sample/`. Voorbeelddata (`shared/src/sample/`, `components.md`) is voor previews; een ViewModel gebruikt hem alleen zolang zijn feature nog niet is omgezet (`// TODO backend`).
-- Home, CarDetail, MyCars, AddCar/EditCar en CarCost hebben nog voorbeelddata in de ViewModel (`data class`-UiState); `CarRepository` staat klaar, de sealed vorm komt bij het omzetten. TODO: Reservation, MyReservations, ActiveRide en RideHistory gebruiken nog rememberSaveable + voorbeelddata; tot ze zijn omgezet zijn ze geen voorbeeld.
+- Omgezet naar de server (voorbeeld voor de rest): `CarDetailViewModel` (Loading/Success/Error) en `MyCarsViewModel` (met Empty en `deleteStatus`). Home, AddCar/EditCar en CarCost hebben nog voorbeelddata in de ViewModel (`data class`-UiState); `CarRepository` en de mappers (`ui/models/CarMappers.kt`, `api.md`) staan klaar. TODO: Reservation, MyReservations, ActiveRide en RideHistory gebruiken nog rememberSaveable + voorbeelddata; tot ze zijn omgezet zijn ze geen voorbeeld.
 
 ## 4. Netwerkrequests
 VM zet `Loading` → repository in `viewModelScope.launch` → `Success`/`Empty`/`Error` (Dave Leeds; slides les 11 dia 16–17, 30). Dat doet `load()`, dus één regel per request en geen try/catch in de ViewModel (projectkeuze):
@@ -127,11 +133,17 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
     init { refresh() }
 
     fun refresh() = load(uiState, MyCarsUiState.Loading, MyCarsUiState::Error) {
-        val cars = carRepository.myCars().map { it.toMyCarItem() }   // DTO → UI-model (ui/models/)
+        val cars = coroutineScope {
+            carRepository.myCars().map { car ->
+                async { MyCarItem(car.toCarDetail(), carRepository.rentalTerms(car.id)?.toRentalTermsDetail()) }
+            }.awaitAll()
+        }
         if (cars.isEmpty()) MyCarsUiState.Empty else MyCarsUiState.Success(cars)
     }
 }
 ```
+Meerdere requests voor één scherm (auto + voorwaarden, lijst + voorwaarden per auto): tegelijk met `coroutineScope { async { … } }` binnen het `load`-blok; faalt er één, dan gooit `coroutineScope` die fout en zet `load()` `Error` (`CarDetailViewModel`, `MyCarsViewModel`).
+
 `uiState` binnen de klasse doorgeven werkt: daar is het de `MutableStateFlow` uit `field` (getest met de build, 2026-12-02).
 
 `load()` staat in `ui/viewmodels/LoadState.kt`:
