@@ -1,12 +1,16 @@
 package nl.carsharing.app.api
 
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.DefaultJson
 import io.ktor.serialization.kotlinx.json.json
 
@@ -37,6 +41,20 @@ fun createApiClient(session: Session, baseUrl: String = DEFAULT_BASE_URL): HttpC
         connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
         socketTimeoutMillis = TIMEOUT_MILLIS
         requestTimeoutMillis = TIMEOUT_MILLIS
+    }
+    HttpResponseValidator {
+        // A rejected token (expired) logs out, so App leaves the logged-in screens. Only when the current token was
+        // sent: login sends none (its 401 is a wrong password) and an older token must not end a newer session.
+        handleResponseExceptionWithRequest { exception, request ->
+            val token = session.token.value
+            if (token != null &&
+                request.headers[HttpHeaders.Authorization] == "Bearer $token" &&
+                exception is ClientRequestException &&
+                exception.response.status == HttpStatusCode.Unauthorized
+            ) {
+                session.clear()
+            }
+        }
     }
     defaultRequest {
         url(baseUrl.trimEnd('/') + "/")
