@@ -23,7 +23,9 @@ import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.util.*
+import nl.carsharing.app.ui.viewmodels.HomeUiState
 import nl.carsharing.app.ui.viewmodels.HomeViewModel
+import nl.carsharing.app.ui.viewmodels.LoadState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -38,16 +40,14 @@ fun HomeScreen(
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
 
     HomeContent(
-        query = uiState.query,
+        uiState = uiState,
         onQueryChange = viewModel::onQueryChange,
         filtersExpanded = filtersExpanded,
         onToggleFilters = { filtersExpanded = !filtersExpanded },
-        filters = uiState.filters,
         onFiltersChange = viewModel::onFiltersChange,
         onSearch = viewModel::onSearch,
-        lastSearch = uiState.lastSearch,
         onRestoreLastSearch = viewModel::onRestoreLastSearch,
-        cars = uiState.cars,
+        onRetry = viewModel::refresh,
         onCarClick = onCarClick,
         onTabClick = onTabClick,
         modifier = modifier
@@ -56,23 +56,18 @@ fun HomeScreen(
 
 @Composable
 fun HomeContent(
-    query: String,
+    uiState: HomeUiState,
     onQueryChange: (String) -> Unit,
     filtersExpanded: Boolean,
     onToggleFilters: () -> Unit,
-    filters: SearchFilters,
     onFiltersChange: (SearchFilters) -> Unit,
     onSearch: () -> Unit,
-    lastSearch: SearchFilters?,
     onRestoreLastSearch: () -> Unit,
-    cars: List<CarListItem>,
+    onRetry: () -> Unit,
     onCarClick: (Int) -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val separator = stringResource(Res.string.decimal_separator)
-    val shownCars = cars.filter { matchesQuery(it, query, separator) }
-
     ScreenScaffold(stringResource(Res.string.app_title), NavigationTab.Search, onTabClick, modifier) { bodyModifier ->
         LazyColumn(
             contentPadding = ScreenContentPadding,
@@ -81,36 +76,42 @@ fun HomeContent(
         ) {
             item {
                 SearchRow(
-                    query = query,
+                    query = uiState.query,
                     onQueryChange = onQueryChange,
                     filtersExpanded = filtersExpanded,
-                    hasActiveFilters = filters.hasValues,
+                    hasActiveFilters = uiState.filters.hasValues,
                     onToggleFilters = onToggleFilters
                 )
             }
             item {
                 AnimatedVisibility(visible = filtersExpanded) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterFields(filters, onFiltersChange)
-                        PrimaryButton(stringResource(Res.string.home_search), onSearch, Modifier.fillMaxWidth())
+                        FilterFields(uiState.filters, onFiltersChange)
+                        PrimaryButton(stringResource(Res.string.home_search), onSearch, Modifier.fillMaxWidth(), enabled = uiState.canSearch)
                     }
                 }
             }
-            if (lastSearch != null) {
+            uiState.lastSearch?.let { lastSearch ->
                 item { LastSearchRow(lastSearch, onRestoreLastSearch) }
             }
             item { HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant) }
-            item { SectionHeader(stringResource(Res.string.home_available_cars, shownCars.size)) }
-            if (shownCars.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(Res.string.home_no_cars),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            when (val cars = uiState.cars) {
+                LoadState.Loading -> item { LoadingIndicator() }
+                is LoadState.Error -> item { LoadError(cars.message, onRetry) }
+                is LoadState.Success -> {
+                    item { SectionHeader(stringResource(Res.string.home_available_cars, cars.value.size)) }
+                    if (cars.value.isEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(Res.string.home_no_cars),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    items(cars.value, key = { car -> car.id }) { car ->
+                        CarRow(car, onClick = { onCarClick(car.id) })
+                    }
                 }
-            }
-            items(shownCars, key = { car -> car.id }) { car ->
-                CarRow(car, onClick = { onCarClick(car.id) })
             }
         }
     }
@@ -282,22 +283,27 @@ private fun CarRow(car: CarListItem, onClick: () -> Unit, modifier: Modifier = M
 }
 
 @Composable
-internal fun HomePreviewSingle(modifier: Modifier = Modifier) {
+private fun HomePreview(uiState: HomeUiState, filtersExpanded: Boolean = false, modifier: Modifier = Modifier) {
     HomeContent(
-        query = "",
+        uiState = uiState,
         onQueryChange = { },
-        filtersExpanded = false,
+        filtersExpanded = filtersExpanded,
         onToggleFilters = { },
-        filters = SearchFilters(),
         onFiltersChange = { },
         onSearch = { },
-        lastSearch = SampleSearch.lastSearch,
         onRestoreLastSearch = { },
-        cars = SampleCars.all,
+        onRetry = { },
         onCarClick = { },
         onTabClick = { },
         modifier = modifier
     )
+}
+
+private val previewState = HomeUiState(lastSearch = SampleSearch.lastSearch, cars = LoadState.Success(SampleCars.all))
+
+@Composable
+internal fun HomePreviewSingle(modifier: Modifier = Modifier) {
+    HomePreview(previewState, modifier = modifier)
 }
 
 @Preview
@@ -310,42 +316,32 @@ private fun HomeScreenPreview() {
 
 @Preview
 @Composable
-private fun HomeScreenEmptyPreview() {
+private fun HomeScreenFiltersExpandedPreview() {
     CarSharingTheme {
-        HomeContent(
-            query = "",
-            onQueryChange = { },
-            filtersExpanded = false,
-            onToggleFilters = { },
-            filters = SearchFilters(),
-            onFiltersChange = { },
-            onSearch = { },
-            lastSearch = null,
-            onRestoreLastSearch = { },
-            cars = emptyList(),
-            onCarClick = { },
-            onTabClick = { }
-        )
+        HomePreview(previewState.copy(filters = SampleSearch.lastSearch), filtersExpanded = true)
     }
 }
 
 @Preview
 @Composable
-private fun HomeScreenFiltersExpandedPreview() {
+private fun HomeScreenEmptyPreview() {
     CarSharingTheme {
-        HomeContent(
-            query = "",
-            onQueryChange = { },
-            filtersExpanded = true,
-            onToggleFilters = { },
-            filters = SampleSearch.lastSearch,
-            onFiltersChange = { },
-            onSearch = { },
-            lastSearch = SampleSearch.lastSearch,
-            onRestoreLastSearch = { },
-            cars = SampleCars.all,
-            onCarClick = { },
-            onTabClick = { }
-        )
+        HomePreview(HomeUiState(cars = LoadState.Success(emptyList())))
+    }
+}
+
+@Preview
+@Composable
+private fun HomeScreenLoadingPreview() {
+    CarSharingTheme {
+        HomePreview(HomeUiState())
+    }
+}
+
+@Preview
+@Composable
+private fun HomeScreenErrorPreview() {
+    CarSharingTheme {
+        HomePreview(HomeUiState(cars = LoadState.Error(Res.string.error_network)))
     }
 }

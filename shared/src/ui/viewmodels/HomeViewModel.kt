@@ -2,27 +2,45 @@ package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import nl.carsharing.app.sample.SampleCars
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.ui.models.CarListItem
 import nl.carsharing.app.ui.models.SearchFilters
+import nl.carsharing.app.ui.models.matchesQuery
+import nl.carsharing.app.ui.models.toCarListItem
 import nl.carsharing.app.ui.util.toDecimalOrNull
 
+// cars: the search result filtered on query. The search runs in init, so an empty list always means
+// "no cars match", never "not searched yet".
 data class HomeUiState(
     val query: String = "",
     val filters: SearchFilters = SearchFilters(),
     val lastSearch: SearchFilters? = null,
-    val cars: List<CarListItem> = emptyList()
-)
+    val cars: LoadState<List<CarListItem>> = LoadState.Loading
+) {
+    // Same rules as CarFilter.validate() on the server, so its 400 is never the feedback.
+    val canSearch: Boolean
+        get() = with(filters) {
+            maxPrice.isBlankOrNotNegative() && maxDistanceKm.isBlankOrNotNegative() &&
+                (if (startTime == null || endTime == null) startTime == endTime else endTime > startTime)
+        }
+}
+
+private fun String.isBlankOrNotNegative(): Boolean = isBlank() || (toDecimalOrNull() ?: -1.0) >= 0
 
 // TODO: replace fixed location with GPS (expect/actual)
-private const val FixedLatitude = 51.5890
-private const val FixedLongitude = 4.7760
+private const val FIXED_LATITUDE = 51.5890
+private const val FIXED_LONGITUDE = 4.7760
 
-/** State and events of the search screen (S01). */
-class HomeViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel() {
+class HomeViewModel(
+    private val carRepository: CarRepository,
+    private val savedStateHandle: SavedStateHandle
+) : ViewModel() {
 
     val uiState: StateFlow<HomeUiState>
         field = MutableStateFlow(
@@ -33,13 +51,19 @@ class HomeViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
             )
         )
 
-    init {
-        uiState.update { it.copy(cars = searchCars(it.lastSearch ?: SearchFilters(), FixedLatitude, FixedLongitude)) }
+    // The server has no text search, so the query filters this result in the app.
+    private var foundCars: LoadState<List<CarListItem>> = LoadState.Loading
+    private var searchJob: Job? = null
+
+    init { refresh() }
+
+    fun refresh() {
+        search(uiState.value.lastSearch ?: SearchFilters())
     }
 
     fun onQueryChange(query: String) {
         savedStateHandle[QUERY] = query
-        uiState.update { it.copy(query = query) }
+        uiState.update { it.copy(query = query, cars = foundCars.matching(query)) }
     }
 
     fun onFiltersChange(filters: SearchFilters) {
@@ -48,28 +72,41 @@ class HomeViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel(
     }
 
     fun onSearch() {
+        if (!uiState.value.canSearch) return
         val filters = uiState.value.filters
         savedStateHandle.setJson(LAST_SEARCH, filters)
-        uiState.update { it.copy(lastSearch = filters, cars = searchCars(filters, FixedLatitude, FixedLongitude)) }
+        uiState.update { it.copy(lastSearch = filters) }
+        search(filters)
     }
 
     fun onRestoreLastSearch() {
         uiState.value.lastSearch?.let { onFiltersChange(it) }
     }
 
+    private fun search(filters: SearchFilters) {
+        searchJob?.cancel()
+        searchJob = loadBlock({ cars ->
+            foundCars = cars
+            uiState.update { it.copy(cars = cars.matching(it.query)) }
+        }) {
+            val timeZone = TimeZone.currentSystemDefault()
+            carRepository.searchCars(
+                latitude = FIXED_LATITUDE,
+                longitude = FIXED_LONGITUDE,
+                maxPrice = filters.maxPrice.toDecimalOrNull(),
+                maxDistanceKm = filters.maxDistanceKm.toDecimalOrNull(),
+                startTime = filters.startTime?.toInstant(timeZone),
+                endTime = filters.endTime?.toInstant(timeZone)
+            ).mapNotNull { it.toCarListItem(FIXED_LATITUDE, FIXED_LONGITUDE) }
+        }
+    }
+
+    private fun LoadState<List<CarListItem>>.matching(query: String): LoadState<List<CarListItem>> =
+        if (this is LoadState.Success) LoadState.Success(value.filter { matchesQuery(it, query) }) else this
+
     private companion object {
         const val QUERY = "query"
         const val FILTERS = "filters"
         const val LAST_SEARCH = "lastSearch"
-    }
-}
-
-// TODO backend: GET /cars with the location and filters as query parameters instead of filtering SampleCars.all
-@Suppress("UNUSED_PARAMETER")
-private fun searchCars(filters: SearchFilters, latitude: Double, longitude: Double): List<CarListItem> {
-    val maxPrice = filters.maxPrice.toDecimalOrNull()
-    val maxDistance = filters.maxDistanceKm.toDecimalOrNull()
-    return SampleCars.all.filter { car ->
-        (maxPrice == null || car.pricePerDay <= maxPrice) && (maxDistance == null || car.distanceKm <= maxDistance)
     }
 }

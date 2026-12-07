@@ -8,7 +8,6 @@ import kotlin.time.Instant
 import kotlinx.datetime.LocalTime
 import nl.carsharing.app.ui.models.*
 
-// TODO backend: the ViewModels load these from the server; then only the previews use them
 internal object SampleCars {
     val yarisCar = ICECar(
         id = 1,
