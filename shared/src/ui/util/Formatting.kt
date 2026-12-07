@@ -10,6 +10,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.format.char
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.CarDetail
+import nl.carsharing.app.ui.models.FieldError
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -69,6 +70,19 @@ fun CarDetail.consumptionText(): String? = consumption?.let {
 @Composable
 fun CarDetail.capacityText(): String =
     stringResource(energyType.capacityUnit, formatTrimmed(capacity, 2, stringResource(Res.string.decimal_separator)))
+
+@Composable
+fun FieldError.text(): String {
+    val separator = stringResource(Res.string.decimal_separator)
+    return when (this) {
+        FieldError.Required -> stringResource(Res.string.form_error_required)
+        FieldError.NotANumber -> stringResource(Res.string.form_error_not_a_number)
+        FieldError.LicensePlate -> stringResource(Res.string.form_error_license_plate)
+        is FieldError.TooLong -> stringResource(Res.string.form_error_too_long, maxLength)
+        is FieldError.OutOfRange ->
+            stringResource(Res.string.form_error_range, formatTrimmed(min, 2, separator), formatTrimmed(max, 2, separator))
+    }
+}
 
 /** Formats [value] as `HH:mm`, without seconds. */
 fun formatTime(value: LocalTime): String =

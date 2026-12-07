@@ -11,8 +11,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.ui.models.CarDetailsErrors
 import nl.carsharing.app.ui.models.CarDetailsForm
-import nl.carsharing.app.ui.models.canSave
+import nl.carsharing.app.ui.models.errors
+import nl.carsharing.app.ui.models.hasChanges
 import nl.carsharing.app.ui.models.toCarChangeDto
 import nl.carsharing.app.ui.models.toCarDetailsForm
 import org.jetbrains.compose.resources.StringResource
@@ -28,8 +30,9 @@ sealed interface EditCarUiState {
         val location: LocationResponse? = null,
         val status: SubmitStatus = SubmitStatus.Idle
     ) : EditCarUiState {
+        val errors: CarDetailsErrors = form.errors(original)
         val canSave: Boolean
-            get() = form.canSave(original) && status != SubmitStatus.Loading
+            get() = errors.none && form.hasChanges(original) && status != SubmitStatus.Loading
     }
 
     data class Error(val message: StringResource) : EditCarUiState

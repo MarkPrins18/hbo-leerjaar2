@@ -126,6 +126,11 @@
     <string name="form_road_tax">Wegenbelasting (€/kwartaal)</string>
     <string name="form_road_tax_placeholder">98</string>
     <string name="form_save">Opslaan</string>
+    <string name="form_error_required">Verplicht</string>
+    <string name="form_error_not_a_number">Geen geldig getal</string>
+    <string name="form_error_license_plate">Geen Nederlands kenteken (bijv. AB-123-C)</string>
+    <string name="form_error_too_long">Maximaal %1$d tekens</string>
+    <string name="form_error_range">Tussen %1$s en %2$s</string>
     <string name="car_error_plate_exists">Dit kenteken is al geregistreerd</string>
     <string name="car_import_error_invalid">Controleer het kenteken (bijv. AB-123-C) en de capaciteit</string>
     <string name="car_import_error_rdw_rejected">Geen voertuig gevonden bij de RDW, of de gekozen aandrijving klopt niet</string>

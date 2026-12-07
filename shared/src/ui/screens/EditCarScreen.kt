@@ -111,9 +111,9 @@ private fun EditCarForm(
         PhotoCarousel(uiState.photoCount, currentPhoto, onPhotoChange, photoModifier)
         AddPhotoTile(onAddPhoto, photoModifier.fillMaxWidth())
         LocationRow(uiState.location, onSetLocation)
-        CarSection(uiState.form, onFormChange)
-        DriveSection(uiState.form, onFormChange)
-        OtherSection(uiState.form, onFormChange)
+        CarSection(uiState.form, uiState.errors, onFormChange)
+        DriveSection(uiState.form, uiState.errors, onFormChange)
+        OtherSection(uiState.form, uiState.errors, onFormChange)
         PrimaryButton(
             text = stringResource(Res.string.form_save),
             onClick = onSave,
@@ -125,43 +125,49 @@ private fun EditCarForm(
 }
 
 @Composable
-private fun CarSection(form: CarDetailsForm, onFormChange: (CarDetailsForm) -> Unit) {
+private fun CarSection(form: CarDetailsForm, errors: CarDetailsErrors, onFormChange: (CarDetailsForm) -> Unit) {
     SectionHeader(stringResource(Res.string.detail_car))
     TextFormRow(
         stringResource(Res.string.detail_license_plate),
         form.licensePlate,
-        placeholder = stringResource(Res.string.detail_license_plate_placeholder)
+        placeholder = stringResource(Res.string.detail_license_plate_placeholder),
+        error = errors.licensePlate?.text()
     ) { onFormChange(form.copy(licensePlate = it)) }
     TextFormRow(
         stringResource(Res.string.form_brand),
         form.brand,
-        placeholder = stringResource(Res.string.form_brand_placeholder)
+        placeholder = stringResource(Res.string.form_brand_placeholder),
+        error = errors.brand?.text()
     ) { onFormChange(form.copy(brand = it)) }
     TextFormRow(
         stringResource(Res.string.form_model),
         form.model,
-        placeholder = stringResource(Res.string.form_model_placeholder)
+        placeholder = stringResource(Res.string.form_model_placeholder),
+        error = errors.model?.text()
     ) { onFormChange(form.copy(model = it)) }
     TextFormRow(
         stringResource(Res.string.detail_trim),
         form.trim,
-        placeholder = stringResource(Res.string.detail_trim_placeholder)
+        placeholder = stringResource(Res.string.detail_trim_placeholder),
+        error = errors.trim?.text()
     ) { onFormChange(form.copy(trim = it)) }
     TextFormRow(
         stringResource(Res.string.form_production_year),
         form.productionYear,
         number = true,
-        placeholder = stringResource(Res.string.form_production_year_placeholder)
+        placeholder = stringResource(Res.string.form_production_year_placeholder),
+        error = errors.productionYear?.text()
     ) { onFormChange(form.copy(productionYear = it)) }
     TextFormRow(
         stringResource(Res.string.detail_color),
         form.color,
-        placeholder = stringResource(Res.string.detail_color_placeholder)
+        placeholder = stringResource(Res.string.detail_color_placeholder),
+        error = errors.color?.text()
     ) { onFormChange(form.copy(color = it)) }
 }
 
 @Composable
-private fun DriveSection(form: CarDetailsForm, onFormChange: (CarDetailsForm) -> Unit) {
+private fun DriveSection(form: CarDetailsForm, errors: CarDetailsErrors, onFormChange: (CarDetailsForm) -> Unit) {
     val energy = form.energyType
     SectionHeader(stringResource(Res.string.form_drive))
     if (energy.isFuel) {
@@ -178,13 +184,15 @@ private fun DriveSection(form: CarDetailsForm, onFormChange: (CarDetailsForm) ->
         stringResource(energy.drive.capacityLabel),
         form.capacity,
         number = true,
-        placeholder = stringResource(energy.drive.capacityPlaceholder)
+        placeholder = stringResource(energy.drive.capacityPlaceholder),
+        error = errors.capacity?.text()
     ) { onFormChange(form.copy(capacity = it)) }
     TextFormRow(
         stringResource(energy.drive.consumptionLabel),
         form.consumption,
         number = true,
-        placeholder = stringResource(energy.drive.consumptionPlaceholder)
+        placeholder = stringResource(energy.drive.consumptionPlaceholder),
+        error = errors.consumption?.text()
     ) { onFormChange(form.copy(consumption = it)) }
     if (energy.isFuel) {
         CheckboxFormRow(stringResource(Res.string.detail_automatic), form.automaticTransmission) {
@@ -194,7 +202,7 @@ private fun DriveSection(form: CarDetailsForm, onFormChange: (CarDetailsForm) ->
 }
 
 @Composable
-private fun OtherSection(form: CarDetailsForm, onFormChange: (CarDetailsForm) -> Unit) {
+private fun OtherSection(form: CarDetailsForm, errors: CarDetailsErrors, onFormChange: (CarDetailsForm) -> Unit) {
     SectionHeader(stringResource(Res.string.form_other))
     FormRow(stringResource(Res.string.form_vehicle_type)) { fieldModifier ->
         DropdownField(
@@ -204,19 +212,22 @@ private fun OtherSection(form: CarDetailsForm, onFormChange: (CarDetailsForm) ->
             modifier = fieldModifier
         )
     }
-    FormRow(stringResource(Res.string.form_seats_doors)) { fieldModifier ->
+    // One message for two fields; the red border shows which one it is about
+    FormRow(stringResource(Res.string.form_seats_doors), error = (errors.seats ?: errors.doors)?.text()) { fieldModifier ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = fieldModifier) {
             NumberField(
                 form.seats,
                 { onFormChange(form.copy(seats = it)) },
                 Modifier.weight(1f),
-                stringResource(Res.string.form_seats_placeholder)
+                stringResource(Res.string.form_seats_placeholder),
+                isError = errors.seats != null
             )
             NumberField(
                 form.doors,
                 { onFormChange(form.copy(doors = it)) },
                 Modifier.weight(1f),
-                stringResource(Res.string.form_doors_placeholder)
+                stringResource(Res.string.form_doors_placeholder),
+                isError = errors.doors != null
             )
         }
     }
@@ -224,19 +235,22 @@ private fun OtherSection(form: CarDetailsForm, onFormChange: (CarDetailsForm) ->
         stringResource(Res.string.form_weight),
         form.readyToDriveWeightKg,
         number = true,
-        placeholder = stringResource(Res.string.form_weight_placeholder)
+        placeholder = stringResource(Res.string.form_weight_placeholder),
+        error = errors.readyToDriveWeightKg?.text()
     ) { onFormChange(form.copy(readyToDriveWeightKg = it)) }
     TextFormRow(
         stringResource(Res.string.form_co2),
         form.co2Emission,
         number = true,
-        placeholder = stringResource(Res.string.form_co2_placeholder)
+        placeholder = stringResource(Res.string.form_co2_placeholder),
+        error = errors.co2Emission?.text()
     ) { onFormChange(form.copy(co2Emission = it)) }
     TextFormRow(
         stringResource(Res.string.form_road_tax),
         form.roadTaxPerQuarter,
         number = true,
-        placeholder = stringResource(Res.string.form_road_tax_placeholder)
+        placeholder = stringResource(Res.string.form_road_tax_placeholder),
+        error = errors.roadTaxPerQuarter?.text()
     ) { onFormChange(form.copy(roadTaxPerQuarter = it)) }
 }
 

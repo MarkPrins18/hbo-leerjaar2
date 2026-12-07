@@ -9,9 +9,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.ui.models.CarImportErrors
 import nl.carsharing.app.ui.models.CarImportForm
+import nl.carsharing.app.ui.models.errors
+import nl.carsharing.app.ui.models.isComplete
 import nl.carsharing.app.ui.models.toCarDto
-import nl.carsharing.app.ui.util.toDecimalOrNull
 
 data class AddCarUiState(
     val form: CarImportForm = CarImportForm(),
@@ -19,11 +21,9 @@ data class AddCarUiState(
     val createdCarId: Int? = null,
     val status: SubmitStatus = SubmitStatus.Idle
 ) {
-    // Without a capacity the server answers 422, which would read as "unknown at the RDW"
+    val errors: CarImportErrors = form.errors()
     val canSubmit: Boolean
-        get() = form.licensePlate.isNotBlank() &&
-            (form.capacity.toDecimalOrNull() ?: 0.0) > 0.0 &&
-            status != SubmitStatus.Loading
+        get() = form.isComplete && errors.none && status != SubmitStatus.Loading
 }
 
 class AddCarViewModel(

@@ -35,6 +35,14 @@ Elk invoerveld loopt via `ui/components/CompactTextField.kt` (of een wrapper). G
   - Taalonafhankelijk (kenteken `AB-123-C`, gehele getallen `2021`/`15000`, merk/model `Toyota`/`Yaris`, `1.5 Hybrid`) → **alleen** `values/strings.xml`.
   - Taalafhankelijk (decimaal `3,8` ↔ `3.8`, kleur `Wit` ↔ `White`, alles met woorden) → in **beide** `values/` en `values-en/`.
 - Gebruik: `placeholder = stringResource(Res.string.x_placeholder)`.
+
+### Veldfouten
+De app controleert een formulier per veld met dezelfde grenzen als de server, zodat de gebruiker ziet wélk veld fout is in plaats van alleen `error_invalid_input` (400). Toegepast op AddCar en EditCar (projectkeuze).
+- **Grenzen:** `ui/models/CarFormValidation.kt` is een kopie van `server/src/services/CarValidation.kt` (kenteken, lengtes, bouwjaar 1900 t/m volgend jaar, stoelen, deuren, gewicht, verbruik, CO2, wegenbelasting, capaciteit per aandrijving). Wijzig je een grens op de server, wijzig hem dan hier ook. Niet in `contracts`: die bevat alleen `@Serializable` klassen (`CLAUDE.md`).
+- **Model:** `FieldError` (`Required`, `NotANumber`, `LicensePlate`, `TooLong(max)`, `OutOfRange(min, max)`); per formulier een `errors()` die een data class met een `FieldError?` per veld geeft (`CarImportErrors`, `CarDetailsErrors`) met `none`. De UiState houdt `val errors = form.errors(…)` en `canSubmit`/`canSave` gebruikt `errors.none`.
+- **Leeg:** een veld dat nog leeg is (nieuw formulier) is geen fout; de knop blijft uit via `isComplete`. Bij bewerken is een leeggemaakt veld `Required` als het een waarde had: de server kan een veld niet leegmaken.
+- **Tonen** (compact, geen extra kader): `TextFormRow(…, error = errors.x?.text())` geeft het veld een rode rand (`isError` op `CompactTextField`/`NumberField`) en een korte regel eronder (`FieldErrorText`, bodySmall, `errorText`). Twee velden onder één label (stoelen/deuren): `isError` per veld, één `error` op de `FormRow`. Een veld zonder `TextFormRow`: `CompactTextField(isError = …)` + `FieldErrorText`. De tekst komt van `FieldError.text()` (`ui/util/Formatting.kt`); getallen met het decimaalteken van de taal.
+- De serverfout (`submit`) blijft de vangnet-melding onder de knop.
 - Geen placeholder voor wachtwoorden en dropdowns.
 - Eén keuze uit een paar opties als chips (aandrijving in AddCar, soort probleem in de meldingsdialoog van Account): `ChoiceChips(options, selected, onSelect) { label }` uit `Chip.kt`. Die geeft elke chip `selectable(role = Role.RadioButton)` in een `selectableGroup()`, zodat een schermlezer "keuzerondje, geselecteerd" zegt. Niet zelf `Chip` + `clickable`: dan mist de keuze-semantiek.
 

@@ -13,6 +13,7 @@ import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.util.*
 import nl.carsharing.app.ui.viewmodels.AddCarUiState
 import nl.carsharing.app.ui.viewmodels.AddCarViewModel
 import nl.carsharing.app.ui.viewmodels.SubmitStatus
@@ -55,6 +56,7 @@ fun AddCarContent(
     modifier: Modifier = Modifier
 ) {
     val form = uiState.form
+    val errors = uiState.errors
     ScreenScaffold(stringResource(Res.string.form_add_title), NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -68,15 +70,18 @@ fun AddCarContent(
                 value = form.licensePlate,
                 onValueChange = { onFormChange(form.copy(licensePlate = it)) },
                 placeholder = stringResource(Res.string.detail_license_plate_placeholder),
+                isError = errors.licensePlate != null,
                 modifier = Modifier.fillMaxWidth()
             )
+            errors.licensePlate?.let { FieldErrorText(it.text()) }
             Text(stringResource(Res.string.form_drive), style = MaterialTheme.typography.bodyMedium)
             ChoiceChips(DriveType.entries, form.driveType, { onFormChange(form.copy(driveType = it)) }) { stringResource(it.label) }
             TextFormRow(
                 stringResource(form.driveType.capacityLabel),
                 form.capacity,
                 number = true,
-                placeholder = stringResource(form.driveType.capacityPlaceholder)
+                placeholder = stringResource(form.driveType.capacityPlaceholder),
+                error = errors.capacity?.text()
             ) {
                 onFormChange(form.copy(capacity = it))
             }

@@ -56,8 +56,8 @@ class CarRepository(private val client: HttpClient) {
   | `FuelCostResponse.toFuelCostDetail()` | alleen bedragen; het label van de prijs komt van `energyType.drive.priceLabel` |
   | `CarImportForm.toCarDto()` | capaciteit in het veld van de gekozen aandrijving |
   | `Car.toCarDetailsForm(decimalSeparator)` | separator komt van het scherm (`stringResource(Res.string.decimal_separator)` → `parametersOf`, zie `uistate.md` sectie 3), nooit `getString` in de ViewModel; alleen invoervelden (geen locatie/foto's, zie `uistate.md` sectie 6) |
-  | `CarDetailsForm.canSave(original: Car)` | elk getal leesbaar en geen veld leeggemaakt: de server kan een veld niet leegmaken (`null` = ongewijzigd) |
-  | `CarDetailsForm.toCarChangeDto(original: Car)` | alleen gewijzigde velden (`null` = ongewijzigd); eerst `canSave`, anders wordt een onleesbaar getal stil `null` |
+  | `CarDetailsForm.toCarChangeDto(original: Car)` | alleen gewijzigde velden (`null` = ongewijzigd); eerst `errors(original).none`, anders wordt een onleesbaar getal stil `null` |
+  | `CarDetailsForm.hasChanges(original: Car)` | `toCarChangeDto` is niet leeg; zonder wijziging geen PATCH |
 - Getallen uit een invoerveld lezen: `String.toDecimalOrNull()` (`ui/util/Formatting.kt`, komma of punt), niet zelf `toDouble()`.
 
 ## 3. Fouten: één route

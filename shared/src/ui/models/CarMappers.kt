@@ -128,30 +128,7 @@ fun Car.toCarDetailsForm(decimalSeparator: String): CarDetailsForm {
     )
 }
 
-/**
- * Whether [toCarChangeDto] can send every field: each number readable and no field emptied. The server
- * reads `null` as "unchanged" and cannot empty a field, so only a field without a value may stay empty.
- */
-fun CarDetailsForm.canSave(original: Car): Boolean {
-    fun field(text: String, old: Any?, read: (String) -> Any? = { it }) = if (text.isBlank()) old == null else read(text) != null
-    val int = { text: String -> text.trim().toIntOrNull() }
-    val decimal = { text: String -> text.toDecimalOrNull() }
-    return field(licensePlate, original.licensePlate) &&
-        field(brand, original.brand) &&
-        field(model, original.model) &&
-        field(trim, original.trim) &&
-        field(productionYear, original.productionYear, int) &&
-        field(color, original.color) &&
-        field(seats, original.seats, int) &&
-        field(doors, original.doors, int) &&
-        field(readyToDriveWeightKg, original.readyToDriveWeightKg, int) &&
-        field(capacity, original.capacity, decimal) &&
-        field(consumption, original.consumptionCombined, decimal) &&
-        field(co2Emission, original.co2EmissionCombined, decimal) &&
-        field(roadTaxPerQuarter, original.roadTaxPerQuarter, decimal)
-}
-
-/** Only the fields that differ from [original]; `null` means "unchanged" for the server. Check [canSave] first. */
+/** Only the fields that differ from [original]; `null` means "unchanged" for the server. Check [errors] first. */
 fun CarDetailsForm.toCarChangeDto(original: Car): CarChangeDto {
     fun <T> changed(new: T?, old: T?): T? = new.takeIf { it != old }
     val ice = original as? ICECar
@@ -177,3 +154,6 @@ fun CarDetailsForm.toCarChangeDto(original: Car): CarChangeDto {
         tankCapacityKgH2 = (original as? FCEVCar)?.let { changed(capacity, it.tankCapacityKgH2) }
     )
 }
+
+/** An empty [CarChangeDto] would change nothing on the server. Check [errors] first. */
+fun CarDetailsForm.hasChanges(original: Car): Boolean = toCarChangeDto(original) != CarChangeDto()

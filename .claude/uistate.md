@@ -101,13 +101,16 @@ sealed interface EditCarUiState {
         val photoCount: Int = 0,           // serverdata naast het formulier
         val location: LocationResponse? = null,
         val status: SubmitStatus = SubmitStatus.Idle
-    ) : EditCarUiState { val canSave: Boolean get() = form.canSave(original) && status != SubmitStatus.Loading }
+    ) : EditCarUiState {
+        val errors: CarDetailsErrors = form.errors(original)   // per veld, components.md *Veldfouten*
+        val canSave: Boolean get() = errors.none && form.hasChanges(original) && status != SubmitStatus.Loading
+    }
     data class Error(val message: StringResource) : EditCarUiState
 }
 ```
 - Wanneer: het formulier kan pas getoond worden na een request (bestaande gegevens bewerken). Begint het formulier leeg, dan de `data class` hierboven. Toegepast in `EditCarViewModel`.
 - Velden wijzigen alleen in `Success`: `uiState.update { if (it is EditCarUiState.Success) it.copy(form = …) else it }`.
-- Knop alleen aan als het formulier te versturen is (`canSave`/`canSubmit` als property op de UiState, zoals `LoginUiState.canSubmit`); de ViewModel controleert hem ook vóór `submit`. Het scherm navigeert op `(uiState as? Success)?.status == SubmitStatus.Success`.
+- Knop alleen aan als het formulier te versturen is (`canSave`/`canSubmit` als property op de UiState, zoals `LoginUiState.canSubmit`); de ViewModel controleert hem ook vóór `submit`. Bij bewerken ook: minstens één wijziging (`hasChanges`), anders stuurt [Opslaan] een PATCH met alleen `null` en navigeert hij weg alsof er iets is opgeslagen. Het scherm navigeert op `(uiState as? Success)?.status == SubmitStatus.Success`.
 - `Error` is de laadfout; een fout bij opslaan zit in `status`.
 
 ### Scherm met blokken die los laden → data class met een `LoadState<T>` per blok
