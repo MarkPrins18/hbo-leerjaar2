@@ -56,7 +56,7 @@ sealed interface SubmitStatus {
 fun onSave() {
     uiState.update { it.copy(status = SubmitStatus.Loading) }
     viewModelScope.launch {
-        val status = submit(409 to Res.string.car_edit_error_plate_exists) {
+        val status = submit(409 to Res.string.car_error_plate_exists) {
             carRepository.updateCar(carId, form.toCarChangeDto())
         }
         uiState.update { it.copy(status = status) }
@@ -69,7 +69,7 @@ fun onSave() {
 **Eenmalig gevolg (navigeren na succes), één patroon** (projectkeuze; `koin.md` stap 6): de ViewModel zet `status = Success` (en eventueel het resultaat in de UiState, bv. `createdCarId`, binnen het `submit`-blok); het scherm reageert in `LaunchedEffect` en zet hem terug met `onNavigated()`, zodat het na rotatie/recompositie niet opnieuw afgaat. Geen `Channel`/`SharedFlow` voor events en geen losse `saved: Boolean`.
 ```kotlin
 // ViewModel
-val status = submit(409 to Res.string.car_import_error_plate_exists) {
+val status = submit(409 to Res.string.car_error_plate_exists) {
     val car = carRepository.importCar(form.toCarDto())
     uiState.update { it.copy(createdCarId = car.id) }
 }

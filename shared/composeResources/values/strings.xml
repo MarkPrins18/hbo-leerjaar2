@@ -125,6 +125,10 @@
     <string name="form_road_tax">Wegenbelasting (€/kwartaal)</string>
     <string name="form_road_tax_placeholder">98</string>
     <string name="form_save">Opslaan</string>
+    <string name="car_error_plate_exists">Dit kenteken is al geregistreerd</string>
+    <string name="car_import_error_invalid">Controleer het kenteken (bijv. AB-123-C) en de capaciteit</string>
+    <string name="car_import_error_rdw_rejected">Geen voertuig gevonden bij de RDW, of de gekozen aandrijving klopt niet</string>
+    <string name="car_import_error_rdw_unavailable">De RDW is nu niet bereikbaar, probeer het later opnieuw</string>
     <string name="cost_title">Kosten</string>
     <string name="cost_tco">Totale kosten (TCO)</string>
     <string name="cost_annual_km">Jaarkilometers</string>

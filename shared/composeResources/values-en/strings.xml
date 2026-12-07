@@ -100,6 +100,10 @@
     <string name="form_co2">CO2 emission (g/km)</string>
     <string name="form_road_tax">Road tax (€/quarter)</string>
     <string name="form_save">Save</string>
+    <string name="car_error_plate_exists">This licence plate is already registered</string>
+    <string name="car_import_error_invalid">Check the licence plate (e.g. AB-123-C) and the capacity</string>
+    <string name="car_import_error_rdw_rejected">No vehicle found at the RDW, or the chosen drive does not match</string>
+    <string name="car_import_error_rdw_unavailable">The RDW cannot be reached right now, please try again later</string>
     <string name="cost_title">Costs</string>
     <string name="cost_tco">Total cost (TCO)</string>
     <string name="cost_annual_km">Kilometres per year</string>

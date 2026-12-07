@@ -78,8 +78,8 @@ Generieke teksten (`errorMessage` in `ui/viewmodels/ErrorMessage.kt`):
 Geef per actie `status to tekst` mee; alleen statussen met een eigen betekenis, de rest blijft generiek:
 ```kotlin
 val status = submit(
-    409 to Res.string.car_import_error_plate_exists,
-    422 to Res.string.car_import_error_rdw_unknown
+    409 to Res.string.car_error_plate_exists,
+    422 to Res.string.car_import_error_rdw_rejected
 ) {
     carRepository.importCar(request)
 }
@@ -88,7 +88,7 @@ fun refresh() = load(uiState, CarDetailUiState.Loading, CarDetailUiState::Error,
     CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail(), carRepository.rentalTerms(carId)?.toRentalTermsDetail())
 }
 ```
-- Tekst toevoegen: nieuwe key `<feature>_error_<wat>` in `values/strings.xml` én `values-en/strings.xml`.
+- Tekst toevoegen: nieuwe key `<feature>_error_<wat>` in `values/strings.xml` én `values-en/strings.xml`. Dezelfde betekenis in meer schermen = één key (`car_error_plate_exists` bij importeren én bewerken).
 - Geen eigen `when (status)` of try/catch in de ViewModel; geen generieke tekst (401/403/404/netwerk) opnieuw definiëren.
 - Welke status een endpoint geeft: zie de `throw` in de service op de server (`server/src/services/`) en `server/src/StatusPages.kt`.
 

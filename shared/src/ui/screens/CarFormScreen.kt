@@ -19,8 +19,10 @@ import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.util.*
+import nl.carsharing.app.ui.viewmodels.AddCarUiState
 import nl.carsharing.app.ui.viewmodels.AddCarViewModel
 import nl.carsharing.app.ui.viewmodels.EditCarViewModel
+import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -36,15 +38,15 @@ fun AddCarScreen(
     viewModel: AddCarViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(uiState.createdCarId) {
-        uiState.createdCarId?.let {
-            onCarCreated(it)
+    LaunchedEffect(uiState.status) {
+        if (uiState.status == SubmitStatus.Success) {
+            onCarCreated(uiState.createdCarId!!)
             viewModel.onNavigated()
         }
     }
 
     AddCarContent(
-        form = uiState.form,
+        uiState = uiState,
         onFormChange = viewModel::onFormChange,
         onCheck = viewModel::onCheck,
         onBack = onBack,
@@ -88,13 +90,14 @@ fun EditCarScreen(
 
 @Composable
 fun AddCarContent(
-    form: CarImportForm,
+    uiState: AddCarUiState,
     onFormChange: (CarImportForm) -> Unit,
     onCheck: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val form = uiState.form
     ScreenScaffold(stringResource(Res.string.form_add_title), NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -136,8 +139,10 @@ fun AddCarContent(
             PrimaryButton(
                 text = stringResource(Res.string.form_check_rdw),
                 onClick = onCheck,
+                enabled = uiState.canSubmit,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
             )
+            SubmitFeedback(uiState.status)
         }
     }
 }
@@ -372,7 +377,7 @@ internal fun CarFormPreviewSingle(edit: Boolean) {
         )
     } else {
         AddCarContent(
-            form = SampleCars.importForm,
+            uiState = AddCarUiState(SampleCars.importForm),
             onFormChange = { },
             onCheck = { },
             onBack = { },
