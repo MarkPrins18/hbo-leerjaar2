@@ -230,7 +230,6 @@ private fun ColumnScope.MyCarSheetContent(
 
 @Composable
 private fun CarSummaryCard(item: MyCarItem, modifier: Modifier = Modifier) {
-    val separator = stringResource(Res.string.decimal_separator)
     val car = item.car
     val terms = item.terms
 
@@ -238,18 +237,8 @@ private fun CarSummaryCard(item: MyCarItem, modifier: Modifier = Modifier) {
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         SectionHeader(stringResource(Res.string.detail_car))
         car.trim?.let { DetailRow(stringResource(Res.string.detail_trim), it, labelWidth = SheetLabelWidth) }
-        car.consumption?.let {
-            DetailRow(
-                label = stringResource(Res.string.detail_consumption),
-                value = stringResource(car.energyType.consumptionUnit, formatDecimal(it, 1, separator)),
-                labelWidth = SheetLabelWidth
-            )
-        }
-        DetailRow(
-            label = stringResource(car.energyType.capacityLabel),
-            value = stringResource(car.energyType.capacityUnit, formatTrimmed(car.capacity, 2, separator)),
-            labelWidth = SheetLabelWidth
-        )
+        car.consumptionText()?.let { DetailRow(stringResource(Res.string.detail_consumption), it, labelWidth = SheetLabelWidth) }
+        DetailRow(stringResource(car.energyType.capacityLabel), car.capacityText(), labelWidth = SheetLabelWidth)
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         SectionHeader(stringResource(Res.string.my_cars_rental))
         if (terms == null) {

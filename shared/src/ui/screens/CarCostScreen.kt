@@ -104,8 +104,6 @@ fun CarCostContent(
 
 @Composable
 private fun CarHeader(car: CarDetail, modifier: Modifier = Modifier) {
-    val separator = stringResource(Res.string.decimal_separator)
-
     PhotoListRow(onClick = null, modifier = modifier) {
         Text(text = car.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
         Text(
@@ -115,9 +113,7 @@ private fun CarHeader(car: CarDetail, modifier: Modifier = Modifier) {
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(stringResource(car.energyType.label))
-            car.consumption?.let {
-                Chip(stringResource(car.energyType.consumptionUnit, formatDecimal(it, 1, separator)))
-            }
+            car.consumptionText()?.let { Chip(it) }
         }
     }
 }

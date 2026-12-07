@@ -9,6 +9,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.format.char
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.ui.models.CarDetail
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,6 +60,15 @@ fun formatMoney(value: Double, decimals: Int = 2): String = stringResource(
     Res.string.price_amount,
     formatDecimal(value, decimals, stringResource(Res.string.decimal_separator), stringResource(Res.string.grouping_separator))
 )
+
+@Composable
+fun CarDetail.consumptionText(): String? = consumption?.let {
+    stringResource(energyType.consumptionUnit, formatDecimal(it, 1, stringResource(Res.string.decimal_separator)))
+}
+
+@Composable
+fun CarDetail.capacityText(): String =
+    stringResource(energyType.capacityUnit, formatTrimmed(capacity, 2, stringResource(Res.string.decimal_separator)))
 
 /** Formats [value] as `HH:mm`, without seconds. */
 fun formatTime(value: LocalTime): String =

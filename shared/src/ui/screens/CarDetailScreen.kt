@@ -79,23 +79,12 @@ fun CarDetailContent(
 
 @Composable
 private fun CarCard(car: CarDetail, modifier: Modifier = Modifier) {
-    val separator = stringResource(Res.string.decimal_separator)
-    val unit = car.energyType
-
     DetailCard(stringResource(Res.string.detail_car), modifier) {
         DetailRow(stringResource(Res.string.detail_license_plate), car.licensePlate)
         car.trim?.let { DetailRow(stringResource(Res.string.detail_trim), it) }
         DetailRow(stringResource(Res.string.detail_color), car.color)
-        car.consumption?.let {
-            DetailRow(
-                stringResource(Res.string.detail_consumption),
-                stringResource(unit.consumptionUnit, formatDecimal(it, 1, separator))
-            )
-        }
-        DetailRow(
-            stringResource(unit.capacityLabel),
-            stringResource(unit.capacityUnit, formatTrimmed(car.capacity, 2, separator))
-        )
+        car.consumptionText()?.let { DetailRow(stringResource(Res.string.detail_consumption), it) }
+        DetailRow(stringResource(car.energyType.capacityLabel), car.capacityText())
     }
 }
 
