@@ -30,8 +30,8 @@ private val AllPhones: List<@Composable (Modifier) -> Unit> = listOf(
     { CarDetailPreviewSingle(modifier = it) },
     { MyCarsPreviewSingle(sheetOpen = false) },
     { MyCarsPreviewSingle(sheetOpen = true) },
-    { CarFormPreviewSingle(details = false) },
-    { CarFormPreviewSingle(details = true) },
+    { CarFormPreviewSingle(edit = false) },
+    { CarFormPreviewSingle(edit = true) },
     { CarCostPreviewSingle(modifier = it) }
 )
 

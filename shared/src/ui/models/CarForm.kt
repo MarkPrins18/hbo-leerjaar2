@@ -5,10 +5,28 @@ import kotlinx.serialization.Serializable
 import nl.carsharing.app.resources.*
 import org.jetbrains.compose.resources.StringResource
 
-enum class DriveType(val label: StringResource, val capacityLabel: StringResource) {
-    Fuel(Res.string.drive_fuel, Res.string.form_tank_capacity_l),
-    Electric(Res.string.fuel_electric, Res.string.form_battery_capacity_kwh),
-    Hydrogen(Res.string.fuel_hydrogen, Res.string.form_tank_capacity_kg)
+enum class DriveType(
+    val label: StringResource,
+    val capacityLabel: StringResource,
+    val capacityPlaceholder: StringResource,
+    val consumptionLabel: StringResource,
+    val consumptionPlaceholder: StringResource
+) {
+    Fuel(
+        Res.string.drive_fuel,
+        Res.string.form_tank_capacity_l, Res.string.form_tank_capacity_l_placeholder,
+        Res.string.form_consumption_l, Res.string.form_consumption_l_placeholder
+    ),
+    Electric(
+        Res.string.fuel_electric,
+        Res.string.form_battery_capacity_kwh, Res.string.form_battery_capacity_kwh_placeholder,
+        Res.string.form_consumption_kwh, Res.string.form_consumption_kwh_placeholder
+    ),
+    Hydrogen(
+        Res.string.fuel_hydrogen,
+        Res.string.form_tank_capacity_kg, Res.string.form_tank_capacity_kg_placeholder,
+        Res.string.form_consumption_kg, Res.string.form_consumption_kg_placeholder
+    )
 }
 
 @Serializable

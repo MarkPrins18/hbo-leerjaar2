@@ -27,7 +27,7 @@ Elk invoerveld loopt via `ui/components/CompactTextField.kt` (of een wrapper). G
 
 - **Placeholder** = grijze voorbeeldtekst (`onSurfaceVariant`), alleen zichtbaar zolang het veld leeg is; verdwijnt zodra je typt. Het is geen standaardwaarde: de state blijft `""`.
 - Elk vrij tekst-/getalveld krijgt een placeholder. Waarde uit de wireframe (`diagrams/wireframes/Sxx_*.puml`); toont de wireframe een leeg veld, kies een realistisch voorbeeld (liefst gelijk aan de voorbeelddata).
-- **Sleutel:** label-sleutel `x` → `x_placeholder` (bv. `form_brand` → `form_brand_placeholder`, `home_search_placeholder`). Twee velden onder één label: eigen sleutel per veld (`form_seats_placeholder`, `form_doors_placeholder`). Wisselt het label per type (aandrijving), dan ook de placeholder (helper naast de label-helper, zie `capacityPlaceholder` in `CarFormScreen.kt`).
+- **Sleutel:** label-sleutel `x` → `x_placeholder` (bv. `form_brand` → `form_brand_placeholder`, `home_search_placeholder`). Twee velden onder één label: eigen sleutel per veld (`form_seats_placeholder`, `form_doors_placeholder`). Wisselt het label per type (aandrijving), dan staan label en placeholder als property op het enum, één bron per begrip (`DriveType.capacityLabel`/`capacityPlaceholder`; vanaf een `EnergyType` via `energy.drive`). Geen `when`-helpers in het scherm.
 - **`values/` vs `values-en/`:**
   - Taalonafhankelijk (kenteken `AB-123-C`, gehele getallen `2021`/`15000`, merk/model `Toyota`/`Yaris`, `1.5 Hybrid`) → **alleen** `values/strings.xml`.
   - Taalafhankelijk (decimaal `3,8` ↔ `3.8`, kleur `Wit` ↔ `White`, alles met woorden) → in **beide** `values/` en `values-en/`.

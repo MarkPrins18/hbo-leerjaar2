@@ -25,7 +25,7 @@ import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-private val FuelTypes = listOf(EnergyType.Petrol, EnergyType.Diesel, EnergyType.Lpg)
+private val FuelTypes = EnergyType.entries.filter { it.isFuel }
 
 @Composable
 fun AddCarScreen(
@@ -71,7 +71,7 @@ fun EditCarScreen(
         }
     }
 
-    CarDetailsContent(
+    EditCarContent(
         form = uiState.form,
         onFormChange = viewModel::onFormChange,
         currentPhoto = currentPhoto,
@@ -124,7 +124,7 @@ fun AddCarContent(
                 stringResource(form.driveType.capacityLabel),
                 form.capacity,
                 number = true,
-                placeholder = stringResource(capacityPlaceholder(form.driveType))
+                placeholder = stringResource(form.driveType.capacityPlaceholder)
             ) {
                 onFormChange(form.copy(capacity = it))
             }
@@ -143,7 +143,7 @@ fun AddCarContent(
 }
 
 @Composable
-fun CarDetailsContent(
+fun EditCarContent(
     form: CarDetailsForm,
     onFormChange: (CarDetailsForm) -> Unit,
     currentPhoto: Int,
@@ -216,18 +216,18 @@ fun CarDetailsContent(
                 }
             }
             TextFormRow(
-                stringResource(capacityLabel(energy)),
+                stringResource(energy.drive.capacityLabel),
                 form.capacity,
                 number = true,
-                placeholder = stringResource(capacityPlaceholder(energy))
+                placeholder = stringResource(energy.drive.capacityPlaceholder)
             ) {
                 onFormChange(form.copy(capacity = it))
             }
             TextFormRow(
-                stringResource(consumptionLabel(energy)),
+                stringResource(energy.drive.consumptionLabel),
                 form.consumption,
                 number = true,
-                placeholder = stringResource(consumptionPlaceholder(energy))
+                placeholder = stringResource(energy.drive.consumptionPlaceholder)
             ) {
                 onFormChange(form.copy(consumption = it))
             }
@@ -295,36 +295,6 @@ fun CarDetailsContent(
     }
 }
 
-private fun capacityLabel(energy: EnergyType): StringResource = when {
-    energy.isFuel -> Res.string.form_tank_capacity_l
-    energy == EnergyType.Electric -> Res.string.form_battery_capacity_kwh
-    else -> Res.string.form_tank_capacity_kg
-}
-
-private fun consumptionLabel(energy: EnergyType): StringResource = when {
-    energy.isFuel -> Res.string.form_consumption_l
-    energy == EnergyType.Electric -> Res.string.form_consumption_kwh
-    else -> Res.string.form_consumption_kg
-}
-
-private fun capacityPlaceholder(energy: EnergyType): StringResource = when {
-    energy.isFuel -> Res.string.form_tank_capacity_l_placeholder
-    energy == EnergyType.Electric -> Res.string.form_battery_capacity_kwh_placeholder
-    else -> Res.string.form_tank_capacity_kg_placeholder
-}
-
-private fun capacityPlaceholder(drive: DriveType): StringResource = when (drive) {
-    DriveType.Fuel -> Res.string.form_tank_capacity_l_placeholder
-    DriveType.Electric -> Res.string.form_battery_capacity_kwh_placeholder
-    DriveType.Hydrogen -> Res.string.form_tank_capacity_kg_placeholder
-}
-
-private fun consumptionPlaceholder(energy: EnergyType): StringResource = when {
-    energy.isFuel -> Res.string.form_consumption_l_placeholder
-    energy == EnergyType.Electric -> Res.string.form_consumption_kwh_placeholder
-    else -> Res.string.form_consumption_kg_placeholder
-}
-
 private fun vehicleTypeLabel(type: VehicleType): StringResource = when (type) {
     VehicleType.PASSENGER_CAR -> Res.string.vehicle_passenger_car
     VehicleType.LIGHT_COMMERCIAL_VEHICLE -> Res.string.vehicle_light_commercial
@@ -382,13 +352,13 @@ private fun LocationRow(
 }
 
 @Composable
-internal fun CarFormPreviewSingle(details: Boolean) {
+internal fun CarFormPreviewSingle(edit: Boolean) {
     val phone = Modifier
         .width(360.dp)
         .fillMaxHeight()
         .border(BorderRegular, MaterialTheme.colorScheme.outline)
-    if (details) {
-        CarDetailsContent(
+    if (edit) {
+        EditCarContent(
             form = SampleCars.detailsForm,
             onFormChange = { },
             currentPhoto = 0,
@@ -418,8 +388,8 @@ internal fun CarFormPreviewRow() {
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
     ) {
-        CarFormPreviewSingle(details = false)
-        CarFormPreviewSingle(details = true)
+        CarFormPreviewSingle(edit = false)
+        CarFormPreviewSingle(edit = true)
     }
 }
 
