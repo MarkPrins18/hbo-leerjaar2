@@ -128,9 +128,9 @@ private fun AppContent() {
             entry<Route.Search> {
                 HomeScreen(onCarClick = { navigate(Route.CarDetail(it)) }, onTabClick = onTabClick)
             }
-            entry<Route.CarDetail> {
-                // TODO backend: pass route.carId to CarDetailScreen so it loads that car instead of the sample car
+            entry<Route.CarDetail> { route ->
                 CarDetailScreen(
+                    carId = route.carId,
                     onBack = goBack,
                     onRentClick = { navigateLoggedIn(Route.Reservation(it)) },
                     onTabClick = onTabClick

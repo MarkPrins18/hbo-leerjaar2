@@ -17,17 +17,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import nl.carsharing.app.ui.screens.CarCostScreen
-import nl.carsharing.app.ui.screens.CarDetailScreen
+import nl.carsharing.app.ui.screens.CarDetailPreviewSingle
 import nl.carsharing.app.ui.screens.CarFormPreviewSingle
-import nl.carsharing.app.ui.screens.HomeScreen
+import nl.carsharing.app.ui.screens.HomePreviewSingle
 import nl.carsharing.app.ui.screens.MyCarsPreviewSingle
 
 private const val PhoneWidth = 360
 private const val PhoneHeight = 800
 
 private val AllPhones: List<@Composable (Modifier) -> Unit> = listOf(
-    { HomeScreen(modifier = it) },
-    { CarDetailScreen(modifier = it) },
+    { HomePreviewSingle(modifier = it) },
+    { CarDetailPreviewSingle(modifier = it) },
     { MyCarsPreviewSingle(sheetOpen = false) },
     { MyCarsPreviewSingle(sheetOpen = true) },
     { CarFormPreviewSingle(details = false) },

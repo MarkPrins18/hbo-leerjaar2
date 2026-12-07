@@ -9,42 +9,36 @@ import androidx.compose.ui.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlinx.datetime.LocalTime
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.CarSharingTheme
 import nl.carsharing.app.ui.util.*
+import nl.carsharing.app.ui.viewmodels.CarDetailViewModel
 import org.jetbrains.compose.resources.*
-
-private val sampleTerms = RentalTermsDetail(
-    pricePerDay = 45.0,
-    pickupAddress = "Hoofdstraat 1, Breda",
-    pickupOpen = LocalTime(8, 0),
-    pickupClose = LocalTime(20, 0),
-    returnAddress = "Hoofdstraat 1, Breda",
-    returnOpen = LocalTime(8, 0),
-    returnClose = LocalTime(22, 0)
-)
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun CarDetailScreen(
+    carId: Int,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
     onRentClick: (Int) -> Unit = { },
-    onTabClick: (NavigationTab) -> Unit = { }
+    onTabClick: (NavigationTab) -> Unit = { },
+    viewModel: CarDetailViewModel = koinViewModel { parametersOf(carId) }
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
 
     CarDetailContent(
-        // TODO backend: load the car (GET /cars/{id}) and its terms (GET /cars/{id}/rental-terms) instead of sampleCar and sampleTerms
-        car = sampleCar,
-        terms = sampleTerms,
+        car = uiState.car,
+        terms = uiState.terms,
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
         onBack = onBack,
-        // TODO backend: use the loaded car's id instead of sampleCar.id
-        onRentClick = { onRentClick(sampleCar.id) },
+        onRentClick = { onRentClick(uiState.car.id) },
         onTabClick = onTabClick,
         modifier = modifier
     )
@@ -123,11 +117,25 @@ private fun RentRow(pricePerDay: Double, onRentClick: () -> Unit, modifier: Modi
     }
 }
 
+@Composable
+internal fun CarDetailPreviewSingle(modifier: Modifier = Modifier) {
+    CarDetailContent(
+        car = sampleCar,
+        terms = sampleTerms,
+        currentPhoto = 0,
+        onPhotoChange = { },
+        onBack = { },
+        onRentClick = { },
+        onTabClick = { },
+        modifier = modifier
+    )
+}
+
 @Preview
 @Composable
 private fun CarDetailScreenPreview() {
     CarSharingTheme {
-        CarDetailScreen()
+        CarDetailPreviewSingle()
     }
 }
 

@@ -276,24 +276,30 @@ private fun CarRow(car: CarListItem, onClick: () -> Unit, modifier: Modifier = M
     }
 }
 
+@Composable
+internal fun HomePreviewSingle(modifier: Modifier = Modifier) {
+    HomeContent(
+        query = "",
+        onQueryChange = { },
+        filtersExpanded = false,
+        onToggleFilters = { },
+        filters = SearchFilters(),
+        onFiltersChange = { },
+        onSearch = { },
+        lastSearch = sampleLastSearch,
+        onRestoreLastSearch = { },
+        cars = sampleCars,
+        onCarClick = { },
+        onTabClick = { },
+        modifier = modifier
+    )
+}
+
 @Preview
 @Composable
 private fun HomeScreenPreview() {
     CarSharingTheme {
-        HomeContent(
-            query = "",
-            onQueryChange = { },
-            filtersExpanded = false,
-            onToggleFilters = { },
-            filters = SearchFilters(),
-            onFiltersChange = { },
-            onSearch = { },
-            lastSearch = sampleLastSearch,
-            onRestoreLastSearch = { },
-            cars = sampleCars,
-            onCarClick = { },
-            onTabClick = { }
-        )
+        HomePreviewSingle()
     }
 }
 
