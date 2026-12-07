@@ -3,10 +3,12 @@
 Hoe we in dit project testen. Basis voor nieuwe tests en voor de e2e-testskill.
 Voorbeeld van alle drie de lagen: `server/test/PhotoUploadTest.kt`.
 
+**Alleen de backend (`server`) heeft tests.** De app (`shared`, `androidApp`, `iosApp`) krijgt er geen: geen UI-tests, geen ViewModel-tests, geen unit tests van pure functies en geen fakes of test-interfaces (besluit gebruiker, 2026-12-07). Schrijf ze ook niet als een voorbeeldrepo (`voorbeelden.md`) of de slides ze wel hebben; de app controleer je met `.\kotlin.bat build` en op een toestel (`device-testing.md`).
+
 ## Draaien
 - `.\kotlin.bat test` (Linux/macOS: `./kotlin test`). Geen Gradle.
-- Tests staan in `server/test/`, zonder package. Pure functies van de app (bv. `ui/Formatting.kt`) testen we in `shared/test/` (laag 1, draait als Android-unittest op de JVM).
-- Eén module testen: `.\kotlin.bat test -m shared` (of `-m server`); één class: `--include-classes=FormattingTest`.
+- Tests staan in `server/test/`, zonder package.
+- Eén class: `.\kotlin.bat test -m server --include-classes=PhotoUploadTest`.
 - Test-dependencies in `server/module.yaml`: alleen `ktor.server.testHost`. Gebruik `kotlin.test`; geen mock-library, geen `kotlinx-coroutines-test`.
 
 ## Drie lagen
