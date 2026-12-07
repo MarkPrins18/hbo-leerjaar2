@@ -1,6 +1,7 @@
 package nl.carsharing.app.dependencies
 
 import nl.carsharing.app.ui.viewmodels.AddCarViewModel
+import nl.carsharing.app.ui.viewmodels.CarCostViewModel
 import nl.carsharing.app.ui.viewmodels.CarDetailViewModel
 import nl.carsharing.app.ui.viewmodels.EditCarViewModel
 import nl.carsharing.app.ui.viewmodels.HomeViewModel
@@ -14,4 +15,5 @@ val carModule = module {
     viewModelOf(::MyCarsViewModel)
     viewModelOf(::AddCarViewModel)
     viewModelOf(::EditCarViewModel)
+    viewModelOf(::CarCostViewModel)
 }

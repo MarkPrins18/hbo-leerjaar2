@@ -16,7 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import nl.carsharing.app.ui.screens.CarCostScreen
+import nl.carsharing.app.ui.screens.CarCostPreviewSingle
 import nl.carsharing.app.ui.screens.CarDetailPreviewSingle
 import nl.carsharing.app.ui.screens.CarFormPreviewSingle
 import nl.carsharing.app.ui.screens.HomePreviewSingle
@@ -32,7 +32,7 @@ private val AllPhones: List<@Composable (Modifier) -> Unit> = listOf(
     { MyCarsPreviewSingle(sheetOpen = true) },
     { CarFormPreviewSingle(details = false) },
     { CarFormPreviewSingle(details = true) },
-    { CarCostScreen(modifier = it) }
+    { CarCostPreviewSingle(modifier = it) }
 )
 
 // Size: 7 phones x 360 + 6 gaps x 24 + 2 x 12 padding = 2688 wide; label 12 + 28 + 12 + 2 rows x (800 + 2 x 12) = 1700 high.

@@ -206,9 +206,8 @@ private fun AppContent() {
                     onTabClick = onTabClick
                 )
             }
-            entry<Route.CarCost> {
-                // TODO backend: pass route.carId to CarCostScreen so it loads that car instead of the sample car
-                CarCostScreen(onBack = goBack, onTabClick = onTabClick)
+            entry<Route.CarCost> { route ->
+                CarCostScreen(carId = route.carId, onBack = goBack, onTabClick = onTabClick)
             }
             entry<Route.RentalTerms> {
                 // TODO backend: pass route.carId to RentalTermsScreen so it loads the terms of that car

@@ -5,13 +5,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import contracts.responses.*
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
@@ -19,49 +19,31 @@ import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.util.*
+import nl.carsharing.app.ui.viewmodels.CarCostViewModel
 import org.jetbrains.compose.resources.stringResource
-
-private val sampleTco = TcoResponse(
-    carId = 1,
-    annualKm = 15000.0,
-    annualFuelCost = 798.0,
-    annualRoadTax = 392.0,
-    annualTotal = 1190.0,
-    monthlyTotal = 99.17
-)
-
-private val sampleFuelCost = FuelCostResponse(
-    carId = 1,
-    category = "PETROL",
-    distanceKm = 100.0,
-    consumptionPer100Km = 3.8,
-    unit = "l",
-    pricePerUnit = 2.10,
-    estimatedCost = 7.98
-)
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun CarCostScreen(
+    carId: Int,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
-    onTabClick: (NavigationTab) -> Unit = { }
+    onTabClick: (NavigationTab) -> Unit = { },
+    viewModel: CarCostViewModel = koinViewModel { parametersOf(carId) }
 ) {
-    var annualKm by rememberSaveable { mutableStateOf("15000") }
-    var distanceKm by rememberSaveable { mutableStateOf("100") }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     CarCostContent(
-        // TODO backend: load the car with GET /cars/{id} instead of sampleCar
-        car = sampleCar,
-        annualKm = annualKm,
-        onAnnualKmChange = { annualKm = it },
-        // TODO backend: GET /cars/{id}/tco?annualKm= and show the response instead of sampleTco
-        onCalculateTco = { },
-        tco = sampleTco,
-        distanceKm = distanceKm,
-        onDistanceKmChange = { distanceKm = it },
-        // TODO backend: GET /cars/{id}/fuel-cost?distanceKm= and show the response instead of sampleFuelCost
-        onCalculateFuelCost = { },
-        fuelCost = sampleFuelCost,
+        car = uiState.car,
+        annualKm = uiState.annualKm,
+        onAnnualKmChange = viewModel::onAnnualKmChange,
+        onCalculateTco = viewModel::onCalculateTco,
+        tco = uiState.tco,
+        distanceKm = uiState.distanceKm,
+        onDistanceKmChange = viewModel::onDistanceKmChange,
+        onCalculateFuelCost = viewModel::onCalculateFuelCost,
+        fuelCost = uiState.fuelCost,
         onBack = onBack,
         onTabClick = onTabClick,
         modifier = modifier
@@ -219,11 +201,29 @@ private fun FuelCostResult(fuelCost: FuelCostResponse, modifier: Modifier = Modi
     )
 }
 
+@Composable
+internal fun CarCostPreviewSingle(modifier: Modifier = Modifier) {
+    CarCostContent(
+        car = sampleCar,
+        annualKm = "15000",
+        onAnnualKmChange = { },
+        onCalculateTco = { },
+        tco = sampleTco,
+        distanceKm = "100",
+        onDistanceKmChange = { },
+        onCalculateFuelCost = { },
+        fuelCost = sampleFuelCost,
+        onBack = { },
+        onTabClick = { },
+        modifier = modifier
+    )
+}
+
 @Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun CarCostScreenPreview() {
     CarSharingTheme {
-        CarCostScreen(
+        CarCostPreviewSingle(
             modifier = Modifier
                 .padding(12.dp)
                 .width(360.dp)
