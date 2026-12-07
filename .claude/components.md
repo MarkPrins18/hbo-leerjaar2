@@ -1,0 +1,39 @@
+# Voorbeelddata en invoervelden (app, `shared`)
+
+## 1. Voorbeelddata (sample data)
+
+- Alle voorbeelddata staat in `shared/src/sample/` (package `nl.carsharing.app.sample`): **één bestand per feature, één `internal object` per bestand**.
+  - `SampleCars`: `yaris`, `tesla`, `nexo` (`CarDetail`), `terms`, `teslaTerms` (`RentalTermsDetail`), `all` (`CarListItem`, zoeklijst), `myCars` (`MyCarItem`), `myCar(id)`, `detailsForm` (`CarDetailsForm`), `importForm` (`CarImportForm`).
+  - `SampleCarCosts`: `tco`, `fuelCost`.
+  - `SampleSearch`: `lastSearch`.
+  - Nieuwe feature → nieuw bestand `Sample<Feature>.kt` met `object Sample<Feature>`.
+- **Eén definitie per entiteit.** Een auto, kenteken of adres staat er één keer; afgeleide vormen (lijstitem, formulier, kosten) bouw je vanuit de bron (`yaris.licensePlate`, `yaris.id`, `formatTrimmed(yaris.capacity, …)`). Alleen als een mapping meer dan een paar regels is: literal, maar verwijs naar gedeelde waarden.
+- **Geen voorbeelddata** in `ui/models/` of in schermbestanden (`private val sampleX`). Previews gebruiken `SampleCars.yaris` enz.; een variant maak je met `.copy(...)` op een bestaand object, niet met een nieuwe kopie van dezelfde auto.
+- ViewModels gebruiken `sample/` alleen **tot de repository er is** (`// TODO backend` in de bestanden). Daarna is `sample/` alleen voor previews.
+- Nederlandse domeinwaarden zoals kleur (`"Wit"`) of adres zijn **data** (zoals de server ze levert), geen UI-teksten: niet naar `strings.xml`.
+
+## 2. Invoervelden
+
+Elk invoerveld loopt via `ui/components/CompactTextField.kt` (of een wrapper). Geen `TextField`/`OutlinedTextField` van Material.
+
+| Component | Waarvoor | Placeholder |
+|---|---|---|
+| `CompactTextField` | Basisveld (BasicTextField, compacte rand) | ja, `placeholder: String = ""` |
+| `TextFormRow` (`FormRow.kt`) | Label links + tekstveld; `number = true` → `NumberField` | ja, doorgegeven |
+| `NumberField` (`FormRow.kt`) | Numeriek toetsenbord (Decimal) | ja, doorgegeven |
+| `DateTimeField` | Datum/tijd via picker | vast: `date_time_placeholder` (formaat) |
+| `PasswordField` | Wachtwoord met oogje | **nee** |
+| `DropdownField` | Keuzelijst (readOnly) | **nee** |
+
+- **Placeholder** = grijze voorbeeldtekst (`onSurfaceVariant`), alleen zichtbaar zolang het veld leeg is; verdwijnt zodra je typt. Het is geen standaardwaarde: de state blijft `""`.
+- Elk vrij tekst-/getalveld krijgt een placeholder. Waarde uit de wireframe (`diagrams/wireframes/Sxx_*.puml`); toont de wireframe een leeg veld, kies een realistisch voorbeeld (liefst gelijk aan de voorbeelddata).
+- **Sleutel:** label-sleutel `x` → `x_placeholder` (bv. `form_brand` → `form_brand_placeholder`, `home_search_placeholder`). Twee velden onder één label: eigen sleutel per veld (`form_seats_placeholder`, `form_doors_placeholder`). Wisselt het label per type (aandrijving), dan ook de placeholder (helper naast de label-helper, zie `capacityPlaceholder` in `CarFormScreen.kt`).
+- **`values/` vs `values-en/`:**
+  - Taalonafhankelijk (kenteken `AB-123-C`, gehele getallen `2021`/`15000`, merk/model `Toyota`/`Yaris`, `1.5 Hybrid`) → **alleen** `values/strings.xml`.
+  - Taalafhankelijk (decimaal `3,8` ↔ `3.8`, kleur `Wit` ↔ `White`, alles met woorden) → in **beide** `values/` en `values-en/`.
+- Gebruik: `placeholder = stringResource(Res.string.x_placeholder)`.
+- Geen placeholder voor wachtwoorden en dropdowns.
+
+## 3. Nog te migreren
+
+De schermen van teamgenoten (Account, ActiveRide, MyReservations, Reservation, RideHistory, RentalTerms, Login, Register) hebben nog **eigen `private val sampleX`** en velden **zonder placeholder**. Bij aanpassing: data naar `sample/` en placeholders toevoegen volgens dit document.

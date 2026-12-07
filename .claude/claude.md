@@ -38,3 +38,4 @@ Schoolproject autodeelplatform: Ktor-API (`server`) + Compose-app (`shared`, And
 - `.claude/uistate.md` vóór ViewModels of schermen met state.
 - `.claude/nav3.md` vóór navigatie, routes of nieuwe schermen aanpassen.
 - `.claude/device-testing.md` vóór testen op een toestel (tablet/emulator) of het serveradres aanpassen.
+- `.claude/components.md` vóór invoervelden, placeholders of voorbeelddata (sample data) aanpassen.
