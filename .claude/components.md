@@ -36,6 +36,7 @@ Elk invoerveld loopt via `ui/components/CompactTextField.kt` (of een wrapper). G
   - Taalafhankelijk (decimaal `3,8` ↔ `3.8`, kleur `Wit` ↔ `White`, alles met woorden) → in **beide** `values/` en `values-en/`.
 - Gebruik: `placeholder = stringResource(Res.string.x_placeholder)`.
 - Geen placeholder voor wachtwoorden en dropdowns.
+- Eén keuze uit een paar opties als chips (aandrijving in AddCar, soort probleem in de meldingsdialoog van Account): `ChoiceChips(options, selected, onSelect) { label }` uit `Chip.kt`. Die geeft elke chip `selectable(role = Role.RadioButton)` in een `selectableGroup()`, zodat een schermlezer "keuzerondje, geselecteerd" zegt. Niet zelf `Chip` + `clickable`: dan mist de keuze-semantiek.
 
 ## 3. Auto-waarden tonen
 

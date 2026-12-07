@@ -71,15 +71,7 @@ fun AddCarContent(
                 modifier = Modifier.fillMaxWidth()
             )
             Text(stringResource(Res.string.form_drive), style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                DriveType.entries.forEach { drive ->
-                    Chip(
-                        text = stringResource(drive.label),
-                        emphasized = drive == form.driveType,
-                        modifier = Modifier.clickable { onFormChange(form.copy(driveType = drive)) }
-                    )
-                }
-            }
+            ChoiceChips(DriveType.entries, form.driveType, { onFormChange(form.copy(driveType = it)) }) { stringResource(it.label) }
             TextFormRow(
                 stringResource(form.driveType.capacityLabel),
                 form.capacity,
