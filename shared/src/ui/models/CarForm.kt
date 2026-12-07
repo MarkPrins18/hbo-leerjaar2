@@ -10,22 +10,26 @@ enum class DriveType(
     val capacityLabel: StringResource,
     val capacityPlaceholder: StringResource,
     val consumptionLabel: StringResource,
-    val consumptionPlaceholder: StringResource
+    val consumptionPlaceholder: StringResource,
+    val priceLabel: StringResource
 ) {
     Fuel(
         Res.string.drive_fuel,
         Res.string.form_tank_capacity_l, Res.string.form_tank_capacity_l_placeholder,
-        Res.string.form_consumption_l, Res.string.form_consumption_l_placeholder
+        Res.string.form_consumption_l, Res.string.form_consumption_l_placeholder,
+        Res.string.cost_price_per_litre
     ),
     Electric(
         Res.string.fuel_electric,
         Res.string.form_battery_capacity_kwh, Res.string.form_battery_capacity_kwh_placeholder,
-        Res.string.form_consumption_kwh, Res.string.form_consumption_kwh_placeholder
+        Res.string.form_consumption_kwh, Res.string.form_consumption_kwh_placeholder,
+        Res.string.cost_price_per_kwh
     ),
     Hydrogen(
         Res.string.fuel_hydrogen,
         Res.string.form_tank_capacity_kg, Res.string.form_tank_capacity_kg_placeholder,
-        Res.string.form_consumption_kg, Res.string.form_consumption_kg_placeholder
+        Res.string.form_consumption_kg, Res.string.form_consumption_kg_placeholder,
+        Res.string.cost_price_per_kg
     )
 }
 

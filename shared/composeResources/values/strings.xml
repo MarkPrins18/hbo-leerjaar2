@@ -146,6 +146,7 @@
     <string name="cost_price_per_litre">Prijs per liter</string>
     <string name="cost_price_per_kwh">Prijs per kWh</string>
     <string name="cost_price_per_kg">Prijs per kg</string>
+    <string name="cost_error_estimate_failed">Verbruik of wegenbelasting onbekend en schatten lukt nu niet, probeer het later opnieuw</string>
     <!-- S04/S05 login en registreren -->
     <string name="login_title">Inloggen</string>
     <string name="login_subtitle">Log in om een auto te huren of te verhuren</string>

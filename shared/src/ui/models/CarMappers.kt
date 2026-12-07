@@ -9,6 +9,8 @@ import contracts.models.RentalTerms
 import contracts.requests.CarChangeDto
 import contracts.requests.CarDto
 import contracts.responses.CarMapResponse
+import contracts.responses.FuelCostResponse
+import contracts.responses.TcoResponse
 import nl.carsharing.app.ui.util.distanceKm
 import nl.carsharing.app.ui.util.formatTrimmed
 import nl.carsharing.app.ui.util.toDecimalOrNull
@@ -76,6 +78,18 @@ fun CarMapResponse.toCarListItem(fromLatitude: Double, fromLongitude: Double): C
     val longitude = longitude ?: return null
     return CarListItem(car.id, car.name, price, distanceKm(fromLatitude, fromLongitude, latitude, longitude))
 }
+
+// The app only requests a TCO for more than 0 km (CarCostUiState.canCalculateTco), so annualKm is never 0.
+fun TcoResponse.toTcoDetail(): TcoDetail = TcoDetail(
+    annualTotal = annualTotal,
+    perKm = annualTotal / annualKm,
+    annualFuelCost = annualFuelCost,
+    annualRoadTax = annualRoadTax,
+    monthlyTotal = monthlyTotal
+)
+
+// The unit of the price follows from the car's EnergyType (DriveType.priceLabel), not from the unit text.
+fun FuelCostResponse.toFuelCostDetail(): FuelCostDetail = FuelCostDetail(estimatedCost, pricePerUnit)
 
 fun CarImportForm.toCarDto(): CarDto {
     val capacity = capacity.toDecimalOrNull()

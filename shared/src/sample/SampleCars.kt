@@ -71,8 +71,6 @@ internal object SampleCars {
         MyCarItem(nexo, null)
     )
 
-    fun myCar(id: Int): MyCarItem = myCars.find { it.car.id == id } ?: myCars.first()
-
     val detailsForm = yarisCar.toCarDetailsForm(",")
 
     val importForm = CarImportForm(

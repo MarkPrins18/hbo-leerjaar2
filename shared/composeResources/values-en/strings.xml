@@ -119,6 +119,7 @@
     <string name="cost_price_per_litre">Price per litre</string>
     <string name="cost_price_per_kwh">Price per kWh</string>
     <string name="cost_price_per_kg">Price per kg</string>
+    <string name="cost_error_estimate_failed">Consumption or road tax unknown and cannot be estimated right now, please try again later</string>
     <!-- S04/S05 login en registreren -->
     <string name="login_title">Log in</string>
     <string name="login_subtitle">Log in to rent a car or to rent out yours</string>

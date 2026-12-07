@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import nl.carsharing.app.ui.theme.LocalAppColors
+import nl.carsharing.app.ui.viewmodels.LoadState
 import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.stringResource
 
@@ -26,5 +27,15 @@ fun SubmitFeedback(status: SubmitStatus, modifier: Modifier = Modifier) {
             modifier = modifier
         )
         SubmitStatus.Idle, SubmitStatus.Success -> { }
+    }
+}
+
+/** One block of a screen whose blocks load separately: same spinner and error text as [SubmitFeedback], or [content]. */
+@Composable
+fun <T> LoadStateContent(state: LoadState<T>, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+    when (state) {
+        LoadState.Loading -> SubmitFeedback(SubmitStatus.Loading, modifier)
+        is LoadState.Error -> SubmitFeedback(SubmitStatus.Error(state.message), modifier)
+        is LoadState.Success -> content(state.value)
     }
 }
