@@ -20,6 +20,7 @@
     <string name="home_search">Search</string>
     <string name="home_last_search">Last search</string>
     <string name="home_last_search_max_price">max €%1$s</string>
+    <string name="home_last_search_no_filters">without filters</string>
     <string name="home_available_cars">Available cars (%1$d)</string>
     <string name="home_no_cars">No cars found</string>
     <string name="home_car_photo">Photo of the car</string>

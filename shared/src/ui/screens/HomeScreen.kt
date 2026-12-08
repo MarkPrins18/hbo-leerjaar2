@@ -79,7 +79,7 @@ fun HomeContent(
                     query = uiState.query,
                     onQueryChange = onQueryChange,
                     filtersExpanded = filtersExpanded,
-                    hasActiveFilters = uiState.filters.hasValues,
+                    hasActiveFilters = uiState.lastSearch?.hasValues == true,
                     onToggleFilters = onToggleFilters
                 )
             }
@@ -231,8 +231,12 @@ private fun LastSearchRow(
             ?.let { stringResource(Res.string.home_last_search_max_price, it) },
         lastSearch.maxDistanceKm.ifBlank { null }
             ?.let { stringResource(Res.string.distance_km, it) },
-        lastSearch.startTime?.let { ShortDateTimeFormat.format(it) }
-    ).joinToString(", ")
+        lastSearch.startTime?.let { start ->
+            lastSearch.endTime?.let { end ->
+                stringResource(Res.string.home_last_search_period, ShortDateTimeFormat.format(start), ShortDateTimeFormat.format(end))
+            }
+        }
+    ).joinToString(", ").ifEmpty { stringResource(Res.string.home_last_search_no_filters) }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,

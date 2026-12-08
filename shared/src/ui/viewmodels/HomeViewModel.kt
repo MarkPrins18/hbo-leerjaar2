@@ -32,7 +32,11 @@ data class HomeUiState(
         }
 }
 
-private fun String.isBlankOrNotNegative(): Boolean = isBlank() || (toDecimalOrNull() ?: -1.0) >= 0
+private fun String.isBlankOrNotNegative(): Boolean {
+    if (isBlank()) return true
+    val number = toDecimalOrNull() ?: return false
+    return number >= 0
+}
 
 // TODO: replace fixed location with GPS (expect/actual)
 private const val FIXED_LATITUDE = 51.5890

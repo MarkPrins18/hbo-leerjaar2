@@ -22,6 +22,8 @@
     <string name="home_search">Zoeken</string>
     <string name="home_last_search">Laatste zoekopdracht</string>
     <string name="home_last_search_max_price">max € %1$s</string>
+    <string name="home_last_search_period">%1$s – %2$s</string>
+    <string name="home_last_search_no_filters">zonder filters</string>
     <string name="home_available_cars">Beschikbare auto's (%1$d)</string>
     <string name="home_no_cars">Geen auto's gevonden</string>
     <string name="home_car_photo">Foto van de auto</string>

@@ -34,9 +34,37 @@ internal object SampleCars {
 
     val yarisLocation = LocationResponse(yaris.id, 51.5890, 4.7760, Instant.parse("2026-12-01T09:00:00Z"))
 
-    val tesla = CarDetail(2, "Tesla Model 3", 2022, EnergyType.Electric, false, 5, 4, "XY-456-Z", null, "Zwart", 14.5, 60.0, 2)
+    val tesla = CarDetail(
+        id = 2,
+        name = "Tesla Model 3",
+        productionYear = 2022,
+        energyType = EnergyType.Electric,
+        automaticTransmission = false,
+        seats = 5,
+        doors = 4,
+        licensePlate = "XY-456-Z",
+        trim = null,
+        color = "Zwart",
+        consumption = 14.5,
+        capacity = 60.0,
+        photoCount = 2
+    )
 
-    val nexo = CarDetail(3, "Hyundai Nexo", 2020, EnergyType.Hydrogen, false, 5, 5, "GH-789-K", null, "Blauw", 0.95, 6.3, 1)
+    val nexo = CarDetail(
+        id = 3,
+        name = "Hyundai Nexo",
+        productionYear = 2020,
+        energyType = EnergyType.Hydrogen,
+        automaticTransmission = false,
+        seats = 5,
+        doors = 5,
+        licensePlate = "GH-789-K",
+        trim = null,
+        color = "Blauw",
+        consumption = 0.95,
+        capacity = 6.3,
+        photoCount = 1
+    )
 
     val terms = RentalTermsDetail(
         pricePerDay = 45.0,
