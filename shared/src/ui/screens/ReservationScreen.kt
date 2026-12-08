@@ -4,19 +4,24 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.datetime.LocalDateTime
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.util.*
+import nl.carsharing.app.ui.viewmodels.ReservationError
+import nl.carsharing.app.ui.viewmodels.ReservationUiState
+import nl.carsharing.app.ui.viewmodels.ReservationViewModel
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 private val sampleReservationCar = ReservationCar(name = "Toyota Yaris", licensePlate = "AB-123-C", pricePerDay = 45.0)
 
@@ -28,36 +33,25 @@ private val sampleReservationConfirmation = ReservationConfirmation(
 
 @Composable
 fun ReservationScreen(
+    carId: Int,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
     onGoToReservations: () -> Unit = { },
-    onTabClick: (NavigationTab) -> Unit = { }
+    onTabClick: (NavigationTab) -> Unit = { },
+    viewModel: ReservationViewModel = koinViewModel { parametersOf(carId) }
 ) {
-    var start by rememberSaveable(stateSaver = jsonSaver<LocalDateTime?>()) { mutableStateOf(null) }
-    var end by rememberSaveable(stateSaver = jsonSaver<LocalDateTime?>()) { mutableStateOf(null) }
-    var confirmation by rememberSaveable(stateSaver = jsonSaver<ReservationConfirmation?>()) { mutableStateOf(null) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     ReservationContent(
-        // TODO backend: load the car (GET /cars/{id}) and its price instead of sampleReservationCar
-        car = sampleReservationCar,
-        start = start,
-        onStartChange = { start = it },
-        end = end,
-        onEndChange = { end = it },
-        onConfirm = {
-            val from = start
-            val until = end
-            // TODO backend: POST /reservations and show the response instead of sampleReservationConfirmation
-            // TODO backend: totalPrice must come from the server; the sample always shows 45.0 regardless of the period
-            if (from != null && until != null && until > from) {
-                confirmation = sampleReservationConfirmation.copy(start = from, end = until)
-            }
-        },
-        confirmation = confirmation,
+        uiState = uiState,
+        onStartChange = viewModel::onStartChange,
+        onEndChange = viewModel::onEndChange,
+        onConfirm = viewModel::onConfirm,
         onDismissConfirmation = {
-            confirmation = null
+            viewModel.onDismissConfirmation()
             onBack()
         },
+        onRetry = viewModel::retry,
         onBack = onBack,
         onGoToReservations = onGoToReservations,
         onTabClick = onTabClick,
@@ -67,52 +61,49 @@ fun ReservationScreen(
 
 @Composable
 fun ReservationContent(
-    car: ReservationCar,
-    start: LocalDateTime?,
+    uiState: ReservationUiState,
     onStartChange: (LocalDateTime) -> Unit,
-    end: LocalDateTime?,
     onEndChange: (LocalDateTime) -> Unit,
     onConfirm: () -> Unit,
-    confirmation: ReservationConfirmation?,
     onDismissConfirmation: () -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
     onGoToReservations: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Only for the button; the server validates the period for real
-    val periodInvalid = start != null && end != null && end <= start
-    val canConfirm = start != null && end != null && end > start
-
     ScreenScaffold(stringResource(Res.string.reservation_title), NavigationTab.Search, onTabClick, modifier, onBack) { bodyModifier ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = bodyModifier
-                .verticalScroll(rememberScrollState())
-                .padding(ScreenContentPadding)
-        ) {
-            CarCard(car)
-            SectionHeader(stringResource(Res.string.reservation_period))
-            LabeledDateTimeField(stringResource(Res.string.reservation_start), start, onStartChange)
-            LabeledDateTimeField(stringResource(Res.string.reservation_end), end, onEndChange)
-            if (periodInvalid) {
-                Text(
-                    text = stringResource(Res.string.reservation_error_period),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-            PrimaryButton(
-                text = stringResource(Res.string.reservation_confirm),
-                onClick = onConfirm,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                enabled = canConfirm
-            )
-        }
+        when (uiState) {
+            ReservationUiState.Loading -> LoadingIndicator(bodyModifier)
+            is ReservationUiState.Error -> ErrorView(stringResource(uiState.message), onRetry, bodyModifier)
+            is ReservationUiState.Success -> {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = bodyModifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(ScreenContentPadding)
+                ) {
+                    CarCard(uiState.car)
+                    SectionHeader(stringResource(Res.string.reservation_period))
+                    LabeledDateTimeField(stringResource(Res.string.reservation_start), uiState.start, onStartChange)
+                    LabeledDateTimeField(stringResource(Res.string.reservation_end), uiState.end, onEndChange)
+                    if (uiState.periodInvalid) {
+                        ErrorText(stringResource(Res.string.reservation_error_period))
+                    }
+                    uiState.error?.let { ErrorText(stringResource(it.message)) }
+                    PrimaryButton(
+                        text = stringResource(Res.string.reservation_confirm),
+                        onClick = onConfirm,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        enabled = uiState.canConfirm
+                    )
+                }
 
-        confirmation?.let { result ->
-            AppDialog(onDismissRequest = onDismissConfirmation) {
-                ConfirmationDialogContent(car, result, onDismissConfirmation, onGoToReservations)
+                uiState.confirmation?.let { result ->
+                    AppDialog(onDismissRequest = onDismissConfirmation) {
+                        ConfirmationDialogContent(uiState.car, result, onDismissConfirmation, onGoToReservations)
+                    }
+                }
             }
         }
     }
@@ -197,32 +188,70 @@ private fun ColumnScope.ConfirmationDialogContent(
     }
 }
 
-@Preview
 @Composable
-private fun ReservationScreenPreview() {
-    CarSharingTheme {
-        ReservationScreen()
-    }
-}
-
-@Preview
-@Composable
-private fun ReservationInvalidPeriodPreview() {
-    CarSharingTheme {
+private fun ReservationPreviewContent(uiState: ReservationUiState, darkTheme: Boolean = false) {
+    CarSharingTheme(darkTheme = darkTheme) {
         ReservationContent(
-            car = sampleReservationCar,
-            start = sampleReservationConfirmation.end,
+            uiState = uiState,
             onStartChange = { },
-            end = sampleReservationConfirmation.start,
             onEndChange = { },
             onConfirm = { },
-            confirmation = null,
             onDismissConfirmation = { },
+            onRetry = { },
             onBack = { },
             onGoToReservations = { },
             onTabClick = { }
         )
     }
+}
+
+@Preview
+@Composable
+private fun ReservationLoadingPreview() {
+    ReservationPreviewContent(ReservationUiState.Loading)
+}
+
+@Preview
+@Composable
+private fun ReservationErrorPreview() {
+    ReservationPreviewContent(ReservationUiState.Error(Res.string.load_error_network))
+}
+
+@Preview
+@Composable
+private fun ReservationSuccessPreview() {
+    ReservationPreviewContent(ReservationUiState.Success(sampleReservationCar))
+}
+
+@Preview
+@Composable
+private fun ReservationSuccessDarkPreview() {
+    ReservationPreviewContent(ReservationUiState.Success(sampleReservationCar), darkTheme = true)
+}
+
+@Preview
+@Composable
+private fun ReservationInvalidPeriodPreview() {
+    ReservationPreviewContent(
+        ReservationUiState.Success(
+            sampleReservationCar,
+            start = sampleReservationConfirmation.end,
+            end = sampleReservationConfirmation.start
+        )
+    )
+}
+
+@Preview
+@Composable
+private fun ReservationOverlapPreview() {
+    ReservationPreviewContent(
+        ReservationUiState.Success(
+            sampleReservationCar,
+            start = sampleReservationConfirmation.start,
+            end = sampleReservationConfirmation.end,
+            error = ReservationError.Overlap
+        )
+    )
 }
 
 @Preview
