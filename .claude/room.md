@@ -58,7 +58,7 @@ settings:
 - Amper ondersteunt alleen KSP2; Room 3 werkt daarmee (toolchain-voorbeeld).
 - **Gegenereerde code bestaat alleen per platform**, niet in `src/` (toolchain-docs *KSP*, warning). Room is daarop gebouwd: `AppDatabaseConstructor` is `expect` in `src/`, de `actual` genereert Room per platform. Verwijs in `src/` nooit naar gegenereerde klassen (`AppDatabase_Impl`).
 - Schema-export: wij zetten `exportSchema = false` (slides dia 7, codelab). Willen we het schema wel bewaren (nodig voor `@AutoMigration`), dan per platform een eigen `room.schemaLocation` in `settings@android`/`settings@iosArm64`/`settings@iosSimulatorArm64` → `kotlin.ksp.processorOptions`, anders schrijven de KSP-runs tegelijk naar hetzelfde bestand (toolchain-docs *Configuring Room*).
-- **Versie-risico:** dit project draait Amper **0.12.0** (`kotlin_cli_version` in `./kotlin`). Het Room-voorbeeld en de Room-pagina bestaan pas vanaf **0.14** (nov 2026). De 0.12-docs ondersteunen KSP wel, maar waarschuwen voor "gaps in support, such as issues with native targets". Op Windows bouwt `.\kotlin.bat build` iOS niet, dus iOS-fouten zie je pas op macOS. Eerst een kleine proef op Android; mislukt die, dan eerst Amper bijwerken (voorleggen).
+- **Versie:** dit project draait Amper **0.14.1** (`kotlin_cli_version` in `./kotlin`), dezelfde lijn als het Room-voorbeeld en de Room-pagina (vanaf **0.14**, nov 2026). Op Windows bouwt `.\kotlin.bat build` iOS niet, dus iOS-fouten zie je pas op macOS. Eerst een kleine proef op Android.
 
 ## 3. Stappenplan
 *Uit de slides* (dia 6–7): **Entity → DAO → RoomDatabase (singleton) → repository**; architectuur `ViewModel → Repository → Dao → Room/SQLite`. Room genereert de DAO-implementatie met KSP (notities dia 6).
