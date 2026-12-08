@@ -102,9 +102,12 @@ fun AddCarContent(
 }
 
 @Composable
-internal fun AddCarPreviewSingle(modifier: Modifier = Modifier) {
+internal fun AddCarPreviewSingle(
+    uiState: AddCarUiState = AddCarUiState(SampleCars.importForm),
+    modifier: Modifier = Modifier
+) {
     AddCarContent(
-        uiState = AddCarUiState(SampleCars.importForm),
+        uiState = uiState,
         onFormChange = { },
         onCheck = { },
         onBack = { },
@@ -113,12 +116,16 @@ internal fun AddCarPreviewSingle(modifier: Modifier = Modifier) {
     )
 }
 
-@Preview(widthDp = 384, heightDp = 824)
+@Preview(widthDp = 1536, heightDp = 824)
 @Composable
 private fun AddCarScreenPreview() {
+    val form = SampleCars.importForm
     CarSharingTheme {
         PhonePreviewRow { phone ->
             AddCarPreviewSingle(modifier = phone)
+            AddCarPreviewSingle(AddCarUiState(form.copy(licensePlate = "AB-12")), phone)
+            AddCarPreviewSingle(AddCarUiState(form, status = SubmitStatus.Loading), phone)
+            AddCarPreviewSingle(AddCarUiState(form, status = SubmitStatus.Error(Res.string.car_error_plate_exists)), phone)
         }
     }
 }

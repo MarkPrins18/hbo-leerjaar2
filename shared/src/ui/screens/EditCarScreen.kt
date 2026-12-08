@@ -304,15 +304,17 @@ private fun LocationRow(
     }
 }
 
+private fun previewSuccess(form: CarDetailsForm = SampleCars.detailsForm) = EditCarUiState.Success(
+    form = form,
+    original = SampleCars.yarisCar,
+    photoCount = SampleCars.yaris.photoCount,
+    location = SampleCars.yarisLocation
+)
+
 @Composable
-internal fun EditCarPreviewSingle(modifier: Modifier = Modifier) {
+internal fun EditCarPreviewSingle(uiState: EditCarUiState = previewSuccess(), modifier: Modifier = Modifier) {
     EditCarContent(
-        uiState = EditCarUiState.Success(
-            form = SampleCars.detailsForm,
-            original = SampleCars.yarisCar,
-            photoCount = SampleCars.yaris.photoCount,
-            location = SampleCars.yarisLocation
-        ),
+        uiState = uiState,
         onFormChange = { },
         currentPhoto = 0,
         onPhotoChange = { },
@@ -326,12 +328,15 @@ internal fun EditCarPreviewSingle(modifier: Modifier = Modifier) {
     )
 }
 
-@Preview(widthDp = 384, heightDp = 824)
+@Preview(widthDp = 1536, heightDp = 824)
 @Composable
 private fun EditCarScreenPreview() {
     CarSharingTheme {
         PhonePreviewRow { phone ->
             EditCarPreviewSingle(modifier = phone)
+            EditCarPreviewSingle(previewSuccess(SampleCars.detailsForm.copy(brand = "", productionYear = "1800")), phone)
+            EditCarPreviewSingle(EditCarUiState.Loading, phone)
+            EditCarPreviewSingle(EditCarUiState.Error(Res.string.car_detail_error_not_found), phone)
         }
     }
 }
