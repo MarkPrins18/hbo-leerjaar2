@@ -327,6 +327,11 @@
     <string name="report_device_info">App-versie en toestel worden automatisch meegestuurd.</string>
     <string name="report_send">Versturen</string>
 
+    <string name="theme_hint">Kies het thema van de app</string>
+    <string name="theme_system">Systeem</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
+
     <string name="language_hint">Kies de taal van de app</string>
     <string name="language_dutch">Nederlands</string>
     <string name="language_english">English</string>
