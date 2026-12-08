@@ -42,14 +42,12 @@ androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.r
 `shared/module.yaml` (toevoegen aan wat er al staat):
 ```yaml
 dependencies:
-  - $libs.androidx.room3.runtime
+  - $libs.androidx.room3.runtime: exported   # androidApp/iosApp roepen Room.databaseBuilder aan
   - $libs.androidx.sqlite.bundled
 
 settings:
   kotlin:
     serialization: enabled
-    freeCompilerArgs:
-      - -Xexpect-actual-classes    # voor `expect object AppDatabaseConstructor`
     ksp:
       processors:
         - $libs.androidx.room3.compiler
@@ -57,13 +55,15 @@ settings:
 - Geen Gradle (`ksp(...)`, `kspAndroid`, Room-Gradle-plugin): Amper draait KSP zelf, per platform, voor elk platform uit `product.platforms`.
 - Amper ondersteunt alleen KSP2; Room 3 werkt daarmee (toolchain-voorbeeld).
 - **Gegenereerde code bestaat alleen per platform**, niet in `src/` (toolchain-docs *KSP*, warning). Room is daarop gebouwd: `AppDatabaseConstructor` is `expect` in `src/`, de `actual` genereert Room per platform. Verwijs in `src/` nooit naar gegenereerde klassen (`AppDatabase_Impl`).
+- **Uitzondering op "geen expect/actual in `shared`"** (`CLAUDE.md`): alleen dit ene `expect object`, omdat Room het vereist en de `actual`s zelf genereert. Wij schrijven geen `actual` en geen `src@android`/`src@ios`.
+- *[Open punt]* `-Xexpect-actual-classes`: voor zover bekend geeft een `expect object` zonder die vlag alleen een waarschuwing (expect/actual classes in Beta), geen fout. Niet gecontroleerd (Context7 dekt het niet); bij de proef zonder de vlag bouwen en hem alleen toevoegen (`settings.kotlin.freeCompilerArgs`) als de build faalt.
 - Schema-export: wij zetten `exportSchema = false` (slides dia 7, codelab). Willen we het schema wel bewaren (nodig voor `@AutoMigration`), dan per platform een eigen `room.schemaLocation` in `settings@android`/`settings@iosArm64`/`settings@iosSimulatorArm64` → `kotlin.ksp.processorOptions`, anders schrijven de KSP-runs tegelijk naar hetzelfde bestand (toolchain-docs *Configuring Room*).
 - **Versie-risico:** dit project draait Amper **0.12.0** (`kotlin_cli_version` in `./kotlin`). Het Room-voorbeeld en de Room-pagina bestaan pas vanaf **0.14** (nov 2026). De 0.12-docs ondersteunen KSP wel, maar waarschuwen voor "gaps in support, such as issues with native targets". Op Windows bouwt `.\kotlin.bat build` iOS niet, dus iOS-fouten zie je pas op macOS. Eerst een kleine proef op Android; mislukt die, dan eerst Amper bijwerken (voorleggen).
 
 ## 3. Stappenplan
 *Uit de slides* (dia 6–7): **Entity → DAO → RoomDatabase (singleton) → repository**; architectuur `ViewModel → Repository → Dao → Room/SQLite`. Room genereert de DAO-implementatie met KSP (notities dia 6).
 
-Mappen (projectkeuze): `shared/src/db/` (package `nl.carsharing.app.db`) voor entity, DAO, database en lokale repository; platformcode in `src@android/db/` en `src@ios/db/`; Koin in `dependencies/`. HTTP blijft in `api/`.
+Mappen (projectkeuze): `shared/src/db/` (package `nl.carsharing.app.db`) voor entity, DAO, database en lokale repository (alleen common code); de platformspecifieke builder in `androidApp/src/` en `iosApp/src/`, meegegeven aan `App()` zoals `PlatformSettings` (`appflow.md`); Koin in `dependencies/`. HTTP blijft in `api/`.
 
 ### 3.1 Entity
 *Uit de slides* (dia 6–7): `@Entity` = tabel, velden = kolommen, instanties = rijen; `@PrimaryKey`, `@ColumnInfo(name = …)`.
@@ -107,7 +107,7 @@ interface FavoriteCarDao {
 ### 3.3 RoomDatabase met een builder per platform
 *Uit de slides* (dia 6–7): `@Database(entities = […], version = 1, exportSchema = false)` en `abstract class … : RoomDatabase()` met een functie per DAO. *Aanvulling [Extern: Android-docs KMP Room; toolchain-voorbeeld]*: in KMP komen daar `@ConstructedBy` en een platformspecifieke builder bij.
 
-`src/db/AppDatabase.kt`:
+`shared/src/db/AppDatabase.kt` (common):
 ```kotlin
 @Database(entities = [FavoriteCarEntity::class], version = 1, exportSchema = false)
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -125,28 +125,21 @@ const val DATABASE_NAME = "carsharing.db"
 
 fun createDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase =
     builder.setDriver(BundledSQLiteDriver()).build()
-
-@Composable
-expect fun rememberDatabaseBuilder(): RoomDatabase.Builder<AppDatabase>
 ```
 
-`src@android/db/AppDatabase.android.kt`:
+`androidApp/src/AndroidDatabase.kt`:
 ```kotlin
-@Composable
-actual fun rememberDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> {
-    val context = LocalContext.current.applicationContext
-    return remember(context) {
-        Room.databaseBuilder<AppDatabase>(context = context, name = context.getDatabasePath(DATABASE_NAME).absolutePath)
-    }
+fun androidDatabaseBuilder(context: Context): RoomDatabase.Builder<AppDatabase> {
+    val appContext = context.applicationContext
+    return Room.databaseBuilder<AppDatabase>(context = appContext, name = appContext.getDatabasePath(DATABASE_NAME).absolutePath)
 }
 ```
+`MainActivity.kt`: `setContent { App(AndroidPlatformSettings, androidDatabaseBuilder(this)) }`.
 
-`src@ios/db/AppDatabase.ios.kt`:
+`iosApp/src/IosDatabase.kt`:
 ```kotlin
-@Composable
-actual fun rememberDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> = remember {
+fun iosDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> =
     Room.databaseBuilder<AppDatabase>(name = documentDirectory() + "/$DATABASE_NAME")
-}
 
 @OptIn(ExperimentalForeignApi::class)
 private fun documentDirectory(): String {
@@ -160,9 +153,12 @@ private fun documentDirectory(): String {
     return requireNotNull(directory?.path)
 }
 ```
-- Alleen de builder is platformspecifiek (bestandspad; Android heeft een `Context` nodig). De rest (driver, `build()`) staat één keer in `src/` (Android-docs KMP Room).
+`main.kt`: `ComposeUIViewController { App(IosPlatformSettings, iosDatabaseBuilder()) }`.
+
+- Alleen de builder is platformspecifiek (bestandspad; Android heeft een `Context` nodig). De rest (driver, `build()`) staat één keer in `shared/src/` (Android-docs KMP Room).
 - `BundledSQLiteDriver`: dezelfde SQLite op Android en iOS, geen linker-optie nodig (de iOS-`NativeSQLiteDriver` vraagt `-lsqlite3`). Geen `setQueryCoroutineContext`: zonder context gebruikt Room al `Dispatchers.IO` (Android-docs KMP Room).
-- Waarom een `@Composable expect`-functie (projectkeuze, voorstel): Koin start in `App()` zonder `koin-android` (`koin.md`), dus er is geen `androidContext()`. In compose is de `Context` er via `LocalContext`, en `androidApp` blijft alleen `App()` tonen (`CLAUDE.md`). Bestandsnamen met `.android`/`.ios`: anders hebben de `common` en `actual` bestanden dezelfde JVM-klassenaam.
+- Waarom een parameter van `App()` (projectkeuze, voorstel): `shared` heeft alleen common code (`CLAUDE.md`), en Koin start in `App()` zonder `koin-android` (`koin.md`), dus er is geen `androidContext()`. De startmodule heeft de `Context` al en geeft de builder mee, zoals `PlatformSettings` (`appflow.md`). Een aparte parameter en geen member van `PlatformSettings`: `AndroidPlatformSettings` is een `object` zonder `Context`. `App()` geeft de builder alleen door aan `databaseModule` (sectie 3.4), nergens anders.
+- Een `Builder` maken is goedkoop; de database wordt pas in de Koin-`single` gebouwd, één keer.
 - Schema gewijzigd (entity, kolom)? `version` ophogen (codelab). Zolang er geen echte gebruikers zijn mag de builder `fallbackToDestructiveMigration(…)` krijgen (alle lokale data weg); controleer de parameter (`dropAllTables`) bij invoeren, niet gecontroleerd voor Room 3.
 
 ### 3.4 Database als Koin-`single`
@@ -178,8 +174,7 @@ fun databaseModule(builder: RoomDatabase.Builder<AppDatabase>) = module {
 `App.kt`:
 ```kotlin
 @Composable
-fun App() {
-    val databaseBuilder = rememberDatabaseBuilder()
+fun App(platform: PlatformSettings, databaseBuilder: RoomDatabase.Builder<AppDatabase>) {
     KoinApplication(configuration = koinConfiguration { modules(appModules + databaseModule(databaseBuilder)) }) {
         AppContent()
     }
@@ -314,7 +309,7 @@ class RideHistoryViewModel(
 | `saveItem()` als `suspend` in de ViewModel, aangeroepen met `rememberCoroutineScope` in het scherm | De ViewModel start zelf (`viewModelScope.launch`/`submit`) | `uistate.md` don't 5 |
 | `@Insert(onConflict = IGNORE)` | `@Upsert` voor data met een server-id | Een nieuwere serverversie moet de oude vervangen |
 | Database Inspector in Android Studio | Werkt volgens de codelab alleen met de SQLite van Android, niet met een gebundelde SQLite zoals `BundledSQLiteDriver` | Inspecteren: tijdelijk `AndroidSQLiteDriver` op Android (niet gecontroleerd) |
-| Alleen Android | Ook iOS (`src@ios`, `NSDocumentDirectory`) | KMP |
+| Alleen Android | Ook iOS (builder in `iosApp/src`, `NSDocumentDirectory`) | KMP |
 
 ## 6. Don'ts
 1. Geen Room voor één instelling of het token; geen key-value voor lijsten (sectie 1).
