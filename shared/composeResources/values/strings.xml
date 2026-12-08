@@ -292,7 +292,7 @@
     <string name="account_bonus_points">Bonuspunten</string>
     <string name="account_completed_rides">Afgeronde ritten</string>
     <string name="account_my_cars">Mijn auto's (%1$d)</string>
-    <string name="account_dark_mode">Donkere modus</string>
+    <string name="account_theme">Thema</string>
     <string name="account_language">Taal</string>
     <string name="account_report_problem">Probleem melden</string>
     <string name="account_logout">Uitloggen</string>
