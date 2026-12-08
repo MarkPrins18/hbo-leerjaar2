@@ -43,8 +43,10 @@ fun MyCarsScreen(
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
     var deleteConfirmOpen by rememberSaveable { mutableStateOf(false) }
     val success = uiState as? MyCarsUiState.Success
-    LaunchedEffect(success?.deleteStatus) {
-        if (success?.deleteStatus == SubmitStatus.Success) {
+    // Deleting the last car goes to Empty without a deleteStatus.
+    val deleted = success?.deleteStatus == SubmitStatus.Success || uiState == MyCarsUiState.Empty
+    LaunchedEffect(deleted) {
+        if (deleted) {
             deleteConfirmOpen = false
             selectedCarId = null
             viewModel.onDeleted()
@@ -108,6 +110,7 @@ fun MyCarsContent(
         when (uiState) {
             MyCarsUiState.Loading -> LoadingIndicator(bodyModifier)
             is MyCarsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
+            MyCarsUiState.Empty -> NoCars(onAddCar, bodyModifier)
             is MyCarsUiState.Success -> MyCarsList(uiState.cars, onCarClick, onAddCar, bodyModifier)
         }
     }
@@ -126,25 +129,28 @@ private fun MyCarsList(
         modifier = modifier
     ) {
         item { SectionHeader(stringResource(Res.string.my_cars_your_cars, cars.size)) }
-        if (cars.isEmpty()) {
-            item {
-                Text(
-                    text = stringResource(Res.string.my_cars_no_cars),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
         items(cars, key = { item -> item.car.id }) { item ->
             MyCarRow(item, onClick = { onCarClick(item.car.id) })
         }
-        item {
-            PrimaryButton(
-                text = stringResource(Res.string.my_cars_add),
-                onClick = onAddCar,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-            )
-        }
+        item { AddCarButton(onAddCar) }
     }
+}
+
+@Composable
+private fun NoCars(onAddCar: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(ScreenContentPadding)) {
+        EmptyText(stringResource(Res.string.my_cars_no_cars))
+        AddCarButton(onAddCar)
+    }
+}
+
+@Composable
+private fun AddCarButton(onAddCar: () -> Unit) {
+    PrimaryButton(
+        text = stringResource(Res.string.my_cars_add),
+        onClick = onAddCar,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+    )
 }
 
 @Composable
@@ -360,7 +366,7 @@ private fun MyCarsScreenPreview() {
 private fun MyCarsStatesPreview() {
     CarSharingTheme {
         PhonePreviewRow { phone ->
-            MyCarsPreviewPhone(MyCarsUiState.Success(emptyList()), phone)
+            MyCarsPreviewPhone(MyCarsUiState.Empty, phone)
             MyCarsPreviewPhone(MyCarsUiState.Loading, phone)
             MyCarsPreviewPhone(MyCarsUiState.Error(Res.string.error_network), phone)
         }

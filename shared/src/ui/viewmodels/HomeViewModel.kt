@@ -16,7 +16,7 @@ import nl.carsharing.app.ui.models.matchesQuery
 import nl.carsharing.app.ui.models.toCarListItem
 import nl.carsharing.app.ui.util.toDecimalOrNull
 
-// cars: the search result filtered on query. The search runs in init, so an empty list always means
+// cars: the search result filtered on query. The search runs in init, so Empty always means
 // "no cars match", never "not searched yet".
 data class HomeUiState(
     val query: String = "",
@@ -112,8 +112,11 @@ class HomeViewModel(
         uiState.update { it.copy(cars = cars.matching(it.query)) }
     }
 
-    private fun LoadState<List<CarListItem>>.matching(query: String): LoadState<List<CarListItem>> =
-        if (this is LoadState.Success) LoadState.Success(value.filter { matchesQuery(it, query) }) else this
+    private fun LoadState<List<CarListItem>>.matching(query: String): LoadState<List<CarListItem>> {
+        if (this !is LoadState.Success) return this
+        val cars = value.filter { matchesQuery(it, query) }
+        return if (cars.isEmpty()) LoadState.Empty else LoadState.Success(cars)
+    }
 
     private companion object {
         const val QUERY = "query"

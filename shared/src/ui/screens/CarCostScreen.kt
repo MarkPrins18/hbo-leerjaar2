@@ -65,6 +65,7 @@ fun CarCostContent(
         when (val car = uiState.car) {
             LoadState.Loading -> LoadingIndicator(bodyModifier)
             is LoadState.Error -> LoadError(car.message, onRetry, bodyModifier)
+            LoadState.Empty -> Unit // one car: not found is Error (404)
             is LoadState.Success -> Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = bodyModifier

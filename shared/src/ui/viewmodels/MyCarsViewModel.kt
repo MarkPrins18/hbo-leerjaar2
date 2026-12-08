@@ -16,6 +16,7 @@ import org.jetbrains.compose.resources.StringResource
 sealed interface MyCarsUiState {
     data object Loading : MyCarsUiState
     data class Success(val cars: List<MyCarItem>, val deleteStatus: SubmitStatus = SubmitStatus.Idle) : MyCarsUiState
+    data object Empty : MyCarsUiState
     data class Error(val message: StringResource) : MyCarsUiState
 }
 
@@ -37,12 +38,21 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
     }
 
     // Without Loading: a list on screen (and its scroll position) stays until the new one arrives,
-    // and a failed reload only shows the error when there is no list yet.
+    // and a failed reload only shows the error when nothing is loaded yet.
     private fun reload() {
-        loader.load({ message -> uiState.update { it as? MyCarsUiState.Success ?: MyCarsUiState.Error(message) } }) {
+        loader.load({ message ->
+            uiState.update { if (it is MyCarsUiState.Success || it == MyCarsUiState.Empty) it else MyCarsUiState.Error(message) }
+        }) {
             val cars = carRepository.myCars().map { it.toMyCarItem() }
-            uiState.update { (it as? MyCarsUiState.Success)?.copy(cars = cars) ?: MyCarsUiState.Success(cars) }
+            uiState.update { it.withCars(cars) }
         }
+    }
+
+    // Keeps deleteStatus of a Success; deleting the last car goes straight to Empty (the screen then closes the dialog).
+    private fun MyCarsUiState.withCars(cars: List<MyCarItem>): MyCarsUiState = when {
+        cars.isEmpty() -> MyCarsUiState.Empty
+        this is MyCarsUiState.Success -> copy(cars = cars)
+        else -> MyCarsUiState.Success(cars)
     }
 
     /** A delete that failed after the dialog was cancelled must not show its error when the dialog opens again. */
@@ -57,7 +67,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
         viewModelScope.launch {
             val status = submit(409 to Res.string.my_cars_delete_in_use) {
                 carRepository.deleteCar(carId)
-                uiState.update { if (it is MyCarsUiState.Success) it.copy(cars = it.cars.filterNot { item -> item.car.id == carId }) else it }
+                uiState.update { if (it is MyCarsUiState.Success) it.withCars(it.cars.filterNot { item -> item.car.id == carId }) else it }
             }
             uiState.update { if (it is MyCarsUiState.Success) it.copy(deleteStatus = status) else it }
         }

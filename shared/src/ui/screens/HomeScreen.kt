@@ -98,16 +98,9 @@ fun HomeContent(
             when (val cars = uiState.cars) {
                 LoadState.Loading -> item { LoadingIndicator() }
                 is LoadState.Error -> item { LoadError(cars.message, onRetry) }
+                LoadState.Empty -> item { EmptyText(stringResource(Res.string.home_no_cars)) }
                 is LoadState.Success -> {
                     item { SectionHeader(stringResource(Res.string.home_available_cars, cars.value.size)) }
-                    if (cars.value.isEmpty()) {
-                        item {
-                            Text(
-                                text = stringResource(Res.string.home_no_cars),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
                     items(cars.value, key = { car -> car.id }) { car ->
                         CarRow(car, onClick = { onCarClick(car.id) })
                     }
@@ -330,7 +323,7 @@ private fun HomeScreenFiltersExpandedPreview() {
 @Composable
 private fun HomeScreenEmptyPreview() {
     CarSharingTheme {
-        HomePreview(HomeUiState(cars = LoadState.Success(emptyList())))
+        HomePreview(HomeUiState(cars = LoadState.Empty))
     }
 }
 
