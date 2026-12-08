@@ -28,10 +28,8 @@ fun ReservationStatus.toMyStatus(): MyReservationStatus = when (this) {
     ReservationStatus.COMPLETED -> MyReservationStatus.Completed
 }
 
-/** [now] is a parameter so the result is predictable; a ride can start from the first to the last reserved moment. */
 fun Reservation.toMyReservationItem(
     carName: String,
-    now: Instant,
     zone: TimeZone = TimeZone.currentSystemDefault()
 ) = MyReservationItem(
     id = id,
@@ -39,8 +37,7 @@ fun Reservation.toMyReservationItem(
     status = status.toMyStatus(),
     start = startTime.toLocal(zone),
     end = endTime.toLocal(zone),
-    totalPrice = totalPrice,
-    canStart = status == ReservationStatus.CONFIRMED && now in startTime..endTime
+    totalPrice = totalPrice
 )
 
 /** Open reservations first (soonest first), then the closed ones. */

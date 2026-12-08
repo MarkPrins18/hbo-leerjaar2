@@ -2,6 +2,7 @@ import contracts.models.ReservationStatus
 import contracts.models.RideStatus
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import nl.carsharing.app.ui.models.MyReservationItem
 import nl.carsharing.app.ui.models.MyReservationStatus
 import nl.carsharing.app.ui.models.RideHistoryItem
 import nl.carsharing.app.ui.models.sortedForDisplay
@@ -25,57 +26,97 @@ private val Amsterdam = TimeZone.of("Europe/Amsterdam")
 
 class ReservationMapperTest {
 
-    private fun canStart(now: Instant, status: ReservationStatus = ReservationStatus.CONFIRMED) =
-        testReservation(status = status).toMyReservationItem("Toyota Yaris", now, TimeZone.UTC).canStart
+    private fun item(status: ReservationStatus = ReservationStatus.CONFIRMED) =
+        testReservation(status = status).toMyReservationItem("Toyota Yaris", TimeZone.UTC)
+
+    private fun MyReservationItem.startsAt(now: Instant) = canStart(now, TimeZone.UTC)
+
+    private fun MyReservationItem.cancelsAt(now: Instant) = canCancel(now, TimeZone.UTC)
 
     @Test
     fun `canStart is waar precies op het begin van de reservering`() {
-        assertTrue(canStart(Start))
+        assertTrue(item().startsAt(Start))
     }
 
     @Test
     fun `canStart is waar precies op het einde van de reservering`() {
-        assertTrue(canStart(End))
+        assertTrue(item().startsAt(End))
     }
 
     @Test
     fun `canStart is onwaar een seconde voor het begin`() {
-        assertFalse(canStart(Start - 1.seconds))
+        assertFalse(item().startsAt(Start - 1.seconds))
     }
 
     @Test
     fun `canStart is onwaar een seconde na het einde`() {
-        assertFalse(canStart(End + 1.seconds))
+        assertFalse(item().startsAt(End + 1.seconds))
     }
 
     @Test
     fun `canStart is onwaar als de reservering niet bevestigd is`() {
-        assertFalse(canStart(Start + 1.hours, ReservationStatus.PENDING))
-        assertFalse(canStart(Start + 1.hours, ReservationStatus.CANCELLED))
+        assertFalse(item(ReservationStatus.PENDING).startsAt(Start + 1.hours))
+        assertFalse(item(ReservationStatus.CANCELLED).startsAt(Start + 1.hours))
+    }
+
+    @Test
+    fun `canStart veroudert met de tijd zonder nieuwe data`() {
+        val item = item()
+
+        assertFalse(item.startsAt(Start - 1.minutes))
+        assertTrue(item.startsAt(Start + 1.minutes))
+        assertFalse(item.startsAt(End + 1.minutes))
+    }
+
+    @Test
+    fun `canCancel is waar tot een seconde voor het begin`() {
+        assertTrue(item().cancelsAt(Start - 1.seconds))
+        assertTrue(item(ReservationStatus.PENDING).cancelsAt(Start - 1.hours))
+    }
+
+    @Test
+    fun `canCancel is onwaar precies op het begin en daarna`() {
+        assertFalse(item().cancelsAt(Start))
+        assertFalse(item().cancelsAt(Start + 1.seconds))
+        assertFalse(item().cancelsAt(End + 1.hours))
+    }
+
+    @Test
+    fun `canCancel is onwaar voor een geannuleerde of afgeronde reservering`() {
+        assertFalse(item(ReservationStatus.CANCELLED).cancelsAt(Start - 1.hours))
+        assertFalse(item(ReservationStatus.COMPLETED).cancelsAt(Start - 1.hours))
     }
 
     @Test
     fun `starttijd wordt in de gevraagde tijdzone getoond`() {
-        val winter = testReservation().toMyReservationItem("Yaris", Start, Amsterdam)
-        val summer = testReservation(start = Instant.parse("2027-07-01T10:00:00Z")).toMyReservationItem("Yaris", Start, Amsterdam)
+        val winter = testReservation().toMyReservationItem("Yaris", Amsterdam)
+        val summer = testReservation(start = Instant.parse("2027-07-01T10:00:00Z")).toMyReservationItem("Yaris", Amsterdam)
 
         assertEquals(LocalDateTime(2027, 1, 10, 11, 0), winter.start)
         assertEquals(LocalDateTime(2027, 7, 1, 12, 0), summer.start)
     }
 
     @Test
-    fun `status wordt vertaald naar de UI-status`() {
-        val item = testReservation(status = ReservationStatus.COMPLETED).toMyReservationItem("Yaris", Start, TimeZone.UTC)
+    fun `canStart en canCancel rekenen in dezelfde tijdzone als de weergave`() {
+        val item = testReservation().toMyReservationItem("Yaris", Amsterdam)
 
-        assertEquals(MyReservationStatus.Completed, item.status)
+        assertTrue(item.canStart(Start, Amsterdam))
+        assertFalse(item.canStart(Start - 1.seconds, Amsterdam))
+        assertFalse(item.canCancel(Start, Amsterdam))
+        assertTrue(item.canCancel(Start - 1.seconds, Amsterdam))
+    }
+
+    @Test
+    fun `status wordt vertaald naar de UI-status`() {
+        assertEquals(MyReservationStatus.Completed, item(ReservationStatus.COMPLETED).status)
     }
 
     @Test
     fun `open reserveringen staan voor gesloten en op starttijd`() {
-        val later = testReservation(id = 1, start = End, end = End + 1.hours).toMyReservationItem("A", Start, TimeZone.UTC)
-        val sooner = testReservation(id = 2).toMyReservationItem("B", Start, TimeZone.UTC)
+        val later = testReservation(id = 1, start = End, end = End + 1.hours).toMyReservationItem("A", TimeZone.UTC)
+        val sooner = testReservation(id = 2).toMyReservationItem("B", TimeZone.UTC)
         val cancelled = testReservation(id = 3, status = ReservationStatus.CANCELLED, start = Start - 48.hours, end = Start - 24.hours)
-            .toMyReservationItem("C", Start, TimeZone.UTC)
+            .toMyReservationItem("C", TimeZone.UTC)
 
         val sorted = listOf(cancelled, later, sooner).sortedForDisplay()
 

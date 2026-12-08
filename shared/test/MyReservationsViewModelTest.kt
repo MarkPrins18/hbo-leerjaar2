@@ -2,6 +2,7 @@ import contracts.models.Reservation
 import contracts.models.ReservationStatus
 import contracts.models.Ride
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -170,7 +171,7 @@ class MyReservationsViewModelTest {
         val server = server().apply { on("PATCH /reservations/1/cancel", HttpStatusCode.Conflict) }
         val viewModel = viewModel(server)
         viewModel.loaded()
-        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
         server.gate = gate
 
         viewModel.onCancel(1)
@@ -180,5 +181,196 @@ class MyReservationsViewModelTest {
 
         viewModel.uiState.first { it is MyReservationsUiState.Success && it.actionError != null }
         assertTrue(server.calls.none { it.contains("reservations/2/cancel") })
+    }
+
+    @Test
+    fun `een tweede start tijdens een lopende actie wordt genegeerd`() = runTest {
+        val server = server().apply { onJson<Ride>("POST /reservations/1/rides", testRide(), HttpStatusCode.Created) }
+        val viewModel = viewModel(server)
+        viewModel.loaded()
+        val gate = server.hold("POST /reservations/1/rides")
+
+        viewModel.onStartRide(1)
+        viewModel.onStartRide(1)
+        viewModel.onStartRide(2)
+        gate.complete(Unit)
+
+        viewModel.uiState.first { it is MyReservationsUiState.Success && it.rideStarted }
+        assertEquals(1, server.calls.count { it.startsWith("POST /reservations/") })
+    }
+
+    @Test
+    fun `onNavigated en onActionErrorShown zijn veilig om vaker aan te roepen`() = runTest {
+        val viewModel = viewModel(server())
+        val loaded = viewModel.loaded()
+
+        viewModel.onNavigated()
+        viewModel.onNavigated()
+        viewModel.onActionErrorShown()
+
+        assertEquals(loaded, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `acties zonder geladen lijst worden genegeerd`() = runTest {
+        val server = server().apply { on("GET /reservations", HttpStatusCode.InternalServerError) }
+        val viewModel = viewModel(server)
+        viewModel.uiState.first { it is MyReservationsUiState.Error }
+
+        viewModel.onCancel(1)
+        viewModel.onStartRide(1)
+
+        assertIs<MyReservationsUiState.Error>(viewModel.uiState.value)
+        assertTrue(server.calls.none { it.contains("cancel") || it.startsWith("POST") })
+    }
+
+    // ---------- fouten ----------
+
+    @Test
+    fun `een 401 bij annuleren geeft de sessiemelding`() = runTest {
+        val server = server().apply { on("PATCH /reservations/1/cancel", HttpStatusCode.Unauthorized) }
+        val viewModel = viewModel(server)
+        viewModel.loaded()
+
+        viewModel.onCancel(1)
+
+        val state = viewModel.uiState.first { it is MyReservationsUiState.Success && it.actionError != null } as MyReservationsUiState.Success
+        assertEquals(Res.string.load_error_unauthorized, state.actionError)
+    }
+
+    @Test
+    fun `een 401 bij starten geeft de sessiemelding`() = runTest {
+        val server = server().apply { on("POST /reservations/1/rides", HttpStatusCode.Unauthorized) }
+        val viewModel = viewModel(server)
+        viewModel.loaded()
+
+        viewModel.onStartRide(1)
+
+        val state = viewModel.uiState.first { it is MyReservationsUiState.Success && it.actionError != null } as MyReservationsUiState.Success
+        assertEquals(Res.string.load_error_unauthorized, state.actionError)
+        assertFalse(state.rideStarted)
+    }
+
+    @Test
+    fun `een netwerkfout bij annuleren geeft de netwerkmelding`() = runTest {
+        val server = server().apply { fail("PATCH /reservations/1/cancel") }
+        val viewModel = viewModel(server)
+        viewModel.loaded()
+
+        viewModel.onCancel(1)
+
+        val state = viewModel.uiState.first { it is MyReservationsUiState.Success && it.actionError != null } as MyReservationsUiState.Success
+        assertEquals(Res.string.load_error_network, state.actionError)
+        assertNull(state.busyReservationId)
+    }
+
+    @Test
+    fun `een netwerkfout bij laden geeft Error met de netwerkmelding`() = runTest {
+        val server = server().apply { fail("GET /reservations") }
+        val viewModel = viewModel(server)
+
+        val state = viewModel.uiState.first { it !is MyReservationsUiState.Loading }
+
+        assertEquals(MyReservationsUiState.Error(Res.string.load_error_network), state)
+    }
+
+    @Test
+    fun `een falende auto geeft een lege naam in plaats van een fout voor het hele scherm`() = runTest {
+        val server = server().apply { on("GET /cars/2", HttpStatusCode.InternalServerError) }
+        val viewModel = viewModel(server)
+
+        val state = viewModel.loaded()
+
+        assertEquals(listOf("Toyota Yaris", ""), state.reservations.map { it.carName })
+    }
+
+    @Test
+    fun `een falende auto bij een lopende rit geeft een lege naam`() = runTest {
+        val server = server(activeRide = testRide(id = 7, reservationId = 1)).apply { fail("GET /cars/1") }
+        val viewModel = viewModel(server)
+
+        val state = viewModel.loaded()
+
+        assertEquals("", state.activeRide?.carName)
+    }
+
+    @Test
+    fun `een tweede refresh annuleert de eerste`() = runTest {
+        val server = server()
+        val gate = CompletableDeferred<Unit>()
+        server.gate = gate
+        val viewModel = viewModel(server)
+
+        viewModel.refresh()
+        gate.complete(Unit)
+
+        viewModel.loaded()
+        assertEquals(1, server.answers.count { it == "GET /reservations" })
+    }
+
+    // ---------- reload ----------
+
+    @Test
+    fun `reload ververst de lijst en laat de oude staan bij een fout`() = runTest {
+        val server = server()
+        val viewModel = viewModel(server)
+        val before = viewModel.loaded()
+        server.onJson("GET /reservations", listOf(testReservation(id = 1), testReservation(id = 2, carId = 2), testReservation(id = 3)))
+
+        viewModel.reload()?.join()
+        assertEquals(3, (viewModel.uiState.value as MyReservationsUiState.Success).reservations.size)
+
+        server.on("GET /reservations", HttpStatusCode.InternalServerError)
+        viewModel.reload()?.join()
+
+        assertEquals(3, (viewModel.uiState.value as MyReservationsUiState.Success).reservations.size)
+        assertEquals(before.activeRide, (viewModel.uiState.value as MyReservationsUiState.Success).activeRide)
+    }
+
+    @Test
+    fun `reload tijdens het eerste laden doet niets`() = runTest {
+        val viewModel = viewModel(server().apply { gate = CompletableDeferred() })
+
+        assertNull(viewModel.reload())
+        assertEquals(MyReservationsUiState.Loading, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `reload overschrijft een lopende actie niet`() = runTest {
+        val server = server().apply { on("PATCH /reservations/1/cancel", HttpStatusCode.Conflict) }
+        val viewModel = viewModel(server)
+        viewModel.loaded()
+        val gate = server.hold("PATCH /reservations/1/cancel")
+        viewModel.onCancel(1)
+        server.onJson("GET /reservations", listOf(testReservation(id = 1), testReservation(id = 2, carId = 2), testReservation(id = 3)))
+
+        viewModel.reload()?.join()
+
+        val during = viewModel.uiState.value as MyReservationsUiState.Success
+        assertEquals(3, during.reservations.size)
+        assertEquals(1, during.busyReservationId)
+
+        gate.complete(Unit)
+
+        val after = viewModel.uiState.first { it is MyReservationsUiState.Success && it.actionError != null } as MyReservationsUiState.Success
+        assertEquals(Res.string.my_reservations_error_cancel, after.actionError)
+        assertEquals(3, after.reservations.size)
+        assertNull(after.busyReservationId)
+    }
+
+    @Test
+    fun `een actie starten annuleert een lopende reload`() = runTest {
+        val server = server().apply { on("PATCH /reservations/1/cancel", HttpStatusCode.Conflict) }
+        val viewModel = viewModel(server)
+        viewModel.loaded()
+        val gate = server.hold("GET /reservations")
+
+        val reload = viewModel.reload()
+        viewModel.onCancel(1)
+        gate.complete(Unit)
+
+        reload?.join()
+        viewModel.uiState.first { it is MyReservationsUiState.Success && it.actionError != null }
+        assertTrue(reload?.isCancelled == true)
     }
 }

@@ -12,8 +12,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
@@ -35,8 +41,7 @@ private val sampleMyReservations = listOf(
         status = MyReservationStatus.Confirmed,
         start = LocalDateTime(2026, 11, 20, 10, 0),
         end = LocalDateTime(2026, 11, 21, 10, 0),
-        totalPrice = 45.0,
-        canStart = true
+        totalPrice = 45.0
     ),
     MyReservationItem(
         id = 2,
@@ -56,16 +61,28 @@ private val sampleMyReservations = listOf(
     )
 )
 
+private val NowTickInterval = 30.seconds
+
+// Fixed moment for the previews: the first reservation is running, the second one is still to come
+private val previewNow = LocalDateTime(2026, 11, 20, 12, 0).toInstant(TimeZone.currentSystemDefault())
+
 @Composable
 fun MyReservationsScreen(
     modifier: Modifier = Modifier,
     onViewRide: (Int) -> Unit = { },
     onStartRide: () -> Unit = { },
-    onRoute: (Int) -> Unit = { },
+    onRoute: ((Int) -> Unit)? = null,
     onTabClick: (NavigationTab) -> Unit = { },
     viewModel: MyReservationsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Ticks so [Start rit] appears and [Annuleren] disappears while the screen stays open
+    val now by produceState(Clock.System.now()) {
+        while (true) {
+            delay(NowTickInterval)
+            value = Clock.System.now()
+        }
+    }
 
     // Coming back (e.g. after a ride) shows fresh data
     LaunchedEffect(Unit) { viewModel.reload() }
@@ -78,6 +95,7 @@ fun MyReservationsScreen(
 
     MyReservationsContent(
         uiState = uiState,
+        now = now,
         onViewRide = onViewRide,
         onRoute = onRoute,
         onStartRide = viewModel::onStartRide,
@@ -92,8 +110,9 @@ fun MyReservationsScreen(
 @Composable
 fun MyReservationsContent(
     uiState: MyReservationsUiState,
+    now: Instant,
     onViewRide: (Int) -> Unit,
-    onRoute: (Int) -> Unit,
+    onRoute: ((Int) -> Unit)?,
     onStartRide: (Int) -> Unit,
     onCancel: (Int) -> Unit,
     onActionErrorShown: () -> Unit,
@@ -124,7 +143,10 @@ fun MyReservationsContent(
                     items(uiState.reservations, key = { it.id }) { reservation ->
                         ReservationCard(
                             reservation = reservation,
-                            onRoute = { onRoute(reservation.id) },
+                            now = now,
+                            busy = uiState.busyReservationId == reservation.id,
+                            actionsEnabled = uiState.busyReservationId == null,
+                            onRoute = onRoute?.let { route -> { route(reservation.id) } },
                             onStartRide = { onStartRide(reservation.id) },
                             onCancel = { onCancel(reservation.id) }
                         )
@@ -157,7 +179,7 @@ private fun ActiveRideCard(ride: MyActiveRide, onView: () -> Unit, modifier: Mod
             Icon(AppIcons.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(4.dp))
             Text(
-                text = ride.carName,
+                text = ride.carName.ifBlank { stringResource(Res.string.car_unknown) },
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
@@ -179,29 +201,35 @@ private fun ActiveRideCard(ride: MyActiveRide, onView: () -> Unit, modifier: Mod
 @Composable
 private fun ReservationCard(
     reservation: MyReservationItem,
-    onRoute: () -> Unit,
+    now: Instant,
+    busy: Boolean,
+    actionsEnabled: Boolean,
+    onRoute: (() -> Unit)?,
     onStartRide: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val start = formatWeekdayDateTime(reservation.start)
     val end = formatWeekdayDateTime(reservation.end)
+    val canStart = reservation.canStart(now)
+    val canCancel = reservation.canCancel(now)
 
     PhotoListRow(
         onClick = null,
         modifier = modifier,
-        footer = if (reservation.isOpen) {
-            { ReservationActions(reservation.canStart, onRoute, onStartRide, onCancel) }
+        footer = if (reservation.isOpen && (onRoute != null || canStart || canCancel)) {
+            { ReservationActions(canStart, canCancel, actionsEnabled, onRoute, onStartRide, onCancel) }
         } else null
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = reservation.carName,
+                text = reservation.carName.ifBlank { stringResource(Res.string.car_unknown) },
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f, fill = false)
             )
             ReservationStatusChip(reservation.status)
+            if (busy) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
         }
         DateLine(AppIcons.DateRange, start, stringResource(Res.string.my_reservations_from, start))
         DateLine(AppIcons.ArrowForward, end, stringResource(Res.string.my_reservations_until, end))
@@ -231,18 +259,28 @@ private fun DateLine(icon: ImageVector, text: String, description: String) {
 @Composable
 private fun ColumnScope.ReservationActions(
     canStart: Boolean,
-    onRoute: () -> Unit,
+    canCancel: Boolean,
+    enabled: Boolean,
+    onRoute: (() -> Unit)?,
     onStartRide: () -> Unit,
     onCancel: () -> Unit
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SecondaryButton(stringResource(Res.string.my_reservations_route), onRoute, Modifier.weight(1f))
-        if (canStart) {
-            SecondaryButton(stringResource(Res.string.my_reservations_start_ride), onStartRide, Modifier.weight(1f))
+        if (onRoute != null) {
+            SecondaryButton(stringResource(Res.string.my_reservations_route), onRoute, Modifier.weight(1f), enabled = enabled)
         } else {
             Spacer(Modifier.weight(1f))
         }
-        SecondaryButton(stringResource(Res.string.my_reservations_cancel), onCancel, Modifier.weight(1f))
+        if (canStart) {
+            SecondaryButton(stringResource(Res.string.my_reservations_start_ride), onStartRide, Modifier.weight(1f), enabled = enabled)
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        if (canCancel) {
+            SecondaryButton(stringResource(Res.string.my_reservations_cancel), onCancel, Modifier.weight(1f), enabled = enabled)
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
     }
 }
 
@@ -270,6 +308,7 @@ private fun MyReservationsPreviewContent(uiState: MyReservationsUiState, darkThe
     CarSharingTheme(darkTheme = darkTheme) {
         MyReservationsContent(
             uiState = uiState,
+            now = previewNow,
             onViewRide = { },
             onRoute = { },
             onStartRide = { },
@@ -317,6 +356,12 @@ private fun MyReservationsActionErrorPreview() {
     MyReservationsPreviewContent(
         MyReservationsUiState.Success(null, sampleMyReservations, actionError = Res.string.my_reservations_error_cancel)
     )
+}
+
+@Preview
+@Composable
+private fun MyReservationsBusyPreview() {
+    MyReservationsPreviewContent(MyReservationsUiState.Success(null, sampleMyReservations, busyReservationId = 1))
 }
 
 @Preview

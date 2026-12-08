@@ -24,12 +24,14 @@ fun SecondaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null
+    icon: ImageVector? = null,
+    enabled: Boolean = true
 ) {
     val appColors = LocalAppColors.current
 
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         shape = MaterialTheme.shapes.extraSmall,
         border = if (appColors.blockBorders) BorderStroke(BorderField, MaterialTheme.colorScheme.primary) else null,
         colors = ButtonDefaults.outlinedButtonColors(

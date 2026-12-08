@@ -25,7 +25,7 @@ sealed interface RideHistoryUiState {
     }
 }
 
-/** State of the completed rides (S09). */
+/** State of the completed rides (S09). A car that cannot be loaded gets an empty name; the screen shows "unknown car". */
 class RideHistoryViewModel(
     private val rideRepository: RideRepository,
     private val reservationRepository: ReservationRepository,
@@ -44,13 +44,16 @@ class RideHistoryViewModel(
     fun refresh() {
         loadJob?.cancel()
         loadJob = load(uiState, RideHistoryUiState.Loading, RideHistoryUiState::Error) {
-            val completed = rideRepository.all().filter { it.status == RideStatus.COMPLETED }
-            if (completed.isEmpty()) return@load RideHistoryUiState.Empty
-
             coroutineScope {
-                val carIdByReservation = reservationRepository.mine().associate { it.id to it.carId }
+                val ridesRequest = async { rideRepository.all() }
+                val reservationsRequest = async { reservationRepository.mine() }
+                val completed = ridesRequest.await().filter { it.status == RideStatus.COMPLETED }
+                val reservations = reservationsRequest.await()
+                if (completed.isEmpty()) return@coroutineScope RideHistoryUiState.Empty
+
+                val carIdByReservation = reservations.associate { it.id to it.carId }
                 val cars = carIdByReservation.values.distinct()
-                    .map { id -> async { id to carRepository.getCar(id) } }
+                    .map { id -> async { id to attemptOrNull { carRepository.getCar(id) } } }
                     .awaitAll().toMap()
                 val rides = completed
                     .map { ride ->

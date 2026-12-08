@@ -325,4 +325,6 @@
     <string name="active_ride_none">Je hebt geen lopende rit</string>
     <string name="active_ride_error_conflict">Deze rit is al afgerond.</string>
     <string name="active_ride_error_finish">Rit afronden is mislukt, probeer het opnieuw.</string>
+    <string name="car_unknown">Onbekende auto</string>
+    <string name="active_ride_error_reservation_missing">De reservering van deze rit is niet gevonden.</string>
 </resources>

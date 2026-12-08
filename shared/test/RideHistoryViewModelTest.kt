@@ -100,4 +100,56 @@ class RideHistoryViewModelTest {
 
         assertTrue(viewModel.uiState.first { it is RideHistoryUiState.Success } is RideHistoryUiState.Success)
     }
+
+    @Test
+    fun `een falende auto geeft een lege naam in plaats van een fout voor het hele scherm`() = runTest {
+        val rides = listOf(completed(1, 1, Start, 31_400.0), completed(2, 2, Start + 24.hours, 88_000.0))
+        val server = server(rides).apply { on("GET /cars/2", HttpStatusCode.InternalServerError) }
+        val viewModel = viewModel(server)
+
+        val state = viewModel.loaded() as RideHistoryUiState.Success
+
+        assertEquals(listOf("", "Toyota Yaris"), state.rides.map { it.carName })
+        assertEquals(listOf("", "AB-123-C"), state.rides.map { it.licensePlate })
+    }
+
+    @Test
+    fun `een netwerkfout bij een auto geeft ook een lege naam`() = runTest {
+        val server = server(listOf(completed(1, 1, Start, 31_400.0))).apply { fail("GET /cars/1") }
+        val viewModel = viewModel(server)
+
+        val state = viewModel.loaded() as RideHistoryUiState.Success
+
+        assertEquals("", state.rides.single().carName)
+    }
+
+    @Test
+    fun `een fout bij de ritten blijft een echte fout`() = runTest {
+        val server = server(emptyList()).apply { on("GET /rides", HttpStatusCode.Unauthorized) }
+        val viewModel = viewModel(server)
+
+        assertEquals(RideHistoryUiState.Error(Res.string.load_error_unauthorized), viewModel.loaded())
+    }
+
+    @Test
+    fun `een netwerkfout bij de reserveringen geeft Error met de netwerkmelding`() = runTest {
+        val server = server(listOf(completed(1, 1, Start, 1_000.0))).apply { fail("GET /reservations") }
+        val viewModel = viewModel(server)
+
+        assertEquals(RideHistoryUiState.Error(Res.string.load_error_network), viewModel.loaded())
+    }
+
+    @Test
+    fun `een tweede refresh annuleert de eerste`() = runTest {
+        val server = server(listOf(completed(1, 1, Start, 1_000.0)))
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        server.gate = gate
+        val viewModel = viewModel(server)
+
+        viewModel.refresh()
+        gate.complete(Unit)
+
+        viewModel.loaded()
+        assertEquals(1, server.answers.count { it == "GET /rides" })
+    }
 }

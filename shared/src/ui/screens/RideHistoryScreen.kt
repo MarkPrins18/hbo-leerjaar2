@@ -167,7 +167,7 @@ private fun RideHistoryCard(ride: RideHistoryItem, onClick: () -> Unit, modifier
     PhotoListRow(onClick = onClick, modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = ride.carName,
+                text = ride.carName.ifBlank { stringResource(Res.string.car_unknown) },
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f, fill = false)
@@ -207,7 +207,7 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose:
     DialogTitle(stringResource(Res.string.ride_history_details))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = ride.carName,
+            text = ride.carName.ifBlank { stringResource(Res.string.car_unknown) },
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
             maxLines = 1,

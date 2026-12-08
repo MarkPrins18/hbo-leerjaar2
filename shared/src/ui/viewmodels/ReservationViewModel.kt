@@ -29,12 +29,14 @@ import org.jetbrains.compose.resources.StringResource
 enum class ReservationError(val message: StringResource) {
     Period(Res.string.reservation_error_invalid_period),
     Overlap(Res.string.reservation_error_overlap),
+    Unauthorized(Res.string.load_error_unauthorized),
     Network(Res.string.load_error_network),
     Unknown(Res.string.load_error_server)
 }
 
 fun reservationErrorFor(e: Exception): ReservationError = when (e) {
     is ApiStatusException -> when (e.status) {
+        401 -> ReservationError.Unauthorized
         400 -> ReservationError.Period
         409 -> ReservationError.Overlap
         else -> ReservationError.Unknown

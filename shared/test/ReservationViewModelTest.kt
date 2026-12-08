@@ -195,4 +195,56 @@ class ReservationViewModelTest {
         assertNull((viewModel.uiState.value as ReservationUiState.Success).confirmation)
         assertNotNull(viewModel.uiState.value)
     }
+
+    // ---------- fouten ----------
+
+    private suspend fun ReservationViewModel.confirmAndAwaitError(): ReservationUiState.Success {
+        loaded()
+        onStartChange(From)
+        onEndChange(Until)
+        onConfirm()
+        return uiState.first { it is ReservationUiState.Success && it.error != null } as ReservationUiState.Success
+    }
+
+    @Test
+    fun `een 401 bij bevestigen geeft de fout Unauthorized`() = runTest {
+        val server = server().apply { on("POST /reservations", HttpStatusCode.Unauthorized) }
+        val viewModel = viewModel(server)
+
+        assertEquals(ReservationError.Unauthorized, viewModel.confirmAndAwaitError().error)
+    }
+
+    @Test
+    fun `een netwerkfout bij bevestigen geeft de fout Network en is opnieuw te proberen`() = runTest {
+        val server = server().apply { fail("POST /reservations") }
+        val viewModel = viewModel(server)
+
+        val state = viewModel.confirmAndAwaitError()
+
+        assertEquals(ReservationError.Network, state.error)
+        assertFalse(state.submitting)
+        assertTrue(state.canConfirm)
+    }
+
+    @Test
+    fun `een netwerkfout bij laden geeft Error met de netwerkmelding`() = runTest {
+        val server = server().apply { fail("GET /cars/1/rental-terms") }
+        val viewModel = viewModel(server)
+
+        assertEquals(ReservationUiState.Error(Res.string.load_error_network), viewModel.uiState.first { it !is ReservationUiState.Loading })
+    }
+
+    @Test
+    fun `een tweede retry annuleert de eerste`() = runTest {
+        val server = server()
+        val gate = CompletableDeferred<Unit>()
+        server.gate = gate
+        val viewModel = viewModel(server)
+
+        viewModel.retry()
+        gate.complete(Unit)
+
+        viewModel.loaded()
+        assertEquals(1, server.answers.count { it == "GET /cars/1" })
+    }
 }

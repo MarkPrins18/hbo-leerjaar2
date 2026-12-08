@@ -303,4 +303,6 @@
     <string name="active_ride_none">You have no ride in progress</string>
     <string name="active_ride_error_conflict">This ride is already finished.</string>
     <string name="active_ride_error_finish">Finishing the ride failed, please try again.</string>
+    <string name="car_unknown">Unknown car</string>
+    <string name="active_ride_error_reservation_missing">The reservation of this ride could not be found.</string>
 </resources>
