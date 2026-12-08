@@ -10,4 +10,4 @@ val coreModule = module {
     singleOf(::Session)
 }
 
-val appModules = listOf(coreModule, authModule)
+val appModules = listOf(coreModule, authModule, carModule, reservationModule, rideModule)
