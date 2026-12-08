@@ -1,0 +1,114 @@
+@startuml Account
+title Use case diagram – onderdeel Account (Rent my car-app)
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam nodesep 12
+skinparam ranksep 40
+skinparam actor {
+  BackgroundColor White
+  BorderColor #444444
+  FontSize 12
+}
+skinparam usecase {
+  BackgroundColor White
+  BorderColor #444444
+  FontSize 12
+}
+skinparam rectangle {
+  BackgroundColor White
+  BorderColor #444444
+  FontSize 12
+}
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #AAAAAA
+  FontSize 11
+}
+skinparam note {
+  BackgroundColor #F2F2F2
+  BorderColor #888888
+  FontSize 11
+}
+skinparam ArrowColor #444444
+
+actor "Gebruiker\n(ingelogd)" as Gebruiker
+actor "Huurder" as Huurder
+actor "Eigenaar" as Eigenaar
+
+rectangle "Rent my car – Account" {
+  package "Accountgegevens" {
+    usecase "Accountoverzicht bekijken\n(S08, #12, #13)" as UC_Overzicht
+  }
+  package "Account beheren" {
+    usecase "E-mailadres wijzigen\n(S08a1)" as UC_Email
+    usecase "Wachtwoord wijzigen\n(S08a2)" as UC_Wachtwoord
+    usecase "Account verwijderen\n(S08a3, daarna uitgelogd)" as UC_Verwijderen
+    usecase "Wachtwoord bevestigen" as UC_Bevestigen
+  }
+  package "Instellingen" {
+    usecase "Taal kiezen\n(S08c)" as UC_Taal
+    usecase "Donkere modus instellen\n(S08)" as UC_Donker
+  }
+  package "Overig" {
+    usecase "Probleem melden\n(S08b)" as UC_Probleem
+    usecase "Uitloggen\n(S08)" as UC_Uitloggen
+  }
+  package "Ritten" {
+    usecase "Ritdetails bekijken\n(S09a)" as UC_Ritdetails
+    usecase "Rittenhistorie bekijken\n(S09, #13)" as UC_Ritten
+  }
+  package "Auto's" {
+    usecase "Verhuurvoorwaarden instellen\n(S12, #5)" as UC_Voorwaarden
+  }
+}
+
+Gebruiker --> UC_Overzicht
+Gebruiker --> UC_Email
+Gebruiker --> UC_Wachtwoord
+Gebruiker --> UC_Verwijderen
+Gebruiker --> UC_Taal
+Gebruiker --> UC_Donker
+Gebruiker --> UC_Probleem
+Gebruiker --> UC_Uitloggen
+
+UC_Email ..> UC_Bevestigen : <<include>>
+UC_Wachtwoord ..> UC_Bevestigen : <<include>>
+UC_Verwijderen ..> UC_Bevestigen : <<include>>
+
+UC_Ritdetails ..> UC_Ritten : <<extend>>
+UC_Ritten <-- Huurder
+UC_Voorwaarden <-- Eigenaar
+
+UC_Overzicht -[hidden]-> UC_Ritdetails
+UC_Bevestigen -[hidden]-> UC_Ritten
+UC_Bevestigen -[hidden]-> UC_Voorwaarden
+
+
+note top of Gebruiker
+  Preconditie: ingelogd
+  (#2, S04 LoginScreen)
+end note
+
+note right of Huurder
+  Zonder afgeronde ritten (#11)
+  is de rittenhistorie leeg
+end note
+
+note right of Eigenaar
+  Preconditie: eigen auto (#3, S11),
+  geopend via S10 → S10a [Voorwaarden]
+end note
+
+note bottom of Eigenaar
+  Huurder en Eigenaar zijn ingelogde
+  gebruikers: de use cases van
+  Gebruiker gelden ook voor hen
+end note
+
+legend bottom
+  Alleen in de app: taal, donkere modus, uitloggen
+  Nog geen endpoint: e-mail en wachtwoord wijzigen, account verwijderen, probleem melden
+  Backend: GET /users/me en GET /rides (#13), GET/PUT /cars/{id}/rental-terms (#5)
+endlegend
+@enduml
