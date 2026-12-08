@@ -1,0 +1,59 @@
+@startuml UseCases
+title Use case diagram: reserveren en ritten (app S03, S06, S07, S09)
+
+left to right direction
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+skinparam ArrowColor #5B6573
+skinparam ArrowThickness 1.1
+skinparam packageBorderColor #8A94A6
+skinparam packageFontSize 15
+skinparam usecaseBorderColor #8A94A6
+skinparam usecaseBackgroundColor #FFFFFF
+skinparam actorBorderColor #8A94A6
+skinparam legendBackgroundColor #FFFFFF
+skinparam legendBorderColor #8A94A6
+
+actor Huurder as huurder
+
+rectangle "Car Sharing-app + Ktor-API" {
+    usecase "UC-01 Auto reserveren\n(POST /reservations)" as uc01
+    usecase "UC-03 Mijn reserveringen\nen lopende rit bekijken\n(GET /reservations, /rides/active)" as uc03
+    usecase "UC-04 Reservering annuleren\n(PATCH /reservations/{id}/cancel)" as uc04
+    usecase "UC-05 Rit starten\n(POST /reservations/{id}/rides)" as uc05
+    usecase "UC-06 Lopende rit bekijken\n(GET /rides/active)" as uc06
+    usecase "UC-07 Rit afronden\n(PATCH /rides/{id}/finish)" as uc07
+    usecase "UC-08 Rittenhistorie bekijken\n(GET /rides)" as uc08
+    usecase "Inloggen (#2)" as login
+}
+
+huurder --> uc01
+huurder --> uc03
+huurder --> uc04
+huurder --> uc05
+huurder --> uc06
+huurder --> uc07
+huurder --> uc08
+
+uc01 ..> login : <<include>>
+uc03 ..> login : <<include>>
+uc04 ..> login : <<include>>
+uc05 ..> login : <<include>>
+uc06 ..> login : <<include>>
+uc07 ..> login : <<include>>
+uc08 ..> login : <<include>>
+
+uc04 ..> uc03 : <<extend>>
+uc05 ..> uc03 : <<extend>>
+uc06 ..> uc03 : <<extend>>
+uc07 ..> uc06 : <<extend>>
+
+legend bottom
+  Bevestiging (S03a) en ritdetails (S09a) zijn onderdeel van UC-01 en UC-08.
+  Alle calls vereisen een Bearer-token (401 zonder token).
+  Beschrijvingen: .claude/usecases.md
+endlegend
+@enduml
