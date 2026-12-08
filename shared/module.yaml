@@ -31,7 +31,6 @@ dependencies@ios:
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
-  - $libs.ktor.client.mock
 
 settings:
   kotlin:
