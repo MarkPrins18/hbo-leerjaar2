@@ -3,7 +3,7 @@
 Hoe een scherm in `shared` zijn state krijgt. Koin-registratie en het stappenplan: `koin.md`.
 
 Bronnen (staan achter elke regel):
-- **Dave Leeds**: gastles state management in les 11 (eigen slides, niet beschikbaar; punten via de gebruiker): flow-API, ViewModel per flow, ViewModel i.p.v. `remember`, read-only `StateFlow` met `field`, `SavedStateHandle` ≈ `rememberSaveable`, UI-state als sealed type (`MatchUiState`).
+- **Dave Leeds**: gastles state management in les 11 (eigen slides, niet beschikbaar; punten via de gebruiker): flow-API, ViewModel per flow, ViewModel i.p.v. `remember`, `SavedStateHandle` ≈ `rememberSaveable`, UI-state als sealed type (`MatchUiState`).
 - **Slides**: `informatie/slides-p2.md` (les X dia Y).
 - **Requirements**: `informatie/requirements-kort.md`.
 - **Projectkeuze**: besluit van ons team.
@@ -16,18 +16,20 @@ Per scherm een eigen type (Dave Leeds `MatchUiState`; slides les 11 dia 16–17)
 sealed interface MyCarsUiState {
     data object Loading : MyCarsUiState
     data class Success(val cars: List<MyCarItem>) : MyCarsUiState
+    data object Empty : MyCarsUiState
     data class Error(val message: StringResource) : MyCarsUiState
 }
 ```
 - `Success` bevat precies wat het scherm toont, liefst UI-modellen uit `ui/models/` (Dave Leeds; projectkeuze).
-- **Lege lijst = `Success(emptyList())`, geen apart `Empty`.** De Content toont bij een lege lijst de lege tekst. Zo is "leeg" overal dezelfde vorm: een heel scherm (MyCars) en een blok (`LoadState<List<…>>` op Home). De requirements (loading/error/empty/success) vragen een lege *weergave*, geen extra state (projectkeuze).
+- **Een lijst die leeg kan zijn krijgt een expliciet `Empty`** (requirements.md: loading / success / error / empty). De ViewModel zet `Empty` als de (gefilterde) lijst leeg is, nooit `Success(emptyList())`; het scherm toont het met `EmptyText` (`ui/components/EmptyText.kt`, overgenomen uit Sherwins branch). Geldt voor een heel scherm (`MyCarsUiState.Empty`) en een blok (`LoadState.Empty` op Home). Eén object (CarDetail, EditCar, CarCost) is nooit leeg: niet gevonden = 404 → `Error`.
 - `Error` krijgt een `StringResource`, geen `String`: geen hardcoded tekst, werkt in NL en EN (projectkeuze; `CLAUDE.md`). Slides les 11 dia 17 gebruiken `exception.message`; dat doen wij niet.
 - Het scherm kiest met `when` (uit `MyCarsScreen.kt`; `LoadingIndicator`/`LoadError` staan in `ui/components/LoadFeedback.kt`, `onRetry` = `viewModel::refresh`):
   ```kotlin
   when (uiState) {
       MyCarsUiState.Loading -> LoadingIndicator(bodyModifier)
       is MyCarsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
-      is MyCarsUiState.Success -> MyCarsList(uiState.cars, …)   // toont zelf de lege tekst bij emptyList()
+      MyCarsUiState.Empty -> NoCars(onAddCar, bodyModifier)      // EmptyText + [Auto toevoegen]
+      is MyCarsUiState.Success -> MyCarsList(uiState.cars, …)
   }
   ```
 - Titel van de `ScreenScaffold` hangt van de data af (CarDetail): in Loading/Error een vaste tekst (`detail_car`).
@@ -86,7 +88,7 @@ LaunchedEffect(uiState.createdCarId) {
 
 **Actie op een laadscherm** (bv. verwijderen op MyCars): de status zit in `Success` (`deleteStatus`), niet in een losse property, want zonder `Success` is er niets om te verwijderen. Toegepast in `MyCarsViewModel`:
 - `onDeleteCar(id)`: alleen in `Success` en niet als hij al `Loading` is; `submit(409 to …)` en het resultaat in `deleteStatus`. De dialoog toont `SubmitFeedback(deleteStatus)`.
-- Gelukt → de ViewModel haalt de auto lokaal uit `Success.cars` (in het `submit`-blok), geen `refresh()`: geen spinner, de scrollpositie blijft, en een mislukte herlaadrequest maakt van een gelukte verwijdering geen foutscherm.
+- Gelukt → de ViewModel haalt de auto lokaal uit `Success.cars` (in het `submit`-blok; laatste auto weg → `Empty`, het scherm sluit dan ook dialoog en sheet), geen `refresh()`: geen spinner, de scrollpositie blijft, en een mislukte herlaadrequest maakt van een gelukte verwijdering geen foutscherm.
 - Het scherm sluit dialoog en sheet bij `Success` (`LaunchedEffect(deleteStatus)`) en zet de status terug met `onDeleted()` (zoals `onNavigated()`).
 - Dialoog openen → `onDeleteDialogOpened()` (`clearedError()`). Niet bij annuleren: een request die na annuleren nog mislukt, zou zijn fout anders in de opnieuw geopende dialoog zetten. Tijdens `Loading` staan de knoppen van de dialoog uit.
 
@@ -129,22 +131,29 @@ private val tcoLoader = Loader(viewModelScope)
 fun onCalculateTco() {
     val annualKm = uiState.value.annualKm.toKmOrNull() ?: return
     uiState.update { it.copy(tco = LoadState.Loading) }
-    tcoLoader.load({ message -> uiState.update { it.copy(tco = LoadState.Error(message)) } }, 502 to Res.string.cost_error_estimate_failed) {
+    tcoLoader.load({ message -> uiState.update { it.copy(tco = LoadState.Error(message)) } }, *ESTIMATE_ERRORS) {   // 422 en 502
         val tco = carRepository.tco(carId, annualKm).toTcoDetail()
         uiState.update { it.copy(tco = LoadState.Success(tco)) }
     }
 }
+
+fun onAnnualKmChange(annualKm: String) {
+    savedStateHandle[ANNUAL_KM] = annualKm
+    tcoLoader.cancel()
+    uiState.update { it.copy(annualKm = annualKm, tco = null) }
+}
 ```
-- `LoadState` (`Loading`/`Success(value)`/`Error(StringResource)`) staat in `ui/viewmodels/LoadState.kt`. Elk blok heeft zijn eigen `Loader` (sectie 4), dus opnieuw berekenen annuleert alleen de vorige request van dat blok.
-- Alle blokken starten tegelijk in `init`.
+- `LoadState` (`Loading`/`Success(value)`/`Empty`/`Error(StringResource)`; `Empty` alleen voor een lijst) staat in `ui/viewmodels/LoadState.kt`. Elk blok heeft zijn eigen `Loader` (sectie 4), dus opnieuw berekenen annuleert alleen de vorige request van dat blok.
+- Hangen de blokken van het hoofdblok af, dan starten ze pas in het `load`-blok ná het gelukte hoofdblok: `CarCostViewModel.refresh()` laadt de auto en roept daarna `onCalculateTco()`/`onCalculateFuelCost()` aan. Bij een laadfout geen berekening.
+- Een resultaat hoort bij de invoer waarmee het berekend is: invoer wijzigen zet het blok op `null` en roept `loader.cancel()` aan, zodat een lopend antwoord niet meer verschijnt.
 - Scherm: het hoofdblok (hier de auto) met `LoadingIndicator`/`LoadError`; elk ander blok met `LoadStateContent(state) { … }` (`ui/components/LoadFeedback.kt`: kleine spinner of fouttekst op de plek van het resultaat).
 - Ongeldige invoer gaat niet naar de server: knop uit via `canX` op de UiState (zoals `canSave`), de ViewModel controleert hem ook.
 - Niet gebruiken als het scherm pas iets kan tonen na één request: dan de sealed interface hierboven.
-- Lijst als blok (Home): `LoadState<List<…>>`; leeg = `Success(emptyList())` (sectie 1). Begint het zoeken al in `init`, dan betekent leeg altijd "geen resultaten", nooit "nog niet gezocht".
+- Lijst als blok (Home): `LoadState<List<…>>`; leeg (ook na filteren op de zoekterm) = `LoadState.Empty` (sectie 1). Begint het zoeken al in `init`, dan betekent `Empty` altijd "geen resultaten", nooit "nog niet gezocht".
 - Filteren in de app (zoekterm op Home, de server kent geen tekstzoeken): in de ViewModel bij invoer en bij een nieuw resultaat, niet in de composable (die filtert anders bij elke recompositie). Het ongefilterde resultaat staat in een private property.
 
 ## 2. Declaratie: read-only naar buiten, `field` erbinnen
-Publiek alleen lezen, privé schrijven (Dave Leeds; slides les 10 dia 4–5; docent unscramble-ktc, `voorbeelden.md`):
+Publiek alleen lezen, privé schrijven (slides les 9 dia 14: explicit backing field; slides les 10 dia 4–5; docent unscramble-ktc, `voorbeelden.md`):
 ```kotlin
 val uiState: StateFlow<LoginUiState>
     field = MutableStateFlow(LoginUiState())
@@ -153,8 +162,8 @@ val uiState: StateFlow<MyCarsUiState>
     field = MutableStateFlow<MyCarsUiState>(MyCarsUiState.Loading)
 ```
 - In de ViewModel: `uiState.update { it.copy(…) }` of `uiState.value = MyCarsUiState.Success(…)` (het `field` is de `MutableStateFlow`). Buiten de ViewModel is het een `StateFlow`: alleen lezen.
-- **Sealed: type-argument verplicht.** Zonder `<MyCarsUiState>` is het field `MutableStateFlow<MyCarsUiState.Loading>`; `uiState.value = Success(…)` geeft dan *Assignment type mismatch* (getest met de build, 2026-12-02). Bij een `data class` is het niet nodig.
-- Geen `_uiState` + `asStateFlow()` meer: dat is de oude vorm (slides les 10 dia 9/20, les 11 dia 17); `field` doet hetzelfde met één property (projectkeuze, volgt Dave Leeds en unscramble-ktc).
+- **Sealed: type-argument verplicht.** Zonder `<MyCarsUiState>` is het field `MutableStateFlow<MyCarsUiState.Loading>`; `uiState.value = Success(…)` geeft dan *Assignment type mismatch*. Bij een `data class` is het niet nodig.
+- Geen `_uiState` + `asStateFlow()` meer: dat is de oude vorm (slides les 10 dia 9/20, les 11 dia 17); `field` doet hetzelfde met één property (slides les 9 dia 14; unscramble-ktc).
 - Scherm: `val uiState by viewModel.uiState.collectAsStateWithLifecycle()` (slides les 10 dia 6).
 
 ## 3. ViewModel i.p.v. `remember`
@@ -186,7 +195,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 }
 ```
 `Loader` staat in `ui/viewmodels/Loader.kt` (KDoc met voorbeeld):
-- `Loader(viewModelScope)` heeft één functie: `load(onError, vararg status to tekst) { request }`. Die annuleert eerst de vorige request van díe loader, voert `request` uit in de scope en geeft bij een fout `errorMessage(e, …)` aan `onError`. Featurespecifiek: `loader.load({ … }, 404 to Res.string.car_detail_error_not_found) { … }`.
+- `Loader(viewModelScope)` heeft `load(onError, vararg status to tekst) { request }` en `cancel()` (lopende request stoppen, bv. als de invoer wijzigt). `load` annuleert eerst de vorige request van díe loader, voert `request` uit in de scope en geeft bij een fout `errorMessage(e, …)` aan `onError`. Featurespecifiek: `loader.load({ … }, 404 to Res.string.car_detail_error_not_found) { … }`.
 - Waarom annuleren in de `Loader`: retry, verversen na verwijderen en opnieuw zoeken kunnen starten terwijl de vorige request nog loopt; een oud antwoord mag dan geen nieuw overschrijven. In de helper kan geen ViewModel het vergeten en houdt geen ViewModel zelf een `Job` bij (projectkeuze; slides les 11 dia 27: een `Job` is een cancelbare unit of work).
 - Eén `Loader` per ding dat los laadt: `loader` voor het hele scherm, of één per blok (`carLoader`/`tcoLoader`/`fuelCostLoader` in `CarCostViewModel`, `searchLoader` in `HomeViewModel`).
 - **Declareer elke `Loader` boven `init { refresh() }`.** Kotlin voert properties en `init` op volgorde uit; staat de loader eronder, dan is hij in `refresh()` nog `null` (crash bij het maken van de ViewModel).
@@ -195,7 +204,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 
 Meerdere requests voor één scherm (auto + voorwaarden): tegelijk met `coroutineScope { async { … } }` binnen het `load`-blok; faalt er één, dan gooit `coroutineScope` die fout en gaat die naar `onError` (`CarDetailViewModel`). Niet per item van een lijst: dan geeft het lijstendpoint de extra data mee (`api.md` sectie 4).
 
-`uiState` binnen de klasse doorgeven werkt: daar is het de `MutableStateFlow` uit `field` (getest met de build, 2026-12-02).
+`uiState` binnen de klasse doorgeven werkt: daar is het de `MutableStateFlow` uit `field`.
 
 ### Verversen na een wijziging op een ander scherm
 Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt niet vanzelf opnieuw: na auto toevoegen/bewerken/verwijderen toonde MyCars oude data. Daarom (projectkeuze):
@@ -221,36 +230,8 @@ Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt n
 
 ## 5. ViewModel per scherm; gedeeld alleen bij één onopgeslagen object
 - Standaard: één ViewModel per scherm, via `koinViewModel()` aan de Nav3-entry gekoppeld (`rememberViewModelStoreNavEntryDecorator()` in `App.kt`; slides les 10 notities dia 12; `koin.md`).
-- Gedeelde ViewModel **alleen** als meerdere schermen samen één nog-niet-opgeslagen object invullen dat pas aan het eind naar de server gaat (Dave Leeds "one per flow"; projectkeuze).
-- Gaat er per stap al iets naar de server, dan niet. Zoals nu `EditCar` → `CarCost`: de auto is al opgeslagen en `CarCost` krijgt de `carId`, dus elk scherm zijn eigen ViewModel.
-- TODO: nog niet getest in onze app; bij eerste toepassing samen met de gebruiker testen (vervangt de decorator in App.kt voor alle entries).
-- **Hoe (nog niet toegepast):** het recept *sharedviewmodel* uit nav3-recipes (`voorbeelden.md` → terrakok nav3-recipes, `sharedUI/src/commonMain/.../sharedviewmodel/SharedViewModelStoreNavEntryDecorator.kt` @ `3348056`; zelfde code in android/nav3-recipes @ `c6e82ba`). Common code, dus Android + iOS.
-  1. Kopieer `SharedViewModelStoreNavEntryDecorator.kt` (±40 regels) naar `shared/src/navigation/`. Hij geeft elke entry zijn eigen `LocalViewModelStoreOwner` en een child-entry daarnaast `LocalSharedViewModelStoreOwner` = de owner van de parent-entry.
-  2. In `App.kt` vervangt hij `rememberViewModelStoreNavEntryDecorator()` (niet allebei):
-     ```kotlin
-     entryDecorators = listOf(
-         rememberSaveableStateHolderNavEntryDecorator(),
-         rememberSharedViewModelStoreNavEntryDecorator(),
-     )
-     ```
-  3. Parent-entry krijgt een vaste content key (de standaard `"$key:${key::class}"` is `internal`), child-entry verwijst ernaar. **Illustratie:** `Route.AddCarCost`/`AddCarCostScreen` bestaan niet in onze app; alleen om de vorm te tonen.
-     ```kotlin
-     entry<Route.AddCar>(clazzContentKey = { it.toContentKey() }) {
-         AddCarScreen(…)                                   // koinViewModel<AddCarViewModel>()
-     }
-     entry<Route.AddCarCost>(metadata = SharedViewModelStoreNavEntryDecorator.parent(Route.AddCar.toContentKey())) {
-         AddCarCostScreen(…)
-     }
-
-     @Composable
-     fun AddCarCostScreen(
-         …,
-         viewModel: AddCarViewModel = koinViewModel(viewModelStoreOwner = LocalSharedViewModelStoreOwner.current)
-     )
-     ```
-     `koinViewModel` heeft een parameter `viewModelStoreOwner` (geverifieerd in de bron van koin-compose-viewmodel 4.2.2). De ViewModel verdwijnt als de parent-entry van de stack gaat.
-  - Alternatief: de hele flow als één entry met de stap in de UiState. Simpeler qua navigatie, maar dan moet het scherm "terug" tussen stappen zelf afhandelen.
-  - Niet `koinViewModel(viewModelStoreOwner = <owner buiten NavDisplay>)`: die ViewModel leeft dan zo lang als de app en houdt een oud formulier vast.
+- Gedeelde ViewModel **alleen** als meerdere schermen samen één nog-niet-opgeslagen object invullen dat pas aan het eind naar de server gaat (Dave Leeds "one per flow"; projectkeuze). Gaat er per stap al iets naar de server, dan niet: zoals `MyCars` → `CarCost` (de auto is al opgeslagen, `CarCost` krijgt de `carId`).
+- Nog niet toegepast. Nodig? Recept *sharedviewmodel* uit nav3-recipes (`voorbeelden.md` → terrakok nav3-recipes, `SharedViewModelStoreNavEntryDecorator.kt` @ `3348056`): vervangt `rememberViewModelStoreNavEntryDecorator()` in `App.kt`, het scherm krijgt de ViewModel via `koinViewModel(viewModelStoreOwner = LocalSharedViewModelStoreOwner.current)`. Eerst voorleggen aan de gebruiker.
 
 ## 6. `SavedStateHandle`
 `SavedStateHandle` ≈ `rememberSaveable` voor de ViewModel: waarden overleven dat het OS de app afsluit (Dave Leeds).
@@ -279,14 +260,14 @@ Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt n
 3. Geen `String` met tekst in `Error`; altijd `StringResource`.
 4. Geen data of formuliervelden in `remember`/`rememberSaveable`; die horen in de ViewModel.
 5. Geen netwerkcall vanuit een composable (`LaunchedEffect { repository… }`, `rememberCoroutineScope`); altijd via de ViewModel.
-6. Geen eigen try/catch, `Job`/`cancel()` of `when (status)` in de ViewModel en geen `ApiOperation`-wrapper: gebruik `Loader.load()`/`submit()` met `status to tekst`.
+6. Geen eigen try/catch, `Job`/`cancel()` (wel `loader.cancel()`) of `when (status)` in de ViewModel en geen `ApiOperation`-wrapper: gebruik `Loader.load()`/`submit()` met `status to tekst`.
 7. Geen `java.io` (wel `kotlinx.io.IOException`); geen `CancellationException` opslokken (eerst opnieuw gooien, dan `catch (e: Exception)`).
 8. Geen wachtwoord of token in `SavedStateHandle`.
 9. Geen gedeelde ViewModel als er per stap al iets naar de server gaat.
-10. Geen `getString`/`stringResource` in de ViewModel; geen apart `Empty` (lege lijst = `Success(emptyList())`).
+10. Geen `getString`/`stringResource` in de ViewModel; geen `Success(emptyList())` (lege lijst = `Empty`).
 
 ## 8. Checklist: nieuw scherm met UiState
-- [ ] Laadt data → `sealed interface <Naam>UiState` (Loading, Success, Error(StringResource); lege lijst = `Success(emptyList())`); formulier → `data class` met `status`; eerst laden, dan formulier → `Success(form, status)`.
+- [ ] Laadt data → `sealed interface <Naam>UiState` (Loading, Success, Error(StringResource), en `Empty` als de lijst leeg kan zijn); formulier → `data class` met `status`; eerst laden, dan formulier → `Success(form, status)`.
 - [ ] `val uiState: StateFlow<…>` + `field = MutableStateFlow<…>(…)`.
 - [ ] Data uit een repository (`api.md`), niet uit `sample/`.
 - [ ] Toont auto-data → in `init` luisteren naar `carRepository.carChanges` (sectie 4, *Verversen na een wijziging*).

@@ -115,7 +115,7 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 | `myCars()` | `GET /cars/mine` | ja | `MyCarResponse`: auto + voorwaarden (`null` = nog geen voorwaarden), in één request. |
 | `rentalTerms(id)` | `GET /cars/{id}/rental-terms` | nee | 404 → `null` |
 | `deleteCar(id)` | `DELETE /cars/{id}` | eigenaar | 409 = actieve reservering of lopende rit |
-| `importCar(CarDto)` | `POST /cars/import` | ja | `externalServiceTimeout()` (RDW). 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
+| `importCar(CarDto)` | `POST /cars/import` | ja | `externalServiceTimeout()` (RDW). 400 = geen Nederlands kenteken of een veld buiten de grenzen (`CarDto.validate()`; app: `car_import_error_invalid`), 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
 | `updateCar(id, CarChangeDto)` | `PATCH /cars/{id}` | eigenaar | 409 = kenteken bestaat al |
 | `updateLocation(id, lat, lon)` | `PUT /cars/{id}/location` | eigenaar | |
 | `tco(id, annualKm)` | `GET /cars/{id}/tco` | eigenaar | `externalServiceTimeout()` (Gemini); zonder `annualKm` de serverdefault; 502 = Gemini faalt, 422 = verbruik/wegenbelasting nog onbekend (`cost_error_estimate_failed`) |
