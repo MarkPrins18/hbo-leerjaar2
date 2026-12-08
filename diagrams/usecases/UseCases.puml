@@ -1,12 +1,11 @@
 @startuml UseCases
-title Use case diagram: reserveren en ritten (app S03, S06, S07, S09)
+title Use case diagram: reserveren en ritten (S03, S06, S07, S09)
 
 left to right direction
 skinparam shadowing false
 skinparam roundCorner 10
 skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
-skinparam packageStyle rectangle
 skinparam ArrowColor #5B6573
 skinparam ArrowThickness 1.1
 skinparam packageBorderColor #8A94A6
@@ -19,41 +18,29 @@ skinparam legendBorderColor #8A94A6
 
 actor Huurder as huurder
 
-rectangle "Car Sharing-app + Ktor-API" {
-    usecase "UC-01 Auto reserveren\n(POST /reservations)" as uc01
-    usecase "UC-03 Mijn reserveringen\nen lopende rit bekijken\n(GET /reservations, /rides/active)" as uc03
-    usecase "UC-04 Reservering annuleren\n(PATCH /reservations/{id}/cancel)" as uc04
-    usecase "UC-05 Rit starten\n(POST /reservations/{id}/rides)" as uc05
-    usecase "UC-06 Lopende rit bekijken\n(GET /rides/active)" as uc06
-    usecase "UC-07 Rit afronden\n(PATCH /rides/{id}/finish)" as uc07
-    usecase "UC-08 Rittenhistorie bekijken\n(GET /rides)" as uc08
-    usecase "Inloggen (#2)" as login
+rectangle "Car Sharing-app" {
+    usecase "UC-Auto reserveren" as reserve
+    usecase "UC-Reserveringen bekijken" as viewReservations
+    usecase "UC-Reservering annuleren" as cancel
+    usecase "UC-Rit starten" as start
+    usecase "UC-Lopende rit bekijken" as viewRide
+    usecase "UC-Rit afronden" as finish
+    usecase "UC-Rittenhistorie bekijken" as history
 }
 
-huurder --> uc01
-huurder --> uc03
-huurder --> uc04
-huurder --> uc05
-huurder --> uc06
-huurder --> uc07
-huurder --> uc08
-
-uc01 ..> login : <<include>>
-uc03 ..> login : <<include>>
-uc04 ..> login : <<include>>
-uc05 ..> login : <<include>>
-uc06 ..> login : <<include>>
-uc07 ..> login : <<include>>
-uc08 ..> login : <<include>>
-
-uc04 ..> uc03 : <<extend>>
-uc05 ..> uc03 : <<extend>>
-uc06 ..> uc03 : <<extend>>
-uc07 ..> uc06 : <<extend>>
+huurder -- reserve
+huurder -- viewReservations
+huurder -- cancel
+huurder -- start
+huurder -- viewRide
+huurder -- finish
+huurder -- history
 
 legend bottom
-  Bevestiging (S03a) en ritdetails (S09a) zijn onderdeel van UC-01 en UC-08.
-  Alle calls vereisen een Bearer-token (401 zonder token).
-  Beschrijvingen: .claude/usecases.md
+  Inloggen is een voorwaarde voor alle use cases.
+  De reserverings- en ritcalls vereisen een Bearer-token (401 zonder token);
+  de auto-calls van het reserveerscherm (GET /cars/{id}, GET /cars/{id}/rental-terms) zijn openbaar.
+  Bevestiging (S03a) en ritdetails (S09a) zijn onderdeel van UC-Auto reserveren en UC-Rittenhistorie bekijken.
+  Beschrijvingen en request-flow: .claude/usecases.md
 endlegend
 @enduml
