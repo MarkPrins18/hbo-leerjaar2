@@ -12,6 +12,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 // Upper limits follow the database columns: decimal(6,2) = 9999.99, decimal(7,2) = 99999.99
+// The car limits are mirrored in the app (shared/src/ui/models/CarFormValidation.kt): change both together
 private val DUTCH_LICENSE_PLATE = Regex("[A-Z0-9]{6}")
 private const val NAME_MAX_LENGTH = 100
 private const val COLOR_MAX_LENGTH = 50

@@ -9,42 +9,38 @@ import androidx.compose.ui.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlinx.datetime.LocalTime
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.CarSharingTheme
 import nl.carsharing.app.ui.util.*
+import nl.carsharing.app.ui.viewmodels.CarDetailUiState
+import nl.carsharing.app.ui.viewmodels.CarDetailViewModel
 import org.jetbrains.compose.resources.*
-
-private val sampleTerms = RentalTermsDetail(
-    pricePerDay = 45.0,
-    pickupAddress = "Hoofdstraat 1, Breda",
-    pickupOpen = LocalTime(8, 0),
-    pickupClose = LocalTime(20, 0),
-    returnAddress = "Hoofdstraat 1, Breda",
-    returnOpen = LocalTime(8, 0),
-    returnClose = LocalTime(22, 0)
-)
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun CarDetailScreen(
+    carId: Int,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
     onRentClick: (Int) -> Unit = { },
-    onTabClick: (NavigationTab) -> Unit = { }
+    onTabClick: (NavigationTab) -> Unit = { },
+    viewModel: CarDetailViewModel = koinViewModel { parametersOf(carId) }
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
 
     CarDetailContent(
-        // TODO backend: load the car (GET /cars/{id}) and its terms (GET /cars/{id}/rental-terms) instead of sampleCar and sampleTerms
-        car = sampleCar,
-        terms = sampleTerms,
+        uiState = uiState,
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
+        onRetry = viewModel::refresh,
         onBack = onBack,
-        // TODO backend: use the loaded car's id instead of sampleCar.id
-        onRentClick = { onRentClick(sampleCar.id) },
+        onRentClick = { onRentClick(carId) },
         onTabClick = onTabClick,
         modifier = modifier
     )
@@ -52,55 +48,58 @@ fun CarDetailScreen(
 
 @Composable
 fun CarDetailContent(
-    car: CarDetail,
-    terms: RentalTermsDetail,
+    uiState: CarDetailUiState,
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
     onRentClick: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ScreenScaffold(car.name, NavigationTab.Search, onTabClick, modifier, onBack) { bodyModifier ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = bodyModifier
-                .verticalScroll(rememberScrollState())
-                .padding(ScreenContentPadding)
-        ) {
-            PhotoCarousel(
-                photoCount = car.photoCount,
-                currentPhoto = currentPhoto,
-                onPhotoChange = onPhotoChange,
-                modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
-            )
-            CarChips(car, lastChip = car.doors?.let { stringResource(Res.string.detail_doors, it) })
-            CarCard(car)
-            RentalTermsCard(terms)
-            RentRow(terms.pricePerDay, onRentClick)
+    val title = (uiState as? CarDetailUiState.Success)?.car?.name ?: stringResource(Res.string.detail_car)
+    ScreenScaffold(title, NavigationTab.Search, onTabClick, modifier, onBack) { bodyModifier ->
+        when (uiState) {
+            CarDetailUiState.Loading -> LoadingIndicator(bodyModifier)
+            is CarDetailUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
+            is CarDetailUiState.Success -> Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = bodyModifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(ScreenContentPadding)
+            ) {
+                val car = uiState.car
+                PhotoCarousel(
+                    photoCount = car.photoCount,
+                    currentPhoto = currentPhoto,
+                    onPhotoChange = onPhotoChange,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
+                )
+                CarChips(car, lastChip = car.doors?.let { stringResource(Res.string.detail_doors, it) })
+                CarCard(car)
+                if (uiState.terms == null) {
+                    Text(
+                        text = stringResource(Res.string.detail_not_for_rent),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    RentalTermsCard(uiState.terms)
+                    RentRow(uiState.terms.pricePerDay, onRentClick)
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun CarCard(car: CarDetail, modifier: Modifier = Modifier) {
-    val separator = stringResource(Res.string.decimal_separator)
-    val unit = car.energyType
-
     DetailCard(stringResource(Res.string.detail_car), modifier) {
         DetailRow(stringResource(Res.string.detail_license_plate), car.licensePlate)
         car.trim?.let { DetailRow(stringResource(Res.string.detail_trim), it) }
         DetailRow(stringResource(Res.string.detail_color), car.color)
-        car.consumption?.let {
-            DetailRow(
-                stringResource(Res.string.detail_consumption),
-                stringResource(unit.consumptionUnit, formatDecimal(it, 1, separator))
-            )
-        }
-        DetailRow(
-            stringResource(unit.capacityLabel),
-            stringResource(unit.capacityUnit, formatTrimmed(car.capacity, 2, separator))
-        )
+        car.consumptionText()?.let { DetailRow(stringResource(Res.string.detail_consumption), it) }
+        DetailRow(stringResource(car.energyType.capacityLabel), car.capacityText())
     }
 }
 
@@ -123,11 +122,30 @@ private fun RentRow(pricePerDay: Double, onRentClick: () -> Unit, modifier: Modi
     }
 }
 
+@Composable
+private fun CarDetailPreview(uiState: CarDetailUiState, modifier: Modifier = Modifier) {
+    CarDetailContent(
+        uiState = uiState,
+        currentPhoto = 0,
+        onPhotoChange = { },
+        onRetry = { },
+        onBack = { },
+        onRentClick = { },
+        onTabClick = { },
+        modifier = modifier
+    )
+}
+
+@Composable
+internal fun CarDetailPreviewSingle(modifier: Modifier = Modifier) {
+    CarDetailPreview(CarDetailUiState.Success(SampleCars.yaris, SampleCars.terms), modifier)
+}
+
 @Preview
 @Composable
 private fun CarDetailScreenPreview() {
     CarSharingTheme {
-        CarDetailScreen()
+        CarDetailPreviewSingle()
     }
 }
 
@@ -135,21 +153,30 @@ private fun CarDetailScreenPreview() {
 @Composable
 private fun CarDetailElectricPreview() {
     CarSharingTheme {
-        CarDetailContent(
-            car = sampleCar.copy(
-                name = "Tesla Model 3",
-                energyType = EnergyType.Electric,
-                trim = null,
-                consumption = 14.5,
-                capacity = 60.0,
-                photoCount = 1
-            ),
-            terms = sampleTerms.copy(pricePerDay = 79.0, returnOpen = null, returnClose = null),
-            currentPhoto = 0,
-            onPhotoChange = { },
-            onBack = { },
-            onRentClick = { },
-            onTabClick = { }
-        )
+        CarDetailPreview(CarDetailUiState.Success(SampleCars.tesla, SampleCars.teslaTerms))
+    }
+}
+
+@Preview
+@Composable
+private fun CarDetailNotForRentPreview() {
+    CarSharingTheme {
+        CarDetailPreview(CarDetailUiState.Success(SampleCars.nexo, terms = null))
+    }
+}
+
+@Preview
+@Composable
+private fun CarDetailLoadingPreview() {
+    CarSharingTheme {
+        CarDetailPreview(CarDetailUiState.Loading)
+    }
+}
+
+@Preview
+@Composable
+private fun CarDetailErrorPreview() {
+    CarSharingTheme {
+        CarDetailPreview(CarDetailUiState.Error(Res.string.car_detail_error_not_found))
     }
 }

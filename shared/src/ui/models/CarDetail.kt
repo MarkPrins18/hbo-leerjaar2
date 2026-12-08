@@ -9,13 +9,15 @@ enum class EnergyType(
     val consumptionUnit: StringResource,
     val capacityLabel: StringResource,
     val capacityUnit: StringResource,
-    val isFuel: Boolean
+    val drive: DriveType
 ) {
-    Petrol(Res.string.fuel_petrol, Res.string.unit_litres_per_100km, Res.string.detail_tank_capacity, Res.string.unit_litres, true),
-    Diesel(Res.string.fuel_diesel, Res.string.unit_litres_per_100km, Res.string.detail_tank_capacity, Res.string.unit_litres, true),
-    Lpg(Res.string.fuel_lpg, Res.string.unit_litres_per_100km, Res.string.detail_tank_capacity, Res.string.unit_litres, true),
-    Electric(Res.string.fuel_electric, Res.string.unit_kwh_per_100km, Res.string.detail_battery_capacity, Res.string.unit_kwh, false),
-    Hydrogen(Res.string.fuel_hydrogen, Res.string.unit_kg_per_100km, Res.string.detail_tank_capacity, Res.string.unit_kg_h2, false)
+    Petrol(Res.string.fuel_petrol, Res.string.unit_litres_per_100km, Res.string.detail_tank_capacity, Res.string.unit_litres, DriveType.Fuel),
+    Diesel(Res.string.fuel_diesel, Res.string.unit_litres_per_100km, Res.string.detail_tank_capacity, Res.string.unit_litres, DriveType.Fuel),
+    Lpg(Res.string.fuel_lpg, Res.string.unit_litres_per_100km, Res.string.detail_tank_capacity, Res.string.unit_litres, DriveType.Fuel),
+    Electric(Res.string.fuel_electric, Res.string.unit_kwh_per_100km, Res.string.detail_battery_capacity, Res.string.unit_kwh, DriveType.Electric),
+    Hydrogen(Res.string.fuel_hydrogen, Res.string.unit_kg_per_100km, Res.string.detail_tank_capacity, Res.string.unit_kg_h2, DriveType.Hydrogen);
+
+    val isFuel: Boolean get() = drive == DriveType.Fuel
 }
 
 data class CarDetail(
@@ -42,20 +44,4 @@ data class RentalTermsDetail(
     val returnAddress: String,
     val returnOpen: LocalTime?,
     val returnClose: LocalTime?
-)
-
-internal val sampleCar = CarDetail(
-    id = 1,
-    name = "Toyota Yaris",
-    productionYear = 2021,
-    energyType = EnergyType.Petrol,
-    automaticTransmission = true,
-    seats = 5,
-    doors = 5,
-    licensePlate = "AB-123-C",
-    trim = "1.5 Hybrid",
-    color = "Wit",
-    consumption = 3.8,
-    capacity = 36.0,
-    photoCount = 3
 )

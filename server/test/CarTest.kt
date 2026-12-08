@@ -26,6 +26,7 @@ import kotlinx.io.files.SystemTemporaryDirectory
 import models.*
 import contracts.models.*
 import contracts.responses.ErrorResponse
+import contracts.responses.MyCarResponse
 import models.gemini.CarCostEstimate
 import repositories.*
 import services.CarCostService
@@ -53,6 +54,7 @@ import kotlin.uuid.Uuid
 private const val OWNER_ID = 1
 private const val OTHER_USER_ID = 2
 private const val CAR_ID = 10
+private const val CAR_WITHOUT_TERMS_ID = 11
 
 // Seed: car 1 (KS711F) is a petrol car of user 1, car 2 (R003BJ) a BEV of user 2
 private const val SEED_CAR_COUNT = 8
@@ -139,9 +141,12 @@ private class UnusedOwnedCarReservationRepository : ReservationRepository {
     override suspend fun getReservationsByUserId(userId: Int): List<Reservation> = TODO()
 }
 
-private class UnusedOwnedCarRentalTermsRepository : RentalTermsRepository {
+private class FakeOwnedCarRentalTermsRepository(vararg rentalTerms: RentalTerms) : RentalTermsRepository {
+    private val rentalTerms = rentalTerms.toList()
+
+    override suspend fun getAllRentalTerms(): List<RentalTerms> = rentalTerms
+
     override suspend fun getRentalTermsByCarId(carId: Int): RentalTerms? = TODO()
-    override suspend fun getAllRentalTerms(): List<RentalTerms> = TODO()
     override suspend fun saveRentalTerms(carId: Int, request: contracts.requests.RentalTermsRequest): RentalTerms = TODO()
 }
 
@@ -160,7 +165,8 @@ class CarChangeDtoValidationTest {
 // ==================== 2. Service: CarService ownership ====================
 
 class CarOwnershipServiceTest {
-    private val carRepository = FakeOwnedCarRepository(testCar())
+    private val carRepository = FakeOwnedCarRepository(testCar(), testCar().copy(id = CAR_WITHOUT_TERMS_ID))
+    private val testRentalTerms = RentalTerms(id = 1, carId = CAR_ID, pricePerDay = 45.0, pickupLocation = "Grote Markt 1, Breda")
 
     private val photoDirectory = Path(SystemTemporaryDirectory, "car-test-${Uuid.random()}")
     private val photoStorage = PhotoStorage(photoDirectory)
@@ -172,7 +178,7 @@ class CarOwnershipServiceTest {
         UnusedOwnedCarLocationRepository(),
         photoRepository,
         photoStorage,
-        UnusedOwnedCarRentalTermsRepository(),
+        FakeOwnedCarRentalTermsRepository(testRentalTerms),
         UnusedOwnedCarReservationRepository()
     )
 
@@ -252,8 +258,16 @@ class CarOwnershipServiceTest {
 
     @Test
     fun `eigenaar krijgt alleen zijn eigen auto's`() = runBlocking {
-        assertEquals(listOf(CAR_ID), service.getCarsByOwner(OWNER_ID).map { it.id })
-        assertEquals(emptyList<Car>(), service.getCarsByOwner(OTHER_USER_ID))
+        assertEquals(listOf(CAR_ID, CAR_WITHOUT_TERMS_ID), service.getCarsByOwner(OWNER_ID).map { it.car.id })
+        assertEquals(emptyList(), service.getCarsByOwner(OTHER_USER_ID))
+    }
+
+    @Test
+    fun `eigen auto's bevatten de huurvoorwaarden, null zonder voorwaarden`() = runBlocking {
+        val myCars = service.getCarsByOwner(OWNER_ID).associateBy { it.car.id }
+
+        assertEquals(testRentalTerms, myCars.getValue(CAR_ID).rentalTerms)
+        assertNull(myCars.getValue(CAR_WITHOUT_TERMS_ID).rentalTerms)
     }
 }
 
@@ -394,9 +408,11 @@ class CarRoutesTest {
 
         val response = client.get("/cars/mine") { bearerAuth(token) }
 
-        // Seed: user 1 has cars 1, 4 and 8; user 2 has cars 2, 5 and 7
+        // Seed: user 1 has cars 1, 4 and 8; user 2 has cars 2, 5 and 7; car 8 has no rental terms
         assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals(listOf(1, 4, 8), response.body<List<Car>>().map { it.id })
+        val myCars = response.body<List<MyCarResponse>>()
+        assertEquals(listOf(1, 4, 8), myCars.map { it.car.id })
+        assertEquals(listOf(89.0, 45.0, null), myCars.map { it.rentalTerms?.pricePerDay })
     }
 
     @Test

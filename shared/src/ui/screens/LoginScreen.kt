@@ -141,7 +141,7 @@ private fun LoginScreenPreview() {
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
         ) {
             LoginPreviewPhone(LoginUiState())
-            LoginPreviewPhone(sampleLoginState.copy(status = SubmitStatus.Error(AuthError.InvalidCredentials)))
+            LoginPreviewPhone(sampleLoginState.copy(status = SubmitStatus.Error(Res.string.auth_error_invalid_credentials)))
             LoginPreviewPhone(sampleLoginState.copy(status = SubmitStatus.Loading))
         }
     }
