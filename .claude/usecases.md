@@ -4,7 +4,7 @@ Bron voor het ontwikkeldocument en het filmpje van de school ("use cases zijn de
 
 **Afbakening:** dit document behandelt alleen de schermen S03 (incl. S03a), S06, S07 (incl. S07a en S07b) en S09 (incl. S09a). De use cases en user stories voor de rest van de app (Verhuurder, zoeken, account, enz.) worden aangevuld door de teamgenoten die die schermen bouwen.
 
-**Naamgeving:** use cases heten `UC-<naam>` en user stories `US-<naam>`, zonder nummers, zodat ze niet botsen met de nummering van teamgenoten.
+**Naamgeving:** use cases heten alleen hun naam (in de tekst in vet, bv. **Rit afronden**); user stories heten `US-<naam>`. Geen nummers, zodat ze niet botsen met de nummering van teamgenoten.
 
 ## Opbouw van dit document
 
@@ -39,28 +39,28 @@ Bij laden toont het scherm Loading en bij een fout Error met "Opnieuw proberen".
 
 | Use case | Scherm | Actor | In use case diagram | User story | Sequentiediagram |
 |---|---|---|---|---|---|
-| UC-Auto reserveren | S03 | Huurder | Ja | US-Auto reserveren | `ReserveCar.puml` |
-| UC-Bevestiging bekijken | S03a | Huurder | Nee, onderdeel van UC-Auto reserveren | (zit in US-Auto reserveren) | `ReserveCar.puml` |
-| UC-Reserveringen bekijken | S06 | Huurder | Ja | US-Reserveringen bekijken | `MyOverview.puml` |
-| UC-Reservering annuleren | S06 | Huurder | Ja | US-Reservering annuleren | geen |
-| UC-Rit starten | S06 → S07 | Huurder | Ja | US-Rit starten | `StartRide.puml` |
-| UC-Lopende rit bekijken | S07 (ingang via banner in S06) | Huurder | Ja | US-Lopende rit bekijken | `MyOverview.puml` |
-| UC-Rit afronden | S07, S07a, S07b | Huurder | Ja | US-Rit afronden | `FinishRide.puml` |
-| UC-Rittenhistorie bekijken | S09 | Huurder | Ja | US-Rittenhistorie bekijken | `MyOverview.puml` |
-| UC-Ritdetails bekijken | S09a | Huurder | Nee, onderdeel van UC-Rittenhistorie bekijken | (zit in US-Rittenhistorie bekijken) | geen |
-| UC-Route openen | S06, S07 | Huurder | Nee, nog niet werkend | geen | geen |
+| **Auto reserveren** | S03 | Huurder | Ja | US-Auto reserveren | `ReserveCar.puml` |
+| **Bevestiging bekijken** | S03a | Huurder | Nee, onderdeel van **Auto reserveren** | (zit in US-Auto reserveren) | `ReserveCar.puml` |
+| **Reserveringen bekijken** | S06 | Huurder | Ja | US-Reserveringen bekijken | `MyOverview.puml` |
+| **Reservering annuleren** | S06 | Huurder | Ja | US-Reservering annuleren | geen |
+| **Rit starten** | S06 → S07 | Huurder | Ja | US-Rit starten | `StartRide.puml` |
+| **Lopende rit bekijken** | S07 (ingang via banner in S06) | Huurder | Ja | US-Lopende rit bekijken | `MyOverview.puml` |
+| **Rit afronden** | S07, S07a, S07b | Huurder | Ja | US-Rit afronden | `FinishRide.puml` |
+| **Rittenhistorie bekijken** | S09 | Huurder | Ja | US-Rittenhistorie bekijken | `MyOverview.puml` |
+| **Ritdetails bekijken** | S09a | Huurder | Nee, onderdeel van **Rittenhistorie bekijken** | (zit in US-Rittenhistorie bekijken) | geen |
+| **Route openen** | S06, S07 | Huurder | Nee, nog niet werkend | geen | geen |
 
 ## User stories
 
 Afgeleid uit de use cases, één per use case. De stories voor de rest van de app worden door de teamgenoten aangevuld.
 
-- **US-Auto reserveren** (UC-Auto reserveren): Als huurder wil ik een auto reserveren voor een periode, zodat ik hem op dat moment kan gebruiken.
-- **US-Reserveringen bekijken** (UC-Reserveringen bekijken): Als huurder wil ik mijn reserveringen bekijken, zodat ik weet wat ik gepland heb.
-- **US-Reservering annuleren** (UC-Reservering annuleren): Als huurder wil ik een reservering annuleren, zodat het tijdsblok weer vrij komt als mijn plannen veranderen.
-- **US-Rit starten** (UC-Rit starten): Als huurder wil ik een rit starten binnen mijn gereserveerde periode, zodat ik kan gaan rijden.
-- **US-Lopende rit bekijken** (UC-Lopende rit bekijken): Als huurder wil ik mijn lopende rit bekijken, zodat ik zie hoe lang en ver ik gereden heb.
-- **US-Rit afronden** (UC-Rit afronden): Als huurder wil ik mijn rit afronden en zien hoeveel bonuspunten ik kreeg, zodat rustig rijden beloond wordt.
-- **US-Rittenhistorie bekijken** (UC-Rittenhistorie bekijken): Als huurder wil ik mijn afgeronde ritten bekijken, zodat ik mijn ritten en bonuspunten kan terugvinden.
+- **US-Auto reserveren** (**Auto reserveren**): Als huurder wil ik een auto reserveren voor een periode, zodat ik hem op dat moment kan gebruiken.
+- **US-Reserveringen bekijken** (**Reserveringen bekijken**): Als huurder wil ik mijn reserveringen bekijken, zodat ik weet wat ik gepland heb.
+- **US-Reservering annuleren** (**Reservering annuleren**): Als huurder wil ik een reservering annuleren, zodat het tijdsblok weer vrij komt als mijn plannen veranderen.
+- **US-Rit starten** (**Rit starten**): Als huurder wil ik een rit starten binnen mijn gereserveerde periode, zodat ik kan gaan rijden.
+- **US-Lopende rit bekijken** (**Lopende rit bekijken**): Als huurder wil ik mijn lopende rit bekijken, zodat ik zie hoe lang en ver ik gereden heb.
+- **US-Rit afronden** (**Rit afronden**): Als huurder wil ik mijn rit afronden en zien hoeveel bonuspunten ik kreeg, zodat rustig rijden beloond wordt.
+- **US-Rittenhistorie bekijken** (**Rittenhistorie bekijken**): Als huurder wil ik mijn afgeronde ritten bekijken, zodat ik mijn ritten en bonuspunten kan terugvinden.
 
 ---
 
@@ -68,7 +68,7 @@ Afgeleid uit de use cases, één per use case. De stories voor de rest van de ap
 
 Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessregels, tests) staan in de bijlage.
 
-## UC-Auto reserveren
+## Auto reserveren
 
 - **Scherm:** S03 `ReservationScreen`.
 - **Actor:** Huurder.
@@ -79,23 +79,23 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
   2. De gebruiker kiest starttijd en eindtijd.
   3. De gebruiker bevestigt de reservering.
   4. De server valideert, controleert overlap en berekent de prijs.
-  5. De app toont de bevestiging (UC-Bevestiging bekijken).
+  5. De app toont de bevestiging (**Bevestiging bekijken**).
 - **Foutscenario:** overlap met een andere reservering (409): "Deze auto is in deze periode al gereserveerd." De gebruiker kiest een ander tijdsblok.
 - **Nacondities:** er is een reservering CONFIRMED met totaalprijs; het tijdsblok is bezet.
 
-## UC-Bevestiging bekijken
+## Bevestiging bekijken
 
 - **Scherm:** S03a (dialoog in S03).
 - **Actor:** Huurder.
 - **Doel:** de gemaakte reservering controleren.
-- **Voorwaarde:** UC-Auto reserveren is geslaagd.
+- **Voorwaarde:** **Auto reserveren** is geslaagd.
 - **Hoofdstappen:**
   1. De dialoog toont auto, van, tot, status en totaalprijs.
   2. "Naar mijn ritten" gaat naar S06; "Sluiten" gaat terug naar S02.
 - **Foutscenario:** geen.
 - **Nacondities:** de reservering is zichtbaar in S06.
 
-## UC-Reserveringen bekijken
+## Reserveringen bekijken
 
 - **Scherm:** S06 `MyReservationsScreen`.
 - **Actor:** Huurder.
@@ -105,11 +105,11 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
   1. De app laadt de reserveringen en een eventuele lopende rit.
   2. De app laadt per auto de naam.
   3. De app toont een kaart per reservering (auto, status, periode, prijs), gesorteerd voor weergave.
-  4. Is er een lopende rit, dan staat bovenaan een banner met "Bekijken" (UC-Lopende rit bekijken).
+  4. Is er een lopende rit, dan staat bovenaan een banner met "Bekijken" (**Lopende rit bekijken**).
 - **Foutscenario:** het laden mislukt: Error met "Opnieuw proberen". Geen reserveringen en geen rit: "Nog geen reserveringen".
 - **Nacondities:** geen wijziging.
 
-## UC-Reservering annuleren
+## Reservering annuleren
 
 - **Scherm:** S06.
 - **Actor:** Huurder.
@@ -122,7 +122,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
 - **Foutscenario:** annuleren kan niet meer (starttijd verstreken of al geannuleerd, 409): "Annuleren is niet meer mogelijk voor deze reservering." De lijst blijft ongewijzigd.
 - **Nacondities:** reservering CANCELLED; tijdsblok vrij.
 
-## UC-Rit starten
+## Rit starten
 
 - **Scherm:** S06, daarna S07.
 - **Actor:** Huurder.
@@ -136,7 +136,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
 - **Foutscenario:** niet startbaar (buiten de periode, niet bevestigd of de auto is al in gebruik, 409): "Je kunt deze rit nu niet starten."
 - **Nacondities:** er is een lopende rit.
 
-## UC-Lopende rit bekijken
+## Lopende rit bekijken
 
 - **Scherm:** S07 `ActiveRideScreen`; bereikbaar via S06 ("Start rit" of "Bekijken").
 - **Actor:** Huurder.
@@ -149,7 +149,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
 - **Foutscenario:** er is geen lopende rit (204): "Je hebt geen lopende rit".
 - **Nacondities:** geen wijziging.
 
-## UC-Rit afronden
+## Rit afronden
 
 - **Scherm:** S07, S07a (bevestigen), S07b (resultaat).
 - **Actor:** Huurder.
@@ -164,7 +164,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
 - **Foutscenario:** de rit is al afgerond (409): "Deze rit is al afgerond." Bij andere fouten: "Rit afronden is mislukt, probeer het opnieuw." en opnieuw bevestigen kan.
 - **Nacondities:** rit en reservering COMPLETED; de rit heeft bonuspunten.
 
-## UC-Rittenhistorie bekijken
+## Rittenhistorie bekijken
 
 - **Scherm:** S09 `RideHistoryScreen` (via Account → Rittenhistorie).
 - **Actor:** Huurder.
@@ -177,12 +177,12 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
 - **Foutscenario:** geen afgeronde ritten: "Je hebt nog geen ritten gereden". Een laadfout: Error met "Opnieuw proberen".
 - **Nacondities:** geen wijziging.
 
-## UC-Ritdetails bekijken
+## Ritdetails bekijken
 
 - **Scherm:** S09a (dialoog in S09).
 - **Actor:** Huurder.
 - **Doel:** de gegevens van één rit zien.
-- **Voorwaarde:** UC-Rittenhistorie bekijken toont minstens één rit.
+- **Voorwaarde:** **Rittenhistorie bekijken** toont minstens één rit.
 - **Hoofdstappen:**
   1. De gebruiker tikt op een rit.
   2. De dialoog toont datum, tijden, duur, afstand, gem. snelheid, acceleratie, vertraging en bonuspunten.
@@ -190,7 +190,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
 - **Foutscenario:** geen.
 - **Nacondities:** geen wijziging.
 
-## UC-Route openen
+## Route openen
 
 - **Scherm:** S06 en S07 (knop "Route" in het wireframe).
 - **Status:** niet werkend; zie de bijlage en "Hiaten". Niet in het filmpje opnemen.
@@ -201,7 +201,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
 
 Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow), businessregels en tests.
 
-## UC-Auto reserveren
+## Bijlage: Auto reserveren
 
 - **Scherm:** S03 `ReservationScreen`, `ReservationViewModel`. Komt vanuit S02 (Huren); niet ingelogd gaat via S04 en daarna terug naar S03.
 - **Actor:** Huurder.
@@ -214,7 +214,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
   4. "Reservering bevestigen" is actief zolang beide tijden gevuld zijn, eind > start en er niet al verstuurd wordt (`canConfirm`).
   5. De gebruiker bevestigt; de app zet `submitting` en stuurt `POST /reservations`.
   6. De server valideert, controleert overlap, berekent de prijs en antwoordt 201 met de `Reservation` (status CONFIRMED, `totalPrice`).
-  7. De app toont dialoog S03a (UC-Bevestiging bekijken).
+  7. De app toont dialoog S03a (**Bevestiging bekijken**).
 - **Alternatief en fout:**
 
 | Situatie | Server | Melding in de app |
@@ -236,7 +236,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Businessregels:** start in de toekomst; eind > start; maximaal 30 dagen; prijs = prijs per dag × begonnen dagen (minimaal 1, afgerond op centen); geen overlap met actieve reserveringen (een geannuleerd blok is opnieuw te reserveren); eigen auto reserveren mag niet.
 - **Tests:** app `ReservationViewModelTest`, `UiStateTest`; server `ReservationTest` (unit en e2e). UI-test: geen.
 
-## UC-Bevestiging bekijken
+## Bijlage: Bevestiging bekijken
 
 - **Scherm:** dialoog in `ReservationScreen`; `ReservationUiState.Success.confirmation`.
 - **Hoofdscenario:**
@@ -248,7 +248,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Businessregels:** de prijs is die van de server.
 - **Tests:** `ReservationViewModelTest` ("de bevestiging sluiten haalt de bevestiging weg"); navigatie ongetest.
 
-## UC-Reserveringen bekijken
+## Bijlage: Reserveringen bekijken
 
 - **Scherm:** S06 `MyReservationsScreen`, `MyReservationsViewModel` (tab Ritten).
 - **Pre:** ingelogd (anders eerst S04 met redirect).
@@ -256,8 +256,8 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
   1. De app laadt parallel `GET /reservations` en `GET /rides/active` (Loading).
   2. Per unieke auto volgt `GET /cars/{id}` voor de naam.
   3. De lijst wordt gesorteerd voor weergave (`sortedForDisplay`).
-  4. Bij een lopende rit staat bovenaan "Lopende rit" met auto, "Gestart om hh:mm", "Bezig" en "Bekijken" (→ S07, UC-Lopende rit bekijken).
-  5. Elke kaart toont auto, statuschip, periode en prijs, met knoppen volgens UC-Reservering annuleren en UC-Rit starten.
+  4. Bij een lopende rit staat bovenaan "Lopende rit" met auto, "Gestart om hh:mm", "Bezig" en "Bekijken" (→ S07, **Lopende rit bekijken**).
+  5. Elke kaart toont auto, statuschip, periode en prijs, met knoppen volgens **Reservering annuleren** en **Rit starten**.
   6. Bij terugkeer naar het scherm ververst `reload()` stil: de oude lijst blijft staan, ook bij een fout.
 - **Alternatief en fout:**
   - Geen reserveringen en geen rit: Empty, "Nog geen reserveringen".
@@ -270,7 +270,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Businessregels:** alleen eigen reserveringen; statussen PENDING, CONFIRMED, CANCELLED, COMPLETED; de server sorteert op starttijd.
 - **Tests:** `MyReservationsViewModelTest`, `MapperTest`; server `ReservationTest` (eigen lijst, lege lijst, 401), `RideTest` (actieve rit 200/204/401).
 
-## UC-Reservering annuleren
+## Bijlage: Reservering annuleren
 
 - **Scherm:** S06.
 - **Pre:** eigen reservering, open (PENDING of CONFIRMED) en `now < start` (`canCancel`).
@@ -293,7 +293,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Businessregels:** alleen vóór de starttijd, alleen eigen reservering, alleen PENDING of CONFIRMED. De server beslist; de app verbergt alleen de knop.
 - **Tests:** `MyReservationsViewModelTest`, `MapperTest` (`canCancel`-grenzen); server `ReservationTest` (eigen, 403, 404, al geannuleerd 409, na start 409, e2e 200/401/403). UI-test: geen.
 
-## UC-Rit starten
+## Bijlage: Rit starten
 
 - **Scherm:** S06 → S07.
 - **Pre:** eigen reservering, CONFIRMED en `start ≤ nu ≤ einde` in de app (`canStart`); op de server `start ≤ nu < einde`; de auto wordt niet al door een andere rit gebruikt.
@@ -315,7 +315,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Businessregels:** start alleen binnen de reserveringsperiode, alleen bij CONFIRMED, één lopende rit per auto.
 - **Tests:** `MyReservationsViewModelTest`, `MapperTest` (`canStart`-grenzen); server `RideTest` (start, 403, 404, 409, e2e 401/403/409). UI-test: geen.
 
-## UC-Lopende rit bekijken
+## Bijlage: Lopende rit bekijken
 
 - **Scherm:** S07 `ActiveRideScreen`, `ActiveRideViewModel`, `RideTracker`.
 - **Pre:** er loopt een rit (via "Start rit" of "Bekijken" in S06). S07 is alleen via S06 bereikbaar.
@@ -331,7 +331,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Businessregels:** de server levert alleen de IN_PROGRESS-rit van de ingelogde gebruiker.
 - **Tests:** `ActiveRideViewModelTest`; server `RideTest` (200/204/401).
 
-## UC-Rit afronden
+## Bijlage: Rit afronden
 
 - **Scherm:** S07, S07a (dialoog), S07b (dialoog).
 - **Actor:** Huurder; de meetwaarden komen van `RideTracker`.
@@ -361,7 +361,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
   - Alleen de eigenaar kan afronden, en maar één keer.
 - **Tests:** `ActiveRideViewModelTest`; server `BonusPointsTest`, `RideTest` (afronden, 400, 403, 404, 409, 401, parkeerlocatie, reservering COMPLETED). UI-test: geen.
 
-## UC-Rittenhistorie bekijken
+## Bijlage: Rittenhistorie bekijken
 
 - **Scherm:** S09 `RideHistoryScreen`, `RideHistoryViewModel` (via Account → Rittenhistorie).
 - **Pre:** ingelogd.
@@ -379,10 +379,10 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Businessregels:** totale afstand = som van `distanceM`; duur en gem. snelheid worden in de app berekend uit start, einde en afstand.
 - **Tests:** `RideHistoryViewModelTest`, `UiStateTest`, `MapperTest`; server `RideTest` (ritoverzicht 200/401). UI-test: geen.
 
-## UC-Ritdetails bekijken
+## Bijlage: Ritdetails bekijken
 
 - **Scherm:** dialoog in `RideHistoryScreen` (`selectedRideId`).
-- **Pre:** UC-Rittenhistorie bekijken toont minstens één rit.
+- **Pre:** **Rittenhistorie bekijken** toont minstens één rit.
 - **Hoofdscenario:**
   1. De gebruiker tikt op een rit.
   2. De dialoog toont auto, kenteken, status "Afgerond", datum, start en einde, duur, afstand, gem. snelheid, gem. acceleratie, gem. vertraging en bonuspunten.
@@ -393,7 +393,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Businessregels:** gem. snelheid en duur worden in de app berekend.
 - **Tests:** geen specifieke test; de mapping is gedekt door `MapperTest`.
 
-## UC-Route openen
+## Bijlage: Route openen
 
 - **Scherm:** S06 en S07 (knop "Route" in het wireframe).
 - **Doel:** navigatie naar de auto in Google Maps.
@@ -407,15 +407,15 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 ## Voorgestelde volgorde
 
 1. **Inloggen** met een seed-gebruiker (zie testdata).
-2. **UC-Auto reserveren:** open een auto, tik "Huren" en kies een starttijd over ongeveer 2 minuten en een eindtijd daarna (de datum- en tijdkiezer werkt op minuten). Bevestig.
-3. **UC-Bevestiging bekijken:** toon de dialoog en kies "Naar mijn ritten".
-4. **UC-Reserveringen bekijken:** toon de nieuwe reservering in S06.
-5. **UC-Reservering annuleren (optioneel):** maak hiervoor een aparte tweede reservering (of annuleer een seed-reservering in 2099, zie testdata); annuleer de reservering die je daarna wilt starten niet.
+2. **Auto reserveren:** open een auto, tik "Huren" en kies een starttijd over ongeveer 2 minuten en een eindtijd daarna (de datum- en tijdkiezer werkt op minuten). Bevestig.
+3. **Bevestiging bekijken:** toon de dialoog en kies "Naar mijn ritten".
+4. **Reserveringen bekijken:** toon de nieuwe reservering in S06.
+5. **Reservering annuleren (optioneel):** maak hiervoor een aparte tweede reservering (of annuleer een seed-reservering in 2099, zie testdata); annuleer de reservering die je daarna wilt starten niet.
 6. **Wachten** tot "Start rit" bij de eerste reservering verschijnt.
-7. **UC-Rit starten:** tik "Start rit"; S07 opent.
-8. **UC-Lopende rit bekijken:** toon S07.
-9. **UC-Rit afronden:** "Rit afronden", S07a, bevestigen, S07b, "Sluiten" (terug in S06).
-10. **UC-Rittenhistorie bekijken** (Account → Rittenhistorie) en **UC-Ritdetails bekijken** door op een rit te tikken.
+7. **Rit starten:** tik "Start rit"; S07 opent.
+8. **Lopende rit bekijken:** toon S07.
+9. **Rit afronden:** "Rit afronden", S07a, bevestigen, S07b, "Sluiten" (terug in S06).
+10. **Rittenhistorie bekijken** (Account → Rittenhistorie) en **Ritdetails bekijken** door op een rit te tikken.
 
 ## Testdata
 
@@ -426,7 +426,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 
 ## De wachtstap bij "Rit starten"
 
-De server eist bij reserveren een starttijd in de toekomst (`start > nu`, anders 400) en de app toont "Start rit" pas binnen de periode (`start ≤ nu ≤ einde`). Een reservering kan dus niet op hetzelfde moment worden gemaakt en gestart; kies een starttijd over ongeveer 2 minuten en wacht (de knop verschijnt vanzelf, `canStart` tikt mee met de tijd). Monteer de wachttijd weg in het filmpje of vul hem met UC-Reserveringen bekijken en UC-Reservering annuleren.
+De server eist bij reserveren een starttijd in de toekomst (`start > nu`, anders 400) en de app toont "Start rit" pas binnen de periode (`start ≤ nu ≤ einde`). Een reservering kan dus niet op hetzelfde moment worden gemaakt en gestart; kies een starttijd over ongeveer 2 minuten en wacht (de knop verschijnt vanzelf, `canStart` tikt mee met de tijd). Monteer de wachttijd weg in het filmpje of vul hem met **Reserveringen bekijken** en **Reservering annuleren**.
 
 ## Navigatie
 
@@ -434,7 +434,7 @@ S07 is alleen bereikbaar via S06 ("Start rit" of "Bekijken" bij de lopende rit);
 
 ## Wat niet (volledig) te demonstreren is
 
-- **UC-Route openen:** de Route-knop is verborgen.
+- **Route openen:** de Route-knop is verborgen.
 - **Bonuspunten bij een verse rit:** `RideTracker` levert nulwaarden (afstand 0), dus een zojuist gereden rit krijgt 0 bonuspunten. Voor bonuspunten: de seed-rit van gebruiker 3, of de backend-demo met echte waarden via HTTP-requests. Ook de meter en statistieken in S07 en de waarden in S07a staan op 0.
 - **Foto's:** placeholders.
 - **UI-tests:** ontbreken (de eis is minimaal 3 UI-tests voor deel 2), dus niet te laten zien.
@@ -443,7 +443,7 @@ S07 is alleen bereikbaar via S06 ("Start rit" of "Bekijken" bij de lopende rit);
 
 # Hiaten en aandachtspunten
 
-- **Route-knop (UC-Route openen):** verborgen, zie hierboven.
+- **Route-knop (**Route openen**):** verborgen, zie hierboven.
 - **Sensorwaarden nul:** `RideTracker` levert overal 0 (snelheid, tijden, afstand, acceleratie, vertraging, coördinaten). Het afrondverzoek stuurt nulwaarden en de bonuspunten zijn in een demo 0. Het wireframe toont voorbeeldwaarden (bv. 42,3 km en +12).
 - **Foto's:** `PhotoListRow` toont een placeholder; de app roept `GET /cars/{id}/photos` niet aan.
 - **UI-tests ontbreken** (geen `androidTest`); alleen unit- en ViewModel-tests in `shared/test`.
@@ -453,7 +453,7 @@ S07 is alleen bereikbaar via S06 ("Start rit" of "Bekijken" bij de lopende rit);
 ## Open vragen met aanbeveling
 
 1. **Bonuspunten in het filmpje terwijl `RideTracker` nul levert?** Aanbeveling: eerst GPS en accelerometer koppelen (les 13); anders de backend-demo met echte waarden via HTTP-requests tonen en in S09 de seed-rit van gebruiker 3.
-2. **Route-knop implementeren of schrappen?** Aanbeveling: UC-Route openen niet opnemen tot het werkt en in het ontwikkeldocument als "gepland" noemen.
+2. **Route-knop implementeren of schrappen?** Aanbeveling: **Route openen** niet opnemen tot het werkt en in het ontwikkeldocument als "gepland" noemen.
 3. **Generieke melding bij 403, 404 en 422 bij reserveren?** Aanbeveling: laten staan; de UI voorkomt deze situaties grotendeels. Als bewuste keuze in het document vermelden.
 4. **Hoeveel scenario's per use case in het document en filmpje?** Aanbeveling: in het document de korte beschrijving (met één foutscenario) en de bijlage; in het filmpje het hoofdscenario plus één foutscenario per use case (bv. overlap 409 bij reserveren, annuleren na de starttijd); de docent hierover kort bevragen.
-5. **Uitbreiden met de rest van de app:** de use cases en user stories voor Verhuurder, zoeken, account, enz. komen van de teamgenoten die die schermen bouwen. Aanbeveling: dezelfde naamgeving (`UC-<naam>`, `US-<naam>`, zonder nummers) en hetzelfde korte plus bijlage-sjabloon aanhouden, zodat het ontwikkeldocument uniform blijft.
+5. **Uitbreiden met de rest van de app:** de use cases en user stories voor Verhuurder, zoeken, account, enz. komen van de teamgenoten die die schermen bouwen. Aanbeveling: dezelfde naamgeving (use cases met alleen de naam, user stories als `US-<naam>`, zonder nummers) en hetzelfde korte plus bijlage-sjabloon aanhouden, zodat het ontwikkeldocument uniform blijft.
