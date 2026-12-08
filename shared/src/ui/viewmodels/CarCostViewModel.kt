@@ -17,7 +17,7 @@ import nl.carsharing.app.ui.models.toTcoDetail
 import nl.carsharing.app.ui.util.toDecimalOrNull
 
 // The car and both calculations load separately, so a slow or failed calculation does not hide the rest.
-// tco/fuelCost null: not calculated yet, because the restored input was no valid distance.
+// tco/fuelCost null: not calculated (yet) for the current input.
 data class CarCostUiState(
     val annualKm: String,
     val distanceKm: String,
@@ -54,24 +54,28 @@ class CarCostViewModel(
 
     init { refresh() }
 
+    // Calculations start only after the car loaded: on a load error the screen shows no results anyway.
     fun refresh() {
         uiState.update { it.copy(car = LoadState.Loading) }
         carLoader.load({ message -> uiState.update { it.copy(car = LoadState.Error(message)) } }, 404 to Res.string.car_detail_error_not_found) {
             val car = carRepository.getCar(carId).toCarDetail()
             uiState.update { it.copy(car = LoadState.Success(car)) }
+            onCalculateTco()
+            onCalculateFuelCost()
         }
-        onCalculateTco()
-        onCalculateFuelCost()
     }
 
+    // A result belongs to the input it was calculated for, so new input clears it.
     fun onAnnualKmChange(annualKm: String) {
         savedStateHandle[ANNUAL_KM] = annualKm
-        uiState.update { it.copy(annualKm = annualKm) }
+        tcoLoader.cancel()
+        uiState.update { it.copy(annualKm = annualKm, tco = null) }
     }
 
     fun onDistanceKmChange(distanceKm: String) {
         savedStateHandle[DISTANCE_KM] = distanceKm
-        uiState.update { it.copy(distanceKm = distanceKm) }
+        fuelCostLoader.cancel()
+        uiState.update { it.copy(distanceKm = distanceKm, fuelCost = null) }
     }
 
     fun onCalculateTco() {

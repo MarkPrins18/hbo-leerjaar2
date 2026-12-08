@@ -41,4 +41,9 @@ class Loader(private val scope: CoroutineScope) {
             }
         }
     }
+
+    /** Stops the running request, so its answer is not shown anymore (e.g. the input it was for changed). */
+    fun cancel() {
+        job?.cancel()
+    }
 }

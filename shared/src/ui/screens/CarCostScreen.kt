@@ -245,10 +245,13 @@ private fun CarCostCalculatingPreview() {
     }
 }
 
-@Preview
+@Preview(widthDp = 768, heightDp = 824)
 @Composable
-private fun CarCostLoadingPreview() {
+private fun CarCostStatesPreview() {
     CarSharingTheme {
-        CarCostPreview(previewState.copy(car = LoadState.Loading))
+        PhonePreviewRow { phone ->
+            CarCostPreview(previewState.copy(car = LoadState.Loading), phone)
+            CarCostPreview(previewState.copy(car = LoadState.Error(Res.string.car_detail_error_not_found)), phone)
+        }
     }
 }
