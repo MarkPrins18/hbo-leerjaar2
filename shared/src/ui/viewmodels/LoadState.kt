@@ -39,3 +39,16 @@ fun loadErrorFor(e: Exception): StringResource = when (e) {
     is IOException -> Res.string.load_error_network
     else -> Res.string.load_error_server
 }
+
+/**
+ * Runs an action: null when it succeeded, otherwise the error [map] makes of the exception.
+ * A [CancellationException] is always rethrown.
+ */
+suspend fun <E> attempt(map: (Exception) -> E, block: suspend () -> Unit): E? = try {
+    block()
+    null
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    map(e)
+}

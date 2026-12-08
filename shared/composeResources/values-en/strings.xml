@@ -294,4 +294,13 @@
     <string name="rental_terms_error_time_format">Use a valid time, e.g. 08:00</string>
     <string name="rental_terms_error_time_pair">Fill in both times, or leave both empty</string>
     <string name="rental_terms_error_time_order">The end time must be after the start time</string>
+    <string name="action_retry">Retry</string>
+    <string name="reservation_error_invalid_period">Invalid period: pick a start time in the future and an end time after the start time.</string>
+    <string name="reservation_error_overlap">This car is already reserved in this period.</string>
+    <string name="my_reservations_empty">No reservations yet</string>
+    <string name="my_reservations_error_cancel">This reservation can no longer be cancelled.</string>
+    <string name="my_reservations_error_start">You cannot start this ride now.</string>
+    <string name="active_ride_none">You have no ride in progress</string>
+    <string name="active_ride_error_conflict">This ride is already finished.</string>
+    <string name="active_ride_error_finish">Finishing the ride failed, please try again.</string>
 </resources>

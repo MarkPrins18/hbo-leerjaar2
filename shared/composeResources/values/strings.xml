@@ -316,4 +316,13 @@
     <string name="rental_terms_error_time_format">Gebruik een geldige tijd, bijv. 08:00</string>
     <string name="rental_terms_error_time_pair">Vul beide tijden in, of laat beide leeg</string>
     <string name="rental_terms_error_time_order">De eindtijd moet na de begintijd liggen</string>
+    <string name="action_retry">Opnieuw</string>
+    <string name="reservation_error_invalid_period">Ongeldige periode: kies een starttijd in de toekomst en een eindtijd na de starttijd.</string>
+    <string name="reservation_error_overlap">Deze auto is in deze periode al gereserveerd.</string>
+    <string name="my_reservations_empty">Nog geen reserveringen</string>
+    <string name="my_reservations_error_cancel">Annuleren is niet meer mogelijk voor deze reservering.</string>
+    <string name="my_reservations_error_start">Je kunt deze rit nu niet starten.</string>
+    <string name="active_ride_none">Je hebt geen lopende rit</string>
+    <string name="active_ride_error_conflict">Deze rit is al afgerond.</string>
+    <string name="active_ride_error_finish">Rit afronden is mislukt, probeer het opnieuw.</string>
 </resources>

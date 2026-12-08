@@ -3,7 +3,10 @@ package nl.carsharing.app.api
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.DefaultJson
 import io.ktor.serialization.kotlinx.json.json
 
@@ -25,4 +28,10 @@ fun createApiClient(session: Session, baseUrl: String = DEFAULT_BASE_URL): HttpC
         url(baseUrl.trimEnd('/') + "/")
         session.token.value?.let { bearerAuth(it) }
     }
+}
+
+/** Returns the body of a 2xx response; any other status becomes an [ApiStatusException]. */
+internal suspend inline fun <reified T> HttpResponse.successBody(): T {
+    if (!status.isSuccess()) throw ApiStatusException(status.value)
+    return body()
 }
