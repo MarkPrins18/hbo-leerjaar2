@@ -411,7 +411,7 @@ private fun ActiveRideLoadingPreview() {
 @Preview
 @Composable
 private fun ActiveRideErrorPreview() {
-    ActiveRidePreviewContent(ActiveRideUiState.Error(Res.string.load_error_network))
+    ActiveRidePreviewContent(ActiveRideUiState.Error(Res.string.error_network))
 }
 
 @Preview

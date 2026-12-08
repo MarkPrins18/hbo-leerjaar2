@@ -20,6 +20,7 @@
     <string name="home_search">Search</string>
     <string name="home_last_search">Last search</string>
     <string name="home_last_search_max_price">max €%1$s</string>
+    <string name="home_last_search_no_filters">without filters</string>
     <string name="home_available_cars">Available cars (%1$d)</string>
     <string name="home_no_cars">No cars found</string>
     <string name="home_car_photo">Photo of the car</string>
@@ -36,6 +37,7 @@
     <string name="detail_license_plate">Licence plate</string>
     <string name="detail_trim">Trim</string>
     <string name="detail_color">Colour</string>
+    <string name="detail_color_placeholder">White</string>
     <string name="detail_consumption">Consumption</string>
     <string name="detail_tank_capacity">Tank capacity</string>
     <string name="detail_battery_capacity">Battery capacity</string>
@@ -43,6 +45,8 @@
     <string name="detail_pickup">Pick-up</string>
     <string name="detail_return">Return</string>
     <string name="detail_rent">Rent</string>
+    <string name="detail_not_for_rent">This car is not available for rent right now</string>
+    <string name="car_detail_error_not_found">This car no longer exists</string>
 
     <string name="my_cars_title">My cars</string>
     <string name="my_cars_your_cars">Your cars (%1$d)</string>
@@ -76,13 +80,14 @@
     <string name="form_tank_capacity_l">Tank capacity (l)</string>
     <string name="form_battery_capacity_kwh">Battery capacity (kWh)</string>
     <string name="form_tank_capacity_kg">Tank capacity (kg H2)</string>
+    <string name="form_tank_capacity_kg_placeholder">6.3</string>
     <string name="form_consumption_l">Consumption (l/100 km)</string>
+    <string name="form_consumption_l_placeholder">3.8</string>
     <string name="form_consumption_kwh">Consumption (kWh/100 km)</string>
+    <string name="form_consumption_kwh_placeholder">14.5</string>
     <string name="form_consumption_kg">Consumption (kg/100 km)</string>
+    <string name="form_consumption_kg_placeholder">0.95</string>
     <string name="form_check_rdw">Check with RDW</string>
-    <string name="form_approved">✓ Approved</string>
-    <string name="form_rdw">RDW</string>
-    <string name="form_rdw_details">%1$s · %2$d kg curb weight · %3$s</string>
     <string name="form_add_photo">Add photo</string>
     <string name="form_location_here">Car is here</string>
     <string name="form_brand">Make</string>
@@ -97,6 +102,15 @@
     <string name="form_co2">CO2 emission (g/km)</string>
     <string name="form_road_tax">Road tax (€/quarter)</string>
     <string name="form_save">Save</string>
+    <string name="form_error_required">Required</string>
+    <string name="form_error_not_a_number">Not a valid number</string>
+    <string name="form_error_license_plate">Not a Dutch licence plate (e.g. AB-123-C)</string>
+    <string name="form_error_too_long">At most %1$d characters</string>
+    <string name="form_error_range">Between %1$s and %2$s</string>
+    <string name="car_error_plate_exists">This licence plate is already registered</string>
+    <string name="car_import_error_invalid">Check the licence plate (e.g. AB-123-C) and the capacity</string>
+    <string name="car_import_error_rdw_rejected">No vehicle found at the RDW, or the chosen drive does not match</string>
+    <string name="car_import_error_rdw_unavailable">The RDW cannot be reached right now, please try again later</string>
     <string name="cost_title">Costs</string>
     <string name="cost_tco">Total cost (TCO)</string>
     <string name="cost_annual_km">Kilometres per year</string>
@@ -112,6 +126,7 @@
     <string name="cost_price_per_litre">Price per litre</string>
     <string name="cost_price_per_kwh">Price per kWh</string>
     <string name="cost_price_per_kg">Price per kg</string>
+    <string name="cost_error_estimate_failed">Consumption or road tax unknown and cannot be estimated right now, please try again later</string>
     <!-- S04/S05 login en registreren -->
     <string name="login_title">Log in</string>
     <string name="login_subtitle">Log in to rent a car or to rent out yours</string>
@@ -124,12 +139,14 @@
     <string name="auth_error_invalid_credentials">Incorrect email address or password</string>
     <string name="auth_error_email_taken">An account with this email address already exists</string>
     <string name="auth_error_invalid_input">Invalid input, check your email address and password</string>
-    <string name="auth_error_network">Cannot reach the server, check your connection</string>
-    <string name="auth_error_unknown">Something went wrong, please try again later</string>
-    <string name="load_error_unauthorized">Your session has expired, please log in again</string>
-    <string name="load_error_not_found">Not found</string>
-    <string name="load_error_server">Something went wrong on the server, please try again later</string>
-    <string name="load_error_network">No connection, check your internet</string>
+    <string name="error_invalid_input">Invalid input, check the fields</string>
+    <string name="error_unauthorized">Your session has expired, please log in again</string>
+    <string name="error_forbidden">You do not have access to this</string>
+    <string name="error_not_found">Not found</string>
+    <string name="error_network">Cannot reach the server, check your connection</string>
+    <string name="error_timeout">The server is responding too slowly, please try again</string>
+    <string name="error_unknown">Something went wrong, please try again later</string>
+    <string name="load_retry">Try again</string>
     <string name="register_title">Register</string>
     <string name="register_repeat_password">Repeat password</string>
 

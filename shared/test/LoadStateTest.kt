@@ -9,7 +9,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.io.IOException
-import nl.carsharing.app.api.ApiStatusException
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.viewmodels.attempt
 import nl.carsharing.app.ui.viewmodels.attemptOrNull
@@ -29,29 +28,29 @@ import kotlin.test.assertTrue
 class LoadErrorForTest {
 
     @Test
-    fun `401 geeft de sessiemelding`() {
-        assertEquals(Res.string.load_error_unauthorized, loadErrorFor(ApiStatusException(401)))
+    fun `401 geeft de sessiemelding`() = runTest {
+        assertEquals(Res.string.error_unauthorized, loadErrorFor(statusException(401)))
     }
 
     @Test
-    fun `404 geeft niet gevonden`() {
-        assertEquals(Res.string.load_error_not_found, loadErrorFor(ApiStatusException(404)))
+    fun `404 geeft niet gevonden`() = runTest {
+        assertEquals(Res.string.error_not_found, loadErrorFor(statusException(404)))
     }
 
     @Test
-    fun `500 en andere statussen geven de servermelding`() {
-        assertEquals(Res.string.load_error_server, loadErrorFor(ApiStatusException(500)))
-        assertEquals(Res.string.load_error_server, loadErrorFor(ApiStatusException(418)))
+    fun `500 en andere statussen geven de servermelding`() = runTest {
+        assertEquals(Res.string.error_unknown, loadErrorFor(statusException(500)))
+        assertEquals(Res.string.error_unknown, loadErrorFor(statusException(418)))
     }
 
     @Test
-    fun `een IOException geeft de netwerkmelding`() {
-        assertEquals(Res.string.load_error_network, loadErrorFor(IOException("weg")))
+    fun `een IOException geeft de netwerkmelding`() = runTest {
+        assertEquals(Res.string.error_network, loadErrorFor(IOException("weg")))
     }
 
     @Test
-    fun `een onbekende fout geeft de servermelding`() {
-        assertEquals(Res.string.load_error_server, loadErrorFor(IllegalStateException()))
+    fun `een onbekende fout geeft de servermelding`() = runTest {
+        assertEquals(Res.string.error_unknown, loadErrorFor(IllegalStateException()))
     }
 }
 
@@ -114,7 +113,7 @@ class LoadTest {
 
     @Test
     fun `met een laadstate wordt een fout de foutstate`() = runTest {
-        TestViewModel().load(state, "laden", error) { throw ApiStatusException(500) }.join()
+        TestViewModel().load(state, "laden", error) { throw statusException(500) }.join()
 
         assertEquals("fout", state.value)
     }

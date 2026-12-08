@@ -476,15 +476,7 @@ private fun ReportProblemDialog(
         )
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         Text(stringResource(Res.string.report_type), style = MaterialTheme.typography.bodyMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ProblemType.entries.forEach { option ->
-                Chip(
-                    text = stringResource(option.label),
-                    emphasized = option == type,
-                    modifier = Modifier.clickable { type = option }
-                )
-            }
-        }
+        ChoiceChips(ProblemType.entries, type, { type = it }) { stringResource(it.label) }
         Text(stringResource(Res.string.report_summary), style = MaterialTheme.typography.bodyMedium)
         CompactTextField(value = summary, onValueChange = { summary = it }, modifier = Modifier.fillMaxWidth())
         Text(stringResource(Res.string.report_steps), style = MaterialTheme.typography.bodyMedium)

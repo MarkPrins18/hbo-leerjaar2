@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.io.IOException
-import nl.carsharing.app.api.ApiStatusException
+import io.ktor.client.plugins.ResponseException
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.api.RideRepository
@@ -27,13 +27,13 @@ import org.jetbrains.compose.resources.StringResource
 /** Why finishing the ride failed. */
 enum class FinishError(val message: StringResource) {
     Conflict(Res.string.active_ride_error_conflict),
-    Unauthorized(Res.string.load_error_unauthorized),
-    Network(Res.string.load_error_network),
+    Unauthorized(Res.string.error_unauthorized),
+    Network(Res.string.error_network),
     Unknown(Res.string.active_ride_error_finish)
 }
 
 fun finishErrorFor(e: Exception): FinishError = when (e) {
-    is ApiStatusException -> when (e.status) {
+    is ResponseException -> when (e.response.status.value) {
         401 -> FinishError.Unauthorized
         409 -> FinishError.Conflict
         else -> FinishError.Unknown

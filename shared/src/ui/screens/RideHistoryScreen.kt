@@ -300,7 +300,7 @@ private fun RideHistoryLoadingPreview() {
 @Preview
 @Composable
 private fun RideHistoryErrorPreview() {
-    RideHistoryPreviewContent(RideHistoryUiState.Error(Res.string.load_error_network))
+    RideHistoryPreviewContent(RideHistoryUiState.Error(Res.string.error_network))
 }
 
 @Preview

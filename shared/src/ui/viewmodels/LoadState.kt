@@ -7,10 +7,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.io.IOException
-import nl.carsharing.app.api.ApiStatusException
-import nl.carsharing.app.resources.*
 import org.jetbrains.compose.resources.StringResource
+
+/** State of one block on a screen whose blocks load separately, each with its own [Loader]. [Empty] only for a list. */
+sealed interface LoadState<out T> {
+    data object Loading : LoadState<Nothing>
+    data class Success<T>(val value: T) : LoadState<T>
+    data object Empty : LoadState<Nothing>
+    data class Error(val message: StringResource) : LoadState<Nothing>
+}
 
 /**
  * Loads [request] in the viewModelScope and puts the result in [state].
@@ -38,16 +43,8 @@ fun <S> ViewModel.load(
     }
 }
 
-//check Android only: on iOS Ktor throws other exceptions for network errors; review with the user before iOS work
-fun loadErrorFor(e: Exception): StringResource = when (e) {
-    is ApiStatusException -> when (e.status) {
-        401 -> Res.string.load_error_unauthorized
-        404 -> Res.string.load_error_not_found
-        else -> Res.string.load_error_server
-    }
-    is IOException -> Res.string.load_error_network
-    else -> Res.string.load_error_server
-}
+/** The text for a failed load: the same as [errorMessage]. */
+fun loadErrorFor(e: Exception): StringResource = errorMessage(e)
 
 /**
  * Runs an action: null when it succeeded, otherwise the error [map] makes of the exception.

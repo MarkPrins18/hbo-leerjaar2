@@ -81,7 +81,7 @@ class ActiveRideViewModelTest {
         val server = server().apply { on("GET /rides/active", HttpStatusCode.InternalServerError) }
         val viewModel = viewModel(server)
         assertEquals(
-            ActiveRideUiState.Error(Res.string.load_error_server),
+            ActiveRideUiState.Error(Res.string.error_unknown),
             viewModel.uiState.first { it !is ActiveRideUiState.Loading }
         )
 
@@ -230,7 +230,7 @@ class ActiveRideViewModelTest {
 
         val state = viewModel.uiState.first { it !is ActiveRideUiState.Loading }
 
-        assertEquals(ActiveRideUiState.Error(Res.string.load_error_not_found), state)
+        assertEquals(ActiveRideUiState.Error(Res.string.error_not_found), state)
     }
 
     // ---------- fouten ----------
@@ -242,7 +242,7 @@ class ActiveRideViewModelTest {
 
         val state = viewModel.uiState.first { it !is ActiveRideUiState.Loading }
 
-        assertEquals(ActiveRideUiState.Error(Res.string.load_error_network), state)
+        assertEquals(ActiveRideUiState.Error(Res.string.error_network), state)
     }
 
     @Test
@@ -252,7 +252,7 @@ class ActiveRideViewModelTest {
 
         val state = viewModel.uiState.first { it !is ActiveRideUiState.Loading }
 
-        assertEquals(ActiveRideUiState.Error(Res.string.load_error_unauthorized), state)
+        assertEquals(ActiveRideUiState.Error(Res.string.error_unauthorized), state)
     }
 
     @Test
@@ -265,7 +265,7 @@ class ActiveRideViewModelTest {
         viewModel.onConfirmFinish()
 
         val failed = viewModel.uiState.first { it is ActiveRideUiState.Success && it.finish is FinishState.Failed }
-        assertEquals(FinishState.Failed(Res.string.load_error_unauthorized), (failed as ActiveRideUiState.Success).finish)
+        assertEquals(FinishState.Failed(Res.string.error_unauthorized), (failed as ActiveRideUiState.Success).finish)
     }
 
     @Test
@@ -278,7 +278,7 @@ class ActiveRideViewModelTest {
         viewModel.onConfirmFinish()
 
         val failed = viewModel.uiState.first { it is ActiveRideUiState.Success && it.finish is FinishState.Failed }
-        assertEquals(FinishState.Failed(Res.string.load_error_network), (failed as ActiveRideUiState.Success).finish)
+        assertEquals(FinishState.Failed(Res.string.error_network), (failed as ActiveRideUiState.Success).finish)
     }
 
     // ---------- resultaat sluiten ----------

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.io.IOException
-import nl.carsharing.app.api.ApiStatusException
+import io.ktor.client.plugins.ResponseException
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.api.RideRepository
@@ -29,14 +29,14 @@ import org.jetbrains.compose.resources.StringResource
 enum class MyReservationsError(val message: StringResource) {
     Cancel(Res.string.my_reservations_error_cancel),
     Start(Res.string.my_reservations_error_start),
-    Unauthorized(Res.string.load_error_unauthorized),
-    Network(Res.string.load_error_network),
-    Unknown(Res.string.load_error_server)
+    Unauthorized(Res.string.error_unauthorized),
+    Network(Res.string.error_network),
+    Unknown(Res.string.error_unknown)
 }
 
 private fun myReservationsErrorFor(conflict: MyReservationsError): (Exception) -> MyReservationsError = { e ->
     when (e) {
-        is ApiStatusException -> when (e.status) {
+        is ResponseException -> when (e.response.status.value) {
             401 -> MyReservationsError.Unauthorized
             403, 409, 422 -> conflict
             else -> MyReservationsError.Unknown

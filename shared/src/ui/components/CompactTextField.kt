@@ -28,6 +28,7 @@ fun CompactTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     minLines: Int = 1,
+    isError: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null
 ) {
@@ -51,7 +52,12 @@ fun CompactTextField(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .block(appColors.fieldFill, BorderField)
+                    .block(
+                        appColors.fieldFill,
+                        BorderField,
+                        borderColor = if (isError) appColors.errorText else colors.outline,
+                        bordered = isError || appColors.blockBorders
+                    )
                     .padding(horizontal = 8.dp, vertical = 8.dp)
             ) {
                 leadingIcon?.invoke()

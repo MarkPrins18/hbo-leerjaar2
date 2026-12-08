@@ -93,7 +93,7 @@ class RideHistoryViewModelTest {
     fun `een serverfout geeft Error en opnieuw laden herstelt`() = runTest {
         val server = server(emptyList()).apply { on("GET /rides", HttpStatusCode.InternalServerError) }
         val viewModel = viewModel(server)
-        assertEquals(RideHistoryUiState.Error(Res.string.load_error_server), viewModel.loaded())
+        assertEquals(RideHistoryUiState.Error(Res.string.error_unknown), viewModel.loaded())
 
         server.onJson("GET /rides", listOf(completed(1, 1, Start, 1_000.0)))
         viewModel.refresh()
@@ -128,7 +128,7 @@ class RideHistoryViewModelTest {
         val server = server(emptyList()).apply { on("GET /rides", HttpStatusCode.Unauthorized) }
         val viewModel = viewModel(server)
 
-        assertEquals(RideHistoryUiState.Error(Res.string.load_error_unauthorized), viewModel.loaded())
+        assertEquals(RideHistoryUiState.Error(Res.string.error_unauthorized), viewModel.loaded())
     }
 
     @Test
@@ -136,7 +136,7 @@ class RideHistoryViewModelTest {
         val server = server(listOf(completed(1, 1, Start, 1_000.0))).apply { fail("GET /reservations") }
         val viewModel = viewModel(server)
 
-        assertEquals(RideHistoryUiState.Error(Res.string.load_error_network), viewModel.loaded())
+        assertEquals(RideHistoryUiState.Error(Res.string.error_network), viewModel.loaded())
     }
 
     @Test

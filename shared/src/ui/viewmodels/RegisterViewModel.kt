@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.carsharing.app.api.AuthRepository
 import nl.carsharing.app.api.Session
+import nl.carsharing.app.resources.*
 
 data class RegisterUiState(
     val email: String = "",
@@ -60,7 +61,11 @@ class RegisterViewModel(
 
         viewModelScope.launch {
             val email = form.email.trim()
-            val status = submit {
+            val status = submit(
+                400 to Res.string.auth_error_invalid_input,
+                401 to Res.string.auth_error_invalid_credentials,
+                409 to Res.string.auth_error_email_taken
+            ) {
                 authRepository.register(email, form.password)
                 session.save(authRepository.login(email, form.password))
             }

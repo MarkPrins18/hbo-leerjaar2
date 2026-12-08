@@ -15,7 +15,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.io.IOException
-import nl.carsharing.app.api.ApiStatusException
+import io.ktor.client.plugins.ResponseException
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.resources.*
@@ -29,13 +29,13 @@ import org.jetbrains.compose.resources.StringResource
 enum class ReservationError(val message: StringResource) {
     Period(Res.string.reservation_error_invalid_period),
     Overlap(Res.string.reservation_error_overlap),
-    Unauthorized(Res.string.load_error_unauthorized),
-    Network(Res.string.load_error_network),
-    Unknown(Res.string.load_error_server)
+    Unauthorized(Res.string.error_unauthorized),
+    Network(Res.string.error_network),
+    Unknown(Res.string.error_unknown)
 }
 
 fun reservationErrorFor(e: Exception): ReservationError = when (e) {
-    is ApiStatusException -> when (e.status) {
+    is ResponseException -> when (e.response.status.value) {
         401 -> ReservationError.Unauthorized
         400 -> ReservationError.Period
         409 -> ReservationError.Overlap
@@ -86,8 +86,9 @@ class ReservationViewModel(
         loadJob = load(uiState, ReservationUiState.Loading, ReservationUiState::Error) {
             coroutineScope {
                 val car = async { carRepository.getCar(carId) }
-                val terms = async { carRepository.getRentalTerms(carId) }
-                ReservationUiState.Success(car.await().toReservationCar(terms.await().pricePerDay))
+                val terms = async { carRepository.rentalTerms(carId) }
+                val pricePerDay = terms.await()?.pricePerDay ?: return@coroutineScope ReservationUiState.Error(Res.string.error_not_found)
+                ReservationUiState.Success(car.await().toReservationCar(pricePerDay))
             }
         }
     }

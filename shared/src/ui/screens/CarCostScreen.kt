@@ -2,66 +2,47 @@ package nl.carsharing.app.ui.screens
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import contracts.responses.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleCarCosts
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.util.*
+import nl.carsharing.app.ui.viewmodels.CarCostUiState
+import nl.carsharing.app.ui.viewmodels.CarCostViewModel
+import nl.carsharing.app.ui.viewmodels.LoadState
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-private val sampleTco = TcoResponse(
-    carId = 1,
-    annualKm = 15000.0,
-    annualFuelCost = 798.0,
-    annualRoadTax = 392.0,
-    annualTotal = 1190.0,
-    monthlyTotal = 99.17
-)
-
-private val sampleFuelCost = FuelCostResponse(
-    carId = 1,
-    category = "PETROL",
-    distanceKm = 100.0,
-    consumptionPer100Km = 3.8,
-    unit = "l",
-    pricePerUnit = 2.10,
-    estimatedCost = 7.98
-)
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun CarCostScreen(
+    carId: Int,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
-    onTabClick: (NavigationTab) -> Unit = { }
+    onTabClick: (NavigationTab) -> Unit = { },
+    viewModel: CarCostViewModel = koinViewModel { parametersOf(carId) }
 ) {
-    var annualKm by rememberSaveable { mutableStateOf("15000") }
-    var distanceKm by rememberSaveable { mutableStateOf("100") }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     CarCostContent(
-        // TODO backend: load the car with GET /cars/{id} instead of sampleCar
-        car = sampleCar,
-        annualKm = annualKm,
-        onAnnualKmChange = { annualKm = it },
-        // TODO backend: GET /cars/{id}/tco?annualKm= and show the response instead of sampleTco
-        onCalculateTco = { },
-        tco = sampleTco,
-        distanceKm = distanceKm,
-        onDistanceKmChange = { distanceKm = it },
-        // TODO backend: GET /cars/{id}/fuel-cost?distanceKm= and show the response instead of sampleFuelCost
-        onCalculateFuelCost = { },
-        fuelCost = sampleFuelCost,
+        uiState = uiState,
+        onAnnualKmChange = viewModel::onAnnualKmChange,
+        onCalculateTco = viewModel::onCalculateTco,
+        onDistanceKmChange = viewModel::onDistanceKmChange,
+        onCalculateFuelCost = viewModel::onCalculateFuelCost,
+        onRetry = viewModel::refresh,
         onBack = onBack,
         onTabClick = onTabClick,
         modifier = modifier
@@ -70,47 +51,53 @@ fun CarCostScreen(
 
 @Composable
 fun CarCostContent(
-    car: CarDetail,
-    annualKm: String,
+    uiState: CarCostUiState,
     onAnnualKmChange: (String) -> Unit,
     onCalculateTco: () -> Unit,
-    tco: TcoResponse?,
-    distanceKm: String,
     onDistanceKmChange: (String) -> Unit,
     onCalculateFuelCost: () -> Unit,
-    fuelCost: FuelCostResponse?,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     ScreenScaffold(stringResource(Res.string.cost_title), NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = bodyModifier
-                .verticalScroll(rememberScrollState())
-                .padding(ScreenContentPadding)
-        ) {
-            CarHeader(car)
-            SectionHeader(stringResource(Res.string.cost_tco))
-            CostBlock(
-                icon = AppIcons.DateRange,
-                label = stringResource(Res.string.cost_annual_km),
-                value = annualKm,
-                onValueChange = onAnnualKmChange,
-                onCalculate = onCalculateTco
+        when (val car = uiState.car) {
+            LoadState.Loading -> LoadingIndicator(bodyModifier)
+            is LoadState.Error -> LoadError(car.message, onRetry, bodyModifier)
+            LoadState.Empty -> Unit // one car: not found is Error (404)
+            is LoadState.Success -> Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = bodyModifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(ScreenContentPadding)
             ) {
-                tco?.let { TcoResult(it) }
-            }
-            Spacer(Modifier.height(4.dp))
-            SectionHeader(stringResource(Res.string.cost_usage))
-            CostBlock(
-                icon = AppIcons.Straighten,
-                label = stringResource(Res.string.cost_distance),
-                value = distanceKm,
-                onValueChange = onDistanceKmChange,
-                onCalculate = onCalculateFuelCost
-            ) {
-                fuelCost?.let { FuelCostResult(it) }
+                CarHeader(car.value)
+                SectionHeader(stringResource(Res.string.cost_tco))
+                CostInput(
+                    icon = AppIcons.DateRange,
+                    label = stringResource(Res.string.cost_annual_km),
+                    value = uiState.annualKm,
+                    placeholder = stringResource(Res.string.cost_annual_km_placeholder),
+                    onValueChange = onAnnualKmChange,
+                    canCalculate = uiState.canCalculateTco,
+                    onCalculate = onCalculateTco
+                )
+                uiState.tco?.let { LoadStateContent(it) { tco -> TcoResult(tco) } }
+                Spacer(Modifier.height(4.dp))
+                SectionHeader(stringResource(Res.string.cost_usage))
+                CostInput(
+                    icon = AppIcons.Straighten,
+                    label = stringResource(Res.string.cost_distance),
+                    value = uiState.distanceKm,
+                    placeholder = stringResource(Res.string.cost_distance_placeholder),
+                    onValueChange = onDistanceKmChange,
+                    canCalculate = uiState.canCalculateFuelCost,
+                    onCalculate = onCalculateFuelCost
+                )
+                uiState.fuelCost?.let {
+                    LoadStateContent(it) { fuelCost -> FuelCostResult(fuelCost, car.value.energyType.drive.priceLabel) }
+                }
             }
         }
     }
@@ -118,8 +105,6 @@ fun CarCostContent(
 
 @Composable
 private fun CarHeader(car: CarDetail, modifier: Modifier = Modifier) {
-    val separator = stringResource(Res.string.decimal_separator)
-
     PhotoListRow(onClick = null, modifier = modifier) {
         Text(text = car.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
         Text(
@@ -129,22 +114,21 @@ private fun CarHeader(car: CarDetail, modifier: Modifier = Modifier) {
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(stringResource(car.energyType.label))
-            car.consumption?.let {
-                Chip(stringResource(car.energyType.consumptionUnit, formatDecimal(it, 1, separator)))
-            }
+            car.consumptionText()?.let { Chip(it) }
         }
     }
 }
 
 @Composable
-private fun CostBlock(
+private fun CostInput(
     icon: ImageVector,
     label: String,
     value: String,
+    placeholder: String,
     onValueChange: (String) -> Unit,
+    canCalculate: Boolean,
     onCalculate: () -> Unit,
-    modifier: Modifier = Modifier,
-    result: @Composable () -> Unit
+    modifier: Modifier = Modifier
 ) {
     DetailCard(title = null, modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -156,27 +140,21 @@ private fun CostBlock(
             )
             Spacer(Modifier.width(6.dp))
             Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            CompactTextField(
-                value = value,
-                onValueChange = onValueChange,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.width(80.dp)
-            )
+            NumberField(value, onValueChange, Modifier.width(80.dp), placeholder)
             Spacer(Modifier.width(8.dp))
-            SecondaryButton(stringResource(Res.string.cost_calculate), onCalculate)
+            SecondaryButton(stringResource(Res.string.cost_calculate), onCalculate, enabled = canCalculate)
         }
-        result()
     }
 }
 
 @Composable
-private fun TcoResult(tco: TcoResponse, modifier: Modifier = Modifier) {
+private fun TcoResult(tco: TcoDetail, modifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
         StatRow(
             firstLabel = stringResource(Res.string.cost_total_per_year),
             firstValue = formatMoney(tco.annualTotal, 0),
             secondLabel = stringResource(Res.string.cost_per_km),
-            secondValue = formatMoney(if (tco.annualKm > 0) tco.annualTotal / tco.annualKm else 0.0, 2),
+            secondValue = formatMoney(tco.perKm, 2),
             emphasizeFirst = true
         )
         StatRow(
@@ -202,13 +180,7 @@ private fun TcoResult(tco: TcoResponse, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun FuelCostResult(fuelCost: FuelCostResponse, modifier: Modifier = Modifier) {
-    val priceLabel = when (fuelCost.unit) {
-        "kWh" -> Res.string.cost_price_per_kwh
-        "kg" -> Res.string.cost_price_per_kg
-        else -> Res.string.cost_price_per_litre
-    }
-
+private fun FuelCostResult(fuelCost: FuelCostDetail, priceLabel: StringResource, modifier: Modifier = Modifier) {
     StatRow(
         firstLabel = stringResource(Res.string.cost_estimated),
         firstValue = formatMoney(fuelCost.estimatedCost, 2),
@@ -219,15 +191,68 @@ private fun FuelCostResult(fuelCost: FuelCostResponse, modifier: Modifier = Modi
     )
 }
 
+private val previewState = CarCostUiState(
+    annualKm = "15000",
+    distanceKm = "100",
+    car = LoadState.Success(SampleCars.yaris),
+    tco = LoadState.Success(SampleCarCosts.tco),
+    fuelCost = LoadState.Success(SampleCarCosts.fuelCost)
+)
+
+@Composable
+private fun CarCostPreview(uiState: CarCostUiState, modifier: Modifier = Modifier) {
+    CarCostContent(
+        uiState = uiState,
+        onAnnualKmChange = { },
+        onCalculateTco = { },
+        onDistanceKmChange = { },
+        onCalculateFuelCost = { },
+        onRetry = { },
+        onBack = { },
+        onTabClick = { },
+        modifier = modifier
+    )
+}
+
+@Composable
+internal fun CarCostPreviewSingle(modifier: Modifier = Modifier) {
+    CarCostPreview(previewState, modifier)
+}
+
 @Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun CarCostScreenPreview() {
     CarSharingTheme {
-        CarCostScreen(
+        CarCostPreviewSingle(
             modifier = Modifier
                 .padding(12.dp)
                 .width(360.dp)
                 .border(BorderRegular, MaterialTheme.colorScheme.outline)
         )
+    }
+}
+
+@Preview
+@Composable
+private fun CarCostCalculatingPreview() {
+    CarSharingTheme {
+        CarCostPreview(
+            previewState.copy(
+                distanceKm = "",
+                tco = LoadState.Loading,
+                fuelCost = LoadState.Error(Res.string.cost_error_estimate_failed)
+            )
+        )
+    }
+}
+
+@Preview(widthDp = 768, heightDp = 824)
+@Composable
+private fun CarCostStatesPreview() {
+    CarSharingTheme {
+        PhonePreviewRow { phone ->
+            CarCostPreview(previewState.copy(car = LoadState.Loading), phone)
+            CarCostPreview(previewState.copy(car = LoadState.Error(Res.string.car_detail_error_not_found)), phone)
+        }
     }
 }

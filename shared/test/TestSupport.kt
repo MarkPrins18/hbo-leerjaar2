@@ -10,6 +10,8 @@ import contracts.models.VehicleType
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.ResponseException
+import io.ktor.client.request.get
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.url
@@ -130,7 +132,20 @@ class FakeServer {
         val reply = routes[route] ?: Reply(HttpStatusCode.NotFound)
         respond(reply.body, reply.status, headersOf(HttpHeaders.ContentType, "application/json"))
     }) {
+        expectSuccess = true
         install(ContentNegotiation) { json(DefaultJson) }
         defaultRequest { url("http://localhost/") }
+    }
+}
+
+/** The exception the real client (`expectSuccess = true`) throws for an answer with [status]. */
+suspend fun statusException(status: Int): Exception {
+    val server = FakeServer()
+    server.on("GET /status", HttpStatusCode.fromValue(status))
+    return try {
+        server.client.get("status")
+        error("expected a ResponseException")
+    } catch (e: ResponseException) {
+        e
     }
 }

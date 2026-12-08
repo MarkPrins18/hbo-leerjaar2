@@ -24,6 +24,7 @@ import nl.carsharing.app.ui.theme.BorderThick
 import nl.carsharing.app.ui.theme.BorderThin
 import nl.carsharing.app.ui.theme.LocalAppColors
 import nl.carsharing.app.ui.theme.block
+import nl.carsharing.app.ui.util.formatTime
 import org.jetbrains.compose.resources.stringResource
 
 val LabelColumnWidth = 144.dp
@@ -111,7 +112,7 @@ fun OpeningHoursRow(
     if (open == null || close == null) return
     DetailRow(
         label = "",
-        value = stringResource(Res.string.detail_opening_hours, open.toString(), close.toString()),
+        value = stringResource(Res.string.detail_opening_hours, formatTime(open), formatTime(close)),
         modifier = modifier,
         labelWidth = labelWidth,
         muted = true

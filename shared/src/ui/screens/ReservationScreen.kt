@@ -214,7 +214,7 @@ private fun ReservationLoadingPreview() {
 @Preview
 @Composable
 private fun ReservationErrorPreview() {
-    ReservationPreviewContent(ReservationUiState.Error(Res.string.load_error_network))
+    ReservationPreviewContent(ReservationUiState.Error(Res.string.error_network))
 }
 
 @Preview

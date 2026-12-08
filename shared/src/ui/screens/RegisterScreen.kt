@@ -141,7 +141,7 @@ private fun RegisterScreenPreview() {
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
         ) {
             RegisterPreviewPhone(sampleRegisterState)
-            RegisterPreviewPhone(sampleCompleteRegisterState.copy(status = SubmitStatus.Error(AuthError.EmailTaken)))
+            RegisterPreviewPhone(sampleCompleteRegisterState.copy(status = SubmitStatus.Error(Res.string.auth_error_email_taken)))
             RegisterPreviewPhone(sampleCompleteRegisterState.copy(status = SubmitStatus.Loading))
         }
     }

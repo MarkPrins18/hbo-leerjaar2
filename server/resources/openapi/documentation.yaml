@@ -78,13 +78,13 @@ paths:
         - bearerAuth: []
       responses:
         "200":
-          description: Auto's waarvan de ingelogde gebruiker eigenaar is
+          description: Auto's waarvan de ingelogde gebruiker eigenaar is, elk met de huurvoorwaarden
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Car"
+                  $ref: "#/components/schemas/MyCarResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -1832,6 +1832,19 @@ components:
           nullable: true
           description: Prijs per dag uit de huurvoorwaarden, null als die er niet zijn
           example: 89.0
+    MyCarResponse:
+      type: object
+      required:
+        - car
+        - rentalTerms
+      properties:
+        car:
+          $ref: "#/components/schemas/Car"
+        rentalTerms:
+          allOf:
+            - $ref: "#/components/schemas/RentalTerms"
+          nullable: true
+          description: Huurvoorwaarden van de auto, null als de eigenaar ze nog niet heeft ingesteld
     RentalTerms:
       type: object
       required:

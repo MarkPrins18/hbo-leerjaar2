@@ -5,11 +5,40 @@ import kotlinx.serialization.Serializable
 import nl.carsharing.app.resources.*
 import org.jetbrains.compose.resources.StringResource
 
-enum class DriveType(val label: StringResource, val capacityLabel: StringResource) {
-    Fuel(Res.string.drive_fuel, Res.string.form_tank_capacity_l),
-    Electric(Res.string.fuel_electric, Res.string.form_battery_capacity_kwh),
-    Hydrogen(Res.string.fuel_hydrogen, Res.string.form_tank_capacity_kg)
+enum class DriveType(
+    val label: StringResource,
+    val capacityLabel: StringResource,
+    val capacityPlaceholder: StringResource,
+    val consumptionLabel: StringResource,
+    val consumptionPlaceholder: StringResource,
+    val priceLabel: StringResource
+) {
+    Fuel(
+        Res.string.drive_fuel,
+        Res.string.form_tank_capacity_l, Res.string.form_tank_capacity_l_placeholder,
+        Res.string.form_consumption_l, Res.string.form_consumption_l_placeholder,
+        Res.string.cost_price_per_litre
+    ),
+    Electric(
+        Res.string.fuel_electric,
+        Res.string.form_battery_capacity_kwh, Res.string.form_battery_capacity_kwh_placeholder,
+        Res.string.form_consumption_kwh, Res.string.form_consumption_kwh_placeholder,
+        Res.string.cost_price_per_kwh
+    ),
+    Hydrogen(
+        Res.string.fuel_hydrogen,
+        Res.string.form_tank_capacity_kg, Res.string.form_tank_capacity_kg_placeholder,
+        Res.string.form_consumption_kg, Res.string.form_consumption_kg_placeholder,
+        Res.string.cost_price_per_kg
+    )
 }
+
+// VehicleType comes from contracts (no Compose resources there), so its label is an extension here
+val VehicleType.label: StringResource
+    get() = when (this) {
+        VehicleType.PASSENGER_CAR -> Res.string.vehicle_passenger_car
+        VehicleType.LIGHT_COMMERCIAL_VEHICLE -> Res.string.vehicle_light_commercial
+    }
 
 @Serializable
 data class CarImportForm(
@@ -18,20 +47,6 @@ data class CarImportForm(
     val capacity: String = "",
     val automaticTransmission: Boolean = false
 )
-
-@Serializable
-sealed interface RdwCheckResult {
-    @Serializable
-    data class Approved(
-        val carId: Int,
-        val name: String,
-        val productionYear: Int,
-        val color: String,
-        val energyType: EnergyType,
-        val readyToDriveWeightKg: Int,
-        val vehicleType: VehicleType
-    ) : RdwCheckResult
-}
 
 @Serializable
 data class CarDetailsForm(
@@ -50,8 +65,5 @@ data class CarDetailsForm(
     val doors: String,
     val readyToDriveWeightKg: String,
     val co2Emission: String,
-    val roadTaxPerQuarter: String,
-    val latitude: Double?,
-    val longitude: Double?,
-    val photoCount: Int
+    val roadTaxPerQuarter: String
 )

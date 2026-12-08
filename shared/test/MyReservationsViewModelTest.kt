@@ -98,7 +98,7 @@ class MyReservationsViewModelTest {
 
         val state = viewModel.uiState.first { it !is MyReservationsUiState.Loading }
 
-        assertEquals(MyReservationsUiState.Error(Res.string.load_error_server), state)
+        assertEquals(MyReservationsUiState.Error(Res.string.error_unknown), state)
     }
 
     // ---------- onCancel ----------
@@ -235,7 +235,7 @@ class MyReservationsViewModelTest {
         viewModel.onCancel(1)
 
         val state = viewModel.uiState.first { it is MyReservationsUiState.Success && it.actionError != null } as MyReservationsUiState.Success
-        assertEquals(Res.string.load_error_unauthorized, state.actionError)
+        assertEquals(Res.string.error_unauthorized, state.actionError)
     }
 
     @Test
@@ -247,7 +247,7 @@ class MyReservationsViewModelTest {
         viewModel.onStartRide(1)
 
         val state = viewModel.uiState.first { it is MyReservationsUiState.Success && it.actionError != null } as MyReservationsUiState.Success
-        assertEquals(Res.string.load_error_unauthorized, state.actionError)
+        assertEquals(Res.string.error_unauthorized, state.actionError)
         assertFalse(state.rideStarted)
     }
 
@@ -260,7 +260,7 @@ class MyReservationsViewModelTest {
         viewModel.onCancel(1)
 
         val state = viewModel.uiState.first { it is MyReservationsUiState.Success && it.actionError != null } as MyReservationsUiState.Success
-        assertEquals(Res.string.load_error_network, state.actionError)
+        assertEquals(Res.string.error_network, state.actionError)
         assertNull(state.busyReservationId)
     }
 
@@ -271,7 +271,7 @@ class MyReservationsViewModelTest {
 
         val state = viewModel.uiState.first { it !is MyReservationsUiState.Loading }
 
-        assertEquals(MyReservationsUiState.Error(Res.string.load_error_network), state)
+        assertEquals(MyReservationsUiState.Error(Res.string.error_network), state)
     }
 
     @Test

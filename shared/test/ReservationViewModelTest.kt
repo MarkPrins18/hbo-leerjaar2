@@ -71,7 +71,7 @@ class ReservationViewModelTest {
         val viewModel = viewModel(server)
 
         val error = viewModel.uiState.first { it !is ReservationUiState.Loading }
-        assertEquals(ReservationUiState.Error(Res.string.load_error_not_found), error)
+        assertEquals(ReservationUiState.Error(Res.string.error_not_found), error)
 
         server.onJson("GET /cars/1", testCar())
         viewModel.retry()
@@ -231,7 +231,7 @@ class ReservationViewModelTest {
         val server = server().apply { fail("GET /cars/1/rental-terms") }
         val viewModel = viewModel(server)
 
-        assertEquals(ReservationUiState.Error(Res.string.load_error_network), viewModel.uiState.first { it !is ReservationUiState.Loading })
+        assertEquals(ReservationUiState.Error(Res.string.error_network), viewModel.uiState.first { it !is ReservationUiState.Loading })
     }
 
     @Test
