@@ -8,10 +8,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.LocalDateTime
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
@@ -19,9 +21,11 @@ import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.util.*
+import nl.carsharing.app.ui.viewmodels.RideHistoryUiState
+import nl.carsharing.app.ui.viewmodels.RideHistoryViewModel
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
-//remove sample data until GET /rides is connected
 private val sampleRideHistory = listOf(
     RideHistoryItem(
         id = 1,
@@ -29,6 +33,7 @@ private val sampleRideHistory = listOf(
         licensePlate = "AB-123-C",
         start = LocalDateTime(2026, 11, 18, 9, 10),
         end = LocalDateTime(2026, 11, 18, 10, 2),
+        duration = 52.minutes,
         distanceM = 31_400,
         avgAcceleration = 1.2,
         avgDeceleration = 1.6,
@@ -40,6 +45,7 @@ private val sampleRideHistory = listOf(
         licensePlate = "XY-456-Z",
         start = LocalDateTime(2026, 11, 12, 13, 30),
         end = LocalDateTime(2026, 11, 12, 16, 45),
+        duration = 3.hours + 15.minutes,
         distanceM = 88_000,
         avgAcceleration = 1.8,
         avgDeceleration = 2.1,
@@ -51,6 +57,7 @@ private val sampleRideHistory = listOf(
         licensePlate = "GH-789-J",
         start = LocalDateTime(2026, 11, 5, 8, 15),
         end = LocalDateTime(2026, 11, 5, 8, 50),
+        duration = 35.minutes,
         distanceM = 12_700,
         avgAcceleration = 1.0,
         avgDeceleration = 1.3,
@@ -62,6 +69,7 @@ private val sampleRideHistory = listOf(
         licensePlate = "AB-123-C",
         start = LocalDateTime(2026, 11, 2, 17, 5),
         end = LocalDateTime(2026, 11, 2, 17, 48),
+        duration = 43.minutes,
         distanceM = 24_900,
         avgAcceleration = 1.4,
         avgDeceleration = 1.7,
@@ -75,18 +83,20 @@ private val DialogLabelWidth = 128.dp
 fun RideHistoryScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
-    onTabClick: (NavigationTab) -> Unit = { }
+    onTabClick: (NavigationTab) -> Unit = { },
+    viewModel: RideHistoryViewModel = koinViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Only the visual state of the details dialog; S09a shows the same ride, so no request
     var selectedRideId by rememberSaveable { mutableStateOf<Int?>(null) }
-    //check add isLoading and error when GET /rides is connected
-    // TODO backend: load the rides with GET /rides instead of sampleRideHistory
-    val rides = sampleRideHistory
+    val selectedRide = (uiState as? RideHistoryUiState.Success)?.rides?.find { it.id == selectedRideId }
 
     RideHistoryContent(
-        rides = rides,
-        selectedRide = rides.find { it.id == selectedRideId },
+        uiState = uiState,
+        selectedRide = selectedRide,
         onRideClick = { selectedRideId = it },
         onDismissDetails = { selectedRideId = null },
+        onRetry = viewModel::refresh,
         onBack = onBack,
         onTabClick = onTabClick,
         modifier = modifier
@@ -95,54 +105,55 @@ fun RideHistoryScreen(
 
 @Composable
 fun RideHistoryContent(
-    rides: List<RideHistoryItem>,
+    uiState: RideHistoryUiState,
     selectedRide: RideHistoryItem?,
     onRideClick: (Int) -> Unit,
     onDismissDetails: () -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val separator = stringResource(Res.string.decimal_separator)
     val grouping = stringResource(Res.string.grouping_separator)
-    val totalKm = rides.sumOf { it.distanceM } / 1000.0
 
     ScreenScaffold(stringResource(Res.string.ride_history_title), NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
-        LazyColumn(
-            contentPadding = ScreenContentPadding,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = bodyModifier
-        ) {
-            item(key = "stats") {
-                StatRow(
-                    firstLabel = stringResource(Res.string.ride_history_stat_rides),
-                    firstValue = rides.size.toString(),
-                    secondLabel = stringResource(Res.string.ride_history_stat_total_distance),
-                    secondValue = stringResource(Res.string.distance_km, formatDecimal(totalKm, 0, separator, grouping))
-                )
-            }
-            item(key = "section") {
-                SectionHeader(stringResource(Res.string.ride_history_section), Modifier.padding(top = 8.dp))
-            }
-            if (rides.isEmpty()) {
-                item(key = "empty") {
-                    Text(
-                        text = stringResource(Res.string.ride_history_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-            items(rides, key = { it.id }) { ride ->
-                RideHistoryCard(ride, onClick = { onRideClick(ride.id) })
-            }
-        }
+        when (uiState) {
+            RideHistoryUiState.Loading -> LoadingIndicator(bodyModifier)
+            is RideHistoryUiState.Error -> ErrorView(stringResource(uiState.message), onRetry, bodyModifier)
+            RideHistoryUiState.Empty, is RideHistoryUiState.Success -> {
+                val rides = (uiState as? RideHistoryUiState.Success)?.rides.orEmpty()
+                val totalKm = ((uiState as? RideHistoryUiState.Success)?.totalDistanceM ?: 0) / 1000.0
 
-        selectedRide?.let { ride ->
-            AppDialog(onDismissRequest = onDismissDetails) {
-                RideDetailsDialogContent(ride, onClose = onDismissDetails)
+                LazyColumn(
+                    contentPadding = ScreenContentPadding,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = bodyModifier
+                ) {
+                    item(key = "stats") {
+                        StatRow(
+                            firstLabel = stringResource(Res.string.ride_history_stat_rides),
+                            firstValue = rides.size.toString(),
+                            secondLabel = stringResource(Res.string.ride_history_stat_total_distance),
+                            secondValue = stringResource(Res.string.distance_km, formatDecimal(totalKm, 0, separator, grouping))
+                        )
+                    }
+                    item(key = "section") {
+                        SectionHeader(stringResource(Res.string.ride_history_section), Modifier.padding(top = 8.dp))
+                    }
+                    if (rides.isEmpty()) {
+                        item(key = "empty") { EmptyText(stringResource(Res.string.ride_history_empty)) }
+                    }
+                    items(rides, key = { it.id }) { ride ->
+                        RideHistoryCard(ride, onClick = { onRideClick(ride.id) })
+                    }
+                }
+
+                selectedRide?.let { ride ->
+                    AppDialog(onDismissRequest = onDismissDetails) {
+                        RideDetailsDialogContent(ride, onClose = onDismissDetails)
+                    }
+                }
             }
         }
     }
@@ -263,23 +274,59 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose:
 }
 
 @Composable
-private fun RideHistoryPreviewContent(rides: List<RideHistoryItem>) {
-    RideHistoryContent(
-        rides = rides,
-        selectedRide = null,
-        onRideClick = { },
-        onDismissDetails = { },
-        onBack = { },
-        onTabClick = { }
-    )
+private fun RideHistoryPreviewContent(
+    uiState: RideHistoryUiState,
+    darkTheme: Boolean = false
+) {
+    CarSharingTheme(darkTheme = darkTheme) {
+        RideHistoryContent(
+            uiState = uiState,
+            selectedRide = null,
+            onRideClick = { },
+            onDismissDetails = { },
+            onRetry = { },
+            onBack = { },
+            onTabClick = { }
+        )
+    }
 }
 
 @Preview
 @Composable
-private fun RideHistoryScreenPreview() {
-    CarSharingTheme {
-        RideHistoryScreen()
-    }
+private fun RideHistoryLoadingPreview() {
+    RideHistoryPreviewContent(RideHistoryUiState.Loading)
+}
+
+@Preview
+@Composable
+private fun RideHistoryErrorPreview() {
+    RideHistoryPreviewContent(RideHistoryUiState.Error(Res.string.load_error_network))
+}
+
+@Preview
+@Composable
+private fun RideHistoryEmptyPreview() {
+    RideHistoryPreviewContent(RideHistoryUiState.Empty)
+}
+
+@Preview
+@Composable
+private fun RideHistorySuccessPreview() {
+    RideHistoryPreviewContent(RideHistoryUiState.Success(sampleRideHistory))
+}
+
+@Preview
+@Composable
+private fun RideHistoryDarkPreview() {
+    RideHistoryPreviewContent(RideHistoryUiState.Success(sampleRideHistory), darkTheme = true)
+}
+
+@Preview(fontScale = 2f)
+@Composable
+private fun RideHistoryLargeFontPreview() {
+    RideHistoryPreviewContent(
+        RideHistoryUiState.Success(listOf(sampleRideHistory.first().copy(carName = "Volkswagen Transporter Kombi Lang")))
+    )
 }
 
 @Preview
@@ -298,22 +345,6 @@ private fun RideDetailsLongRideDialogPreview() {
     }
 }
 
-@Preview
-@Composable
-private fun RideHistoryEmptyPreview() {
-    CarSharingTheme {
-        RideHistoryPreviewContent(emptyList())
-    }
-}
-
-@Preview(fontScale = 2f)
-@Composable
-private fun RideHistoryLargeFontPreview() {
-    CarSharingTheme {
-        RideHistoryPreviewContent(listOf(sampleRideHistory.first().copy(carName = "Volkswagen Transporter Kombi Lang")))
-    }
-}
-
 @Preview(fontScale = 2f)
 @Composable
 private fun RideDetailsLargeFontDialogPreview() {
@@ -321,14 +352,6 @@ private fun RideDetailsLargeFontDialogPreview() {
         DialogPreviewFrame {
             RideDetailsDialogContent(sampleRideHistory.first().copy(carName = "Volkswagen Transporter Kombi Lang"), onClose = { })
         }
-    }
-}
-
-@Preview
-@Composable
-private fun RideHistoryDarkPreview() {
-    CarSharingTheme(darkTheme = true) {
-        RideHistoryScreen()
     }
 }
 
