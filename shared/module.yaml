@@ -32,8 +32,6 @@ dependencies@ios:
 settings:
   kotlin:
     serialization: enabled
-    freeCompilerArgs:
-      - -Xexpect-actual-classes    # for `expect object LocalAppLocale`
   compose:
     enabled: true
     resources:

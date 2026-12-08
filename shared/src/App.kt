@@ -13,7 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
@@ -33,22 +32,20 @@ import nl.carsharing.app.navigation.carSharingSavedStateConfig
 import nl.carsharing.app.ui.components.NavigationTab
 import nl.carsharing.app.ui.screens.*
 import nl.carsharing.app.ui.theme.CarSharingTheme
-import nl.carsharing.app.ui.util.AppEnvironment
-import nl.carsharing.app.ui.util.SystemBarsEffect
+import nl.carsharing.app.ui.util.PlatformSettings
 import org.koin.compose.KoinApplication
 import org.koin.compose.koinInject
 import org.koin.dsl.koinConfiguration
 
 @Composable
-@Preview
-fun App() {
+fun App(platform: PlatformSettings) {
     KoinApplication(configuration = koinConfiguration { modules(appModules) }) {
-        AppContent()
+        AppContent(platform)
     }
 }
 
 @Composable
-private fun AppContent() {
+private fun AppContent(platform: PlatformSettings) {
     val settings = koinInject<AppSettingsRepository>()
     val themeMode by settings.themeMode.collectAsStateWithLifecycle()
     val language by settings.language.collectAsStateWithLifecycle()
@@ -57,9 +54,9 @@ private fun AppContent() {
         ThemeMode.Light -> false
         ThemeMode.Dark -> true
     }
-    SystemBarsEffect(themeMode, darkTheme)
+    platform.SystemBarsEffect(themeMode, darkTheme)
 
-    AppEnvironment(language?.code) {
+    platform.ProvideLanguage(language?.code) {
         CarSharingTheme(darkTheme = darkTheme) {
             AppNavigation(settings)
         }
