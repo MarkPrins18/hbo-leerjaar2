@@ -1,11 +1,12 @@
 # Slides periode 2 – AI-powered Software Development (AIP)
 
 Samenvatting van de lesslides van periode 2 (Compose-app, module `shared`), als naslag voor "hoe doe je X in Kotlin/Compose" en voor het assessment.
-Bron: `OneDrive - Avans Hogeschool\Code & Conquer leerjaar 2\Periode 2\Slides` (`AIP Les 8/9/10.pptx`, `FSA Les 11.pptx`, incl. sprekersnotities).
+Bron: `OneDrive - Avans Hogeschool\Code & Conquer leerjaar 2\Periode 2\Slides` (`AIP Les 8/9/10/12.pptx`, `FSA Les 11.pptx`, incl. sprekersnotities; gastles: `AIP - Les 11 Compose State.pptx`).
 Periode 1 (Ktor-API): zie `slides-p1.md`. Codevoorbeelden en demo-repo's: zie `voorbeelden.md`.
 
-**Leeswijzer** (geldt voor elke les die al is ingedeeld met *Uit de slides* / *Aanvulling*; nu: *Planning & werkwijze P2*, les 8, 9, 10 en 11):
-- `### Uit de slides` = alleen wat in de pptx staat. Elk punt eindigt met `(dia N)` (tekst op de dia), `(dia N, afbeelding)` (overgenomen uit een screenshot op de dia) of `(notities dia N)` (sprekersnotities). Dit is de lesstof en heeft **voorrang**.
+**Leeswijzer** (geldt voor elke les die al is ingedeeld met *Uit de slides* / *Uit de gastles* / *Aanvulling*; nu: *Planning & werkwijze P2*, les 8, 9, 10, 11, de gastles van les 11 en les 12):
+- `### Uit de slides` = alleen wat in de pptx van de docent staat. Elk punt eindigt met `(dia N)` (tekst op de dia), `(dia N, afbeelding)` (overgenomen uit een screenshot op de dia) of `(notities dia N)` (sprekersnotities). Dit is de lesstof en heeft **voorrang**.
+- `### Uit de gastles` = alleen wat in de pptx van een gastspreker staat (nu: Dave Leeds, les 11), met dezelfde dia-verwijzingen. Dit is **niet** de lesstof van de docent: wel bruikbaar (boven een *Aanvulling*), maar bij een conflict gaan de docentslides (*Uit de slides*) voor.
 - `### Aanvulling (niet uit de slides)` = geen docentmateriaal. Elk punt begint met een bronlabel:
   - `[Repo: naam @ commit]` – demo-repo; code staat in `voorbeelden.md`.
   - `[Extern: url]` – officiële docs of codelab buiten de slides.
@@ -24,12 +25,14 @@ Periode 1 (Ktor-API): zie `slides-p1.md`. Codevoorbeelden en demo-repo's: zie `v
 - [Les 9 – Lijsten, state, ViewModel, coroutines, KMP](#les-9--lijsten-state-viewmodel-coroutines-kmp)
 - [Les 10 – ViewModel + StateFlow, Navigation 3, KMP-migratie](#les-10--viewmodel--stateflow-navigation-3-kmp-migratie)
 - [Les 11 – Ktor Client, data layer, Coil, coroutines](#les-11--ktor-client-data-layer-coil-coroutines)
+- [Les 11 – Gastles (Dave Leeds, state management)](#les-11--gastles-dave-leeds-state-management)
+- [Les 12 – Data persistence (Room, key-value), design patterns](#les-12--data-persistence-room-key-value-design-patterns)
 
 ---
 
 ## Planning & werkwijze P2
 
-Bron: `AIP Les 8.pptx` (dia 4–6, 45–47), `AIP Les 10.pptx` (dia 2) en `FSA Les 11.pptx` (dia 2, alleen onderwerpen les 11–12), gecontroleerd 2026-11-26; les 11/12 bijgewerkt 2026-12-02.
+Bron: `AIP Les 8.pptx` (dia 4–6, 45–47), `AIP Les 10.pptx` (dia 2), `FSA Les 11.pptx` (dia 2, alleen onderwerpen les 11–12) en `AIP Les 12.pptx` (dia 2), gecontroleerd 2026-11-26; les 11/12 bijgewerkt 2026-12-02 en 2026-12-08.
 
 ### Uit de slides
 
@@ -38,14 +41,14 @@ Bron: `AIP Les 8.pptx` (dia 4–6, 45–47), `AIP Les 10.pptx` (dia 2) en `FSA L
 | 10–12 nov | Les 8 – Introductie Compose |
 | 17–19 nov | Les 9 – Lijsten, material design, state & state hoisting |
 | 24–26 nov | Les 10 – Navigation-3, app-architectuur, KMP-demo |
-| 1–3 dec | Les 11 – Ktor Client, data layer, Coil, coroutines (in de les: gastles Dave Leeds over state management) |
-| 8–10 dec | Les 12 – Data persistence |
+| 1–3 dec | Les 11 – Ktor Client, data layer, Coil, coroutines (in de les: gastles Dave Leeds over state management in Compose) |
+| 8–10 dec | Les 12 – Data persistence en korte intro design patterns |
 | 15–17 dec | Les 13 – GPS en Maps (MapLibre) |
 | 5–7 jan | Werken aan project (herkansingen deel 1) |
 | 12–14 jan | Afronden; portfolio inleveren uiterlijk **zo 17 jan 2027** |
 | 19–28 jan | Assessments deel 2 |
 
-(Les 11 en les 12: `FSA Les 11.pptx` dia 2 en bevestiging van de gebruiker (2026-12-02). De rest: Les 10 dia 2, meest recente versie; Les 8 dia 5 heeft een oudere versie. Dia 2 van les 11 is wel een planning van een vorig jaar (inleveren 19-01-2025), dus de data daarop gelden niet; zie les 11.)
+(Les 11 en les 12: `AIP Les 12.pptx` dia 2, meest recente versie; die bevestigt `FSA Les 11.pptx` dia 2 en de gebruiker (2026-12-02). De rest: Les 10 en Les 12 dia 2; Les 8 dia 5 heeft een oudere versie. Dia 2 van les 11 is wel een planning van een vorig jaar (inleveren 19-01-2025), dus de data daarop gelden niet; zie les 11.)
 
 - Werkwijze: met de basiskennis Kotlin/Ktor uit P1 kun je snel aan onderdelen van de app beginnen. Lesweek 1–5 = basisvaardigheden voor iedereen in de groep: (Les 8 dia 4)
   - Les 1–2 (= les 8–9): Compose UI + state hoisting → losse screen-composables + previews uitwerken.
@@ -473,7 +476,7 @@ Bron: `AIP Les 10.pptx` (40 dia's + sprekersnotities), gecontroleerd 2026-11-26.
 
 ## Les 11 – Ktor Client, data layer, Coil, coroutines
 
-Bron: `FSA Les 11.pptx` (35 dia's + sprekersnotities), gecontroleerd 2026-12-02. In de les zelf was een gastles (Dave Leeds, state management) met andere slides; deze pptx is wel de lesstof. Niet opgenomen: dia 1 (titel), dia 2 (verouderde planning, zie *Planning & werkwijze P2*), dia 35 (afsluiting).
+Bron: `FSA Les 11.pptx` (35 dia's + sprekersnotities), gecontroleerd 2026-12-02. In de les zelf was een gastles (Dave Leeds, state management) met eigen slides, zie *Les 11 – Gastles*; deze pptx is wel de lesstof. Niet opgenomen: dia 1 (titel), dia 2 (verouderde planning, zie *Planning & werkwijze P2*), dia 35 (afsluiting).
 
 ### Uit de slides
 
@@ -752,7 +755,7 @@ fun DataPointComponent(dataPoint: DataPoint) {
 
 ### Aanvulling (niet uit de slides)
 - [Projectkeuze] Waar deze slides afwijken van een oplossing die het project al heeft, houdt het project zijn eigen oplossing aan; de slide-variant is dan alleen ter info. Bijvoorbeeld: Hilt → Koin, Navigation 2 → Navigation 3, `ApiOperation`/`safeApiCall` → `expectSuccess` + `Loader.load()`/`submit()`, remote/domain-mapping → gedeelde `contracts`.
-- [Projectkeuze] `field = MutableStateFlow<…>(…)` i.p.v. `_uiState`/`asStateFlow()` zoals dia 17: explicit backing field uit les 9 dia 14 (*Uit de slides*). De overige UiState-afspraken (sealed UiState per laadscherm, ViewModel per flow, `SavedStateHandle`) komen uit de gastles state management van Dave Leeds (eigen slides, niet beschikbaar; punten via de gebruiker). Uitwerking: `.claude/uistate.md`.
+- [Projectkeuze] `field = MutableStateFlow<…>(…)` i.p.v. `_uiState`/`asStateFlow()` zoals dia 17: explicit backing field uit les 9 dia 14 (*Uit de slides*). De overige UiState-afspraken (sealed UiState per laadscherm, ViewModel per flow, `SavedStateHandle`) komen uit de gastles state management van Dave Leeds (zie *Les 11 – Gastles*, dia 48, 53, 55–58). Uitwerking: `.claude/uistate.md`.
 - [Let op: bronnen verschillen] Dia 31 zegt "Main: executie op IO thread"; de notities (en dia 27) zeggen terecht dat `Dispatchers.Main` op de main thread draait. Wij volgen de notities.
 - [Let op: bronnen verschillen] Dia 2 is een planning van een vorig jaar (inleveren 19-01-2025). De onderwerpen van les 11 (Ktor Client en Coil) en les 12 (data persistence) kloppen wel (bevestigd door de gebruiker, 2026-12-02); de data en de rest van dia 2 niet. Voor de overige lessen houden we Les 10 dia 2 aan.
 - [Let op: bronnen verschillen] SimpleRick (dia 15–20) gebruikt Hilt (`@Inject`) en Navigation 2; volgens les 8 dia 47 en les 10 gebruiken wij Koin en Navigation 3 (de notities van dia 10 zeggen dat ook).
@@ -761,3 +764,238 @@ fun DataPointComponent(dataPoint: DataPoint) {
 - [Projectregel] Remote- vs domeinmodel (dia 12): onze API-modellen staan in `contracts` en worden door server en app gedeeld, dus voor de eigen API is geen remote-mapping nodig. Mapping naar UI-modellen gebeurt in `shared/src/ui/models/`; RDW-mapping zit op de server (zie `decisions.md`).
 - [Repo: pjfmast/ktor-android-incident-demo @ 4c7a26d] Waarschijnlijk de Incident-app van dia 22 (zelfde schermen Lijst/Kaart/Profiel); de link staat niet in de slides. Code: `voorbeelden.md` → *ktor-android-incident-demo*.
 - [Extern: ktor.io/docs/client-engines.html] Ktor Client kiest per platform een engine (OkHttp op Android, Darwin op iOS); onze `shared/module.yaml` heeft beide. Coil heeft een KMP-versie (Coil 3, `io.coil-kt.coil3`) als we afbeeldingen nodig hebben. [Projectkeuze] Coil nog niet toevoegen; komt later apart.
+
+## Les 11 – Gastles (Dave Leeds, state management)
+
+Bron: `AIP - Les 11 Compose State.pptx` (74 dia's + sprekersnotities; spreker Dave Leeds, TypeAlias Studios), verwerkt 2026-12-08. **Gastles, geen lesstof van de docent**: bij een conflict gaan de docentslides voor (zie leeswijzer). Niet opgenomen: dia 1 (titel), 47 (pauze), 68 (contact). Dia 69–74 zijn bonusdia's over flows.
+
+### Uit de gastles
+
+**Reactieve UI en UDF**
+- Traditionele UI: elk event (`onSignIn()`, `onProfileSaved()`, `onTokenExpired()`) moet elk label kennen dat het bijwerkt; mis je er één, dan klopt de UI niet. (dia 4–10)
+- Reactief: één **authority** (single source of truth, bv. een `User`-object) houdt de state; de rest reageert erop. In Compose observeert de runtime de state, de UI leest alleen; alleen wat veranderd is wordt opnieuw getekend. (dia 11–17)
+- **Unidirectional Data Flow**: *state flows down, events flow up*; een nieuw label dat dezelfde state leest "werkt gewoon". (dia 19–22)
+
+**Composition en `remember`**
+- Een composable is een echte Kotlin-functie, maar de Compose runtime roept hem aan bij state-wijzigingen, niet jij. Elke aanroep is een **node** in de composition tree (één functie twee keer aangeroepen = twee nodes). Eerste keer = initial composition, daarna recomposition: zelfde node, zelfde code, opnieuw uitgevoerd. (dia 23–27)
+- `val`/`var` in een composable leven één run lang; dure berekeningen dus in `remember` (gescoped aan de node, niet aan de aanroep). Met een key wordt opnieuw berekend als de key verandert: (dia 28–32)
+  ```kotlin
+  @Composable
+  fun EmailField(email: String, pattern: String) {
+      val emailRegex = remember(pattern) { Regex(pattern) }
+      val isValid = emailRegex.matches(email)
+  }
+  ```
+- Een `var score = 0` werkt niet: wijzigen triggert geen recomposition, en een recomposition zet hem terug op 0. Je hebt **beide** nodig: `remember` (zelfde state-object over recompositions) en `mutableStateOf` (observable, triggert recomposition): `var score by remember { mutableStateOf(0) }`. (dia 34–35)
+- `mutableStateOf` ziet alleen een nieuw object, geen wijziging erin: `teams.add("Campers")` → geen recomposition; `teams = teams + "Campers"` → wel. Compose werkt het best met immutable types (primitieven, data classes met alleen `val`). (dia 36)
+
+**Configuration changes en process death**
+- Bij rotatie vernietigt Android de hele Activity, en daarmee de Composition en alle `remember`-state. `rememberSaveable` bewaart de waarde ook buiten de Activity en zet hem terug in de nieuwe Composition. (dia 37–41)
+- `rememberSaveable { }` voor simpele waarden (getallen, strings, op Android `@Parcelize … : Parcelable`); `rememberSerializable { }` voor eigen `@Serializable` types (kotlinx.serialization, werkt in Multiplatform). (dia 42)
+- Process death: **system-initiated** (app op de achtergrond, OS heeft geheugen nodig) → saved state wordt teruggezet; **user-initiated** (app weggeswipet) → saved state wordt weggegooid. (dia 43)
+- Let op: een reboot wist saved state; saved state staat buiten je app, dus geen `rememberSaveable` voor gevoelige data (wachtwoorden, private keys), dan gewoon `remember`. (dia 44; notities dia 44)
+
+**Survival rules** (dia 45, 54, 59)
+
+| | Recomposition | Config change | System process death | User process death |
+|---|---|---|---|---|
+| `remember` | ✓ | ✗ | ✗ | ✗ |
+| `rememberSaveable` / `rememberSerializable` | ✓ | ✓ | ✓ | ✗ |
+| ViewModel | ✓ | ✓ | ✗ | ✗ |
+| ViewModel + `SavedStateHandle` | ✓ | ✓ | ✓ | ✗ |
+
+Niets hiervan overleeft dat de gebruiker de app sluit. (dia 59)
+
+**ViewModels**
+- Complexe UI-state (veel waarden, waarden die samen veranderen, data die naar een server gaat) → state uit de composables halen naar een state holder zoals een ViewModel. (dia 46)
+- Meestal **één ViewModel per scherm**; voor een reeks verwante schermen (bv. aanmelden: naam → e-mail → wachtwoord) **één ViewModel per flow** (`SignUpViewModel`). (dia 48)
+- Houd een grens: `val score = mutableStateOf(0)` in de ViewModel koppelt hem aan Compose; `val score: StateFlow<Int>` heeft geen Compose-imports nodig. (dia 49)
+- `StateFlow` heeft altijd een actuele waarde: push (nieuwe waarden naar elke subscriber) en pull (`score.value`). In de UI: `val score by viewModel.score.collectAsState()`; events gaan omhoog (`updateScore(40)`). (dia 50–51)
+- `collectAsState()` blijft ook op de achtergrond collecten; `collectAsStateWithLifecycle()` pauzeert als de app niet zichtbaar is en werkt ook in Compose Multiplatform. Vooral nuttig als de flow constant waarden uitstuurt. (dia 52; notities dia 52)
+- ViewModel overleeft geen process death; met `SavedStateHandle` wel: `state.getMutableStateFlow("score", 0)` geeft een `StateFlow` die door saved state gedekt is. (dia 53)
+- **UiState** per ViewModel als sealed type met subtypes **Idle** (nog niets geladen, knop "Load match"), **Loading** (spinner), **Success** (data tonen), **Error** (melding + Retry); het scherm toont per subtype iets anders. Varianten (geneste of top-level type, generiek, Idle en Error samengevoegd, fouten in een lijst) zijn allemaal prima; het patroon is gebruikelijk bij laden van netwerk/bestand of lange berekeningen. (dia 55–58; notities dia 58)
+
+**Duurzame opslag** (vooruitblik op les 12)
+- **Lokale database** als authority: de database stuurt wijzigingen als `Flow<Score>` naar de UI, writes (`save(score)`) gaan omhoog. (dia 60)
+- **Remote service**: data op elk apparaat (telefoon, tablet, web-app). (dia 61)
+- **Local + remote**: remote data syncen naar een lokale database; de UI leest uit de database (authority), zodat de app on- en offline werkt. (dia 62)
+
+**Tips voor werken met AI-agents** (dia 63–67)
+- Agents volgen de patronen die ze in de code vinden. Nieuw project: wees gedetailleerd in prompts tot de patronen staan, of schrijf de eerste features zelf. (dia 64)
+- Codekwaliteit telt nog steeds: schone code is minder lezen (en minder tokens) voor mens én agent; duplicatie kost meer. (dia 65)
+- Houd zelf het stuur: AI kent je gebruikers en domein niet en weet niet welke data gevoelig is; bouw apps die netwerk, batterij en data van gebruikers respecteren. (dia 66–67)
+
+**Bonus: flows** (dia 69–74)
+- **Cold flow** (`flow { }`, operators): start pas bij collect, elke collector een eigen run. **Hot flow** (`StateFlow`, `SharedFlow`): draait ook zonder collectors, alle collectors delen één stroom. (dia 70)
+- `StateFlow` heeft altijd een waarde en een late collector krijgt meteen de huidige; `SharedFlow` heeft standaard geen waarde, een late collector krijgt alleen wat daarna komt → geschikt voor eenmalige events (snackbar); optioneel `replay`. (dia 71; notities dia 71)
+- Operators (`map`, `filter`, `combine`, `onEach`) geven een gewone, cold `Flow` terug zonder `value`; daarom vraagt `collectAsState()` dan een initiële waarde. (dia 72; notities dia 72)
+- Terug naar een `StateFlow` met `stateIn`: (dia 73)
+  ```kotlin
+  class ScoreViewModel : ViewModel() {
+      private val score = MutableStateFlow(0)
+      val label: StateFlow<String> = score
+          .map { "Score: $it" }
+          .stateIn(
+              scope = viewModelScope,
+              started = SharingStarted.WhileSubscribed(5_000),
+              initialValue = "Score: 0",
+          )
+  }
+  ```
+- Waarom `WhileSubscribed(5_000)`: `WhileSubscribed()` stopt en herstart de upstream bij elke rotatie; `Eagerly` stopt nooit, ook niet op de achtergrond; 5 s overbrugt een config change (ruim onder een seconde) en stopt 5 s nadat de gebruiker weg is. (dia 74; notities dia 74)
+
+### Aanvulling (niet uit de gastles)
+- [Let op: bronnen verschillen] De gastles gebruikt in het voorbeeld `collectAsState()` (dia 51); de docent raadt `collectAsStateWithLifecycle()` aan (les 10 dia 6). Wij volgen de docent; de gastles zegt dat zelf ook voor flows die constant waarden sturen (dia 52).
+- [Projectkeuze] Onze UiState-afspraken (sealed UiState per laadscherm, ViewModel per flow, `SavedStateHandle`, geen wachtwoord of token in `SavedStateHandle`) volgen deze gastles; uitwerking in `.claude/uistate.md`.
+
+## Les 12 – Data persistence (Room, key-value), design patterns
+
+Bron: `AIP Les 12.pptx` (41 dia's + sprekersnotities), verwerkt 2026-12-08. Niet opgenomen: dia 1 (titel), dia 2 (planning, zie *Planning & werkwijze P2*), dia 41 (afsluiting).
+
+### Uit de slides
+
+**Programma** (dia 3): inleiding data persistence met Room; codelab Inventory app doorlopen en aanpassen voor KMP / Room 3.0 (Room-componenten Entity en DAO, singleton pattern voor de database-instantie, repository); multiplatform-settings voor een highscore in Unscramble; daarna in profgroepjes Android Basics with Compose Unit 6 en lokale opslag in de eigen app.
+- Tip: **klibs MCP Server** (github.com/JetBrains/klibs-io/tree/master/integrations/mcp), in IntelliJ toe te voegen onder Tools → AI Assistant → Model Context Protocol (`https://api.klibs.io/mcp`). (dia 4; dia 4, afbeelding)
+
+**Twee soorten persistente data** (dia 5, 15; developer.android.com/training/data-storage in notities)
+- **Room**: gestructureerde data in een private lokale database; abstractielaag boven SQLite, vergelijkbaar met Exposed; compile-time verificatie van SQL-queries; Android-richtlijn: altijd Room i.p.v. SQLite; recent ook voor KMP: **Room 3.0**. Alternatief: SQLDelight.
+- **Key/value**: ongestructureerde primitieve data in key-value-paren, geen schema of type safety; voor simpele opslag / preferences. KMP-opties: **multiplatform-settings** (klibs.io/project/russhwolf/multiplatform-settings), alternatief Preferences DataStore.
+
+**Room – stappenplan** (codelab *Persist data with Room*, Unit 6 pathway 2) (dia 6–7)
+1. **Entity** met annotaties `@Entity`, `@PrimaryKey`, `@ColumnInfo(name = "sql_table_name")`; de klassenaam is de tabelnaam, velden zijn kolommen, instanties zijn rijen. (dia 6; dia 7, afbeelding)
+2. **DAO** (Data Access Object): interface of abstract class met `@Query`, `@Insert`, `@Update`, `@Delete`. (dia 6)
+3. **RoomDatabase**: toegang tot één of meer DAO's, als singleton. (dia 6)
+```kotlin
+import androidx.room3.Entity
+import androidx.room3.PrimaryKey
+
+@Entity(tableName = "items")
+data class Item(…)
+
+@Dao
+interface ItemDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(item: Item)
+}
+
+@Database(entities = [Item::class], version = 1, exportSchema = false)
+abstract class InventoryDatabase : RoomDatabase() { … }
+```
+(dia 7, afbeelding)
+- Architectuur in het codelab: `ViewModel → ItemsRepository → ItemDao → Room/SQLite`. (dia 6)
+- DAO = onderdeel van Room: de databasebewerkingen als Kotlin-functies met SQL-annotaties. `ItemDao`: `@Insert`/`@Update`/`@Delete` als `suspend`-functies; `@Query` om te lezen: `getItem(id): Flow<Item?>`, `getAllItems(): Flow<List<Item>>`. Room genereert de implementatie via KSP en controleert de SQL tijdens de build. (notities dia 6)
+- Repository = geen onderdeel van Room maar een architectuurpatroon: ViewModels komen alleen via de repository bij de data. `ItemsRepository` is het contract (`getItemStream`, `getAllItemsStream`, `insertItem`, `updateItem`, `deleteItem`); `OfflineItemsRepository` geeft elke aanroep door aan de `ItemDao`. (notities dia 6)
+
+**Singleton voor de database**
+- Double-checked locking, "de Java-manier"; vraag: waarom hier geen Kotlin `object`? (dia 8)
+  ```kotlin
+  companion object {
+      @Volatile
+      private var Instance: InventoryDatabase? = null
+
+      fun getDatabase(context: Context): InventoryDatabase {
+          // 1. eerste controle (zonder lock): geen lock-overhead na initialisatie
+          return Instance ?: synchronized(this) {
+              // 2. tweede controle (binnen de lock): voorkomt dubbele creatie
+              Instance ?: Room.databaseBuilder(context, InventoryDatabase::class.java, "item_database")
+                  .build()
+                  .also { Instance = it }
+          }
+      }
+  }
+  ```
+- Waarom: zonder synchronisatie kunnen twee threads allebei een database bouwen (race condition); de hele methode `@Synchronized` maken laat elke aanroep op een lock wachten. Eerste check = snel pad, tweede check = de thread die als tweede de lock krijgt hergebruikt het resultaat. `@Volatile` is nodig voor zichtbaarheid tussen CPU-caches en tegen instruction reordering (anders kan een thread een half-geïnitialiseerd object zien). (notities dia 8)
+- Nettere oplossing bij handmatige DI: `by lazy` doet de dubbele check zelf (standaard `LazyThreadSafetyMode.SYNCHRONIZED`), uitgestelde initialisatie + thread safety; in een klasse die al uniek is (`Application`, `AppContainer`) levert dat een singleton op: (dia 9, 32; notities dia 9)
+  ```kotlin
+  interface AppContainer {
+      val itemsRepository: ItemsRepository
+  }
+
+  class AppDataContainer : AppContainer {
+      private val database: InventoryDatabase by lazy { getInventoryDatabase() }
+      override val itemsRepository: ItemsRepository by lazy { OfflineItemsRepository(database.itemDao()) }
+  }
+  ```
+- `by lazy`: het blok draait alleen bij de eerste toegang (`val groet: String by lazy { println("Berekenen..."); "Hallo" }` print "Berekenen..." één keer). (dia 32)
+
+**Flow en StateFlow** (developer.android.com/kotlin/flow, kotlinlang.org/docs/coroutines-flow.html)
+- Een `Flow` is een cold, lazy stroom van waarden van één type, tenzij omgezet naar een hot flow met `stateIn`/`shareIn`. Intermediate operators: `map`, `filter`, `filterNotNull`, `onEach`, …. Room emit het queryresultaat bij elke tabelwijziging. Collecten in dit project: `stateIn`, `first()` / `collectAsState`. Keten: Composable ← StateFlow ← `stateIn` ← `map` ← repository-Flow (Room). (dia 10)
+- De emit-code genereert Room via KSP (geen eigen `flow { emit(…) }`); de repository geeft de Flow alleen door. Room emit bij elke wijziging in de tabel, ook als het bekeken item niet verandert; een gelijke waarde stuurt de StateFlow niet door. (notities dia 10)
+- `StateFlow` is hot: collecten start geen producer-code; heeft altijd precies één waarde, ondersteunt meerdere observers en geeft bij subscribe altijd de laatste waarde; met `stateIn` + `WhileSubscribed` draait de upstream alleen zolang er gecollect wordt. (dia 11)
+- Room observeren in een ViewModel: (dia 12)
+  ```kotlin
+  val uiState: StateFlow<ItemDetailsUiState> =
+      itemsRepository.getItemStream(itemId)            // Flow<Item?>
+          .filterNotNull()                             // → Flow<Item>
+          .map {                                       // → Flow<ItemDetailsUiState>
+              ItemDetailsUiState(outOfStock = it.quantity <= 0, itemDetails = it.toItemDetails())
+          }.stateIn(                                   // cold Flow → hot StateFlow
+              scope = viewModelScope,
+              started = SharingStarted.WhileSubscribed(TIMEOUT_MILLIS),
+              initialValue = ItemDetailsUiState()
+          )
+  ```
+  Bij een korte onderbreking (configuration change) blijft de upstream actief; downstream: `collectAsStateWithLifecycle()` in `ItemDetailsScreen`. (dia 12) Na een delete stuurt Room `null`, die `filterNotNull()` overslaat; `TIMEOUT_MILLIS = 5_000L` in het companion object; `initialValue` geeft de StateFlow meteen een waarde vóór Room de eerste levert. (notities dia 12)
+- **Live observeren vs eenmalig lezen**: (dia 13)
+
+  | | `ItemDetailsViewModel` | `ItemEditViewModel` |
+  |---|---|---|
+  | Patroon | observeren (live) | eenmalig lezen: werkkopie |
+  | Operator | `stateIn(…)` | `first()` in `init` |
+  | Room-observatie | voortdurend | één keer, alleen eerste waarde |
+  | Type uiState | `StateFlow` (via `stateIn`) | `StateFlow`, intern `MutableStateFlow` |
+  | Eigenaar van de state | Room-database | ViewModel |
+  | Toepassing | (live) data tonen | data bewerken (formulier) |
+
+- Room-use-cases voor de proftaak (Rent my car): historie van reserveringen, favoriete locaties/auto's, in het algemeen data caching voor de gebruiker. (dia 14)
+
+**Key-value: multiplatform-settings** (dia 16)
+- Key-value-paren van primitieve types (`Boolean`, `Int`, `Long`, `Float`, `Double`, `String`), bv. `HIGH_SCORE: 80`, `HIGH_SCORE_DATE: "2026-12-08T11:08"`. In de demo staat dit in `shared/src/data/HighScoreRepository.kt` (+ `DateTimeUtils.kt`). (dia 16; dia 16, afbeelding)
+  ```kotlin
+  const val KEY_HIGH_SCORE = "HIGH_SCORE"
+  const val KEY_HIGH_SCORE_DATE = "HIGH_SCORE_DATE"
+  private val settings: Settings = Settings()
+
+  val hasPreviousHighScore = settings.hasKey(KEY_HIGH_SCORE)
+  val previousHighScore = settings.getInt(KEY_HIGH_SCORE, 0)
+  val isNewRecord = !hasPreviousHighScore || updatedScore > previousHighScore
+  if (isNewRecord) {
+      settings.putInt(KEY_HIGH_SCORE, updatedScore)
+      settings.putString(KEY_HIGH_SCORE_DATE, currentTimestamp)
+  }
+  ```
+- Demo: highscore (multiplatform-settings) en animatie in de codelab-app Unscramble. (dia 17)
+
+**Huiswerk / doorwerken t/m Unit 6** (dia 18–19): pathway 1 *Introduction to SQL* (voorkennis, snel scannen); pathway 2 *Use Room for data persistence* (Flow, Room, design patterns Singleton en ViewModel factory; toepassen voor Room 3); pathway 3 *Store and access data using keys with DataStore* (alternatief: multiplatform-settings).
+
+**Design patterns – korte inleiding** (dia 20–40; verder lesmateriaal op Brightspace)
+- Onderwerpen: Strategy, Singleton, Observer, (Factory method), Abstract Factory; welke kom je tegen in het Android-platform? (dia 20)
+- OO-basisprincipes: **abstraction** (details verbergen achter interfaces), **encapsulation** (data afschermen, toegang beperken), **inheritance** (gedrag overerven en overriden), **polymorphism** (subklasse vult de plek van de superklasse in; de gebruiker hoeft de concrete klasse niet te kennen). (dia 21) Voorbeeld encapsulation: backing property `private val _word = MutableLiveData<String>()` + `val word: LiveData<String> get() = _word`. (notities dia 21)
+- **SOLID** (Robert C. Martin): Single responsibility (één reden om te wijzigen), Open/Closed (open voor extensie, gesloten voor wijziging), Liskov substitution (afgeleide klassen bruikbaar zonder dat de gebruiker het weet), Interface segregation (geen afhankelijkheid van ongebruikte interfaces), Dependency inversion (beide niveaus hangen af van abstracties; dependency injection). (dia 22)
+- Software in de praktijk: onderhoudsfase is veel langer dan ontwikkelfase; ontwerp voor wijzigingen maar loop niet vooruit op speculatieve ontwikkelingen; code wordt vaker gelezen dan geschreven (structuur, goede namen); testcode is waardevol; gebruik standaardoplossingen → design patterns. (dia 23)
+- Design pattern = herbruikbare oplossing voor een veelvoorkomend probleem in een context; geen kant-en-klare code maar een solution template en gedeeld jargon; niet zaligmakend, wel een must. Soorten (creational/structural/behavioural) en het GoF-boek (Gamma, Helm, Johnson & Vlissides, 1994). (dia 24–26)
+- **Strategy**: familie uitwisselbare algoritmen, los van de client (bv. serialisatie, layout managers, game-algoritmen); voorkom type-checks (`if (x is T)`). Demo: pl.kotl.in/F4S_V7mHa. (dia 27)
+- **Singleton** (creational): beperkt het aantal objecten tot (vaak) 1, voor een global point of access: logging, hardware-interfaces, repository (single database instance), caches. Kan bij misbruik een anti-pattern worden. Een naïeve implementatie is niet thread-safe. (dia 28–30) In Kotlin: `object`-declaratie, lazy en thread-safe, maar alleen bruikbaar als de initialisatie geen argumenten nodig heeft (Room heeft een `Context` nodig, vandaar dia 8): (dia 31)
+  ```kotlin
+  object Database {
+      var name = "Database"
+      var version = 1
+      init { println("Creating database") }
+      fun updateVersion() { version++ }
+  }
+  ```
+- **Observer** (behavioural): observable houdt een lijst observers bij en stuurt updates; in Android: lifecycle-awareness, `StateFlow`-properties. (dia 33–36) Kotlin-opzet met een `fun interface IObserver { fun update(newsUrl: String) }` (SAM-conversie) en `interface IObservable` met `observers`, `add()` en `sendUpdateEvent()`. (dia 35)
+- **Factory method**: `RecyclerView.Adapter.onCreateViewHolder(parent, viewType)` is abstract, subklassen bepalen welke `ViewHolder` er gemaakt wordt (XML Views). (dia 37; notities dia 37)
+- **Builder**: o.a. bij MapLibre Compose (options en configuratie), volgende les. (dia 38)
+- In je Android-app: Singleton bij Ktor Client/Retrofit en Room (en mogelijk sensoren); Observer bij lifecycle-aware componenten en observable properties in een ViewModel; Factory method bij `onCreateViewHolder()`; Abstract Factory bij `ViewModelFactory`; Builder bij `IntentBuilder`, Room-database, Map. (dia 39)
+- **Verwachting proftaak** (dia 40):
+  - Met de voorgeschreven architectuur pas je automatisch enkele design patterns toe; die kun je herkennen en beschrijven.
+  - Kies daarnaast met motivatie voor een concreet ontwerpprobleem minimaal één geschikt design pattern en realiseer het.
+  - Benoem de belangrijkste OO-ontwerpprincipes en hoe je ze in de proftaak toepast.
+  - Iedere student beschrijft 2 design patterns: één die het Android/KMP-framework of een library al toepast, en één die je zelf bewust toepast voor de casus. Binnen een profgroep zijn alle beschreven patterns uniek.
+
+### Aanvulling (niet uit de slides)
+- [Let op: bronnen verschillen] De slides nummeren deze les als "les 6" (dia 18–19); in dit bestand is dat les 12.
+- [Let op: bronnen verschillen] Dia 10 noemt `collectAsState` als collector, dia 12 `collectAsStateWithLifecycle()`. Wij volgen dia 12 (en les 10 dia 6).
+- [Projectregel] De app gebruikt Koin (`.claude/koin.md`), geen handmatige `AppContainer`: een singleton (bv. een database of `Settings`) wordt `single { }` in een Koin-module i.p.v. `by lazy` (dia 9, 32) of double-checked locking (dia 8).
+- [Projectkeuze] De app heeft nu geen lokale opslag (geen Room of multiplatform-settings); alle data komt van de API. Lokale opslag toevoegen is een grotere wijziging: eerst een voorstel (`CLAUDE.md`).

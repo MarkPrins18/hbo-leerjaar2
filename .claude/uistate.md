@@ -3,7 +3,7 @@
 Hoe een scherm in `shared` zijn state krijgt. Koin-registratie en het stappenplan: `koin.md`.
 
 Bronnen (staan achter elke regel):
-- **Dave Leeds**: gastles state management in les 11 (eigen slides, niet beschikbaar; punten via de gebruiker): flow-API, ViewModel per flow, ViewModel i.p.v. `remember`, `SavedStateHandle` ≈ `rememberSaveable`, UI-state als sealed type (`MatchUiState`).
+- **Dave Leeds**: gastles state management in les 11 (eigen slides, verwerkt in `informatie/slides-p2.md` onder *Les 11 – Gastles*, label *Uit de gastles*): flow-API, ViewModel per flow, ViewModel i.p.v. `remember`, `SavedStateHandle` ≈ `rememberSaveable`, UI-state als sealed type (`MatchUiState`).
 - **Slides**: `informatie/slides-p2.md` (les X dia Y).
 - **Requirements**: `informatie/requirements-kort.md`.
 - **Projectkeuze**: besluit van ons team.

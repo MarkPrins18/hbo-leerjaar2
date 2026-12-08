@@ -8,7 +8,7 @@ Schoolproject autodeelplatform: Ktor-API (`server`) + Compose-app (`shared`, And
 - Pragmatisch en simpel.
 - Kotlin/Ktor/Compose-aanpak, in deze volgorde:
   1. Bestaande code in deze repo gaat voor.
-  2. De slides, alleen het bestand van de module waaraan je werkt: `server` → `.claude/informatie/slides-p1.md` (Ktor), `shared`/app → `.claude/informatie/slides-p2.md` (Compose). *Uit de slides* is de lesstof en heeft voorrang (zie de leeswijzer bovenaan `slides-p2.md`).
+  2. De slides, alleen het bestand van de module waaraan je werkt: `server` → `.claude/informatie/slides-p1.md` (Ktor), `shared`/app → `.claude/informatie/slides-p2.md` (Compose). *Uit de slides* is de lesstof en heeft voorrang; *Uit de gastles* komt daarna (zie de leeswijzer bovenaan `slides-p2.md`).
   3. Alleen als de slides het niet behandelen of een aanvulling aantoonbaar een beter resultaat geeft: *Aanvulling* in het slides-bestand en de voorbeelden in `voorbeelden.md`. Noem dan de bron en waarom je afwijkt van de slides.
   4. Niet gevonden → zoek in de repo's uit `voorbeelden.md` en vul het voorbeeld aan (met bron).
 - Eisen school: `requirements-kort.md` (lees vóór een nieuwe feature); details/letterlijk: `requirements.md` (leidend).
