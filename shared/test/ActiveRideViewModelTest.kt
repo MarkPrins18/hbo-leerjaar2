@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.setMain
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.api.RideRepository
+import nl.carsharing.app.api.RideTracker
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.viewmodels.ActiveRideUiState
 import nl.carsharing.app.ui.viewmodels.ActiveRideViewModel
@@ -41,8 +42,10 @@ class ActiveRideViewModelTest {
         onJson("GET /cars/1", testCar())
     }
 
+    private val tracker = RideTracker()
+
     private fun viewModel(server: FakeServer) =
-        ActiveRideViewModel(RideRepository(server.client), ReservationRepository(server.client), CarRepository(server.client))
+        ActiveRideViewModel(RideRepository(server.client), ReservationRepository(server.client), CarRepository(server.client), tracker)
 
     private suspend fun ActiveRideViewModel.loaded(): ActiveRideUiState.Success =
         uiState.first { it is ActiveRideUiState.Success } as ActiveRideUiState.Success
@@ -115,7 +118,7 @@ class ActiveRideViewModelTest {
         assertEquals("Toyota Yaris", result.carName)
         assertEquals(42_300, result.distanceM)
         assertEquals(12, result.bonusPoints)
-        assertTrue(server.bodyOf("PATCH /rides/5/finish")!!.contains("\"distanceM\":42300.0"))
+        assertTrue(server.bodyOf("PATCH /rides/5/finish")!!.contains("\"distanceM\":0.0"))
     }
 
     @Test
@@ -156,6 +159,148 @@ class ActiveRideViewModelTest {
         viewModel.onFinishClick()
         viewModel.onConfirmFinish()
         viewModel.uiState.first { it is ActiveRideUiState.Success && it.finish is FinishState.Done }
+
+        viewModel.onCloseResult()
+
+        assertEquals(ActiveRideUiState.NoActiveRide, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `een lege tracker stuurt nulwaarden mee in het afrondverzoek`() = runTest {
+        val server = server().apply { onJson<Ride>("PATCH /rides/5/finish", finishedRide) }
+        val viewModel = viewModel(server)
+        val state = viewModel.loaded()
+        viewModel.onFinishClick()
+
+        viewModel.onConfirmFinish()
+
+        viewModel.uiState.first { it is ActiveRideUiState.Success && it.finish is FinishState.Done }
+        val body = server.bodyOf("PATCH /rides/5/finish")!!
+        assertEquals(0, state.stats.distanceM)
+        assertEquals(0.0, state.summary.latitude)
+        assertTrue(body.contains("\"distanceM\":0.0"))
+        assertTrue(body.contains("\"avgAcceleration\":0.0"))
+        assertTrue(body.contains("\"latitude\":0.0"))
+    }
+
+    @Test
+    fun `een tweede bevestiging tijdens het versturen wordt genegeerd`() = runTest {
+        val server = server().apply { onJson<Ride>("PATCH /rides/5/finish", finishedRide) }
+        val viewModel = viewModel(server)
+        viewModel.loaded()
+        viewModel.onFinishClick()
+        val gate = server.hold("PATCH /rides/5/finish")
+
+        viewModel.onConfirmFinish()
+        viewModel.onConfirmFinish()
+        gate.complete(Unit)
+
+        viewModel.uiState.first { it is ActiveRideUiState.Success && it.finish is FinishState.Done }
+        assertEquals(1, server.calls.count { it == "PATCH /rides/5/finish" })
+    }
+
+    @Test
+    fun `een tweede retry annuleert de eerste`() = runTest {
+        val server = server()
+        val gate = CompletableDeferred<Unit>()
+        server.gate = gate
+        val viewModel = viewModel(server)
+
+        viewModel.retry()
+        gate.complete(Unit)
+
+        assertIs<ActiveRideUiState.Success>(viewModel.loaded())
+        assertEquals(1, server.answers.count { it == "GET /rides/active" })
+    }
+
+    @Test
+    fun `een ontbrekende reservering geeft een eigen foutmelding`() = runTest {
+        val server = server().apply { onJson("GET /reservations", listOf(testReservation(id = 99))) }
+        val viewModel = viewModel(server)
+
+        val state = viewModel.uiState.first { it !is ActiveRideUiState.Loading }
+
+        assertEquals(ActiveRideUiState.Error(Res.string.active_ride_error_reservation_missing), state)
+    }
+
+    @Test
+    fun `een falende auto bij laden blijft een echte fout`() = runTest {
+        val server = server().apply { on("GET /cars/1", HttpStatusCode.NotFound) }
+        val viewModel = viewModel(server)
+
+        val state = viewModel.uiState.first { it !is ActiveRideUiState.Loading }
+
+        assertEquals(ActiveRideUiState.Error(Res.string.load_error_not_found), state)
+    }
+
+    // ---------- fouten ----------
+
+    @Test
+    fun `een netwerkfout bij laden geeft Error met de netwerkmelding`() = runTest {
+        val server = server().apply { fail("GET /rides/active") }
+        val viewModel = viewModel(server)
+
+        val state = viewModel.uiState.first { it !is ActiveRideUiState.Loading }
+
+        assertEquals(ActiveRideUiState.Error(Res.string.load_error_network), state)
+    }
+
+    @Test
+    fun `een 401 bij laden geeft de sessiemelding`() = runTest {
+        val server = server().apply { on("GET /rides/active", HttpStatusCode.Unauthorized) }
+        val viewModel = viewModel(server)
+
+        val state = viewModel.uiState.first { it !is ActiveRideUiState.Loading }
+
+        assertEquals(ActiveRideUiState.Error(Res.string.load_error_unauthorized), state)
+    }
+
+    @Test
+    fun `een 401 bij afronden geeft de sessiemelding`() = runTest {
+        val server = server().apply { on("PATCH /rides/5/finish", HttpStatusCode.Unauthorized) }
+        val viewModel = viewModel(server)
+        viewModel.loaded()
+        viewModel.onFinishClick()
+
+        viewModel.onConfirmFinish()
+
+        val failed = viewModel.uiState.first { it is ActiveRideUiState.Success && it.finish is FinishState.Failed }
+        assertEquals(FinishState.Failed(Res.string.load_error_unauthorized), (failed as ActiveRideUiState.Success).finish)
+    }
+
+    @Test
+    fun `een netwerkfout bij afronden geeft Failed met de netwerkmelding`() = runTest {
+        val server = server().apply { fail("PATCH /rides/5/finish") }
+        val viewModel = viewModel(server)
+        viewModel.loaded()
+        viewModel.onFinishClick()
+
+        viewModel.onConfirmFinish()
+
+        val failed = viewModel.uiState.first { it is ActiveRideUiState.Success && it.finish is FinishState.Failed }
+        assertEquals(FinishState.Failed(Res.string.load_error_network), (failed as ActiveRideUiState.Success).finish)
+    }
+
+    // ---------- resultaat sluiten ----------
+
+    @Test
+    fun `het resultaat sluiten doet niets zolang er geen resultaat is`() = runTest {
+        val viewModel = viewModel(server())
+        val loaded = viewModel.loaded()
+
+        viewModel.onCloseResult()
+        assertEquals(loaded, viewModel.uiState.value)
+
+        viewModel.onFinishClick()
+        viewModel.onCloseResult()
+        assertEquals(loaded.copy(finish = FinishState.Confirming), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `het resultaat sluiten laat Error en NoActiveRide ongemoeid`() = runTest {
+        val server = server().apply { on("GET /rides/active", HttpStatusCode.NoContent) }
+        val viewModel = viewModel(server)
+        viewModel.uiState.first { it !is ActiveRideUiState.Loading }
 
         viewModel.onCloseResult()
 

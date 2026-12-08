@@ -11,6 +11,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.ceil
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import nl.carsharing.app.resources.*
@@ -34,7 +35,23 @@ private val sampleActiveRideDetails = ActiveRideDetails(
     reservationEnd = LocalDateTime(2026, 11, 21, 10, 0)
 )
 
-private val sampleActiveRideSuccess = ActiveRideUiState.Success(
+//remove placeholders until the sensors are connected (GPS/accelerometer); the server only gets the summary when finishing
+private val sampleActiveRideStats = ActiveRideStats(
+    speedKmh = 48,
+    drivingTime = 52.minutes,
+    totalTime = 75.minutes,
+    distanceM = 42_300,
+    avgSpeedKmh = 34
+)
+
+private val sampleActiveRideSummary = ActiveRideSummary(
+    avgAcceleration = 1.4,
+    avgDeceleration = 1.9,
+    latitude = 51.5890,
+    longitude = 4.7760
+)
+
+private val sampleActiveRideSuccess =ActiveRideUiState.Success(
     rideId = 1,
     ride = sampleActiveRideDetails,
     stats = sampleActiveRideStats,
@@ -56,7 +73,7 @@ private const val SPEED_SEGMENTS = 12
 fun ActiveRideScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
-    onRoute: () -> Unit = { },
+    onRoute: (() -> Unit)? = null,
     onFinished: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { },
     viewModel: ActiveRideViewModel = koinViewModel()
@@ -83,7 +100,7 @@ fun ActiveRideScreen(
 @Composable
 fun ActiveRideContent(
     uiState: ActiveRideUiState,
-    onRoute: () -> Unit,
+    onRoute: (() -> Unit)?,
     onFinishClick: () -> Unit,
     onConfirmFinish: () -> Unit,
     onDismissFinish: () -> Unit,
@@ -114,7 +131,7 @@ fun ActiveRideContent(
 @Composable
 private fun ActiveRideBody(
     state: ActiveRideUiState.Success,
-    onRoute: () -> Unit,
+    onRoute: (() -> Unit)?,
     onFinishClick: () -> Unit,
     onConfirmFinish: () -> Unit,
     onDismissFinish: () -> Unit,
@@ -145,11 +162,13 @@ private fun ActiveRideBody(
         )
         SectionHeader(stringResource(Res.string.active_ride_finish), Modifier.padding(top = 8.dp))
         RideCard(state.ride)
-        SecondaryButton(
-            text = stringResource(Res.string.my_reservations_route),
-            onClick = onRoute,
-            modifier = Modifier.fillMaxWidth()
-        )
+        if (onRoute != null) {
+            SecondaryButton(
+                text = stringResource(Res.string.my_reservations_route),
+                onClick = onRoute,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         PrimaryButton(
             text = stringResource(Res.string.active_ride_finish),
             onClick = onFinishClick,
@@ -321,6 +340,7 @@ private fun ColumnScope.FinishDialogContent(
         SecondaryButton(
             text = stringResource(Res.string.my_reservations_cancel),
             onClick = onCancel,
+            enabled = !submitting,
             modifier = Modifier.weight(1f)
         )
         PrimaryButton(

@@ -14,13 +14,12 @@ import nl.carsharing.app.api.ApiStatusException
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.api.RideRepository
+import nl.carsharing.app.api.RideTracker
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.ActiveRideDetails
 import nl.carsharing.app.ui.models.ActiveRideStats
 import nl.carsharing.app.ui.models.ActiveRideSummary
 import nl.carsharing.app.ui.models.FinishedRideResult
-import nl.carsharing.app.ui.models.sampleActiveRideStats
-import nl.carsharing.app.ui.models.sampleActiveRideSummary
 import nl.carsharing.app.ui.models.toActiveRideDetails
 import nl.carsharing.app.ui.models.toFinishedRideResult
 import org.jetbrains.compose.resources.StringResource
@@ -28,12 +27,17 @@ import org.jetbrains.compose.resources.StringResource
 /** Why finishing the ride failed. */
 enum class FinishError(val message: StringResource) {
     Conflict(Res.string.active_ride_error_conflict),
+    Unauthorized(Res.string.load_error_unauthorized),
     Network(Res.string.load_error_network),
     Unknown(Res.string.active_ride_error_finish)
 }
 
 fun finishErrorFor(e: Exception): FinishError = when (e) {
-    is ApiStatusException -> if (e.status == 409) FinishError.Conflict else FinishError.Unknown
+    is ApiStatusException -> when (e.status) {
+        401 -> FinishError.Unauthorized
+        409 -> FinishError.Conflict
+        else -> FinishError.Unknown
+    }
     is IOException -> FinishError.Network
     else -> FinishError.Unknown
 }
@@ -62,11 +66,12 @@ sealed interface ActiveRideUiState {
     ) : ActiveRideUiState
 }
 
-/** State and events of the ride in progress (S07). Stats and summary are placeholders until the sensors are connected. */
+/** State and events of the ride in progress (S07). Stats and summary come from the [tracker]. */
 class ActiveRideViewModel(
     private val rideRepository: RideRepository,
     private val reservationRepository: ReservationRepository,
-    private val carRepository: CarRepository
+    private val carRepository: CarRepository,
+    private val tracker: RideTracker
 ) : ViewModel() {
 
     val uiState: StateFlow<ActiveRideUiState>
@@ -76,20 +81,25 @@ class ActiveRideViewModel(
 
     init {
         retry()
+        viewModelScope.launch {
+            tracker.stats.collect { stats ->
+                uiState.update { if (it is ActiveRideUiState.Success) it.copy(stats = stats) else it }
+            }
+        }
     }
 
     fun retry() {
         loadJob?.cancel()
         loadJob = load(uiState, ActiveRideUiState.Loading, ActiveRideUiState::Error) {
             val ride = rideRepository.active() ?: return@load ActiveRideUiState.NoActiveRide
-            val reservation = reservationRepository.mine().first { it.id == ride.reservationId }
+            val reservation = reservationRepository.mine().firstOrNull { it.id == ride.reservationId }
+                ?: return@load ActiveRideUiState.Error(Res.string.active_ride_error_reservation_missing)
             val car = carRepository.getCar(reservation.carId)
             ActiveRideUiState.Success(
                 rideId = ride.id,
                 ride = ride.toActiveRideDetails(reservation, car),
-                //remove placeholders until the sensors are connected
-                stats = sampleActiveRideStats,
-                summary = sampleActiveRideSummary
+                stats = tracker.stats.value,
+                summary = tracker.summary
             )
         }
     }
@@ -104,12 +114,13 @@ class ActiveRideViewModel(
         updateFinish { FinishState.Submitting }
 
         viewModelScope.launch {
+            val summary = tracker.summary
             val request = RideFinishRequest(
-                distanceM = state.stats.distanceM.toDouble(),
-                avgAcceleration = state.summary.avgAcceleration,
-                avgDeceleration = state.summary.avgDeceleration,
-                latitude = state.summary.latitude,
-                longitude = state.summary.longitude
+                distanceM = tracker.stats.value.distanceM.toDouble(),
+                avgAcceleration = summary.avgAcceleration,
+                avgDeceleration = summary.avgDeceleration,
+                latitude = summary.latitude,
+                longitude = summary.longitude
             )
             var finished: Ride? = null
             val error = attempt(::finishErrorFor) { finished = rideRepository.finish(state.rideId, request) }
