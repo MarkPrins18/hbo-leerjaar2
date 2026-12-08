@@ -22,6 +22,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.io.IOException
 import kotlinx.serialization.encodeToString
 import kotlin.time.Instant
 
@@ -63,34 +64,69 @@ fun testRide(
 
 class Reply(val status: HttpStatusCode, val body: String = "")
 
-/** A fake API behind a MockEngine. Unknown routes answer 404; set [gate] to hold every answer until it is completed. */
+/**
+ * A fake API behind a MockEngine. Unknown routes answer 404; a route set with [fail] throws an [IOException].
+ * [gate] holds every answer and [hold] one route until it is completed.
+ * The engine runs on other threads than the test, so all state is an immutable snapshot behind a volatile
+ * field; the engine's writes are serialized by [lock].
+ */
 class FakeServer {
-    private val routes = mutableMapOf<String, Reply>()
     private val lock = Mutex()
-    private val recorded = mutableListOf<String>()
-    private val recordedBodies = mutableMapOf<String, String>()
+
+    @Volatile
+    private var routes = emptyMap<String, Reply>()
+
+    @Volatile
+    private var failing = emptySet<String>()
+
+    @Volatile
+    private var holds = emptyMap<String, CompletableDeferred<Unit>>()
+
+    @Volatile
+    private var recorded = emptyList<String>()
+
+    @Volatile
+    private var answered = emptyList<String>()
+
+    @Volatile
+    private var recordedBodies = emptyMap<String, String>()
 
     @Volatile
     var gate: CompletableDeferred<Unit>? = null
 
-    val calls: List<String> get() = recorded.toList()
+    /** Every request that reached the server. */
+    val calls: List<String> get() = recorded
+
+    /** Only the requests that were answered; a request cancelled while it was held is not in here. */
+    val answers: List<String> get() = answered
 
     fun bodyOf(route: String): String? = recordedBodies[route]
 
     fun on(route: String, status: HttpStatusCode = HttpStatusCode.OK, body: String = "") {
-        routes[route] = Reply(status, body)
+        routes = routes + (route to Reply(status, body))
+        failing = failing - route
     }
 
     inline fun <reified T> onJson(route: String, value: T, status: HttpStatusCode = HttpStatusCode.OK) =
         on(route, status, DefaultJson.encodeToString(value))
 
+    /** The route fails like a lost connection. */
+    fun fail(route: String) {
+        failing = failing + route
+    }
+
+    fun hold(route: String): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { holds = holds + (route to it) }
+
     val client = HttpClient(MockEngine { request ->
         val route = "${request.method.value} ${request.url.encodedPath}"
         lock.withLock {
-            recorded += route
-            (request.body as? OutgoingContent.ByteArrayContent)?.let { recordedBodies[route] = it.bytes().decodeToString() }
+            recorded = recorded + route
+            (request.body as? OutgoingContent.ByteArrayContent)?.let { recordedBodies = recordedBodies + (route to it.bytes().decodeToString()) }
         }
         gate?.await()
+        holds[route]?.await()
+        lock.withLock { answered = answered + route }
+        if (route in failing) throw IOException("Geen verbinding")
         val reply = routes[route] ?: Reply(HttpStatusCode.NotFound)
         respond(reply.body, reply.status, headersOf(HttpHeaders.ContentType, "application/json"))
     }) {

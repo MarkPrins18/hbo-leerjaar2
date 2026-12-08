@@ -5,26 +5,35 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.io.IOException
 import nl.carsharing.app.api.ApiStatusException
 import nl.carsharing.app.resources.*
 import org.jetbrains.compose.resources.StringResource
 
+/**
+ * Loads [request] in the viewModelScope and puts the result in [state].
+ * With a [loading] state it is shown first and a failure becomes `error(loadErrorFor(e))`.
+ * Without one (a quiet refresh) the old state stays visible and a failure changes nothing.
+ * [merge] combines the state at the moment of the answer with the loaded one in one atomic update.
+ */
 fun <S> ViewModel.load(
     state: MutableStateFlow<S>,
-    loading: S,
+    loading: S?,
     error: (StringResource) -> S,
+    merge: (current: S, loaded: S) -> S = { _, loaded -> loaded },
     request: suspend () -> S
 ): Job {
-    state.value = loading
+    if (loading != null) state.value = loading
     return viewModelScope.launch {
-        state.value = try {
-            request()
+        try {
+            val loaded = request()
+            state.update { merge(it, loaded) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error(loadErrorFor(e))
+            if (loading != null) state.value = error(loadErrorFor(e))
         }
     }
 }
@@ -51,4 +60,13 @@ suspend fun <E> attempt(map: (Exception) -> E, block: suspend () -> Unit): E? = 
     throw e
 } catch (e: Exception) {
     map(e)
+}
+
+/** The result of [block], or null when it failed (for data that is only nice to have). A [CancellationException] is always rethrown. */
+suspend fun <T : Any> attemptOrNull(block: suspend () -> T): T? = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    null
 }

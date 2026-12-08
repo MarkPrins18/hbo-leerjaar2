@@ -76,7 +76,7 @@ val uiState: StateFlow<MyCarsUiState>
 - Data en ingevulde velden staan in de ViewModel, niet in `remember`/`rememberSaveable` van het scherm (Dave Leeds; slides les 11 dia 8: `remember { TaskApi() }` + `mutableStateOf` is "nog niet de juiste architectuur").
 - `rememberSaveable` in het scherm alleen voor puur visuele state: dialoog open, uitgeklapte sectie, gekozen tab, foto-index (projectkeuze).
 - Geen Compose-state (`mutableStateOf`) in de ViewModel, alleen `StateFlow` (slides les 10 dia 7; `koin.md` don't 8).
-- TODO: de bestaande schermen (Home, CarDetail, MyCars, CarForm, CarCost, Reservation, MyReservations, ActiveRide, RideHistory) gebruiken nog rememberSaveable + voorbeelddata; deze week omzetten naar een ViewModel volgens dit document. Tot dan zijn ze geen voorbeeld.
+- Voorbeelden: de schermen Reservation, MyReservations, ActiveRide en RideHistory hebben een ViewModel en staan in de repo als referentie. TODO: Home, CarDetail, MyCars, CarForm en CarCost gebruiken nog rememberSaveable + voorbeelddata; die omzetten volgens dit document. Tot dan zijn ze geen voorbeeld.
 
 ## 4. Netwerkrequests
 VM zet `Loading` → repository in `viewModelScope.launch` → `Success`/`Empty`/`Error` (Dave Leeds; slides les 11 dia 16–17, 30). Dat doet `load()`, dus één regel per request en geen try/catch in de ViewModel (projectkeuze):
@@ -96,7 +96,10 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 `uiState` binnen de klasse doorgeven werkt: daar is het de `MutableStateFlow` uit `field` (getest met de build, 2026-12-02).
 
 `load()` en `loadErrorFor()` staan in `ui/viewmodels/LoadState.kt`:
-- `load(state, loading, error) { request }` zet `loading`, voert `request` uit in `viewModelScope` en zet het resultaat, of bij een fout `error(loadErrorFor(e))`.
+- `load(state, loading, error, merge) { request }`: met een `loading`-state wordt die eerst gezet; bij een fout wordt het `error(loadErrorFor(e))`.
+- **Stille variant:** `loading = null` laat de oude state staan tijdens het laden én bij een fout (verversen als het scherm terugkomt, zoals `MyReservationsViewModel.reload()`). `merge(current, loaded)` combineert het antwoord met de state van dat moment in één `update`, zodat een lopende actie (busy, foutmelding) niet wordt overschreven. Start een actie, dan de lopende stille load annuleren: het antwoord is verouderd.
+- `attempt(map) { block }`: voor acties (annuleren, afronden, aanmaken). Geeft `null` bij succes, anders de gemapte fout (`map(e)`, bv. een enum met `StringResource`); `CancellationException` wordt opnieuw gegooid. Geen kale `runCatching`.
+- `attemptOrNull { block }`: resultaat of `null`, voor gegevens die alleen mooi zijn om te hebben (autonaam in S06/S09: lege naam, het scherm toont `car_unknown`). Ook hier gaat `CancellationException` door.
 - `CancellationException` wordt altijd opnieuw gegooid; daarna `catch (e: Exception)`. Netwerkfouten herkennen met `kotlinx.io.IOException`, nooit `java.io`.
 - `load()` geeft de `Job` terug. Kan een scherm opnieuw laden terwijl een vorige request nog loopt (retry, verversen na wijziging), bewaar de `Job` en doe `job?.cancel()` vóór de volgende `load()`, anders kan een oud antwoord een nieuw overschrijven (projectkeuze).
 - `loadErrorFor(e)`:
@@ -173,7 +176,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 3. Geen `String` met tekst in `Error`; altijd `StringResource`.
 4. Geen data of formuliervelden in `remember`/`rememberSaveable`; die horen in de ViewModel.
 5. Geen netwerkcall vanuit een composable (`LaunchedEffect { repository… }`, `rememberCoroutineScope`); altijd via de ViewModel.
-6. Geen eigen try/catch voor laden en geen `ApiOperation`-wrapper: gebruik `load()`.
+6. Geen eigen try/catch voor laden en geen `ApiOperation`-wrapper: gebruik `load()` (laden) of `attempt` (acties).
 7. Geen `java.io` (wel `kotlinx.io.IOException`); geen `CancellationException` opslokken (eerst opnieuw gooien, dan `catch (e: Exception)`).
 8. Geen wachtwoord of token in `SavedStateHandle`.
 9. Geen gedeelde ViewModel als er per stap al iets naar de server gaat.
