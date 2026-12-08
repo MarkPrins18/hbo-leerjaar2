@@ -254,7 +254,7 @@
     <string name="account_bonus_points">Bonus points</string>
     <string name="account_completed_rides">Completed rides</string>
     <string name="account_my_cars">My cars (%1$d)</string>
-    <string name="account_dark_mode">Dark mode</string>
+    <string name="account_theme">Theme</string>
     <string name="account_language">Language</string>
     <string name="account_report_problem">Report a problem</string>
     <string name="account_logout">Log out</string>
@@ -288,6 +288,11 @@
     <string name="report_steps">What happened? (steps)</string>
     <string name="report_device_info">App version and device are sent automatically.</string>
     <string name="report_send">Send</string>
+
+    <string name="theme_hint">Choose the theme of the app</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 
     <string name="language_hint">Choose the language of the app</string>
     <string name="language_dutch">Nederlands</string>

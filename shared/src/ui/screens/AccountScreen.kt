@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import nl.carsharing.app.data.*
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
@@ -32,11 +33,6 @@ data class AccountSummary(
     val carCount: Int
 )
 
-enum class AppLanguage(val label: StringResource) {
-    Dutch(Res.string.language_dutch),
-    English(Res.string.language_english)
-}
-
 enum class ProblemType(val label: StringResource) {
     Bug(Res.string.report_type_bug),
     Crash(Res.string.report_type_crash),
@@ -50,7 +46,7 @@ data class ProblemReport(
     val steps: String
 )
 
-private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Language }
+private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Theme, Language }
 
 // TODO backend: remove; an AccountViewModel (uistate.md) loads this: email and bonus points from GET /users/me, the counts from the server
 private val sampleAccount = AccountSummary(
@@ -64,26 +60,25 @@ private fun isValidEmail(email: String): Boolean = EMAIL_PATTERN.matches(email.t
 
 @Composable
 fun AccountScreen(
+    themeMode: ThemeMode,
+    language: AppLanguage,
     modifier: Modifier = Modifier,
-    // TODO: not connected yet (App.kt); dark mode must switch CarSharingTheme via an app setting
-    darkMode: Boolean = false,
-    onDarkModeChange: (Boolean) -> Unit = { },
+    onThemeModeChange: (ThemeMode) -> Unit = { },
+    onLanguageChange: (AppLanguage) -> Unit = { },
     onMyCarsClick: () -> Unit = { },
     onRideHistoryClick: () -> Unit = { },
     onLogout: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { }
 ) {
     var dialog by rememberSaveable { mutableStateOf<AccountDialog?>(null) }
-    // TODO: the choice only changes the label here; it must switch the app language (and be remembered)
-    var language by rememberSaveable { mutableStateOf(AppLanguage.Dutch) }
     val account = sampleAccount
 
     AccountContent(
         account = account,
-        darkMode = darkMode,
+        themeMode = themeMode,
         language = language,
         onEditAccountClick = { dialog = AccountDialog.Options },
-        onDarkModeChange = onDarkModeChange,
+        onThemeClick = { dialog = AccountDialog.Theme },
         onLanguageClick = { dialog = AccountDialog.Language },
         onMyCarsClick = onMyCarsClick,
         onRideHistoryClick = onRideHistoryClick,
@@ -125,10 +120,26 @@ fun AccountScreen(
             onConfirm = { dialog = null },
             onDismiss = { dialog = null }
         )
-        AccountDialog.Language -> LanguageDialog(
-            selectedLanguage = language,
+        AccountDialog.Theme -> ChoiceDialog(
+            title = stringResource(Res.string.account_theme),
+            hint = stringResource(Res.string.theme_hint),
+            options = ThemeMode.entries,
+            selected = themeMode,
+            label = { it.label },
             onConfirm = {
-                language = it
+                onThemeModeChange(it)
+                dialog = null
+            },
+            onDismiss = { dialog = null }
+        )
+        AccountDialog.Language -> ChoiceDialog(
+            title = stringResource(Res.string.account_language),
+            hint = stringResource(Res.string.language_hint),
+            options = AppLanguage.entries,
+            selected = language,
+            label = { it.label },
+            onConfirm = {
+                onLanguageChange(it)
                 dialog = null
             },
             onDismiss = { dialog = null }
@@ -140,10 +151,10 @@ fun AccountScreen(
 @Composable
 fun AccountContent(
     account: AccountSummary,
-    darkMode: Boolean,
+    themeMode: ThemeMode,
     language: AppLanguage,
     onEditAccountClick: () -> Unit,
-    onDarkModeChange: (Boolean) -> Unit,
+    onThemeClick: () -> Unit,
     onLanguageClick: () -> Unit,
     onMyCarsClick: () -> Unit,
     onRideHistoryClick: () -> Unit,
@@ -162,7 +173,12 @@ fun AccountContent(
             ProfileRow(account.email, onEditAccountClick)
 
             SectionHeader(stringResource(Res.string.account_section_appearance), Modifier.padding(top = 8.dp))
-            ToggleRow(AppIcons.DarkMode, stringResource(Res.string.account_dark_mode), darkMode, onDarkModeChange)
+            MenuRow(
+                icon = AppIcons.DarkMode,
+                label = stringResource(Res.string.account_theme),
+                onClick = onThemeClick,
+                value = stringResource(themeMode.label)
+            )
 
             SectionHeader(stringResource(Res.string.account_language), Modifier.padding(top = 8.dp))
             MenuRow(
@@ -271,30 +287,6 @@ private fun MenuRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp)
         )
-    }
-}
-
-@Composable
-private fun ToggleRow(
-    icon: ImageVector,
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .block(LocalAppColors.current.blockFill)
-            .clip(MaterialTheme.shapes.extraSmall)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -490,33 +482,37 @@ private fun ReportProblemDialog(
 }
 
 @Composable
-private fun LanguageDialog(
-    selectedLanguage: AppLanguage,
-    onConfirm: (AppLanguage) -> Unit,
+private fun <T : Enum<T>> ChoiceDialog(
+    title: String,
+    hint: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> StringResource,
+    onConfirm: (T) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var language by rememberSaveable { mutableStateOf(selectedLanguage) }
+    var choice by rememberSaveable { mutableStateOf(selected) }
 
     FormDialog(
-        title = stringResource(Res.string.account_language),
+        title = title,
         onDismiss = onDismiss,
-        confirmButton = { PrimaryButton(stringResource(Res.string.common_save), onClick = { onConfirm(language) }) },
+        confirmButton = { PrimaryButton(stringResource(Res.string.common_save), onClick = { onConfirm(choice) }) },
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
     ) {
         Text(
-            text = stringResource(Res.string.language_hint),
+            text = hint,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Column(Modifier.selectableGroup()) {
-            AppLanguage.entries.forEachIndexed { index, option ->
+            options.forEachIndexed { index, option ->
                 if (index > 0) HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
                 RadioOptionRow(
-                    label = stringResource(option.label),
-                    selected = option == language,
-                    onClick = { language = option }
+                    label = stringResource(label(option)),
+                    selected = option == choice,
+                    onClick = { choice = option }
                 )
             }
         }
@@ -573,7 +569,7 @@ private fun RadioOptionRow(
 @Composable
 private fun AccountScreenPreview() {
     CarSharingTheme {
-        AccountScreen()
+        AccountScreen(themeMode = ThemeMode.System, language = AppLanguage.Dutch)
     }
 }
 
@@ -581,7 +577,7 @@ private fun AccountScreenPreview() {
 @Composable
 private fun AccountScreenDarkPreview() {
     CarSharingTheme(darkTheme = true) {
-        AccountScreen(darkMode = true)
+        AccountScreen(themeMode = ThemeMode.Dark, language = AppLanguage.Dutch)
     }
 }
 
@@ -627,8 +623,32 @@ private fun ReportProblemDialogPreview() {
 
 @Preview
 @Composable
+private fun ThemeDialogPreview() {
+    CarSharingTheme {
+        ChoiceDialog(
+            stringResource(Res.string.account_theme),
+            stringResource(Res.string.theme_hint),
+            ThemeMode.entries,
+            ThemeMode.System,
+            { it.label },
+            { },
+            { }
+        )
+    }
+}
+
+@Preview
+@Composable
 private fun LanguageDialogPreview() {
     CarSharingTheme {
-        LanguageDialog(AppLanguage.Dutch, { }, { })
+        ChoiceDialog(
+            stringResource(Res.string.account_language),
+            stringResource(Res.string.language_hint),
+            AppLanguage.entries,
+            AppLanguage.Dutch,
+            { it.label },
+            { },
+            { }
+        )
     }
 }

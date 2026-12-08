@@ -15,7 +15,7 @@
 - Search (openbaar): `Search` (S01) → `CarDetail(carId)` (S02) → [Huren] `Reservation(carId)` (S03, login nodig).
 - Rides (login): `Rides` = `MyReservationsScreen` (S06) → [Start rit]/banner [Bekijken] `ActiveRide` (S07).
 - Account (login): `Account` = `AccountScreen` (S08): [Jouw auto's] → `MyCars` (S10) → `AddCar`/`EditCar(carId)` (S11), `RentalTerms(carId)` (S12, [Opslaan] = `goBack` naar S10), `CarCost(carId)` (S13); [Rittenhistorie] → `RideHistory` (S09); [Uitloggen] en S08a3 [Verwijderen] → `logout` (naar S01).
-- Dialogen en bottom sheets (S03a, S07a/b, S08a/a1/a2/a3, S08b, S08c taal, S09a, S10a) zijn state in het scherm, geen routes.
+- Dialogen en bottom sheets (S03a, S07a/b, S08a/a1/a2/a3, S08b, S08c taal, S08d thema, S09a, S10a) zijn state in het scherm, geen routes.
 
 ## Gedrag
 - Login (S00): Zoeken is openbaar. `navigateLoggedIn(route)` (bij [Huren]) en een tik op tab Ritten/Account zonder login zetten `Route.Login(redirect)` bovenop de actieve stack; `redirect` is de gewenste route of tab-root. Terug vanaf Login/Register = gewoon pop, dus terug naar waar je was, niet ingelogd.
