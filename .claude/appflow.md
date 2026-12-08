@@ -14,7 +14,10 @@ Zoveel mogelijk zit in `shared`, zodat Android en iOS het delen. `androidApp` en
 | routes (welke schermen er zijn + argumenten) | `shared/src/navigation/Routes.kt` |
 | welk scherm bij welke route hoort, back stacks, tab wisselen | `shared/src/App.kt` (`NavDisplay`); uitleg in `.claude/nav3.md` |
 | kleuren (licht en donker) | `shared/src/ui/theme/Theme.kt` (`CarSharingPalette`, `AppColors`) |
-| licht/donker kiezen | `shared/src/ui/theme/Theme.kt` |
+| licht/donker kiezen | `shared/src/App.kt` (`AppContent`, via `ThemeMode`) |
+| thema- en taalkeuze van de gebruiker | `shared/src/data/AppSettingsRepository.kt` (`ThemeMode`, `AppLanguage`) |
+| app-taal per platform | `shared/src/ui/util/AppLocale.kt` (`AppEnvironment`) + `src@android`/`src@ios` |
+| statusbalk-icoontjes bij het app-thema | `shared/src/ui/util/SystemBars.kt` (`SystemBarsEffect`) + `src@android`/`src@ios` |
 | lettertypen | `shared/src/ui/theme/Type.kt` |
 | randdiktes en blok-stijl (`Modifier.block`) | `shared/src/ui/theme/Border.kt` |
 | kleurenonderzoek (alleen previews) | `shared/src/ui/theme/Palettes.kt`, `PalettePreview.kt`, `TealStylingPreview.kt` |
@@ -36,14 +39,16 @@ Zoveel mogelijk zit in `shared`, zodat Android en iOS het delen. `androidApp` en
 shared/                          ← ALLES wat Android en iOS delen
 ├── module.yaml                  libraries + resources aanzetten
 ├── src/
-│   ├── App.kt                   root: thema + Scaffold + NavDisplay (back stack per tab)
+│   ├── App.kt                   root: Koin, AppContent (thema + taal) en AppNavigation (Scaffold + NavDisplay, back stack per tab)
 │   ├── api/ApiClient.kt         Ktor-client naar de server
+│   ├── data/                    AppSettingsRepository (thema + taal, nog in het geheugen)
 │   ├── navigation/Routes.kt     routes (NavKeys) + SavedStateConfiguration
 │   └── ui/
 │       ├── components/          gedeelde onderdelen (ScreenScaffold, BottomNavigationBar, knoppen, …)
 │       ├── icons/               AppIcons
 │       ├── screens/             één bestand per scherm (HomeScreen.kt, …, AccountScreen.kt)
-│       └── theme/               Theme.kt, Type.kt, Border.kt (+ Palettes/previews)
+│       ├── theme/               Theme.kt, Type.kt, Border.kt (+ Palettes/previews)
+│       └── util/                o.a. AppLocale.kt, SystemBars.kt (expect; actuals in src@android/src@ios)
 └── composeResources/
     ├── values/strings.xml       teksten NL (standaard)
     ├── values-en/strings.xml    teksten EN
@@ -82,9 +87,11 @@ MainActivity.kt                           ContentView.swift
                        ↓                      ComposeUIViewController { App() }
               shared/src/App.kt  ←────────────────┘
                        ↓
+              KoinApplication → AppContent ThemeMode/AppLanguage uit AppSettingsRepository
+                       ↓                   SystemBarsEffect, AppEnvironment (taal)
               CarSharingTheme              ui/theme/Theme.kt (+ Type.kt)
                        ↓
-              Scaffold
+              AppNavigation → Scaffold
                        ↓
               NavDisplay                   stack: tabStacks[currentTab]
                        ↓                   routes: navigation/Routes.kt
@@ -106,8 +113,8 @@ MainActivity.kt                           ContentView.swift
 3. `iosApp/src/main.kt`: `fun MainViewController() = ComposeUIViewController { App() }`.
 
 ### Gedeelde UI
-1. `shared/src/App.kt`: `CarSharingTheme { Scaffold { innerPadding -> NavDisplay(…, Modifier.padding(innerPadding)) } }`.
-2. `shared/src/ui/theme/Theme.kt`: `isSystemInDarkTheme()` kiest de donkere of lichte kleuren van `CarSharingPalette` (lettertypen uit `Type.kt`).
+1. `shared/src/App.kt`: `AppContent` → `AppEnvironment(taal) { CarSharingTheme(darkTheme) { AppNavigation(…) } }`; `AppNavigation` = `Scaffold { innerPadding -> NavDisplay(…, Modifier.padding(innerPadding)) }`.
+2. Thema: `ThemeMode` uit `AppSettingsRepository` (Koin-singleton, begint op `System`) bepaalt `darkTheme`; bij `System` via `isSystemInDarkTheme()`. `CarSharingTheme` (`ui/theme/Theme.kt`) kiest daarmee de donkere of lichte kleuren van `CarSharingPalette` (lettertypen uit `Type.kt`). `SystemBarsEffect` zet de statusbalk-icoontjes passend bij het app-thema (Android: `WindowCompat`-insetscontroller; iOS: `overrideUserInterfaceStyle`).
 3. `NavDisplay` toont het scherm van de bovenste route op de back stack; bij de start is dat `Route.Search` → `HomeScreen` (Zoeken, zonder login). Login komt pas bij [Huren] of tab Ritten/Account.
 
 ### Navigatie (Navigation 3)
@@ -115,7 +122,7 @@ Zie `.claude/nav3.md`: routes, de stacks (één per tab), login-flow, tab/terug-
 1. Routes staan in `shared/src/navigation/Routes.kt`; `App.kt` koppelt ze in `entryProvider { entry<Route.X> { … } }` aan een scherm.
 2. Navigeren via `navigate(Route.X)` en `goBack` in `App.kt`, niet rechtstreeks op een stack.
 3. Schermen kennen de back stack niet: ze krijgen callbacks (`onBack`, `onTabClick`, …). De bottom bar tekent elk scherm zelf via `ScreenScaffold`.
-4. Ritten toont `MyReservationsScreen`; Account toont `AccountScreen` (S08) met Jouw auto's, Rittenhistorie en Uitloggen; account verwijderen logt ook uit. Dialogen (gegevens, taal, probleem melden) zijn state in het scherm.
+4. Ritten toont `MyReservationsScreen`; Account toont `AccountScreen` (S08) met Jouw auto's, Rittenhistorie en Uitloggen; account verwijderen logt ook uit. Dialogen (gegevens, thema, taal, probleem melden) zijn state in het scherm; thema (S08d) en taal (S08c) gebruiken de generieke `ChoiceDialog<T>` en geven de keuze via callbacks door aan `AppSettingsRepository`.
 
 ### Tekst toevoegen
 1. Zet de tekst in **beide** bestanden met dezelfde `name`:
@@ -124,7 +131,7 @@ Zie `.claude/nav3.md`: routes, de stacks (één per tab), login-flow, tab/terug-
 2. Bij het bouwen maakt de toolchain `Res.string.home_welcome` aan, in package `nl.carsharing.app.resources` (ingesteld in `shared/module.yaml`).
 3. Gebruik in een scherm: `stringResource(Res.string.home_welcome)`. Imports: `nl.carsharing.app.resources.Res`, `nl.carsharing.app.resources.home_welcome`, `org.jetbrains.compose.resources.stringResource`.
 
-De taal volgt de instelling van het toestel.
+De taal volgt het toestel, tenzij de gebruiker op Account een taal kiest (`AppLanguage` in `AppSettingsRepository`; `null` = toestel). `AppEnvironment` (`ui/util/AppLocale.kt`) zet dan de resource-locale: Android geeft een nieuwe `Configuration`-kopie met `LocaleList` via `LocalConfiguration`, iOS zet `AppleLanguages`. Zonder `key(locale)`, zodat tabs en back stacks blijven. Thema en taal staan nog alleen in het geheugen (TODO's voor lokale opslag): na een herstart volgt de app weer het toestel.
 
 ### Plaatje toevoegen
 1. Zet het bestand in `shared/composeResources/drawable/<naam>.png` (of `.xml`/`.svg`).
@@ -133,7 +140,7 @@ De taal volgt de instelling van het toestel.
 Zet plaatjes voor schermen **niet** in `androidApp/res/drawable`; die map is alleen voor het Android-app-icoon.
 
 ## Goed om te weten
-- **Waarom staan `app_name` en de thema's in `androidApp`?** Het Android-manifest kan geen Compose-resources lezen. De naam onder het icoon en het venster-thema (vóórdat Compose tekent) moeten daarom uit Android-resources komen. De echte kleuren van de schermen staan in `shared/src/ui/theme/`.
+- **Waarom staan `app_name` en de thema's in `androidApp`?** Het Android-manifest kan geen Compose-resources lezen. De naam onder het icoon en het venster-thema (vóórdat Compose tekent) moeten daarom uit Android-resources komen. Dat venster-thema volgt altijd het toestel; de echte kleuren van de schermen staan in `shared/src/ui/theme/` en volgen de keuze in de app (`ThemeMode`).
 - **App-icoon:** kan niet gedeeld worden. Android gebruikt `res/mipmap` + `res/drawable`; iOS heeft later een `Assets.xcassets/AppIcon.appiconset` in `iosApp` nodig.
 - **Server-adres:** `DEFAULT_BASE_URL` (= `LOCAL_BASE_URL`, `http://localhost:8080`) in `shared/src/api/ApiClient.kt`. Werkt op de iOS-simulator direct en op Android-emulator/tablet na `scripts\android-device.bat` (`adb reverse`). Zie `.claude/device-testing.md`.
 - **Bouwen:** `./kotlin build` (Windows: `.\kotlin.bat build`). `iosApp` bouwt alleen op macOS.

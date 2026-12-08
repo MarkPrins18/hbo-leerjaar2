@@ -1,6 +1,6 @@
 # Lokale opslag met Room in de app
 
-Hoe we Room in `shared` toepassen (Android en iOS). Nog **niet ingebouwd**: de app heeft nu geen lokale opslag (slides-p2 les 12 *Aanvulling*, `[Projectkeuze]`). Room toevoegen is een grotere wijziging: eerst een voorstel aan de gebruiker (`CLAUDE.md`). Koin: `koin.md`; UiState: `uistate.md`; API-repositories: `api.md`.
+Hoe we Room in `shared` toepassen (Android en iOS). Nog **niet ingebouwd**: de app heeft nu geen lokale opslag (slides-p2 les 12 *Aanvulling*, `[Projectkeuze]`); thema en taal staan alleen in het geheugen (`AppSettingsRepository`, TODO's voor opslag). Room toevoegen is een grotere wijziging: eerst een voorstel aan de gebruiker (`CLAUDE.md`). Koin: `koin.md`; UiState: `uistate.md`; API-repositories: `api.md`.
 
 Bronnen, in volgorde van gezag. Labels zoals in de leeswijzer van `informatie/slides-p2.md`:
 - *Uit de slides*: `informatie/slides-p2.md`, les 12 (dia N). **Leidend.**

@@ -998,4 +998,4 @@ abstract class InventoryDatabase : RoomDatabase() { … }
 - [Let op: bronnen verschillen] De slides nummeren deze les als "les 6" (dia 18–19); in dit bestand is dat les 12.
 - [Let op: bronnen verschillen] Dia 10 noemt `collectAsState` als collector, dia 12 `collectAsStateWithLifecycle()`. Wij volgen dia 12 (en les 10 dia 6).
 - [Projectregel] De app gebruikt Koin (`.claude/koin.md`), geen handmatige `AppContainer`: een singleton (bv. een database of `Settings`) wordt `single { }` in een Koin-module i.p.v. `by lazy` (dia 9, 32) of double-checked locking (dia 8).
-- [Projectkeuze] De app heeft nu geen lokale opslag (geen Room of multiplatform-settings); alle data komt van de API. Lokale opslag toevoegen is een grotere wijziging: eerst een voorstel (`CLAUDE.md`).
+- [Projectkeuze] De app heeft nu geen lokale opslag (geen Room of multiplatform-settings); alle data komt van de API. Thema en taal staan alleen in het geheugen (`AppSettingsRepository`, TODO's voor opslag). Lokale opslag toevoegen is een grotere wijziging: eerst een voorstel (`CLAUDE.md`).
