@@ -1,6 +1,6 @@
 @startsalt S08_AccountScreen
 !include _phone.iuml
-title S08 – Wireframe: account (AccountScreen) met S08a account, S08a1–S08a3 wijzigen, S08b probleem melden en S08c taal
+title S08 – Wireframe: account (AccountScreen) met S08a account, S08a1–S08a3 wijzigen, S08b probleem melden, S08c taal en S08d thema
 
 ' Empty row between two rows of phones.
 !procedure $phones_row_gap()
@@ -25,7 +25,9 @@ $phone_top("Account", %false())
   $note("tik op de kaart: S08a")
   .
   $section("Uiterlijk")
-  $toggle_row("Donkere modus", %false())
+  $list_begin()
+    <&contrast> $hs(6)Thema$hs(190)$muted_text("Systeem") | $hs(12)<size:16>></size>
+  $list_end()
   $section("Taal")
   $list_begin()
     <&globe> $hs(6)Taal$hs(176)$muted_text("Nederlands") | $hs(12)<size:16>></size>
@@ -40,7 +42,7 @@ $phone_top("Account", %false())
   [                Uitloggen                ]
   ..
   $menu_row("bug", "Probleem melden")
-  $note("Taal: S08c · Mijn auto's: S10 · Rittenhistorie: S09")
+  $note("Thema: S08d · Taal: S08c · Mijn auto's: S10 · Rittenhistorie: S09")
   $note("Probleem melden: S08b")
 $phone_bottom("Account")
 $phones_next()
@@ -91,7 +93,7 @@ $phone_top("Account", %false())
   $dialog_begin("Taal")
     $muted_text("Kies de taal van de app")
     ..
-    (X) Nederlands (standaard)
+    (X) Nederlands
     ..
     () English
     ..
@@ -103,7 +105,7 @@ $phone_top("Account", %false())
 $phone_bottom("Account")
 $phones_end()
 $phones_row_gap()
-$phones_begin3("S08a1 – e-mailadres wijzigen (dialog)", "S08a2 – wachtwoord wijzigen (dialog)", "S08a3 – account verwijderen (dialog)")
+$phones_begin4("S08a1 – e-mailadres wijzigen (dialog)", "S08a2 – wachtwoord wijzigen (dialog)", "S08a3 – account verwijderen (dialog)", "S08d – thema (dialog)")
 $phone_top("Account", %false())
   $scrim(155, "overlay op S08 (vanuit S08a)")
   $dialog_begin("E-mailadres wijzigen")
@@ -159,6 +161,24 @@ $phone_top("Account", %false())
   $dialog_end()
   $scrim(156, "")
 $phone_bottom("Account")
+$phones_next()
+$phone_top("Account", %false())
+  $scrim(150, "overlay op S08")
+  $dialog_begin("Thema")
+    $muted_text("Kies het thema van de app")
+    ..
+    (X) Systeem
+    ..
+    () Licht
+    ..
+    () Donker
+    ..
+    $note("Systeem volgt licht/donker van het toestel")
+    .
+    { [     Annuleren    ] | [      Opslaan       ] }
+  $dialog_end()
+  $scrim(150, "")
+$phone_bottom("Account")
 $phones_end()
 }
 legend bottom
@@ -175,9 +195,9 @@ legend bottom
   S08b probleem melden: geen endpoint (nog uit te werken); bugs, crashes en suggesties voor de ontwikkelaars
   S08a [Sluiten] en S08b [Annuleren]/[Versturen]: terug naar S08; S08a1–S08a3 [Annuleren]/[Opslaan]: terug naar S08a,
     S08a3 [Verwijderen]: uitgelogd, naar S01
-  S08c [Annuleren]/[Opslaan]: terug naar S08
-  Taal: alleen in de app (lokaal opgeslagen, standaard Nederlands); geen endpoint nodig;
+  S08c en S08d [Annuleren]/[Opslaan]: terug naar S08
+  Taal: alleen in de app (lokaal opgeslagen, standaard de taal van het toestel); geen endpoint nodig;
     foutmeldingen van de server zijn voorlopig alleen Nederlands
-  Donkere modus en uitloggen (token weg): alleen in de app
+  Thema (lokaal opgeslagen, standaard Systeem) en uitloggen (token weg): alleen in de app
 endlegend
 @endsalt
