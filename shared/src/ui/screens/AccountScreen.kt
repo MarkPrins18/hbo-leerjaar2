@@ -16,51 +16,26 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
+import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.*
-
-private val EMAIL_PATTERN = Regex("""^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$""")
-
-data class AccountSummary(
-    val email: String,
-    val bonusPoints: Int,
-    val completedRides: Int,
-    val carCount: Int
-)
-
-enum class AppLanguage(val label: StringResource) {
-    Dutch(Res.string.language_dutch),
-    English(Res.string.language_english)
-}
-
-enum class ProblemType(val label: StringResource) {
-    Bug(Res.string.report_type_bug),
-    Crash(Res.string.report_type_crash),
-    Suggestion(Res.string.report_type_suggestion),
-    Other(Res.string.report_type_other)
-}
-
-data class ProblemReport(
-    val type: ProblemType,
-    val summary: String,
-    val steps: String
-)
+import org.koin.compose.viewmodel.koinViewModel
 
 private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Language }
 
-// TODO backend: remove; an AccountViewModel (uistate.md) loads this: email and bonus points from GET /users/me, the counts from the server
-private val sampleAccount = AccountSummary(
-    email = "jan@voorbeeld.nl",
-    bonusPoints = 128,
-    completedRides = 12,
-    carCount = 2
+private val sampleAccountState = AccountUiState.Success(
+    account = AccountSummary(
+        email = "jan@voorbeeld.nl",
+        bonusPoints = 128,
+        completedRides = 12,
+        carCount = 2
+    )
 )
-
-private fun isValidEmail(email: String): Boolean = EMAIL_PATTERN.matches(email.trim())
 
 @Composable
 fun AccountScreen(
@@ -71,74 +46,149 @@ fun AccountScreen(
     onMyCarsClick: () -> Unit = { },
     onRideHistoryClick: () -> Unit = { },
     onLogout: () -> Unit = { },
-    onTabClick: (NavigationTab) -> Unit = { }
+    onTabClick: (NavigationTab) -> Unit = { },
+    viewModel: AccountViewModel = koinViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var dialog by rememberSaveable { mutableStateOf<AccountDialog?>(null) }
-    // TODO: the choice only changes the label here; it must switch the app language (and be remembered)
-    var language by rememberSaveable { mutableStateOf(AppLanguage.Dutch) }
-    val account = sampleAccount
+    val showDialog: (AccountDialog?) -> Unit = {
+        dialog = it
+        viewModel.onDialogChange()
+    }
 
     AccountContent(
-        account = account,
+        uiState = uiState,
         darkMode = darkMode,
-        language = language,
-        onEditAccountClick = { dialog = AccountDialog.Options },
+        onEditAccountClick = { showDialog(AccountDialog.Options) },
         onDarkModeChange = onDarkModeChange,
-        onLanguageClick = { dialog = AccountDialog.Language },
+        onLanguageClick = { showDialog(AccountDialog.Language) },
         onMyCarsClick = onMyCarsClick,
         onRideHistoryClick = onRideHistoryClick,
         onLogout = onLogout,
-        onReportProblemClick = { dialog = AccountDialog.ReportProblem },
+        onReportProblemClick = { showDialog(AccountDialog.ReportProblem) },
+        onRetry = viewModel::refresh,
         onTabClick = onTabClick,
         modifier = modifier
     )
 
-    when (dialog) {
-        AccountDialog.Options -> AccountOptionsDialog(
-            email = account.email,
-            onChangeEmailClick = { dialog = AccountDialog.ChangeEmail },
-            onChangePasswordClick = { dialog = AccountDialog.ChangePassword },
-            onDeleteAccountClick = { dialog = AccountDialog.DeleteAccount },
-            onDismiss = { dialog = null }
-        )
-        AccountDialog.ChangeEmail -> ChangeEmailDialog(
-            currentEmail = account.email,
-            // TODO backend: change the email on the server via the AccountViewModel (no endpoint yet)
-            onConfirm = { _, _ -> dialog = AccountDialog.Options },
-            onDismiss = { dialog = AccountDialog.Options }
-        )
-        AccountDialog.ChangePassword -> ChangePasswordDialog(
-            // TODO backend: change the password on the server via the AccountViewModel (no endpoint yet)
-            onConfirm = { _, _ -> dialog = AccountDialog.Options },
-            onDismiss = { dialog = AccountDialog.Options }
-        )
-        AccountDialog.DeleteAccount -> DeleteAccountDialog(
-            // TODO backend: delete the account on the server via the AccountViewModel before logging out (no endpoint yet)
-            onConfirm = {
-                dialog = null
-                onLogout()
-            },
-            onDismiss = { dialog = AccountDialog.Options }
-        )
-        AccountDialog.ReportProblem -> ReportProblemDialog(
-            // TODO backend: send the report to the server (no endpoint yet)
-            onConfirm = { dialog = null },
-            onDismiss = { dialog = null }
-        )
-        AccountDialog.Language -> LanguageDialog(
-            selectedLanguage = language,
-            onConfirm = {
-                language = it
-                dialog = null
-            },
-            onDismiss = { dialog = null }
-        )
-        null -> { }
+    val state = uiState as? AccountUiState.Success
+    if (state != null) {
+        when (dialog) {
+            AccountDialog.Options -> AccountOptionsDialog(
+                email = state.account.email,
+                onChangeEmailClick = { showDialog(AccountDialog.ChangeEmail) },
+                onChangePasswordClick = { showDialog(AccountDialog.ChangePassword) },
+                onDeleteAccountClick = { showDialog(AccountDialog.DeleteAccount) },
+                onDismiss = { showDialog(null) }
+            )
+            AccountDialog.ChangeEmail -> ChangeEmailDialog(
+                currentEmail = state.account.email,
+                form = state.changeEmail,
+                onNewEmailChange = viewModel::onNewEmailChange,
+                onPasswordChange = viewModel::onEmailPasswordChange,
+                onTogglePasswordVisible = viewModel::onToggleEmailPasswordVisible,
+                onConfirm = {
+                    viewModel.onChangeEmail()
+                    showDialog(AccountDialog.Options)
+                },
+                onDismiss = { showDialog(AccountDialog.Options) }
+            )
+            AccountDialog.ChangePassword -> ChangePasswordDialog(
+                form = state.changePassword,
+                onCurrentPasswordChange = viewModel::onCurrentPasswordChange,
+                onNewPasswordChange = viewModel::onNewPasswordChange,
+                onRepeatPasswordChange = viewModel::onRepeatPasswordChange,
+                onToggleCurrentPasswordVisible = viewModel::onToggleCurrentPasswordVisible,
+                onToggleNewPasswordVisible = viewModel::onToggleNewPasswordVisible,
+                onToggleRepeatPasswordVisible = viewModel::onToggleRepeatPasswordVisible,
+                onConfirm = {
+                    viewModel.onChangePassword()
+                    showDialog(AccountDialog.Options)
+                },
+                onDismiss = { showDialog(AccountDialog.Options) }
+            )
+            AccountDialog.DeleteAccount -> DeleteAccountDialog(
+                form = state.deleteAccount,
+                onPasswordChange = viewModel::onDeletePasswordChange,
+                onTogglePasswordVisible = viewModel::onToggleDeletePasswordVisible,
+                onConfirm = {
+                    viewModel.onDeleteAccount()
+                    showDialog(null)
+                    onLogout()
+                },
+                onDismiss = { showDialog(AccountDialog.Options) }
+            )
+            AccountDialog.ReportProblem -> ReportProblemDialog(
+                form = state.problemReport,
+                onTypeChange = viewModel::onProblemTypeChange,
+                onSummaryChange = viewModel::onProblemSummaryChange,
+                onStepsChange = viewModel::onProblemStepsChange,
+                onConfirm = {
+                    viewModel.onReportProblem()
+                    showDialog(null)
+                },
+                onDismiss = { showDialog(null) }
+            )
+            AccountDialog.Language -> LanguageDialog(
+                selectedLanguage = state.languageChoice,
+                onLanguageChange = viewModel::onLanguageChoiceChange,
+                onConfirm = {
+                    viewModel.onLanguageConfirm()
+                    showDialog(null)
+                },
+                onDismiss = { showDialog(null) }
+            )
+            null -> { }
+        }
     }
 }
 
 @Composable
 fun AccountContent(
+    uiState: AccountUiState,
+    darkMode: Boolean,
+    onEditAccountClick: () -> Unit,
+    onDarkModeChange: (Boolean) -> Unit,
+    onLanguageClick: () -> Unit,
+    onMyCarsClick: () -> Unit,
+    onRideHistoryClick: () -> Unit,
+    onLogout: () -> Unit,
+    onReportProblemClick: () -> Unit,
+    onRetry: () -> Unit,
+    onTabClick: (NavigationTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ScreenScaffold(stringResource(Res.string.account_title), NavigationTab.Account, onTabClick, modifier) { bodyModifier ->
+        when (uiState) {
+            AccountUiState.Loading -> LoadingIndicator(bodyModifier)
+            is AccountUiState.Error -> Column(bodyModifier.padding(ScreenContentPadding)) {
+                ErrorView(stringResource(uiState.message), onRetry, Modifier.weight(1f))
+                SecondaryButton(
+                    text = stringResource(Res.string.account_logout),
+                    onClick = onLogout,
+                    icon = AppIcons.Logout,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            is AccountUiState.Success -> AccountDetails(
+                account = uiState.account,
+                darkMode = darkMode,
+                language = uiState.language,
+                onEditAccountClick = onEditAccountClick,
+                onDarkModeChange = onDarkModeChange,
+                onLanguageClick = onLanguageClick,
+                onMyCarsClick = onMyCarsClick,
+                onRideHistoryClick = onRideHistoryClick,
+                onLogout = onLogout,
+                onReportProblemClick = onReportProblemClick,
+                modifier = bodyModifier
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountDetails(
     account: AccountSummary,
     darkMode: Boolean,
     language: AppLanguage,
@@ -149,57 +199,54 @@ fun AccountContent(
     onRideHistoryClick: () -> Unit,
     onLogout: () -> Unit,
     onReportProblemClick: () -> Unit,
-    onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ScreenScaffold(stringResource(Res.string.account_title), NavigationTab.Account, onTabClick, modifier) { bodyModifier ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = bodyModifier
-                .verticalScroll(rememberScrollState())
-                .padding(ScreenContentPadding)
-        ) {
-            ProfileRow(account.email, onEditAccountClick)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(ScreenContentPadding)
+    ) {
+        ProfileRow(account.email, onEditAccountClick)
 
-            SectionHeader(stringResource(Res.string.account_section_appearance), Modifier.padding(top = 8.dp))
-            ToggleRow(AppIcons.DarkMode, stringResource(Res.string.account_dark_mode), darkMode, onDarkModeChange)
+        SectionHeader(stringResource(Res.string.account_section_appearance), Modifier.padding(top = 8.dp))
+        ToggleRow(AppIcons.DarkMode, stringResource(Res.string.account_dark_mode), darkMode, onDarkModeChange)
 
-            SectionHeader(stringResource(Res.string.account_language), Modifier.padding(top = 8.dp))
-            MenuRow(
-                icon = AppIcons.Language,
-                label = stringResource(Res.string.account_language),
-                onClick = onLanguageClick,
-                value = stringResource(language.label)
-            )
+        SectionHeader(stringResource(Res.string.account_language), Modifier.padding(top = 8.dp))
+        MenuRow(
+            icon = AppIcons.Language,
+            label = stringResource(Res.string.account_language),
+            onClick = onLanguageClick,
+            value = stringResource(language.label)
+        )
 
-            SectionHeader(stringResource(Res.string.account_section_your_cars), Modifier.padding(top = 8.dp))
-            MenuRow(AppIcons.Key, stringResource(Res.string.account_my_cars, account.carCount), onMyCarsClick)
+        SectionHeader(stringResource(Res.string.account_section_your_cars), Modifier.padding(top = 8.dp))
+        MenuRow(AppIcons.Key, stringResource(Res.string.account_my_cars, account.carCount), onMyCarsClick)
 
-            SectionHeader(stringResource(Res.string.ride_history_rides), Modifier.padding(top = 8.dp))
-            MenuRow(AppIcons.Schedule, stringResource(Res.string.account_ride_history_count, account.completedRides), onRideHistoryClick)
+        SectionHeader(stringResource(Res.string.ride_history_rides), Modifier.padding(top = 8.dp))
+        MenuRow(AppIcons.Schedule, stringResource(Res.string.account_ride_history_count, account.completedRides), onRideHistoryClick)
 
-            SectionHeader(stringResource(Res.string.account_bonus_points), Modifier.padding(top = 8.dp))
-            StatRow(
-                firstLabel = stringResource(Res.string.account_balance),
-                firstValue = account.bonusPoints.toString(),
-                secondLabel = stringResource(Res.string.account_completed_rides),
-                secondValue = account.completedRides.toString(),
-                emphasizeFirst = true
-            )
+        SectionHeader(stringResource(Res.string.account_bonus_points), Modifier.padding(top = 8.dp))
+        StatRow(
+            firstLabel = stringResource(Res.string.account_balance),
+            firstValue = account.bonusPoints.toString(),
+            secondLabel = stringResource(Res.string.account_completed_rides),
+            secondValue = account.completedRides.toString(),
+            emphasizeFirst = true
+        )
 
-            SecondaryButton(
-                text = stringResource(Res.string.account_logout),
-                onClick = onLogout,
-                icon = AppIcons.Logout,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
-            )
-            MenuRow(
-                icon = AppIcons.BugReport,
-                label = stringResource(Res.string.account_report_problem),
-                onClick = onReportProblemClick,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
+        SecondaryButton(
+            text = stringResource(Res.string.account_logout),
+            onClick = onLogout,
+            icon = AppIcons.Logout,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+        )
+        MenuRow(
+            icon = AppIcons.BugReport,
+            label = stringResource(Res.string.account_report_problem),
+            onClick = onReportProblemClick,
+            modifier = Modifier.padding(top = 8.dp)
+        )
     }
 }
 
@@ -326,23 +373,19 @@ private fun AccountOptionsDialog(
 @Composable
 private fun ChangeEmailDialog(
     currentEmail: String,
-    onConfirm: (newEmail: String, password: String) -> Unit,
+    form: ChangeEmailForm,
+    onNewEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onTogglePasswordVisible: () -> Unit,
+    onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var newEmail by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-    // TODO: move to AccountViewModel (uistate.md)
-    var passwordVisible by rememberSaveable { mutableStateOf(false) }
-    val emailInvalid = newEmail.isNotBlank() && !isValidEmail(newEmail)
-
     FormDialog(
         title = stringResource(Res.string.account_change_email),
         onDismiss = onDismiss,
         confirmButton = {
-            PrimaryButton(stringResource(Res.string.common_save), onClick = {
-                if (isValidEmail(newEmail) && password.isNotEmpty()) onConfirm(newEmail.trim(), password)
-            })
+            PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm, enabled = form.canSubmit)
         },
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
@@ -355,12 +398,12 @@ private fun ChangeEmailDialog(
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         Text(stringResource(Res.string.account_new_email), style = MaterialTheme.typography.bodyMedium)
         CompactTextField(
-            value = newEmail,
-            onValueChange = { newEmail = it },
+            value = form.newEmail,
+            onValueChange = onNewEmailChange,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth()
         )
-        if (emailInvalid) {
+        if (form.emailInvalid) {
             Text(
                 text = stringResource(Res.string.account_email_invalid),
                 style = MaterialTheme.typography.bodySmall,
@@ -368,7 +411,7 @@ private fun ChangeEmailDialog(
             )
         }
         Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(password, { password = it }, passwordVisible, { passwordVisible = !passwordVisible }, Modifier.fillMaxWidth())
+        PasswordField(form.password, onPasswordChange, form.passwordVisible, onTogglePasswordVisible, Modifier.fillMaxWidth())
         Text(
             text = stringResource(Res.string.account_email_hint),
             style = MaterialTheme.typography.bodySmall,
@@ -379,59 +422,51 @@ private fun ChangeEmailDialog(
 
 @Composable
 private fun ChangePasswordDialog(
-    onConfirm: (currentPassword: String, newPassword: String) -> Unit,
+    form: ChangePasswordForm,
+    onCurrentPasswordChange: (String) -> Unit,
+    onNewPasswordChange: (String) -> Unit,
+    onRepeatPasswordChange: (String) -> Unit,
+    onToggleCurrentPasswordVisible: () -> Unit,
+    onToggleNewPasswordVisible: () -> Unit,
+    onToggleRepeatPasswordVisible: () -> Unit,
+    onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var currentPassword by rememberSaveable { mutableStateOf("") }
-    var newPassword by rememberSaveable { mutableStateOf("") }
-    var repeatedPassword by rememberSaveable { mutableStateOf("") }
-    // TODO: move to AccountViewModel (uistate.md)
-    var currentPasswordVisible by rememberSaveable { mutableStateOf(false) }
-    var newPasswordVisible by rememberSaveable { mutableStateOf(false) }
-    var repeatedPasswordVisible by rememberSaveable { mutableStateOf(false) }
-
     FormDialog(
         title = stringResource(Res.string.account_change_password),
         onDismiss = onDismiss,
         confirmButton = {
-            PrimaryButton(stringResource(Res.string.common_save), onClick = {
-                if (currentPassword.isNotEmpty() && isValidPassword(newPassword) && passwordsMatch(newPassword, repeatedPassword)) {
-                    onConfirm(currentPassword, newPassword)
-                }
-            })
+            PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm, enabled = form.canSubmit)
         },
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
     ) {
         Text(stringResource(Res.string.account_current_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(currentPassword, { currentPassword = it }, currentPasswordVisible, { currentPasswordVisible = !currentPasswordVisible }, Modifier.fillMaxWidth())
+        PasswordField(form.currentPassword, onCurrentPasswordChange, form.currentPasswordVisible, onToggleCurrentPasswordVisible, Modifier.fillMaxWidth())
         Text(stringResource(Res.string.account_new_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(newPassword, { newPassword = it }, newPasswordVisible, { newPasswordVisible = !newPasswordVisible }, Modifier.fillMaxWidth())
+        PasswordField(form.newPassword, onNewPasswordChange, form.newPasswordVisible, onToggleNewPasswordVisible, Modifier.fillMaxWidth())
         Text(stringResource(Res.string.account_repeat_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(repeatedPassword, { repeatedPassword = it }, repeatedPasswordVisible, { repeatedPasswordVisible = !repeatedPasswordVisible }, Modifier.fillMaxWidth())
+        PasswordField(form.repeatPassword, onRepeatPasswordChange, form.repeatPasswordVisible, onToggleRepeatPasswordVisible, Modifier.fillMaxWidth())
         Spacer(Modifier.height(4.dp))
-        PasswordChecklist(password = newPassword, repeatedPassword = repeatedPassword)
+        PasswordChecklist(password = form.newPassword, repeatedPassword = form.repeatPassword)
     }
 }
 
 @Composable
 private fun DeleteAccountDialog(
-    onConfirm: (password: String) -> Unit,
+    form: DeleteAccountForm,
+    onPasswordChange: (String) -> Unit,
+    onTogglePasswordVisible: () -> Unit,
+    onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var password by rememberSaveable { mutableStateOf("") }
-    // TODO: move to AccountViewModel (uistate.md)
-    var passwordVisible by rememberSaveable { mutableStateOf(false) }
-
     FormDialog(
         title = stringResource(Res.string.account_delete_account),
         onDismiss = onDismiss,
         confirmButton = {
-            PrimaryButton(stringResource(Res.string.account_delete), onClick = {
-                if (password.isNotEmpty()) onConfirm(password)
-            })
+            PrimaryButton(stringResource(Res.string.account_delete), onClick = onConfirm, enabled = form.canSubmit)
         },
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
@@ -444,27 +479,25 @@ private fun DeleteAccountDialog(
         )
         Spacer(Modifier.height(4.dp))
         Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(password, { password = it }, passwordVisible, { passwordVisible = !passwordVisible }, Modifier.fillMaxWidth())
+        PasswordField(form.password, onPasswordChange, form.passwordVisible, onTogglePasswordVisible, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
 private fun ReportProblemDialog(
-    onConfirm: (ProblemReport) -> Unit,
+    form: ProblemReportForm,
+    onTypeChange: (ProblemType) -> Unit,
+    onSummaryChange: (String) -> Unit,
+    onStepsChange: (String) -> Unit,
+    onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var type by rememberSaveable { mutableStateOf(ProblemType.Bug) }
-    var summary by rememberSaveable { mutableStateOf("") }
-    var steps by rememberSaveable { mutableStateOf("") }
-
     FormDialog(
         title = stringResource(Res.string.account_report_problem),
         onDismiss = onDismiss,
         confirmButton = {
-            PrimaryButton(stringResource(Res.string.report_send), onClick = {
-                if (summary.isNotBlank()) onConfirm(ProblemReport(type, summary.trim(), steps.trim()))
-            })
+            PrimaryButton(stringResource(Res.string.report_send), onClick = onConfirm, enabled = form.canSubmit)
         },
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
@@ -480,15 +513,15 @@ private fun ReportProblemDialog(
             ProblemType.entries.forEach { option ->
                 Chip(
                     text = stringResource(option.label),
-                    emphasized = option == type,
-                    modifier = Modifier.clickable { type = option }
+                    emphasized = option == form.type,
+                    modifier = Modifier.clickable { onTypeChange(option) }
                 )
             }
         }
         Text(stringResource(Res.string.report_summary), style = MaterialTheme.typography.bodyMedium)
-        CompactTextField(value = summary, onValueChange = { summary = it }, modifier = Modifier.fillMaxWidth())
+        CompactTextField(value = form.summary, onValueChange = onSummaryChange, modifier = Modifier.fillMaxWidth())
         Text(stringResource(Res.string.report_steps), style = MaterialTheme.typography.bodyMedium)
-        CompactTextField(value = steps, onValueChange = { steps = it }, minLines = 3, modifier = Modifier.fillMaxWidth())
+        CompactTextField(value = form.steps, onValueChange = onStepsChange, minLines = 3, modifier = Modifier.fillMaxWidth())
         Text(
             text = stringResource(Res.string.report_device_info),
             style = MaterialTheme.typography.bodySmall,
@@ -500,16 +533,15 @@ private fun ReportProblemDialog(
 @Composable
 private fun LanguageDialog(
     selectedLanguage: AppLanguage,
-    onConfirm: (AppLanguage) -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
+    onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var language by rememberSaveable { mutableStateOf(selectedLanguage) }
-
     FormDialog(
         title = stringResource(Res.string.account_language),
         onDismiss = onDismiss,
-        confirmButton = { PrimaryButton(stringResource(Res.string.common_save), onClick = { onConfirm(language) }) },
+        confirmButton = { PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm) },
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
     ) {
@@ -523,8 +555,8 @@ private fun LanguageDialog(
                 if (index > 0) HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
                 RadioOptionRow(
                     label = stringResource(option.label),
-                    selected = option == language,
-                    onClick = { language = option }
+                    selected = option == selectedLanguage,
+                    onClick = { onLanguageChange(option) }
                 )
             }
         }
@@ -577,19 +609,49 @@ private fun RadioOptionRow(
     }
 }
 
-@Preview(widthDp = 360, heightDp = 800)
+@Composable
+private fun AccountPreviewPhone(uiState: AccountUiState, darkMode: Boolean = false) {
+    AccountContent(
+        uiState = uiState,
+        darkMode = darkMode,
+        onEditAccountClick = { },
+        onDarkModeChange = { },
+        onLanguageClick = { },
+        onMyCarsClick = { },
+        onRideHistoryClick = { },
+        onLogout = { },
+        onReportProblemClick = { },
+        onRetry = { },
+        onTabClick = { },
+        modifier = Modifier
+            .width(360.dp)
+            .fillMaxHeight()
+            .border(BorderRegular, MaterialTheme.colorScheme.outline)
+    )
+}
+
+@Preview(widthDp = 1152, heightDp = 824)
 @Composable
 private fun AccountScreenPreview() {
     CarSharingTheme {
-        AccountScreen()
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
+        ) {
+            AccountPreviewPhone(sampleAccountState)
+            AccountPreviewPhone(AccountUiState.Loading)
+            AccountPreviewPhone(AccountUiState.Error(Res.string.load_error_network))
+        }
     }
 }
 
-@Preview(widthDp = 360, heightDp = 800)
+@Preview(widthDp = 384, heightDp = 824)
 @Composable
 private fun AccountScreenDarkPreview() {
     CarSharingTheme(darkTheme = true) {
-        AccountScreen(darkMode = true)
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)) {
+            AccountPreviewPhone(sampleAccountState, darkMode = true)
+        }
     }
 }
 
@@ -605,7 +667,7 @@ private fun AccountOptionsDialogPreview() {
 @Composable
 private fun ChangeEmailDialogPreview() {
     CarSharingTheme {
-        ChangeEmailDialog("jan@voorbeeld.nl", { _, _ -> }, { })
+        ChangeEmailDialog("jan@voorbeeld.nl", ChangeEmailForm(newEmail = "jan@"), { }, { }, { }, { }, { })
     }
 }
 
@@ -613,7 +675,7 @@ private fun ChangeEmailDialogPreview() {
 @Composable
 private fun ChangePasswordDialogPreview() {
     CarSharingTheme {
-        ChangePasswordDialog({ _, _ -> }, { })
+        ChangePasswordDialog(ChangePasswordForm(newPassword = "Geheim1"), { }, { }, { }, { }, { }, { }, { }, { })
     }
 }
 
@@ -621,7 +683,7 @@ private fun ChangePasswordDialogPreview() {
 @Composable
 private fun DeleteAccountDialogPreview() {
     CarSharingTheme {
-        DeleteAccountDialog({ }, { })
+        DeleteAccountDialog(DeleteAccountForm(), { }, { }, { }, { })
     }
 }
 
@@ -629,7 +691,7 @@ private fun DeleteAccountDialogPreview() {
 @Composable
 private fun ReportProblemDialogPreview() {
     CarSharingTheme {
-        ReportProblemDialog({ }, { })
+        ReportProblemDialog(ProblemReportForm(), { }, { }, { }, { }, { })
     }
 }
 
@@ -637,6 +699,6 @@ private fun ReportProblemDialogPreview() {
 @Composable
 private fun LanguageDialogPreview() {
     CarSharingTheme {
-        LanguageDialog(AppLanguage.Dutch, { }, { })
+        LanguageDialog(AppLanguage.Dutch, { }, { }, { })
     }
 }

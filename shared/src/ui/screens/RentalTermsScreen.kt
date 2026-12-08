@@ -11,81 +11,54 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.*
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
-private const val TIME_DIGITS = 4
-
-data class RentalTermsForm(
-    val pricePerDay: String = "",
-    val pickupLocation: String = "",
-    val pickupTimeStart: String = "",
-    val pickupTimeEnd: String = "",
-    val returnLocation: String = "",
-    val returnTimeStart: String = "",
-    val returnTimeEnd: String = ""
-)
-
-enum class TimeWindowError(val message: StringResource) {
-    Format(Res.string.rental_terms_error_time_format),
-    Incomplete(Res.string.rental_terms_error_time_pair),
-    Order(Res.string.rental_terms_error_time_order)
-}
-
-fun RentalTermsForm.priceIsValid(): Boolean =
-    (pricePerDay.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0.0
-
-fun RentalTermsForm.pickupTimeError(): TimeWindowError? = timeWindowError(pickupTimeStart, pickupTimeEnd)
-
-fun RentalTermsForm.returnTimeError(): TimeWindowError? = timeWindowError(returnTimeStart, returnTimeEnd)
-
-fun RentalTermsForm.isValid(): Boolean =
-    priceIsValid() &&
-        pickupLocation.isNotBlank() &&
-        pickupTimeError() == null &&
-        returnTimeError() == null
-
-private fun timeWindowError(start: String, end: String): TimeWindowError? = when {
-    start.isEmpty() && end.isEmpty() -> null
-    (start.isNotEmpty() && !isValidTime(start)) || (end.isNotEmpty() && !isValidTime(end)) -> TimeWindowError.Format
-    start.isEmpty() || end.isEmpty() -> TimeWindowError.Incomplete
-    start >= end -> TimeWindowError.Order
-    else -> null
-}
-
-private fun isValidTime(digits: String): Boolean {
-    if (digits.length != TIME_DIGITS || !digits.all(Char::isDigit)) return false
-    return digits.take(2).toInt() in 0..23 && digits.takeLast(2).toInt() in 0..59
-}
-
-private val sampleRentalTermsForm = RentalTermsForm(
-    pricePerDay = "45,00",
-    pickupLocation = "Hoofdstraat 1, Breda",
-    pickupTimeStart = "0800",
-    pickupTimeEnd = "2000",
-    returnLocation = "Hoofdstraat 1, Breda",
-    returnTimeStart = "0800",
-    returnTimeEnd = "2200"
+private val sampleRentalTermsState = RentalTermsUiState.Success(
+    carName = "Toyota Yaris",
+    licensePlate = "AB-123-C",
+    forRent = true,
+    form = RentalTermsForm(
+        pricePerDay = "45,00",
+        pickupLocation = "Hoofdstraat 1, Breda",
+        pickupTimeStart = "0800",
+        pickupTimeEnd = "2000",
+        returnLocation = "Hoofdstraat 1, Breda",
+        returnTimeStart = "0800",
+        returnTimeEnd = "2200"
+    )
 )
 
 @Composable
 fun RentalTermsScreen(
+    carId: Int,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
     onSaved: () -> Unit = { },
-    onTabClick: (NavigationTab) -> Unit = { }
+    onTabClick: (NavigationTab) -> Unit = { },
+    viewModel: RentalTermsViewModel = koinViewModel { parametersOf(carId) }
 ) {
-    var form by remember { mutableStateOf(sampleRentalTermsForm) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val status = (uiState as? RentalTermsUiState.Success)?.status
+
+    LaunchedEffect(status) {
+        if (status == SubmitStatus.Success) {
+            onSaved()
+            viewModel.onNavigated()
+        }
+    }
 
     RentalTermsContent(
-        carName = "Toyota Yaris",
-        licensePlate = "AB-123-C",
-        forRent = true,
-        form = form,
-        onFormChange = { form = it },
-        onSave = { if (form.isValid()) onSaved() },
+        uiState = uiState,
+        onFormChange = viewModel::onFormChange,
+        onSave = viewModel::onSave,
+        onRetry = viewModel::refresh,
         onBack = onBack,
         onTabClick = onTabClick,
         modifier = modifier
@@ -94,77 +67,92 @@ fun RentalTermsScreen(
 
 @Composable
 fun RentalTermsContent(
-    carName: String,
-    licensePlate: String,
-    forRent: Boolean,
-    form: RentalTermsForm,
+    uiState: RentalTermsUiState,
     onFormChange: (RentalTermsForm) -> Unit,
     onSave: () -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     ScreenScaffold(stringResource(Res.string.rental_terms_title), NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = bodyModifier
-                .verticalScroll(rememberScrollState())
-                .padding(ScreenContentPadding)
-        ) {
-            PhotoListRow(onClick = null) {
-                Text(carName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                Text(licensePlate, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Chip(
-                    text = stringResource(if (forRent) Res.string.rental_terms_for_rent else Res.string.rental_terms_not_for_rent),
-                    emphasized = forRent
-                )
-            }
+        when (uiState) {
+            RentalTermsUiState.Loading -> LoadingIndicator(bodyModifier)
+            is RentalTermsUiState.Error -> ErrorView(stringResource(uiState.message), onRetry, bodyModifier)
+            is RentalTermsUiState.Success -> RentalTermsFields(uiState, onFormChange, onSave, bodyModifier)
+        }
+    }
+}
 
-            SectionHeader(stringResource(Res.string.rental_terms_price), Modifier.padding(top = 8.dp))
-            DetailCard(title = null) {
-                TextFormRow(stringResource(Res.string.rental_terms_price_per_day), form.pricePerDay, number = true) { value ->
-                    onFormChange(form.copy(pricePerDay = value.filter { it.isDigit() || it == ',' || it == '.' }))
-                }
-            }
-            if (form.pricePerDay.isNotEmpty() && !form.priceIsValid()) {
-                ErrorText(stringResource(Res.string.rental_terms_error_price))
-            }
-
-            SectionHeader(stringResource(Res.string.rental_terms_pickup), Modifier.padding(top = 8.dp))
-            LocationCard(
-                location = form.pickupLocation,
-                start = form.pickupTimeStart,
-                end = form.pickupTimeEnd,
-                onLocationChange = { onFormChange(form.copy(pickupLocation = it)) },
-                onStartChange = { onFormChange(form.copy(pickupTimeStart = it)) },
-                onEndChange = { onFormChange(form.copy(pickupTimeEnd = it)) }
-            )
-            form.pickupTimeError()?.let { ErrorText(stringResource(it.message)) }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 8.dp)
-            ) {
-                SectionHeader(stringResource(Res.string.rental_terms_return))
-                Chip(stringResource(Res.string.rental_terms_optional))
-            }
-            LocationCard(
-                location = form.returnLocation,
-                start = form.returnTimeStart,
-                end = form.returnTimeEnd,
-                onLocationChange = { onFormChange(form.copy(returnLocation = it)) },
-                onStartChange = { onFormChange(form.copy(returnTimeStart = it)) },
-                onEndChange = { onFormChange(form.copy(returnTimeEnd = it)) }
-            )
-            form.returnTimeError()?.let { ErrorText(stringResource(it.message)) }
-
-            PrimaryButton(
-                text = stringResource(Res.string.common_save),
-                onClick = onSave,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+@Composable
+private fun RentalTermsFields(
+    uiState: RentalTermsUiState.Success,
+    onFormChange: (RentalTermsForm) -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val form = uiState.form
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(ScreenContentPadding)
+    ) {
+        PhotoListRow(onClick = null) {
+            Text(uiState.carName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(uiState.licensePlate, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Chip(
+                text = stringResource(if (uiState.forRent) Res.string.rental_terms_for_rent else Res.string.rental_terms_not_for_rent),
+                emphasized = uiState.forRent
             )
         }
+
+        SectionHeader(stringResource(Res.string.rental_terms_price), Modifier.padding(top = 8.dp))
+        DetailCard(title = null) {
+            TextFormRow(stringResource(Res.string.rental_terms_price_per_day), form.pricePerDay, number = true) { value ->
+                onFormChange(form.copy(pricePerDay = value.filter { it.isDigit() || it == ',' || it == '.' }))
+            }
+        }
+        if (form.pricePerDay.isNotEmpty() && !form.priceIsValid()) {
+            ErrorText(stringResource(Res.string.rental_terms_error_price))
+        }
+
+        SectionHeader(stringResource(Res.string.rental_terms_pickup), Modifier.padding(top = 8.dp))
+        LocationCard(
+            location = form.pickupLocation,
+            start = form.pickupTimeStart,
+            end = form.pickupTimeEnd,
+            onLocationChange = { onFormChange(form.copy(pickupLocation = it)) },
+            onStartChange = { onFormChange(form.copy(pickupTimeStart = it)) },
+            onEndChange = { onFormChange(form.copy(pickupTimeEnd = it)) }
+        )
+        form.pickupTimeError()?.let { ErrorText(stringResource(it.message)) }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 8.dp)
+        ) {
+            SectionHeader(stringResource(Res.string.rental_terms_return))
+            Chip(stringResource(Res.string.rental_terms_optional))
+        }
+        LocationCard(
+            location = form.returnLocation,
+            start = form.returnTimeStart,
+            end = form.returnTimeEnd,
+            onLocationChange = { onFormChange(form.copy(returnLocation = it)) },
+            onStartChange = { onFormChange(form.copy(returnTimeStart = it)) },
+            onEndChange = { onFormChange(form.copy(returnTimeEnd = it)) }
+        )
+        form.returnTimeError()?.let { ErrorText(stringResource(it.message)) }
+
+        PrimaryButton(
+            text = stringResource(Res.string.common_save),
+            onClick = onSave,
+            enabled = uiState.canSubmit,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+        )
+        SubmitFeedback(uiState.status)
     }
 }
 
@@ -225,27 +213,40 @@ private object TimeVisualTransformation : VisualTransformation {
     }
 }
 
-@Preview(widthDp = 360, heightDp = 800)
+@Composable
+private fun RentalTermsPreviewPhone(uiState: RentalTermsUiState) {
+    RentalTermsContent(
+        uiState = uiState,
+        onFormChange = { },
+        onSave = { },
+        onRetry = { },
+        onBack = { },
+        onTabClick = { },
+        modifier = Modifier
+            .width(360.dp)
+            .fillMaxHeight()
+            .border(BorderRegular, MaterialTheme.colorScheme.outline)
+    )
+}
+
+@Preview(widthDp = 1536, heightDp = 824)
 @Composable
 private fun RentalTermsScreenPreview() {
     CarSharingTheme {
-        RentalTermsScreen()
-    }
-}
-
-@Preview(widthDp = 360, heightDp = 800)
-@Composable
-private fun RentalTermsScreenErrorPreview() {
-    CarSharingTheme {
-        RentalTermsContent(
-            carName = "Hyundai Nexo",
-            licensePlate = "GH-789-K",
-            forRent = false,
-            form = RentalTermsForm(pricePerDay = "0", pickupTimeStart = "2000", pickupTimeEnd = "0800"),
-            onFormChange = { },
-            onSave = { },
-            onBack = { },
-            onTabClick = { }
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
+        ) {
+            RentalTermsPreviewPhone(sampleRentalTermsState)
+            RentalTermsPreviewPhone(
+                sampleRentalTermsState.copy(
+                    forRent = false,
+                    form = RentalTermsForm(pricePerDay = "0", pickupTimeStart = "2000", pickupTimeEnd = "0800"),
+                    status = SubmitStatus.Error(AuthError.Network)
+                )
+            )
+            RentalTermsPreviewPhone(RentalTermsUiState.Loading)
+            RentalTermsPreviewPhone(RentalTermsUiState.Error(Res.string.load_error_network))
+        }
     }
 }
