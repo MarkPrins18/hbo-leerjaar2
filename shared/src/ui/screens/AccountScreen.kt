@@ -24,8 +24,6 @@ import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.*
 
-private val EMAIL_PATTERN = Regex("""^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$""")
-
 data class AccountSummary(
     val email: String,
     val bonusPoints: Int,
@@ -55,8 +53,6 @@ private val sampleAccount = AccountSummary(
     completedRides = 12,
     carCount = 2
 )
-
-private fun isValidEmail(email: String): Boolean = EMAIL_PATTERN.matches(email.trim())
 
 @Composable
 fun AccountScreen(

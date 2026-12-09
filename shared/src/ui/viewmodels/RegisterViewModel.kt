@@ -18,8 +18,11 @@ data class RegisterUiState(
     val repeatPasswordVisible: Boolean = false,
     val status: SubmitStatus = SubmitStatus.Idle
 ) {
+    val emailInvalid: Boolean
+        get() = email.isNotBlank() && !isValidEmail(email)
+
     val canSubmit: Boolean
-        get() = email.isNotBlank() &&
+        get() = isValidEmail(email) &&
             isValidPassword(password) &&
             passwordsMatch(password, repeatPassword) &&
             status != SubmitStatus.Loading
