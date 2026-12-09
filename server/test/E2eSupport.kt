@@ -16,6 +16,12 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import contracts.requests.LoginRequest
 import contracts.responses.LoginResponse
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
+import org.jetbrains.exposed.v1.jdbc.update
+import tables.RideTable
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.uuid.Uuid
 
 const val SEED_PASSWORD = "Welkom123!"
@@ -55,3 +61,8 @@ suspend fun HttpClient.login(userId: Int): String =
         contentType(ContentType.Application.Json)
         setBody(LoginRequest("eigenaar$userId@carshare.nl", SEED_PASSWORD))
     }.body<LoginResponse>().token
+
+/** A ride started through the API starts now; finishing it with a real distance needs time to have passed. */
+suspend fun startedAnHourAgo(rideId: Int) = suspendTransaction {
+    RideTable.update({ RideTable.id eq rideId }) { it[RideTable.startTime] = Clock.System.now() - 1.hours }
+}

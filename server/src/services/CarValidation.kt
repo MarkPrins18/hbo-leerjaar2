@@ -206,7 +206,10 @@ fun ReservationRequest.validate(now: Instant) {
     }
 }
 
-fun RideFinishRequest.validate() {
+// 252 km/h: a higher average is not a real ride, but a made-up distance for bonus points
+private const val MAX_RIDE_SPEED_M_PER_S = 70.0
+
+fun RideFinishRequest.validate(elapsedSeconds: Double) {
     if (!distanceM.isFinite() || !avgAcceleration.isFinite() || !avgDeceleration.isFinite()) {
         throw ValidationException("Afstand en acceleraties moeten een geldig getal zijn")
     }
@@ -215,6 +218,9 @@ fun RideFinishRequest.validate() {
     }
     if (distanceM > MAX_RIDE_DISTANCE_M) {
         throw ValidationException("Afstand mag niet groter zijn dan ${(MAX_RIDE_DISTANCE_M / 1000).toInt()} km per rit")
+    }
+    if (distanceM > elapsedSeconds * MAX_RIDE_SPEED_M_PER_S) {
+        throw ValidationException("Afstand is te groot voor de duur van de rit")
     }
     validateCoordinates(latitude, longitude)
 }

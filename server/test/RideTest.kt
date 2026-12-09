@@ -34,6 +34,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
@@ -45,6 +46,9 @@ private const val RESERVATION_ID = 7
 private const val OTHER_RESERVATION_ID = 8
 private const val CAR_ID = 10
 private const val MAX_DISTANCE_M = 6_000_000.0
+private const val MAX_SPEED_M_PER_S = 70.0
+// Long enough for every distance up to the 6000 km limit
+private const val LONG_RIDE_SECONDS = 86_400.0
 
 private val nonFiniteValues = listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
 
@@ -77,8 +81,15 @@ private class FakeRideReservationRepository(vararg reservations: Reservation) : 
     override suspend fun getReservedCarIds(startTime: Instant, endTime: Instant): Set<Int> = TODO()
 }
 
-/** [staleReads]: getRideById returns the ride as it was at start, as if another request finishes it in between. */
-private class FakeRideRepository(vararg reservations: Reservation, private val staleReads: Boolean = false) : RideRepository {
+/**
+ * [staleReads]: getRideById returns the ride as it was at start, as if another request finishes it in between.
+ * [startedAgo]: rides are stored as started this long before the given start time, so a finish has driving time.
+ */
+private class FakeRideRepository(
+    vararg reservations: Reservation,
+    private val staleReads: Boolean = false,
+    private val startedAgo: Duration = 1.hours
+) : RideRepository {
     private val rides = mutableListOf<Ride>()
     val finishRequests = mutableListOf<RideFinishRequest>()
     private val reservations = reservations.associateBy { it.id }
@@ -99,7 +110,7 @@ private class FakeRideRepository(vararg reservations: Reservation, private val s
         val reservation = reservations[reservationId]
         if (carHasRideInProgress(reservation?.carId)) return null
         if (reservation != null && getRideInProgressByUserId(reservation.userId) != null) return null
-        return Ride(rides.size + 1, reservationId, startTime, null, RideStatus.IN_PROGRESS, null, null, null, null)
+        return Ride(rides.size + 1, reservationId, startTime - startedAgo, null, RideStatus.IN_PROGRESS, null, null, null, null)
             .also { rides += it }
     }
 
@@ -154,58 +165,73 @@ class CoordinateValidationTest {
 class RideFinishValidationTest {
     @Test
     fun `nul voor afstand en acceleraties is geldig`() {
-        calmRide.copy(distanceM = 0.0, avgAcceleration = 0.0, avgDeceleration = 0.0).validate()
+        calmRide.copy(distanceM = 0.0, avgAcceleration = 0.0, avgDeceleration = 0.0).validate(0.0)
     }
 
     @Test
     fun `negatieve afstand geeft ValidationException`() {
-        assertFailsWith<ValidationException> { calmRide.copy(distanceM = -0.1).validate() }
+        assertFailsWith<ValidationException> { calmRide.copy(distanceM = -0.1).validate(LONG_RIDE_SECONDS) }
     }
 
     @Test
     fun `negatieve gemiddelde acceleratie geeft ValidationException`() {
-        assertFailsWith<ValidationException> { calmRide.copy(avgAcceleration = -0.1).validate() }
+        assertFailsWith<ValidationException> { calmRide.copy(avgAcceleration = -0.1).validate(LONG_RIDE_SECONDS) }
     }
 
     @Test
     fun `negatieve gemiddelde deceleratie geeft ValidationException`() {
-        assertFailsWith<ValidationException> { calmRide.copy(avgDeceleration = -0.1).validate() }
+        assertFailsWith<ValidationException> { calmRide.copy(avgDeceleration = -0.1).validate(LONG_RIDE_SECONDS) }
     }
 
     @Test
     fun `afstand van precies 6000 km is geldig`() {
-        calmRide.copy(distanceM = MAX_DISTANCE_M).validate()
+        calmRide.copy(distanceM = MAX_DISTANCE_M).validate(LONG_RIDE_SECONDS)
     }
 
     @Test
     fun `afstand boven 6000 km geeft ValidationException`() {
-        assertFailsWith<ValidationException> { calmRide.copy(distanceM = MAX_DISTANCE_M + 1).validate() }
+        assertFailsWith<ValidationException> { calmRide.copy(distanceM = MAX_DISTANCE_M + 1).validate(LONG_RIDE_SECONDS) }
     }
 
     @Test
     fun `ongeldige coordinaten geven ValidationException`() {
-        assertFailsWith<ValidationException> { calmRide.copy(latitude = 91.0).validate() }
+        assertFailsWith<ValidationException> { calmRide.copy(latitude = 91.0).validate(LONG_RIDE_SECONDS) }
     }
 
     @Test
     fun `NaN of oneindig in de afstand geeft ValidationException`() {
         nonFiniteValues.forEach { value ->
-            assertFailsWith<ValidationException> { calmRide.copy(distanceM = value).validate() }
+            assertFailsWith<ValidationException> { calmRide.copy(distanceM = value).validate(LONG_RIDE_SECONDS) }
         }
     }
 
     @Test
     fun `NaN of oneindig in de gemiddelde acceleratie geeft ValidationException`() {
         nonFiniteValues.forEach { value ->
-            assertFailsWith<ValidationException> { calmRide.copy(avgAcceleration = value).validate() }
+            assertFailsWith<ValidationException> { calmRide.copy(avgAcceleration = value).validate(LONG_RIDE_SECONDS) }
         }
     }
 
     @Test
     fun `NaN of oneindig in de gemiddelde deceleratie geeft ValidationException`() {
         nonFiniteValues.forEach { value ->
-            assertFailsWith<ValidationException> { calmRide.copy(avgDeceleration = value).validate() }
+            assertFailsWith<ValidationException> { calmRide.copy(avgDeceleration = value).validate(LONG_RIDE_SECONDS) }
         }
+    }
+
+    @Test
+    fun `afstand van precies 70 meter per verstreken seconde is geldig`() {
+        calmRide.copy(distanceM = 100 * MAX_SPEED_M_PER_S).validate(100.0)
+    }
+
+    @Test
+    fun `afstand boven 70 meter per verstreken seconde geeft ValidationException`() {
+        assertFailsWith<ValidationException> { calmRide.copy(distanceM = 100 * MAX_SPEED_M_PER_S + 1).validate(100.0) }
+    }
+
+    @Test
+    fun `afstand zonder verstreken tijd geeft ValidationException`() {
+        assertFailsWith<ValidationException> { calmRide.validate(0.0) }
     }
 }
 
@@ -296,6 +322,17 @@ class RideServiceTest {
 
         assertEquals(RideStatus.COMPLETED, finished.status)
         assertEquals(12, finished.bonusPoints)
+    }
+
+    @Test
+    fun `rit afronden met meer afstand dan in de verstreken tijd kan geeft ValidationException en de rit blijft lopen`() = runBlocking {
+        val justStartedRepository = FakeRideRepository(reservation, startedAgo = Duration.ZERO)
+        val justStartedService = RideService(justStartedRepository, FakeRideReservationRepository(reservation))
+        val ride = justStartedService.startRide(RESERVATION_ID, RENTER_ID)
+
+        assertFailsWith<ValidationException> { justStartedService.finishRide(ride.id, RENTER_ID, calmRide) }
+        assertEquals(RideStatus.IN_PROGRESS, justStartedRepository.getRideById(ride.id)?.status)
+        assertTrue(justStartedRepository.finishRequests.isEmpty())
     }
 
     @Test
@@ -514,6 +551,7 @@ class RideRoutesTest {
         val started = client.startRide(reservation.id, token)
         val secondStart = client.startRide(reservation.id, token)
         val rideId = started.body<Ride>().id
+        startedAnHourAgo(rideId)
         val finished = client.finishRide(rideId, token)
         val secondFinish = client.finishRide(rideId, token)
 
@@ -528,6 +566,7 @@ class RideRoutesTest {
         val token = client.login(otherUserId)
         val reservation = activeSeedReservation(1, otherUserId)
         val rideId = client.startRide(reservation.id, token).body<Ride>().id
+        startedAnHourAgo(rideId)
 
         val response = client.finishRide(rideId, token)
 
@@ -544,6 +583,18 @@ class RideRoutesTest {
         val rideId = client.startRide(reservation.id, token).body<Ride>().id
 
         val response = client.finishRide(rideId, token, calmRide.copy(longitude = 181.0))
+
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertEquals(RideStatus.IN_PROGRESS, ExposedRideRepository().getRideById(rideId)?.status)
+    }
+
+    @Test
+    fun `rit direct na de start afronden met 12,5 km geeft 400 en de rit blijft lopen`() = e2eTest { client ->
+        val token = client.login(otherUserId)
+        val reservation = activeSeedReservation(1, otherUserId)
+        val rideId = client.startRide(reservation.id, token).body<Ride>().id
+
+        val response = client.finishRide(rideId, token)
 
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals(RideStatus.IN_PROGRESS, ExposedRideRepository().getRideById(rideId)?.status)
@@ -569,6 +620,7 @@ class RideRoutesTest {
         val token = client.login(otherUserId)
         val reservation = activeSeedReservation(1, otherUserId)
         val rideId = client.startRide(reservation.id, token).body<Ride>().id
+        startedAnHourAgo(rideId)
         client.finishRide(rideId, token)
 
         val secondRide = client.startRide(reservation.id, token)
@@ -619,6 +671,7 @@ class RideRoutesTest {
         val token = client.login(otherUserId)
         val reservation = activeSeedReservation(1, otherUserId)
         val rideId = client.startRide(reservation.id, token).body<Ride>().id
+        startedAnHourAgo(rideId)
         client.finishRide(rideId, token)
 
         val response = client.get("/rides/active") { bearerAuth(token) }

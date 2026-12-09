@@ -108,6 +108,7 @@ class UserRoutesTest {
             1, OTHER_USER_ID, now - 1.hours, now + 1.hours, ReservationStatus.CONFIRMED, 89.0
         )!!
         val ride = client.post("/reservations/${reservation.id}/rides") { bearerAuth(token) }.body<Ride>()
+        startedAnHourAgo(ride.id)
 
         client.patch("/rides/${ride.id}/finish") {
             bearerAuth(token)
