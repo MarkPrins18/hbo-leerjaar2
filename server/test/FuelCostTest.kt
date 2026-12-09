@@ -12,7 +12,6 @@ import models.gemini.CarCostEstimate
 import repositories.*
 import contracts.responses.FuelCostResponse
 import services.*
-import kotlin.math.round
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -168,10 +167,10 @@ class FuelCostCalculationTest {
     }
 
     @Test
-    fun `kosten worden afgerond op 2 decimalen`() {
-        val cost = calculateFuelCost(iceCar(consumption = 7.3), 33.3).estimatedCost
+    fun `een halve cent wordt naar boven afgerond`() {
+        val cost = calculateFuelCost(iceCar(FuelType.LPG, consumption = 10.0), 1.0).estimatedCost
 
-        assertEquals(round(cost * 100) / 100, cost)
+        assertEquals(0.09, cost)
     }
 
     @Test
