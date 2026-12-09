@@ -98,7 +98,9 @@ private class FakeRideRepository(vararg reservations: Reservation, private val s
         rides.any { it.status == RideStatus.IN_PROGRESS && reservations[it.reservationId]?.carId == carId }
 
     override suspend fun startRideIfNoneInProgress(reservationId: Int, startTime: Instant): Ride? {
-        if (carHasRideInProgress(reservations[reservationId]?.carId)) return null
+        val reservation = reservations[reservationId]
+        if (carHasRideInProgress(reservation?.carId)) return null
+        if (reservation != null && getRideInProgressByUserId(reservation.userId) != null) return null
         return Ride(rides.size + 1, reservationId, startTime, null, RideStatus.IN_PROGRESS, null, null, null, null)
             .also { rides += it }
     }
@@ -272,6 +274,18 @@ class RideServiceTest {
 
         assertFailsWith<ConflictException> { sharedCarService.startRide(OTHER_RESERVATION_ID, OTHER_USER_ID) }
         assertEquals(false, sharedCarRepository.hasRideInProgress(OTHER_RESERVATION_ID))
+    }
+
+    @Test
+    fun `rit starten terwijl de huurder al rijdt met een andere auto geeft ConflictException`() = runBlocking {
+        val first = activeReservation()
+        val second = activeReservation(OTHER_RESERVATION_ID).copy(carId = CAR_ID + 1)
+        val twoCarsRepository = FakeRideRepository(first, second)
+        val twoCarsService = RideService(twoCarsRepository, FakeRideReservationRepository(first, second))
+        twoCarsService.startRide(RESERVATION_ID, RENTER_ID)
+
+        assertFailsWith<ConflictException> { twoCarsService.startRide(OTHER_RESERVATION_ID, RENTER_ID) }
+        assertEquals(false, twoCarsRepository.hasRideInProgress(OTHER_RESERVATION_ID))
     }
 
     // ---------- finishRide ----------
@@ -455,6 +469,20 @@ class RideRoutesTest {
 
         assertEquals(HttpStatusCode.Conflict, response.status)
         assertEquals(emptyList<Ride>(), client.get("/rides") { bearerAuth(token) }.body<List<Ride>>())
+    }
+
+    @Test
+    fun `tweede rit starten met een andere auto terwijl de huurder nog rijdt geeft 409`() = e2eTest { client ->
+        val token = client.login(otherUserId)
+        val first = activeSeedReservation(1, otherUserId)
+        val second = activeSeedReservation(3, otherUserId)
+        val started = client.startRide(first.id, token)
+
+        val response = client.startRide(second.id, token)
+
+        assertEquals(HttpStatusCode.Created, started.status)
+        assertEquals(HttpStatusCode.Conflict, response.status)
+        assertEquals(listOf(started.body<Ride>().id), client.get("/rides") { bearerAuth(token) }.body<List<Ride>>().map { it.id })
     }
 
     // ---------- PATCH /rides/{id}/finish ----------

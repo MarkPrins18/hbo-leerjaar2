@@ -5,6 +5,7 @@ import contracts.models.Ride
 import contracts.models.ReservationStatus
 import contracts.models.RideStatus
 import contracts.requests.RideFinishRequest
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -18,6 +19,7 @@ import org.jetbrains.exposed.v1.jdbc.update
 import tables.CarTable
 import tables.ReservationTable
 import tables.RideTable
+import tables.UserTable
 import kotlin.time.Instant
 
 class ExposedRideRepository : RideRepository {
@@ -27,17 +29,16 @@ class ExposedRideRepository : RideRepository {
             .where { ReservationTable.id eq reservationId }
             .singleOrNull()?.get(ReservationTable.carId)
             ?: return@suspendTransaction null
-        // Car first, then reservation: the same lock order as createReservationIfAvailable
+        // Car first, then reservation (the lock order of createReservationIfAvailable), then user
         CarTable.selectAll().where { CarTable.id eq carId }.forUpdate().toList()
         val reservation = ReservationTable.selectAll().where { ReservationTable.id eq reservationId }.forUpdate().single()
         // Checked again under the lock: a finish in between may have completed the reservation
         if (reservation[ReservationTable.status] != ReservationStatus.CONFIRMED) return@suspendTransaction null
+        val userId = reservation[ReservationTable.userId]
+        UserTable.selectAll().where { UserTable.id eq userId }.forUpdate().toList()
 
-        val carHasRideInProgress = !RideTable.innerJoin(ReservationTable, { RideTable.reservationId }, { ReservationTable.id })
-            .selectAll()
-            .where { (ReservationTable.carId eq carId) and (RideTable.status eq RideStatus.IN_PROGRESS) }
-            .empty()
-        if (carHasRideInProgress) return@suspendTransaction null
+        if (hasRideInProgress(ReservationTable.carId eq carId)) return@suspendTransaction null
+        if (hasRideInProgress(ReservationTable.userId eq userId)) return@suspendTransaction null
 
         val inserted = RideTable.insert {
             it[RideTable.reservationId] = reservationId
@@ -47,6 +48,12 @@ class ExposedRideRepository : RideRepository {
         val id = inserted[RideTable.id]
         RideTable.selectAll().where { RideTable.id eq id }.single().toRide()
     }
+
+    private fun hasRideInProgress(reservationFilter: Op<Boolean>): Boolean =
+        !RideTable.innerJoin(ReservationTable, { RideTable.reservationId }, { ReservationTable.id })
+            .selectAll()
+            .where { reservationFilter and (RideTable.status eq RideStatus.IN_PROGRESS) }
+            .empty()
 
     override suspend fun getRideById(rideId: Int): Ride? = suspendTransaction {
         RideTable.selectAll().where { RideTable.id eq rideId }.singleOrNull()?.toRide()
