@@ -32,7 +32,7 @@ data class CarCostUiState(
         get() = distanceKm.toKmOrNull() != null
 }
 
-private fun String.toKmOrNull(): Double? = toDecimalOrNull()?.takeIf { it > 0 }
+private fun String.toKmOrNull(): Double? = toDecimalOrNull()?.takeIf { it > 0 && it <= 1_000_000 }
 
 class CarCostViewModel(
     private val carId: Int,
