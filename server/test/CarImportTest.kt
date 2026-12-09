@@ -105,7 +105,8 @@ private class FakeImportUserRepository(private vararg val userIds: Int) : UserRe
 
 private class FakeVehicleRegistry(
     private val vehicle: RdwVehicleDto? = rdwVehicle(),
-    private val fail: Boolean = false
+    private val fail: Boolean = false,
+    private val fuels: List<RdwFuelDto> = listOf(rdwFuel())
 ) : VehicleRegistry {
     var calls = 0
 
@@ -117,7 +118,7 @@ private class FakeVehicleRegistry(
 
     override suspend fun getFuel(licensePlate: String): List<RdwFuelDto> {
         calls++
-        return listOf(rdwFuel())
+        return fuels
     }
 }
 
@@ -259,7 +260,17 @@ class CarImportServiceTest {
     }
 
     @Test
-    fun `eigen ApiException binnen een externe aanroep blijft behouden`() = runBlocking {
+    fun `benzineauto met accucapaciteit geeft ValidationException`() = runBlocking {
+        val petrol = RdwFuelDto(LICENSE_PLATE, "1", "Benzine", "6.5")
+        val service = service(FakeVehicleRegistry(fuels = listOf(petrol)))
+        val request = CarDto(licensePlate = LICENSE_PLATE, tankCapacityL = 50.0, automaticTransmission = false, batteryCapacityKWh = 75.0)
+
+        assertFailsWith<ValidationException> { service.importCar(request, USER_ID) }
+        assertEquals(1, carRepository.cars.size)
+    }
+
+    @Test
+    fun `eigen ApiException binnen een externe aanroep blijft behouden`()= runBlocking {
         assertFailsWith<UnprocessableException> {
             callExternal<Unit>("RDW") { throw UnprocessableException("Onbekend kenteken") }
         }

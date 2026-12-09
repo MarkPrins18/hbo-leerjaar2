@@ -80,24 +80,40 @@ private fun checkLicensePlate(licensePlate: String) {
     }
 }
 
-private fun CarChangeDto.checkFieldsMatchSubtype(car: Car) {
-    val iceFieldsChanged = fuelType != null || tankCapacityL != null || automaticTransmission != null
-    val bevFieldsChanged = batteryCapacityKWh != null
-    val fcevFieldsChanged = tankCapacityKgH2 != null
-
-    val invalid = when (car) {
-        is ICECar -> bevFieldsChanged || fcevFieldsChanged
-        is BEVCar -> iceFieldsChanged || fcevFieldsChanged
-        is FCEVCar -> iceFieldsChanged || bevFieldsChanged
-    }
+/** The car type is only known after the RDW lookup, so this runs on the mapped [car]. */
+fun CarDto.validateFieldsMatchSubtype(car: Car) {
+    val invalid = car.hasFieldsOfOtherSubtype(
+        iceFields = tankCapacityL != null || automaticTransmission != null,
+        bevFields = batteryCapacityKWh != null,
+        fcevFields = tankCapacityKgH2 != null
+    )
     if (invalid) {
-        val type = when (car) {
-            is ICECar -> "ICE"
-            is BEVCar -> "BEV"
-            is FCEVCar -> "FCEV"
-        }
-        throw ValidationException("Deze velden kunnen niet worden aangepast voor een $type-auto")
+        throw ValidationException("Deze velden horen niet bij een ${car.subtypeName()}-auto")
     }
+}
+
+private fun CarChangeDto.checkFieldsMatchSubtype(car: Car) {
+    val invalid = car.hasFieldsOfOtherSubtype(
+        iceFields = fuelType != null || tankCapacityL != null || automaticTransmission != null,
+        bevFields = batteryCapacityKWh != null,
+        fcevFields = tankCapacityKgH2 != null
+    )
+    if (invalid) {
+        throw ValidationException("Deze velden kunnen niet worden aangepast voor een ${car.subtypeName()}-auto")
+    }
+}
+
+private fun Car.hasFieldsOfOtherSubtype(iceFields: Boolean, bevFields: Boolean, fcevFields: Boolean): Boolean =
+    when (this) {
+        is ICECar -> bevFields || fcevFields
+        is BEVCar -> iceFields || fcevFields
+        is FCEVCar -> iceFields || bevFields
+    }
+
+private fun Car.subtypeName(): String = when (this) {
+    is ICECar -> "ICE"
+    is BEVCar -> "BEV"
+    is FCEVCar -> "FCEV"
 }
 
 /** RDW values that don't fit the database columns are the RDW data's fault, not the client's. */
