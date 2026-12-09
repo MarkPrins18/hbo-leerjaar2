@@ -21,6 +21,7 @@ import services.ExternalServiceException
 import services.ResourceNotFoundException
 import services.UnprocessableException
 import services.ValidationException
+import services.callExternal
 import services.validate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -255,6 +256,14 @@ class CarImportServiceTest {
 
         assertFailsWith<ExternalServiceException> { service.importCar(importRequest(), USER_ID) }
         assertEquals(1, carRepository.cars.size)
+    }
+
+    @Test
+    fun `eigen ApiException binnen een externe aanroep blijft behouden`() = runBlocking {
+        assertFailsWith<UnprocessableException> {
+            callExternal<Unit>("RDW") { throw UnprocessableException("Onbekend kenteken") }
+        }
+        Unit
     }
 
     @Test

@@ -27,6 +27,8 @@ internal suspend fun <T> callExternal(service: String, block: suspend () -> T): 
         block()
     } catch (exception: CancellationException) {
         throw exception
+    } catch (exception: ApiException) {
+        throw exception
     } catch (exception: Exception) {
         throw ExternalServiceException("De $service API is niet bereikbaar of gaf een ongeldig antwoord", exception)
     }
