@@ -2,6 +2,7 @@ import clients.VehicleRegistry
 import contracts.requests.CarChangeDto
 import contracts.requests.CarDto
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import mappers.normalizeLicensePlate
 import mappers.toCar
 import contracts.models.BEVCar
@@ -189,6 +190,30 @@ class RdwCarMapperTest {
     @Test
     fun `niet-ondersteunde brandstof geeft UnprocessableException`() {
         assertFailsWith<UnprocessableException> { toCar(fuel("1", "CNG")) }
+    }
+
+    @Test
+    fun `ontbrekend RDW-veld geeft UnprocessableException`() {
+        val vehicles = listOf(
+            rdwVehicle().copy(brand = null),
+            rdwVehicle().copy(model = null),
+            rdwVehicle().copy(color = null),
+            rdwVehicle().copy(vehicleType = null),
+            rdwVehicle().copy(firstAdmissionDate = null)
+        )
+
+        for (vehicle in vehicles) {
+            assertFailsWith<UnprocessableException> {
+                vehicle.toCar(listOf(fuel("1", "Benzine")), id = 1, userId = USER_ID, trim = null, tankCapacityL = 50.0, automaticTransmission = false)
+            }
+        }
+    }
+
+    @Test
+    fun `RDW-antwoord zonder merk wordt nog ingelezen`() {
+        val vehicle = Json.decodeFromString<RdwVehicleDto>("""{"kenteken": "$LICENSE_PLATE"}""")
+
+        assertEquals(null, vehicle.brand)
     }
 }
 
