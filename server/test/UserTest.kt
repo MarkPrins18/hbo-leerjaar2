@@ -1,5 +1,6 @@
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
@@ -12,7 +13,6 @@ import contracts.models.ReservationStatus
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
 import models.User
-import repositories.RideRepository
 import repositories.UserRepository
 import contracts.models.Ride
 import contracts.requests.RideFinishRequest
@@ -24,14 +24,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Instant
 
 // ==================== Test data ====================
 
 private const val USER_ID = 1
 private const val OTHER_USER_ID = 2
 
-private fun testUser(id: Int = USER_ID) = User(id, "eigenaar$id@carshare.nl", "hash")
+private fun testUser(id: Int = USER_ID, bonusPoints: Int = 0) = User(id, "eigenaar$id@carshare.nl", "hash", bonusPoints)
 
 // ==================== Fakes ====================
 
@@ -47,28 +46,15 @@ private class FakeUserRepository(vararg users: User) : UserRepository {
     override suspend fun create(email: String, passwordHash: String): User = TODO()
 }
 
-private class FakeUserRideRepository(private val bonusPoints: Map<Int, Int>) : RideRepository {
-    override suspend fun getTotalBonusPointsByUserId(userId: Int): Int = bonusPoints[userId] ?: 0
-
-    override suspend fun startRideIfNoneInProgress(reservationId: Int, startTime: Instant): Ride? = TODO()
-    override suspend fun getRideById(rideId: Int): Ride? = TODO()
-    override suspend fun getRideInProgressByUserId(userId: Int): Ride? = TODO()
-    override suspend fun getRidesByUserId(userId: Int): List<Ride> = TODO()
-    override suspend fun finishRide(id: Int, endTime: Instant, request: RideFinishRequest, bonusPoints: Int): Ride? = TODO()
-}
-
 // ==================== 2. Service: UserService ====================
 
 class UserServiceTest {
-    private val service = UserService(
-        FakeUserRepository(testUser(), testUser(OTHER_USER_ID)),
-        FakeUserRideRepository(mapOf(USER_ID to 48))
-    )
+    private val service = UserService(FakeUserRepository(testUser(bonusPoints = 48), testUser(OTHER_USER_ID)))
 
     // ---------- getUserResponse ----------
 
     @Test
-    fun `gebruiker ophalen geeft id, e-mail en het saldo uit de repository`() = runBlocking {
+    fun `gebruiker ophalen geeft id, e-mail en het opgeslagen saldo`() = runBlocking {
         assertEquals(UserResponse(USER_ID, "eigenaar$USER_ID@carshare.nl", 48), service.getUserResponse(USER_ID))
     }
 
@@ -105,7 +91,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `saldo is de som van de bonuspunten van de afgeronde seedritten`() = e2eTest { client ->
+    fun `saldo van de seedgebruiker is de som van de bonuspunten van zijn afgeronde seedritten`() = e2eTest { client ->
         // Seed: user 3 has ride 1 with 48 points, user 1 ride 2 with 0 points
         val token = client.login(3)
 
@@ -130,6 +116,30 @@ class UserRoutesTest {
         }
         val me = client.get("/users/me") { bearerAuth(token) }.body<UserResponse>()
 
+        assertEquals(12, me.bonusPoints)
+    }
+
+    @Test
+    fun `saldo blijft staan nadat de auto van de afgeronde rit is verwijderd`() = e2eTest { client ->
+        // Seed: car 1 belongs to user 1; deleting it also deletes its completed rides
+        val token = client.login(OTHER_USER_ID)
+        val ownerToken = client.login(USER_ID)
+        val now = Clock.System.now()
+        val reservation = ExposedReservationRepository().createReservationIfAvailable(
+            1, OTHER_USER_ID, now - 1.hours, now + 1.hours, ReservationStatus.CONFIRMED, 89.0
+        )!!
+        val ride = ExposedRideRepository().startRideIfNoneInProgress(reservation.id, now - 1.hours)!!
+        client.patch("/rides/${ride.id}/finish") {
+            bearerAuth(token)
+            contentType(ContentType.Application.Json)
+            setBody(RideFinishRequest(12_500.0, 1.0, 1.0, 51.5853, 4.7946))
+        }
+
+        val deleted = client.delete("/cars/1") { bearerAuth(ownerToken) }
+        val me = client.get("/users/me") { bearerAuth(token) }.body<UserResponse>()
+
+        assertEquals(HttpStatusCode.NoContent, deleted.status)
+        assertEquals(emptyList<Ride>(), client.get("/rides") { bearerAuth(token) }.body<List<Ride>>())
         assertEquals(12, me.bonusPoints)
     }
 

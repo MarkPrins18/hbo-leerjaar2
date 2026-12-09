@@ -17,6 +17,7 @@ Bewuste keuzes. Alleen wijzigen op basis van instructies.
 ## Auto verwijderen alleen als hij niet in gebruik is
 **Keuze:** `deleteCar` in de repository vergrendelt eerst de car-rij en de reserveringen van die auto met `forUpdate()` en controleert in dezelfde transactie of er een PENDING/CONFIRMED reservering is die nog niet voorbij is, of een rit IN_PROGRESS. Zo ja, dan geeft hij `false` en wist hij niets; de service maakt daar een 409 van. Afgeronde, geannuleerde en verlopen reserveringen en ritten worden wel mee verwijderd.
 **Waarom:** Dezelfde locks als reserveren (car-rij) en rit starten (reserveringsrij), dus er kan tussen controle en verwijderen geen reservering of rit bijkomen. Anders zou de eigenaar data van huurders wissen.
+**Bonuspunten:** Het saldo staat in `users.bonus_points` en gaat omhoog in de transactie die de rit afrondt (`finishRide`); het wordt niet live opgeteld uit de ritten. Zo blijft het saldo van de huurder staan als de auto met zijn afgeronde ritten wordt verwijderd. De seeddata in `users.sql` moet daarom gelijk blijven aan de som van de afgeronde ritten in `ride.sql`.
 
 ## Auto's en posities openbaar, routelink alleen na inloggen
 **Keuze:** `GET /cars`, `GET /cars/{id}` en `GET /cars/map` (alle auto's met positie en prijs) werken zonder inloggen. `GET /cars/{carId}/maps` (Google Maps-routelink naar de auto) vereist inloggen, maar controleert niet op eigenaar of reservering.

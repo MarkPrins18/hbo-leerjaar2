@@ -246,7 +246,7 @@ class ContractSerializationTest {
 
     @Test
     fun `UserResponse bevat alleen id, email en bonusPoints`() {
-        val response = User(1, "a@b.nl", "hash").toResponse(bonusPoints = 48)
+        val response = User(1, "a@b.nl", "hash", bonusPoints = 48).toResponse()
 
         val obj = DefaultJson.parseToJsonElement(DefaultJson.encodeToString(response)).jsonObject
 

@@ -89,8 +89,6 @@ private class FakeRideRepository(vararg reservations: Reservation, private val s
     override suspend fun getRidesByUserId(userId: Int): List<Ride> =
         rides.filter { reservations[it.reservationId]?.userId == userId }.sortedByDescending { it.startTime }
 
-    override suspend fun getTotalBonusPointsByUserId(userId: Int): Int = TODO()
-
     fun hasRideInProgress(reservationId: Int): Boolean =
         rides.any { it.reservationId == reservationId && it.status == RideStatus.IN_PROGRESS }
 
