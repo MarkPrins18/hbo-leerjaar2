@@ -1,0 +1,15 @@
+package nl.carsharing.app.ui.util
+
+import androidx.compose.runtime.Composable
+import nl.carsharing.app.data.ThemeMode
+
+/** What `shared` cannot do in common code; implemented in androidApp and iosApp and passed to App(). */
+interface PlatformSettings {
+    /** Shows [content] in [languageCode] (null = the language of the device). */
+    @Composable
+    fun ProvideLanguage(languageCode: String?, content: @Composable () -> Unit)
+
+    /** Makes the status bar icons readable on the app theme when it differs from the device theme. */
+    @Composable
+    fun SystemBarsEffect(themeMode: ThemeMode, dark: Boolean)
+}

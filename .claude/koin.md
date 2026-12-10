@@ -31,7 +31,7 @@ Alle Koin-registratie staat hier, per feature één bestand:
 
 | Bestand | Inhoud |
 |---|---|
-| `AppModules.kt` | `coreModule` (`HttpClient`, `Session`) en `val appModules = listOf(coreModule, authModule, …)` |
+| `AppModules.kt` | `coreModule` (`HttpClient`, `Session`, `AppSettingsRepository`) en `val appModules = listOf(coreModule, authModule, …)` |
 | `AuthModule.kt` | `authModule`: `AuthRepository` + `LoginViewModel` + `RegisterViewModel` |
 | `CarModule.kt` | `carModule`: `CarRepository` + `HomeViewModel`, `CarDetailViewModel`, `MyCarsViewModel`, `AddCarViewModel`, `EditCarViewModel`, `CarCostViewModel` |
 | `<Feature>Module.kt` | `<feature>Module`: repository + ViewModels van die feature |
