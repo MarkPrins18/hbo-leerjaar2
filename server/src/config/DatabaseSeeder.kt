@@ -23,35 +23,31 @@ fun Application.seedIfNeeded() {
 
     if (!seedData) return
 
-    try {
-        transaction {
-            if (allTables.all { it.selectAll().empty() }) {
-                for (path in seedFilePaths) {
-                    val seedFile = object {}.javaClass.getResource(path)
-                        ?: error("Seed bestand '$path' niet gevonden.")
+    transaction {
+        if (allTables.all { it.selectAll().empty() }) {
+            for (path in seedFilePaths) {
+                val seedFile = object {}.javaClass.getResource(path)
+                    ?: error("Seed bestand '$path' niet gevonden.")
 
-                    seedFile.readText()
-                        .split(";")
-                        .map(String::trim)
-                        .filter(String::isNotEmpty)
-                        .forEach { statement ->
-                            exec(statement)
-                        }
-                }
-
-                val photoStorage = photoStorage()
-                PhotoTable.select(PhotoTable.fileName).forEach { row ->
-                    val fileName = row[PhotoTable.fileName]
-                    val photoFile = object {}.javaClass.getResource("/data/seed/photos/$fileName")
-                        ?: error("Seed foto '$fileName' niet gevonden.")
-
-                    photoStorage.save(fileName, photoFile.readBytes())
-                }
-
-                log.info("Seed data succesvol toegevoegd.")
+                seedFile.readText()
+                    .split(";")
+                    .map(String::trim)
+                    .filter(String::isNotEmpty)
+                    .forEach { statement ->
+                        exec(statement)
+                    }
             }
+
+            val photoStorage = photoStorage()
+            PhotoTable.select(PhotoTable.fileName).forEach { row ->
+                val fileName = row[PhotoTable.fileName]
+                val photoFile = object {}.javaClass.getResource("/data/seed/photos/$fileName")
+                    ?: error("Seed foto '$fileName' niet gevonden.")
+
+                photoStorage.save(fileName, photoFile.readBytes())
+            }
+
+            log.info("Seed data succesvol toegevoegd.")
         }
-    } catch (exception: Exception) {
-        log.error("Seed data toevoegen mislukt.", exception)
     }
 }

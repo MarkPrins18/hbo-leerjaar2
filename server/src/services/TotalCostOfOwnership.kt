@@ -2,7 +2,6 @@ package services
 
 import contracts.models.Car
 import contracts.responses.TcoResponse
-import kotlin.math.round
 
 const val DEFAULT_ANNUAL_KM = 15_000.0
 private const val QUARTERS_PER_YEAR = 4
@@ -25,5 +24,3 @@ fun calculateTco(car: Car, annualKm: Double): TcoResponse {
         monthlyTotal = roundToCents(annualTotal / MONTHS_PER_YEAR)
     )
 }
-
-private fun roundToCents(amount: Double): Double = round(amount * 100) / 100

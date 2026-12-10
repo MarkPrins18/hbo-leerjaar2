@@ -4,6 +4,7 @@ import repositories.CarRepository
 import contracts.requests.*
 import contracts.models.*
 import config.PhotoStorage
+import models.Location
 import repositories.LocationRepository
 import repositories.PhotoRepository
 import repositories.RentalTermsRepository
@@ -59,29 +60,29 @@ class CarService(
     suspend fun getCars(filter: CarFilter): List<Car> {
         filter.validate()
 
-        val cars = getAvailableCars(filter)
-        if (filter.maxDistanceKm == null && filter.maxPrice == null) return cars
-
-        val locationsByCarId = locationRepository.getLatestLocationsByCarId()
-        val rentalTermsByCarId = getRentalTermsByCarId()
-        return cars.filter { car -> filter.matches(locationsByCarId[car.id], rentalTermsByCarId[car.id]) }
+        if (filter.maxDistanceKm == null && filter.maxPrice == null) return getAvailableCars(filter)
+        return getMatchingCars(filter).map { it.car }
     }
 
-    /** One query for all latest locations and one for all rental terms, not one per car. */
     suspend fun getCarMap(filter: CarFilter): List<CarMapResponse> {
         filter.validate()
 
-        val cars = getAvailableCars(filter)
-        val locationsByCarId = locationRepository.getLatestLocationsByCarId()
-        val rentalTermsByCarId = getRentalTermsByCarId()
-        return cars.mapNotNull { car ->
-            val location = locationsByCarId[car.id]
-            val rentalTerms = rentalTermsByCarId[car.id]
-            if (!filter.matches(location, rentalTerms)) return@mapNotNull null
-
+        return getMatchingCars(filter).map { (car, location, rentalTerms) ->
             CarMapResponse(car, location?.latitude, location?.longitude, rentalTerms?.pricePerDay)
         }
     }
+
+    /** One query for all latest locations and one for all rental terms, not one per car. */
+    private suspend fun getMatchingCars(filter: CarFilter): List<MatchingCar> {
+        val cars = getAvailableCars(filter)
+        val locationsByCarId = locationRepository.getLatestLocationsByCarId()
+        val rentalTermsByCarId = getRentalTermsByCarId()
+        return cars
+            .map { car -> MatchingCar(car, locationsByCarId[car.id], rentalTermsByCarId[car.id]) }
+            .filter { filter.matches(it.location, it.rentalTerms) }
+    }
+
+    private data class MatchingCar(val car: Car, val location: Location?, val rentalTerms: RentalTerms?)
 
     private suspend fun getRentalTermsByCarId(): Map<Int, RentalTerms> =
         rentalTermsRepository.getAllRentalTerms().associateBy { it.carId }

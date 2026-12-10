@@ -34,6 +34,7 @@ class CarImportService(
             consumptionCombined = request.consumptionCombined,
             roadTaxPerQuarter = request.roadTaxPerQuarter
         )
+        request.validateFieldsMatchSubtype(car)
         car.validateRdwData()
         return carRepository.createCar(car)
     }

@@ -37,6 +37,7 @@ class ExposedUserRepository : UserRepository {
     private fun ResultRow.toUser() = User(
         id = this[UserTable.id],
         email = this[UserTable.email],
-        passwordHash = this[UserTable.passwordHash]
+        passwordHash = this[UserTable.passwordHash],
+        bonusPoints = this[UserTable.bonusPoints]
     )
 }

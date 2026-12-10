@@ -2,6 +2,7 @@ import clients.VehicleRegistry
 import contracts.requests.CarChangeDto
 import contracts.requests.CarDto
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import mappers.normalizeLicensePlate
 import mappers.toCar
 import contracts.models.BEVCar
@@ -20,6 +21,7 @@ import services.ExternalServiceException
 import services.ResourceNotFoundException
 import services.UnprocessableException
 import services.ValidationException
+import services.callExternal
 import services.validate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -103,7 +105,8 @@ private class FakeImportUserRepository(private vararg val userIds: Int) : UserRe
 
 private class FakeVehicleRegistry(
     private val vehicle: RdwVehicleDto? = rdwVehicle(),
-    private val fail: Boolean = false
+    private val fail: Boolean = false,
+    private val fuels: List<RdwFuelDto> = listOf(rdwFuel())
 ) : VehicleRegistry {
     var calls = 0
 
@@ -115,7 +118,7 @@ private class FakeVehicleRegistry(
 
     override suspend fun getFuel(licensePlate: String): List<RdwFuelDto> {
         calls++
-        return listOf(rdwFuel())
+        return fuels
     }
 }
 
@@ -190,6 +193,30 @@ class RdwCarMapperTest {
     fun `niet-ondersteunde brandstof geeft UnprocessableException`() {
         assertFailsWith<UnprocessableException> { toCar(fuel("1", "CNG")) }
     }
+
+    @Test
+    fun `ontbrekend RDW-veld geeft UnprocessableException`() {
+        val vehicles = listOf(
+            rdwVehicle().copy(brand = null),
+            rdwVehicle().copy(model = null),
+            rdwVehicle().copy(color = null),
+            rdwVehicle().copy(vehicleType = null),
+            rdwVehicle().copy(firstAdmissionDate = null)
+        )
+
+        for (vehicle in vehicles) {
+            assertFailsWith<UnprocessableException> {
+                vehicle.toCar(listOf(fuel("1", "Benzine")), id = 1, userId = USER_ID, trim = null, tankCapacityL = 50.0, automaticTransmission = false)
+            }
+        }
+    }
+
+    @Test
+    fun `RDW-antwoord zonder merk wordt nog ingelezen`() {
+        val vehicle = Json.decodeFromString<RdwVehicleDto>("""{"kenteken": "$LICENSE_PLATE"}""")
+
+        assertEquals(null, vehicle.brand)
+    }
 }
 
 // ==================== 2. Service: CarImportService ====================
@@ -230,6 +257,24 @@ class CarImportServiceTest {
 
         assertFailsWith<ExternalServiceException> { service.importCar(importRequest(), USER_ID) }
         assertEquals(1, carRepository.cars.size)
+    }
+
+    @Test
+    fun `benzineauto met accucapaciteit geeft ValidationException`() = runBlocking {
+        val petrol = RdwFuelDto(LICENSE_PLATE, "1", "Benzine", "6.5")
+        val service = service(FakeVehicleRegistry(fuels = listOf(petrol)))
+        val request = CarDto(licensePlate = LICENSE_PLATE, tankCapacityL = 50.0, automaticTransmission = false, batteryCapacityKWh = 75.0)
+
+        assertFailsWith<ValidationException> { service.importCar(request, USER_ID) }
+        assertEquals(1, carRepository.cars.size)
+    }
+
+    @Test
+    fun `eigen ApiException binnen een externe aanroep blijft behouden`()= runBlocking {
+        assertFailsWith<UnprocessableException> {
+            callExternal<Unit>("RDW") { throw UnprocessableException("Onbekend kenteken") }
+        }
+        Unit
     }
 
     @Test
