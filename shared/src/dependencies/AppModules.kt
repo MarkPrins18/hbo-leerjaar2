@@ -12,4 +12,4 @@ val coreModule = module {
     singleOf(::AppSettingsRepository)
 }
 
-val appModules = listOf(coreModule, authModule, carModule)
+val appModules = listOf(coreModule, authModule, carModule, reservationModule, rideModule)

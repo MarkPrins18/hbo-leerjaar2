@@ -172,7 +172,7 @@ val uiState: StateFlow<MyCarsUiState>
 - Geen Compose-state (`mutableStateOf`) in de ViewModel, alleen `StateFlow` (slides les 10 dia 7; `koin.md` don't 8).
 - De ViewModel zet geen tekst om: geen `getString`/`stringResource`. Teksten blijven `StringResource` in de UiState en het scherm zet ze om, zodat ze meewisselen met de taal (slides les 10 dia 7: ViewModel vrij van Compose; projectkeuze). Heeft de ViewModel een taalafhankelijke waarde nodig, dan geeft het scherm die mee via `parametersOf`. Toegepast: het decimaalteken voor het formulier van `EditCarViewModel` (`koin.md` stap 5).
 - ViewModels halen data uit een **repository** (`api/`, `api.md`), nooit uit `sample/`. Voorbeelddata (`shared/src/sample/`, `components.md`) is voor previews; een ViewModel gebruikt hem alleen zolang zijn feature nog niet is omgezet (`// TODO backend`).
-- Omgezet naar de server (voorbeeld voor de rest): `CarDetailViewModel` (Loading/Success/Error), `MyCarsViewModel` (met `deleteStatus`), `AddCarViewModel` (formulier + `submit`) en `EditCarViewModel` (eerst laden, dan formulier, met `SavedStateHandle`) en `CarCostViewModel` (blokken met elk een `LoadState`). `HomeViewModel` (invoer + resultaat als `LoadState`, zoekterm gefilterd in de ViewModel). TODO: Reservation, MyReservations, ActiveRide en RideHistory gebruiken nog rememberSaveable + voorbeelddata; tot ze zijn omgezet zijn ze geen voorbeeld.
+- Omgezet naar de server (voorbeeld voor de rest): `CarDetailViewModel` (Loading/Success/Error), `MyCarsViewModel` (met `deleteStatus`), `AddCarViewModel` (formulier + `submit`) en `EditCarViewModel` (eerst laden, dan formulier, met `SavedStateHandle`) en `CarCostViewModel` (blokken met elk een `LoadState`). `HomeViewModel` (invoer + resultaat als `LoadState`, zoekterm gefilterd in de ViewModel). Reservation, MyReservations, ActiveRide en RideHistory hebben een ViewModel met `load()`/`attempt` (sectie 4) en staan als referentie in de repo.
 
 ## 4. Netwerkrequests
 VM zet `Loading` → repository in `viewModelScope.launch` → `Success`/`Error` (Dave Leeds; slides les 11 dia 16–17, 30). De ViewModel zet zelf `Loading` en `Success`, zoals dia 17; het starten, de try/catch, de fouttekst en het annuleren van de vorige request doet een `Loader` (projectkeuze):
@@ -201,6 +201,15 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 - **Declareer elke `Loader` boven `init { refresh() }`.** Kotlin voert properties en `init` op volgorde uit; staat de loader eronder, dan is hij in `refresh()` nog `null` (crash bij het maken van de ViewModel).
 - `refresh()` geeft `Unit` en is ook de retry van het scherm (`onRetry = viewModel::refresh`).
 - `CancellationException` gooit de `Loader` altijd opnieuw; daarna `catch (e: Exception)`. Netwerkfouten herkennen met `kotlinx.io.IOException`, nooit `java.io`.
+
+`load()` (naast de `Loader`: geeft een `Job` terug en zet een hele `state`; gebruikt door Reservation, MyReservations, ActiveRide en RideHistory) en `loadErrorFor()` staan in `ui/viewmodels/LoadState.kt`:
+- `load(state, loading, error, merge) { request }`: met een `loading`-state wordt die eerst gezet; bij een fout wordt het `error(loadErrorFor(e))`.
+- **Stille variant:** `loading = null` laat de oude state staan tijdens het laden én bij een fout (verversen als het scherm terugkomt, zoals `MyReservationsViewModel.reload()`). `merge(current, loaded)` combineert het antwoord met de state van dat moment in één `update`, zodat een lopende actie (busy, foutmelding) niet wordt overschreven. Start een actie, dan de lopende stille load annuleren: het antwoord is verouderd.
+- `attempt(map) { block }`: voor acties (annuleren, afronden, aanmaken). Geeft `null` bij succes, anders de gemapte fout (`map(e)`, bv. een enum met `StringResource`); `CancellationException` wordt opnieuw gegooid. Geen kale `runCatching`.
+- `attemptOrNull { block }`: resultaat of `null`, voor gegevens die alleen mooi zijn om te hebben (autonaam in S06/S09: lege naam, het scherm toont `car_unknown`). Ook hier gaat `CancellationException` door.
+- `CancellationException` wordt altijd opnieuw gegooid; daarna `catch (e: Exception)`. Netwerkfouten herkennen met `kotlinx.io.IOException`, nooit `java.io`.
+- `load()` geeft de `Job` terug. Kan een scherm opnieuw laden terwijl een vorige request nog loopt (retry, verversen na wijziging), bewaar de `Job` en doe `job?.cancel()` vóór de volgende `load()`, anders kan een oud antwoord een nieuw overschrijven (projectkeuze).
+- `loadErrorFor(e)`: geeft `errorMessage(e)` (`ErrorMessage.kt`), dus dezelfde `error_*`-teksten als de `Loader`.
 
 Meerdere requests voor één scherm (auto + voorwaarden): tegelijk met `coroutineScope { async { … } }` binnen het `load`-blok; faalt er één, dan gooit `coroutineScope` die fout en gaat die naar `onError` (`CarDetailViewModel`). Niet per item van een lijst: dan geeft het lijstendpoint de extra data mee (`api.md` sectie 4).
 

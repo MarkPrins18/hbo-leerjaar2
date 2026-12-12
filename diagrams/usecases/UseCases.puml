@@ -1,0 +1,47 @@
+@startuml UseCases
+title Use case diagram: reserveren en ritten (S03, S06, S07, S09)
+
+left to right direction
+skinparam linetype polyline
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam ArrowColor #5B6573
+skinparam ArrowThickness 1.1
+skinparam packageBorderColor #8A94A6
+skinparam packageFontSize 15
+skinparam usecaseBorderColor #8A94A6
+skinparam usecaseBackgroundColor #FFFFFF
+skinparam actorBorderColor #8A94A6
+skinparam legendBackgroundColor #FFFFFF
+skinparam legendBorderColor #8A94A6
+
+actor Huurder as huurder
+
+rectangle "Car Sharing-app" {
+    usecase "Auto reserveren" as reserve
+    usecase "Reserveringen bekijken" as viewReservations
+    usecase "Reservering annuleren" as cancel
+    usecase "Rit starten" as start
+    usecase "Lopende rit bekijken" as viewRide
+    usecase "Rit afronden" as finish
+    usecase "Rittenhistorie bekijken" as history
+}
+
+huurder -- reserve
+huurder -- viewReservations
+huurder -- cancel
+huurder -- start
+huurder -- viewRide
+huurder -- finish
+huurder -- history
+
+legend bottom
+  Inloggen is een voorwaarde voor alle use cases.
+  De reserverings- en ritcalls vereisen een Bearer-token (401 zonder token);
+  de auto-calls van het reserveerscherm (GET /cars/{id}, GET /cars/{id}/rental-terms) zijn openbaar.
+  Bevestiging (S03a) en ritdetails (S09a) zijn onderdeel van "Auto reserveren" en "Rittenhistorie bekijken".
+  Beschrijvingen en request-flow: .claude/usecases.md
+endlegend
+@enduml

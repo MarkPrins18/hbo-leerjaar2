@@ -1,7 +1,6 @@
 package nl.carsharing.app.ui.models
 
 import kotlinx.datetime.LocalDateTime
-import kotlinx.serialization.Serializable
 
 data class ReservationCar(
     val name: String,
@@ -9,7 +8,6 @@ data class ReservationCar(
     val pricePerDay: Double
 )
 
-@Serializable
 data class ReservationConfirmation(
     val start: LocalDateTime,
     val end: LocalDateTime,
