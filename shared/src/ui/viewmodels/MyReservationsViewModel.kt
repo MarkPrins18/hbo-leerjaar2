@@ -137,6 +137,8 @@ class MyReservationsViewModel(
             val status = submit(403 to error, 409 to error, 422 to error, block = request)
             val result = if (status == SubmitStatus.Success) onSuccess else status
             uiState.update { if (it is MyReservationsUiState.Success) it.copy(busyReservationId = null, actionStatus = result) else it }
+            // The server may differ from the list (409, 404, lost answer), like a failed finish in ActiveRideViewModel
+            if (status is SubmitStatus.Error) reload()
         }
     }
 }

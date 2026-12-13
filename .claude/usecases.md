@@ -119,7 +119,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
   1. De gebruiker tikt "Annuleren" op de reservering.
   2. De app stuurt het verzoek.
   3. De kaart toont de status "Geannuleerd".
-- **Foutscenario:** annuleren kan niet meer (starttijd verstreken of al geannuleerd, 409): "Annuleren is niet meer mogelijk voor deze reservering." De lijst blijft ongewijzigd.
+- **Foutscenario:** annuleren kan niet meer (starttijd verstreken of al geannuleerd, 409): "Annuleren is niet meer mogelijk voor deze reservering." De lijst ververst stil, zodat de reservering haar actuele status toont.
 - **Nacondities:** reservering CANCELLED; tijdsblok vrij.
 
 ## Rit starten
@@ -287,7 +287,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 | Onbekend id | 404 | Standaard servermelding |
 | 401, netwerkfout | 401 | Standaardmeldingen |
 
-  De fout is een eenmalige `actionError`; de lijst blijft ongewijzigd.
+  De fout is een eenmalige `actionError`; daarna ververst de lijst stil (de server kan afwijken van de lijst, bv. bij 409/404 of een verloren antwoord). Zo ook bij een mislukte rit-start.
 - **Post:** reservering CANCELLED; tijdsblok weer vrij.
 - **API:** `PATCH /reservations/{id}/cancel` (token) zonder body → 200 `Reservation`. Geen sequentiediagram in de repo.
 - **Businessregels:** alleen vóór de starttijd, alleen eigen reservering, alleen PENDING of CONFIRMED. De server beslist; de app verbergt alleen de knop.
