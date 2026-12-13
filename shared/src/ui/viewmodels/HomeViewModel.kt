@@ -5,11 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.db.LastSearchRepository
 import nl.carsharing.app.ui.models.CarListItem
 import nl.carsharing.app.ui.models.SearchFilters
 import nl.carsharing.app.ui.models.matchesQuery
@@ -44,6 +46,7 @@ private const val FIXED_LONGITUDE = 4.7760
 
 class HomeViewModel(
     private val carRepository: CarRepository,
+    private val lastSearchRepository: LastSearchRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -51,8 +54,7 @@ class HomeViewModel(
         field = MutableStateFlow(
             HomeUiState(
                 query = savedStateHandle[QUERY] ?: "",
-                filters = savedStateHandle.getJson(FILTERS) ?: SearchFilters(),
-                lastSearch = savedStateHandle.getJson(LAST_SEARCH)
+                filters = savedStateHandle.getJson(FILTERS) ?: SearchFilters()
             )
         )
 
@@ -61,7 +63,11 @@ class HomeViewModel(
     private val searchLoader = Loader(viewModelScope)
 
     init {
-        refresh()
+        viewModelScope.launch {
+            val last = lastSearchRepository.getLastSearchStream().first()
+            uiState.update { it.copy(lastSearch = last) }
+            search(last ?: SearchFilters())
+        }
         viewModelScope.launch { carRepository.carChanges.collect { refresh() } }
     }
 
@@ -82,8 +88,8 @@ class HomeViewModel(
     fun onSearch() {
         if (!uiState.value.canSearch) return
         val filters = uiState.value.filters
-        savedStateHandle.setJson(LAST_SEARCH, filters)
         uiState.update { it.copy(lastSearch = filters) }
+        viewModelScope.launch { lastSearchRepository.insertLastSearch(filters) }
         search(filters)
     }
 
@@ -121,6 +127,5 @@ class HomeViewModel(
     private companion object {
         const val QUERY = "query"
         const val FILTERS = "filters"
-        const val LAST_SEARCH = "lastSearch"
     }
 }

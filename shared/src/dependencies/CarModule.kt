@@ -1,6 +1,7 @@
 package nl.carsharing.app.dependencies
 
 import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.db.LastSearchRepository
 import nl.carsharing.app.ui.viewmodels.AddCarViewModel
 import nl.carsharing.app.ui.viewmodels.CarCostViewModel
 import nl.carsharing.app.ui.viewmodels.CarDetailViewModel
@@ -13,6 +14,7 @@ import org.koin.dsl.module
 
 val carModule = module {
     singleOf(::CarRepository)
+    singleOf(::LastSearchRepository)
     viewModelOf(::HomeViewModel)
     viewModelOf(::CarDetailViewModel)
     viewModelOf(::MyCarsViewModel)

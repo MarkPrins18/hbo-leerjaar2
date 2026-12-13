@@ -22,11 +22,14 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.room3.RoomDatabase
 import nl.carsharing.app.api.Session
 import nl.carsharing.app.data.AppLanguage
 import nl.carsharing.app.data.AppSettingsRepository
 import nl.carsharing.app.data.ThemeMode
+import nl.carsharing.app.db.AppDatabase
 import nl.carsharing.app.dependencies.appModules
+import nl.carsharing.app.dependencies.databaseModule
 import nl.carsharing.app.navigation.Route
 import nl.carsharing.app.navigation.carSharingSavedStateConfig
 import nl.carsharing.app.ui.components.NavigationTab
@@ -38,8 +41,8 @@ import org.koin.compose.koinInject
 import org.koin.dsl.koinConfiguration
 
 @Composable
-fun App(platform: PlatformSettings) {
-    KoinApplication(configuration = koinConfiguration { modules(appModules) }) {
+fun App(platform: PlatformSettings, databaseBuilder: RoomDatabase.Builder<AppDatabase>) {
+    KoinApplication(configuration = koinConfiguration { modules(appModules + databaseModule(databaseBuilder)) }) {
         AppContent(platform)
     }
 }
