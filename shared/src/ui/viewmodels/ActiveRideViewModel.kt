@@ -1,4 +1,4 @@
-package nl.carsharing.app.ui.viewmodels
+    package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -32,12 +32,11 @@ sealed interface ActiveRideUiState {
         val result: FinishedRideResult? = null
     ) : ActiveRideUiState
 
-    /** The server answered 204: there is no ride in progress. */
+    // The server answered 204: there is no ride in progress
     data object NoActiveRide : ActiveRideUiState
     data class Error(val message: StringResource) : ActiveRideUiState
 }
 
-/** S07. Stats and summary come from the [tracker]. */
 class ActiveRideViewModel(
     private val rideRepository: RideRepository,
     private val reservationRepository: ReservationRepository,
@@ -52,7 +51,12 @@ class ActiveRideViewModel(
 
     init {
         refresh()
-        viewModelScope.launch { tracker.stats.collect { stats -> updateRide { it.copy(stats = stats) } } }
+        viewModelScope.launch { carRepository.carChanges.collect { refresh() } }
+        viewModelScope.launch {
+            tracker.stats.collect { stats ->
+                uiState.update { if (it is ActiveRideUiState.Success) it.copy(stats = stats) else it }
+            }
+        }
     }
 
     fun refresh() {
@@ -74,12 +78,19 @@ class ActiveRideViewModel(
     }
 
     fun onFinishDialogOpened() {
-        updateRide { it.copy(finishStatus = it.finishStatus.clearedError()) }
+        uiState.update { if (it is ActiveRideUiState.Success) it.copy(finishStatus = it.finishStatus.clearedError()) else it }
+    }
+
+    /** A failed finish can still have finished the ride (lost answer, 409). Without Loading: on failure the ride stays. */
+    fun onFinishDialogClosed() {
+        val state = uiState.value
+        if (state is ActiveRideUiState.Success && state.finishStatus is SubmitStatus.Error) loader.load({ }) { uiState.value = fetch() }
     }
 
     fun onConfirmFinish() {
-        val state = uiState.value as? ActiveRideUiState.Success ?: return
-        if (state.finishStatus == SubmitStatus.Loading || state.result != null) return
+        val state = uiState.value
+        if (state !is ActiveRideUiState.Success || state.finishStatus == SubmitStatus.Loading || state.result != null) return
+        loader.cancel()
         uiState.value = state.copy(finishStatus = SubmitStatus.Loading)
 
         viewModelScope.launch {
@@ -95,17 +106,14 @@ class ActiveRideViewModel(
                 500 to failed
             ) {
                 val result = rideRepository.finish(state.rideId, request).toFinishedRideResult(state.ride.carName)
-                updateRide { it.copy(result = result) }
+                uiState.update { if (it is ActiveRideUiState.Success) it.copy(result = result) else it }
             }
-            updateRide { it.copy(finishStatus = status) }
+            uiState.update { if (it is ActiveRideUiState.Success) it.copy(finishStatus = status) else it }
         }
     }
 
-    fun onCloseResult() {
+    /** Called after leaving the result dialog (S07b): the ride is over. */
+    fun onNavigated() {
         uiState.update { if (it is ActiveRideUiState.Success && it.result != null) ActiveRideUiState.NoActiveRide else it }
-    }
-
-    private fun updateRide(change: (ActiveRideUiState.Success) -> ActiveRideUiState.Success) {
-        uiState.update { if (it is ActiveRideUiState.Success) change(it) else it }
     }
 }

@@ -36,7 +36,6 @@ fun RideHistoryScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Only the visual state of the details dialog; S09a shows the same ride, so no request
     var selectedRideId by rememberSaveable { mutableStateOf<Int?>(null) }
-    val selectedRide = (uiState as? RideHistoryUiState.Success)?.rides?.find { it.id == selectedRideId }
 
     RideHistoryContent(
         uiState = uiState,
@@ -47,11 +46,9 @@ fun RideHistoryScreen(
         modifier = modifier
     )
 
-    selectedRide?.let { ride ->
-        AppDialog(onDismissRequest = { selectedRideId = null }) {
-            RideDetailsDialogContent(ride, onClose = { selectedRideId = null })
-        }
-    }
+    val success = uiState as? RideHistoryUiState.Success ?: return
+    val selectedRide = success.rides.find { it.id == selectedRideId } ?: return
+    RideDetailsDialog(selectedRide, onClose = { selectedRideId = null })
 }
 
 @Composable
@@ -63,41 +60,44 @@ fun RideHistoryContent(
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val separator = stringResource(Res.string.decimal_separator)
-    val grouping = stringResource(Res.string.grouping_separator)
-
     ScreenScaffold(stringResource(Res.string.ride_history_title), NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
         when (uiState) {
             RideHistoryUiState.Loading -> LoadingIndicator(bodyModifier)
             is RideHistoryUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
-            RideHistoryUiState.Empty, is RideHistoryUiState.Success -> {
-                val rides = (uiState as? RideHistoryUiState.Success)?.rides.orEmpty()
-                val totalKm = ((uiState as? RideHistoryUiState.Success)?.totalDistanceM ?: 0) / 1000.0
+            RideHistoryUiState.Empty -> EmptyText(stringResource(Res.string.ride_history_empty), bodyModifier)
+            is RideHistoryUiState.Success -> RideHistoryList(uiState, onRideClick, bodyModifier)
+        }
+    }
+}
 
-                LazyColumn(
-                    contentPadding = ScreenContentPadding,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = bodyModifier
-                ) {
-                    item(key = "stats") {
-                        StatRow(
-                            firstLabel = stringResource(Res.string.ride_history_stat_rides),
-                            firstValue = rides.size.toString(),
-                            secondLabel = stringResource(Res.string.ride_history_stat_total_distance),
-                            secondValue = stringResource(Res.string.distance_km, formatDecimal(totalKm, 0, separator, grouping))
-                        )
-                    }
-                    item(key = "section") {
-                        SectionHeader(stringResource(Res.string.ride_history_section), Modifier.padding(top = 8.dp))
-                    }
-                    if (rides.isEmpty()) {
-                        item(key = "empty") { EmptyText(stringResource(Res.string.ride_history_empty)) }
-                    }
-                    items(rides, key = { it.id }) { ride ->
-                        RideHistoryCard(ride, onClick = { onRideClick(ride.id) })
-                    }
-                }
-            }
+@Composable
+private fun RideHistoryList(
+    uiState: RideHistoryUiState.Success,
+    onRideClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val separator = stringResource(Res.string.decimal_separator)
+    val grouping = stringResource(Res.string.grouping_separator)
+    val totalKm = formatDecimal(uiState.totalDistanceM / 1000.0, 0, separator, grouping)
+
+    LazyColumn(
+        contentPadding = ScreenContentPadding,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+    ) {
+        item(key = "stats") {
+            StatRow(
+                firstLabel = stringResource(Res.string.ride_history_stat_rides),
+                firstValue = uiState.rides.size.toString(),
+                secondLabel = stringResource(Res.string.ride_history_stat_total_distance),
+                secondValue = stringResource(Res.string.distance_km, totalKm)
+            )
+        }
+        item(key = "section") {
+            SectionHeader(stringResource(Res.string.ride_history_section), Modifier.padding(top = 8.dp))
+        }
+        items(uiState.rides, key = { it.id }) { ride ->
+            RideHistoryCard(ride, onClick = { onRideClick(ride.id) })
         }
     }
 }
@@ -144,6 +144,13 @@ private fun RideInfoLine(icon: ImageVector, text: String, muted: Boolean = false
 }
 
 @Composable
+private fun RideDetailsDialog(ride: RideHistoryItem, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    AppDialog(onDismissRequest = onClose, modifier = modifier) {
+        RideDetailsDialogContent(ride, onClose)
+    }
+}
+
+@Composable
 private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose: () -> Unit) {
     val separator = stringResource(Res.string.decimal_separator)
 
@@ -164,7 +171,7 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose:
         )
         Chip(stringResource(Res.string.my_reservations_status_completed), emphasized = true)
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
     DetailRow(
         label = stringResource(Res.string.ride_history_date_label),
         value = formatWeekdayDate(ride.start.date),
@@ -209,7 +216,7 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose:
     }
     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         SecondaryButton(
-            text = stringResource(Res.string.reservation_close),
+            text = stringResource(Res.string.dialog_close),
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(0.5f)
         )

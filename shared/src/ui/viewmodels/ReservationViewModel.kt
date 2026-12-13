@@ -22,10 +22,10 @@ import nl.carsharing.app.ui.models.toConfirmation
 import nl.carsharing.app.ui.models.toReservationCar
 import org.jetbrains.compose.resources.StringResource
 
-/** The car loads first; the form (period, submit status, confirmation) lives in [Success]. */
 sealed interface ReservationUiState {
     data object Loading : ReservationUiState
 
+    // The car loads first, then the form. confirmation is set once the reservation exists (dialog S03a)
     data class Success(
         val car: ReservationCar,
         val start: LocalDateTime? = null,
@@ -41,11 +41,10 @@ sealed interface ReservationUiState {
     data class Error(val message: StringResource) : ReservationUiState
 }
 
-/** S03, for the car with [carId]. */
 class ReservationViewModel(
+    private val carId: Int,
     private val carRepository: CarRepository,
     private val reservationRepository: ReservationRepository,
-    private val carId: Int,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -58,7 +57,7 @@ class ReservationViewModel(
 
     fun refresh() {
         uiState.value = ReservationUiState.Loading
-        loader.load({ message -> uiState.value = ReservationUiState.Error(message) }) {
+        loader.load({ message -> uiState.value = ReservationUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
             uiState.value = coroutineScope {
                 val car = async { carRepository.getCar(carId) }
                 val terms = async { carRepository.rentalTerms(carId) }
@@ -74,41 +73,38 @@ class ReservationViewModel(
 
     fun onStartChange(start: LocalDateTime) {
         savedStateHandle.setJson(START, start)
-        updateForm { it.copy(start = start, status = it.status.clearedError()) }
+        uiState.update { if (it is ReservationUiState.Success) it.copy(start = start, status = it.status.clearedError()) else it }
     }
 
     fun onEndChange(end: LocalDateTime) {
         savedStateHandle.setJson(END, end)
-        updateForm { it.copy(end = end, status = it.status.clearedError()) }
+        uiState.update { if (it is ReservationUiState.Success) it.copy(end = end, status = it.status.clearedError()) else it }
     }
 
     fun onConfirm() {
-        val form = uiState.value as? ReservationUiState.Success ?: return
-        val start = form.start ?: return
-        val end = form.end ?: return
-        if (!form.canConfirm) return
-        uiState.value = form.copy(status = SubmitStatus.Loading)
+        val state = uiState.value
+        if (state !is ReservationUiState.Success || !state.canConfirm) return
+        val start = state.start ?: return
+        val end = state.end ?: return
+        uiState.value = state.copy(status = SubmitStatus.Loading)
 
         viewModelScope.launch {
-            val zone = TimeZone.currentSystemDefault()
+            val timeZone = TimeZone.currentSystemDefault()
             val status = submit(
                 400 to Res.string.reservation_error_invalid_period,
                 409 to Res.string.reservation_error_overlap
             ) {
-                val request = ReservationRequest(carId, start.toInstant(zone), end.toInstant(zone))
-                val confirmation = reservationRepository.create(request).toConfirmation(zone)
-                updateForm { it.copy(confirmation = confirmation) }
+                val request = ReservationRequest(carId, start.toInstant(timeZone), end.toInstant(timeZone))
+                val confirmation = reservationRepository.create(request).toConfirmation(timeZone)
+                uiState.update { if (it is ReservationUiState.Success) it.copy(confirmation = confirmation) else it }
             }
-            updateForm { it.copy(status = status) }
+            uiState.update { if (it is ReservationUiState.Success) it.copy(status = status) else it }
         }
     }
 
-    fun onDismissConfirmation() {
-        updateForm { it.copy(confirmation = null, status = SubmitStatus.Idle) }
-    }
-
-    private fun updateForm(change: (ReservationUiState.Success) -> ReservationUiState.Success) {
-        uiState.update { if (it is ReservationUiState.Success) change(it) else it }
+    /** Called after leaving the confirmation dialog, so it does not show again. */
+    fun onNavigated() {
+        uiState.update { if (it is ReservationUiState.Success) it.copy(confirmation = null, status = SubmitStatus.Idle) else it }
     }
 
     private companion object {

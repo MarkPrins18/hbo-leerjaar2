@@ -12,7 +12,7 @@ import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.api.RideRepository
 import nl.carsharing.app.ui.models.RideHistoryItem
-import nl.carsharing.app.ui.models.displayName
+import nl.carsharing.app.ui.models.name
 import nl.carsharing.app.ui.models.toRideHistoryItem
 import org.jetbrains.compose.resources.StringResource
 
@@ -21,12 +21,10 @@ sealed interface RideHistoryUiState {
     data class Success(val rides: List<RideHistoryItem>) : RideHistoryUiState {
         val totalDistanceM: Int get() = rides.sumOf { it.distanceM }
     }
-
     data object Empty : RideHistoryUiState
     data class Error(val message: StringResource) : RideHistoryUiState
 }
 
-/** S09. A car that cannot be loaded gets an empty name; the screen shows "unknown car". */
 class RideHistoryViewModel(
     private val rideRepository: RideRepository,
     private val reservationRepository: ReservationRepository,
@@ -41,6 +39,7 @@ class RideHistoryViewModel(
     init {
         refresh()
         viewModelScope.launch { rideRepository.rideChanges.collect { refresh() } }
+        viewModelScope.launch { carRepository.carChanges.collect { refresh() } }
     }
 
     fun refresh() {
@@ -56,7 +55,7 @@ class RideHistoryViewModel(
                 val cars = carRepository.carsById(carIds.values)
                 val rides = completed.map { ride ->
                     val car = cars[carIds[ride.reservationId]]
-                    ride.toRideHistoryItem(car?.displayName.orEmpty(), car?.licensePlate.orEmpty())
+                    ride.toRideHistoryItem(car?.name.orEmpty(), car?.licensePlate.orEmpty())
                 }
                 RideHistoryUiState.Success(rides.sortedByDescending { it.start })
             }

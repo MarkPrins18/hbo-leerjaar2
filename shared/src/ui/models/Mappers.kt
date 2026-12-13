@@ -14,14 +14,12 @@ import kotlinx.datetime.toLocalDateTime
 /** Contract times are [Instant]s; the UI shows them in the time zone of the device. */
 fun Instant.toLocal(zone: TimeZone = TimeZone.currentSystemDefault()): LocalDateTime = toLocalDateTime(zone)
 
-val Car.displayName: String get() = "$brand $model"
-
-fun Car.toReservationCar(pricePerDay: Double) = ReservationCar(displayName, licensePlate, pricePerDay)
+fun Car.toReservationCar(pricePerDay: Double) = ReservationCar(name, licensePlate, pricePerDay)
 
 fun Reservation.toConfirmation(zone: TimeZone = TimeZone.currentSystemDefault()) =
     ReservationConfirmation(startTime.toLocal(zone), endTime.toLocal(zone), totalPrice)
 
-fun ReservationStatus.toMyStatus(): MyReservationStatus = when (this) {
+private fun ReservationStatus.toMyStatus(): MyReservationStatus = when (this) {
     ReservationStatus.PENDING -> MyReservationStatus.Pending
     ReservationStatus.CONFIRMED -> MyReservationStatus.Confirmed
     ReservationStatus.CANCELLED -> MyReservationStatus.Cancelled
@@ -45,14 +43,14 @@ fun List<MyReservationItem>.sortedForDisplay(): List<MyReservationItem> =
     sortedWith(compareByDescending<MyReservationItem> { it.isOpen }.thenBy { it.start })
 
 fun Ride.toMyActiveRide(carName: String, zone: TimeZone = TimeZone.currentSystemDefault()) =
-    MyActiveRide(id, carName, startTime.toLocal(zone).time)
+    MyActiveRide(id, reservationId, carName, startTime.toLocal(zone).time)
 
 fun Ride.toActiveRideDetails(
     reservation: Reservation,
     car: Car,
     zone: TimeZone = TimeZone.currentSystemDefault()
 ) = ActiveRideDetails(
-    carName = car.displayName,
+    carName = car.name,
     licensePlate = car.licensePlate,
     startedAt = startTime.toLocal(zone).time,
     reservationEnd = reservation.endTime.toLocal(zone)

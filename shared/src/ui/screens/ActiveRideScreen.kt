@@ -25,6 +25,7 @@ import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+private val DialogLabelWidth = 96.dp
 
 private const val MIN_SPEED_KMH = 0
 private const val MAX_SPEED_KMH = 130
@@ -56,25 +57,29 @@ fun ActiveRideScreen(
         modifier = modifier
     )
 
-    val state = uiState as? ActiveRideUiState.Success ?: return
-    val result = state.result
+    val success = uiState as? ActiveRideUiState.Success ?: return
+    val result = success.result
     if (result != null) {
-        val close = {
-            viewModel.onCloseResult()
-            onFinished()
-        }
-        AppDialog(onDismissRequest = close) { ResultDialogContent(result, onClose = close) }
+        ResultDialog(
+            result = result,
+            onClose = {
+                viewModel.onNavigated()
+                onFinished()
+            }
+        )
     } else if (confirming) {
-        val dismiss = { if (state.finishStatus != SubmitStatus.Loading) confirming = false }
-        AppDialog(onDismissRequest = dismiss) {
-            FinishDialogContent(
-                distanceM = state.stats.distanceM,
-                summary = state.summary,
-                onCancel = dismiss,
-                onConfirm = viewModel::onConfirmFinish,
-                status = state.finishStatus
-            )
-        }
+        FinishDialog(
+            distanceM = success.stats.distanceM,
+            summary = success.summary,
+            status = success.finishStatus,
+            onConfirm = viewModel::onConfirmFinish,
+            onCancel = {
+                if (success.finishStatus != SubmitStatus.Loading) {
+                    confirming = false
+                    viewModel.onFinishDialogClosed()
+                }
+            }
+        )
     }
 }
 
@@ -100,13 +105,13 @@ fun ActiveRideContent(
 
 @Composable
 private fun ActiveRideBody(
-    state: ActiveRideUiState.Success,
+    uiState: ActiveRideUiState.Success,
     onRoute: (() -> Unit)?,
     onFinishClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val separator = stringResource(Res.string.decimal_separator)
-    val stats = state.stats
+    val stats = uiState.stats
 
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -128,7 +133,7 @@ private fun ActiveRideBody(
             secondValue = stringResource(Res.string.active_ride_speed_value, stats.avgSpeedKmh)
         )
         SectionHeader(stringResource(Res.string.active_ride_finish), Modifier.padding(top = 8.dp))
-        RideCard(state.ride)
+        RideCard(uiState.ride)
         if (onRoute != null) {
             SecondaryButton(
                 text = stringResource(Res.string.my_reservations_route),
@@ -219,7 +224,8 @@ private fun RideCard(ride: ActiveRideDetails, modifier: Modifier = Modifier) {
             Text(
                 text = ride.carName,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f, fill = false)
             )
             Text(
                 text = ride.licensePlate,
@@ -247,12 +253,26 @@ private fun RideCard(ride: ActiveRideDetails, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun FinishDialog(
+    distanceM: Int,
+    summary: ActiveRideSummary,
+    status: SubmitStatus,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AppDialog(onDismissRequest = onCancel, modifier = modifier) {
+        FinishDialogContent(distanceM, summary, status, onConfirm, onCancel)
+    }
+}
+
+@Composable
 private fun ColumnScope.FinishDialogContent(
     distanceM: Int,
     summary: ActiveRideSummary,
-    onCancel: () -> Unit,
+    status: SubmitStatus,
     onConfirm: () -> Unit,
-    status: SubmitStatus = SubmitStatus.Idle
+    onCancel: () -> Unit
 ) {
     val decimal = stringResource(Res.string.decimal_separator)
     val grouping = stringResource(Res.string.grouping_separator)
@@ -263,7 +283,7 @@ private fun ColumnScope.FinishDialogContent(
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
     DetailRow(
         label = stringResource(Res.string.active_ride_stat_distance),
         value = stringResource(Res.string.active_ride_distance_m, formatDecimal(distanceM.toDouble(), 0, decimal, grouping))
@@ -285,40 +305,47 @@ private fun ColumnScope.FinishDialogContent(
         )
     )
     SubmitFeedback(status)
+    val idle = status != SubmitStatus.Loading
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         SecondaryButton(
-            text = stringResource(Res.string.my_reservations_cancel),
+            text = stringResource(Res.string.dialog_cancel),
             onClick = onCancel,
-            enabled = status != SubmitStatus.Loading,
+            enabled = idle,
             modifier = Modifier.weight(1f)
         )
         PrimaryButton(
             text = stringResource(Res.string.active_ride_finish_confirm),
             onClick = onConfirm,
-            enabled = status != SubmitStatus.Loading,
+            enabled = idle,
             modifier = Modifier.weight(1f)
         )
     }
 }
 
 @Composable
+private fun ResultDialog(result: FinishedRideResult, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    AppDialog(onDismissRequest = onClose, modifier = modifier) {
+        ResultDialogContent(result, onClose)
+    }
+}
+
+@Composable
 private fun ColumnScope.ResultDialogContent(result: FinishedRideResult, onClose: () -> Unit) {
     val decimal = stringResource(Res.string.decimal_separator)
-    val labelWidth = 96.dp
 
     DialogTitle(stringResource(Res.string.active_ride_finished))
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    DetailRow(stringResource(Res.string.reservation_car), result.carName, labelWidth = labelWidth)
-    DetailRow(stringResource(Res.string.active_ride_ended_at), formatWeekdayDateTime(result.endTime), labelWidth = labelWidth)
-    DetailRow(label = stringResource(Res.string.reservation_status), labelWidth = labelWidth) {
+    HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
+    DetailRow(stringResource(Res.string.reservation_car), result.carName, labelWidth = DialogLabelWidth)
+    DetailRow(stringResource(Res.string.active_ride_ended_at), formatWeekdayDateTime(result.endTime), labelWidth = DialogLabelWidth)
+    DetailRow(label = stringResource(Res.string.reservation_status), labelWidth = DialogLabelWidth) {
         Chip(stringResource(Res.string.my_reservations_status_completed), emphasized = true)
     }
     DetailRow(
         label = stringResource(Res.string.active_ride_stat_distance),
         value = stringResource(Res.string.distance_km, formatDecimal(result.distanceM / 1000.0, 1, decimal)),
-        labelWidth = labelWidth
+        labelWidth = DialogLabelWidth
     )
-    DetailRow(label = stringResource(Res.string.active_ride_bonus_points), labelWidth = labelWidth) {
+    DetailRow(label = stringResource(Res.string.active_ride_bonus_points), labelWidth = DialogLabelWidth) {
         Text(
             text = stringResource(Res.string.active_ride_bonus_value, result.bonusPoints),
             style = MaterialTheme.typography.titleMedium,
@@ -327,7 +354,7 @@ private fun ColumnScope.ResultDialogContent(result: FinishedRideResult, onClose:
     }
     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         SecondaryButton(
-            text = stringResource(Res.string.reservation_close),
+            text = stringResource(Res.string.dialog_close),
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(0.5f)
         )
@@ -367,12 +394,18 @@ private fun ActiveRideScreenPreview() {
     }
 }
 
-@Preview
+@Preview(widthDp = 1152, heightDp = 824)
 @Composable
 private fun ActiveRideFinishDialogPreview() {
+    val statuses = listOf(SubmitStatus.Idle, SubmitStatus.Loading, SubmitStatus.Error(Res.string.active_ride_error_finish))
+
     CarSharingTheme {
-        DialogPreviewFrame {
-            FinishDialogContent(SampleRides.stats.distanceM, SampleRides.summary, onCancel = { }, onConfirm = { })
+        PhonePreviewRow { phone ->
+            statuses.forEach { status ->
+                DialogPreviewFrame(phone) {
+                    FinishDialogContent(SampleRides.stats.distanceM, SampleRides.summary, status, onConfirm = { }, onCancel = { })
+                }
+            }
         }
     }
 }

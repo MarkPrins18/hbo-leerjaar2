@@ -9,6 +9,6 @@ import org.koin.dsl.module
 
 val reservationModule = module {
     singleOf(::ReservationRepository)
-    viewModelOf(::ReservationViewModel)   // carId via parametersOf
+    viewModelOf(::ReservationViewModel)
     viewModelOf(::MyReservationsViewModel)
 }

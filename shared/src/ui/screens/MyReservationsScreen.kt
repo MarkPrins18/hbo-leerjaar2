@@ -42,7 +42,7 @@ private val previewNow = LocalDateTime(2026, 11, 20, 12, 0).toInstant(TimeZone.c
 fun MyReservationsScreen(
     modifier: Modifier = Modifier,
     onViewRide: (Int) -> Unit = { },
-    onStartRide: () -> Unit = { },
+    onRideStarted: () -> Unit = { },
     onRoute: ((Int) -> Unit)? = null,
     onTabClick: (NavigationTab) -> Unit = { },
     viewModel: MyReservationsViewModel = koinViewModel()
@@ -61,7 +61,7 @@ fun MyReservationsScreen(
     val actionStatus = (uiState as? MyReservationsUiState.Success)?.actionStatus
     LaunchedEffect(actionStatus) {
         if (actionStatus == SubmitStatus.Success) {
-            onStartRide()
+            onRideStarted()
             viewModel.onNavigated()
         }
     }
@@ -72,7 +72,7 @@ fun MyReservationsScreen(
         onViewRide = onViewRide,
         onRoute = onRoute,
         onStartRide = viewModel::onStartRide,
-        onCancel = viewModel::onCancel,
+        onCancel = viewModel::onCancelReservation,
         onRetry = viewModel::refresh,
         onTabClick = onTabClick,
         modifier = modifier
@@ -98,41 +98,52 @@ fun MyReservationsContent(
             MyReservationsUiState.Loading -> LoadingIndicator(bodyModifier)
             is MyReservationsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             MyReservationsUiState.Empty -> EmptyText(stringResource(Res.string.my_reservations_empty), bodyModifier)
-            is MyReservationsUiState.Success -> {
-                LazyColumn(
-                    contentPadding = ScreenContentPadding,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = bodyModifier
-                ) {
-                    if (uiState.activeRide != null) {
-                        item(key = "active-ride-header") { SectionHeader(stringResource(Res.string.my_reservations_active_ride)) }
-                        item(key = "active-ride") {
-                            ActiveRideCard(uiState.activeRide, onView = { onViewRide(uiState.activeRide.id) })
-                        }
-                    }
-                    item(key = "reservations-header") {
-                        SectionHeader(stringResource(Res.string.my_reservations_list, uiState.reservations.size))
-                    }
-                    items(uiState.reservations, key = { it.id }) { reservation ->
-                        ReservationCard(
-                            reservation = reservation,
-                            now = now,
-                            busy = uiState.busyReservationId == reservation.id,
-                            actionsEnabled = uiState.busyReservationId == null,
-                            onRoute = onRoute?.let { route -> { route(reservation.id) } },
-                            onStartRide = { onStartRide(reservation.id) },
-                            onCancel = { onCancel(reservation.id) }
-                        )
-                    }
-                }
-            }
+            is MyReservationsUiState.Success ->
+                MyReservationsList(uiState, now, onViewRide, onRoute, onStartRide, onCancel, bodyModifier)
         }
     }
 }
 
 @Composable
-private fun ActionErrorDialog(message: StringResource, onClose: () -> Unit) {
-    AppDialog(onDismissRequest = onClose) {
+private fun MyReservationsList(
+    uiState: MyReservationsUiState.Success,
+    now: Instant,
+    onViewRide: (Int) -> Unit,
+    onRoute: ((Int) -> Unit)?,
+    onStartRide: (Int) -> Unit,
+    onCancel: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyColumn(
+        contentPadding = ScreenContentPadding,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+    ) {
+        uiState.activeRide?.let { ride ->
+            item(key = "active-ride-header") { SectionHeader(stringResource(Res.string.my_reservations_active_ride)) }
+            item(key = "active-ride") { ActiveRideCard(ride, onView = { onViewRide(ride.id) }) }
+        }
+        item(key = "reservations-header") {
+            SectionHeader(stringResource(Res.string.my_reservations_list, uiState.reservations.size))
+        }
+        items(uiState.reservations, key = { it.id }) { reservation ->
+            ReservationCard(
+                reservation = reservation,
+                now = now,
+                riding = uiState.activeRide?.reservationId == reservation.id,
+                busy = uiState.busyReservationId == reservation.id,
+                actionsEnabled = uiState.busyReservationId == null,
+                onRoute = onRoute?.let { route -> { route(reservation.id) } },
+                onStartRide = { onStartRide(reservation.id) },
+                onCancel = { onCancel(reservation.id) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActionErrorDialog(message: StringResource, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    AppDialog(onDismissRequest = onClose, modifier = modifier) {
         ActionErrorDialogContent(message, onClose)
     }
 }
@@ -142,7 +153,7 @@ private fun ColumnScope.ActionErrorDialogContent(message: StringResource, onClos
     Text(stringResource(message), style = MaterialTheme.typography.bodyMedium)
     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         SecondaryButton(
-            text = stringResource(Res.string.reservation_close),
+            text = stringResource(Res.string.dialog_close),
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(0.5f)
         )
@@ -179,6 +190,7 @@ private fun ActiveRideCard(ride: MyActiveRide, onView: () -> Unit, modifier: Mod
 private fun ReservationCard(
     reservation: MyReservationItem,
     now: Instant,
+    riding: Boolean,
     busy: Boolean,
     actionsEnabled: Boolean,
     onRoute: (() -> Unit)?,
@@ -188,7 +200,7 @@ private fun ReservationCard(
 ) {
     val start = formatWeekdayDateTime(reservation.start)
     val end = formatWeekdayDateTime(reservation.end)
-    val canStart = reservation.canStart(now)
+    val canStart = !riding && reservation.canStart(now)
     val canCancel = reservation.canCancel(now)
 
     PhotoListRow(
@@ -297,12 +309,14 @@ private fun MyReservationsPreview(uiState: MyReservationsUiState, modifier: Modi
 
 private val previewState = MyReservationsUiState.Success(SampleReservations.activeRide, SampleReservations.mine)
 
-@Preview(widthDp = 1536, heightDp = 824)
+@Preview(widthDp = 2304, heightDp = 824)
 @Composable
 private fun MyReservationsScreenPreview() {
     CarSharingTheme {
         PhonePreviewRow { phone ->
             MyReservationsPreview(previewState, phone)
+            MyReservationsPreview(previewState.copy(activeRide = null), phone)
+            MyReservationsPreview(previewState.copy(busyReservationId = 2, actionStatus = SubmitStatus.Loading), phone)
             MyReservationsPreview(MyReservationsUiState.Empty, phone)
             MyReservationsPreview(MyReservationsUiState.Loading, phone)
             MyReservationsPreview(MyReservationsUiState.Error(Res.string.error_network), phone)

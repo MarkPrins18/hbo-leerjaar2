@@ -7,6 +7,7 @@
 
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_close">Close</string>
     <string name="decimal_separator">.</string>
     <string name="date_time_placeholder">dd-mm-yyyy hh:mm</string>
     <string name="select_date_time">Choose date and time</string>
@@ -162,7 +163,6 @@
     <string name="reservation_status">Status</string>
     <string name="reservation_status_confirmed">Confirmed</string>
     <string name="reservation_total">Total price</string>
-    <string name="reservation_close">Close</string>
     <string name="reservation_to_rides">To my rides</string>
     <string name="reservation_error_period">The end time must be after the start time.</string>
 

@@ -173,7 +173,7 @@ private fun AppNavigation(settings: AppSettingsRepository) {
             // TODO: onRoute (Google Maps) is not connected yet
             MyReservationsScreen(
                 onViewRide = { navigate(Route.ActiveRide) },
-                onStartRide = { navigate(Route.ActiveRide) },
+                onRideStarted = { navigate(Route.ActiveRide) },
                 onTabClick = onTabClick
             )
         }

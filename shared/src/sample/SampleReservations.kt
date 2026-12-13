@@ -17,7 +17,7 @@ internal object SampleReservations {
         totalPrice = 45.0
     )
 
-    val activeRide = MyActiveRide(1, SampleCars.yaris.name, LocalTime(14, 5))
+    val activeRide = MyActiveRide(1, reservationId = 1, SampleCars.yaris.name, LocalTime(14, 5))
 
     val mine = listOf(
         MyReservationItem(

@@ -14,7 +14,7 @@ import nl.carsharing.app.api.RideRepository
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.MyActiveRide
 import nl.carsharing.app.ui.models.MyReservationItem
-import nl.carsharing.app.ui.models.displayName
+import nl.carsharing.app.ui.models.name
 import nl.carsharing.app.ui.models.sortedForDisplay
 import nl.carsharing.app.ui.models.toMyActiveRide
 import nl.carsharing.app.ui.models.toMyReservationItem
@@ -27,16 +27,15 @@ sealed interface MyReservationsUiState {
         val activeRide: MyActiveRide?,
         val reservations: List<MyReservationItem>,
         val busyReservationId: Int? = null,
-        /** [SubmitStatus.Success] only after starting a ride: the screen then navigates to it. */
+        // Success only after starting a ride: the screen then navigates to it
         val actionStatus: SubmitStatus = SubmitStatus.Idle
     ) : MyReservationsUiState
 
-    /** No reservations and no ride in progress. */
+    // No reservations and no ride in progress
     data object Empty : MyReservationsUiState
     data class Error(val message: StringResource) : MyReservationsUiState
 }
 
-/** S06. A car that cannot be loaded gets an empty name; the screen shows "unknown car". */
 class MyReservationsViewModel(
     private val reservationRepository: ReservationRepository,
     private val rideRepository: RideRepository,
@@ -55,9 +54,11 @@ class MyReservationsViewModel(
         load()
     }
 
-    /** When the screen comes back: the old data stays visible, also when this fails. */
+    /** When the screen comes back: the old data stays visible, also when this fails. Not during an action. */
     fun reload() {
-        if (uiState.value != MyReservationsUiState.Loading) load()
+        val state = uiState.value
+        val busy = (state as? MyReservationsUiState.Success)?.busyReservationId != null
+        if (state != MyReservationsUiState.Loading && !busy) load()
     }
 
     private fun load() {
@@ -67,7 +68,7 @@ class MyReservationsViewModel(
             }
         }) {
             val loaded = fetch()
-            // Keeps a running action and its result
+            // Keeps the result of an action
             uiState.update {
                 if (it is MyReservationsUiState.Success && loaded is MyReservationsUiState.Success) {
                     it.copy(activeRide = loaded.activeRide, reservations = loaded.reservations)
@@ -86,56 +87,56 @@ class MyReservationsViewModel(
         val cars = carRepository.carsById(reservations.map { it.carId })
 
         val items = reservations
-            .map { it.toMyReservationItem(cars[it.carId]?.displayName.orEmpty()) }
+            .map { it.toMyReservationItem(cars[it.carId]?.name.orEmpty()) }
             .sortedForDisplay()
         val active = ride?.let { r ->
             val carId = reservations.firstOrNull { it.id == r.reservationId }?.carId
-            r.toMyActiveRide(cars[carId]?.displayName.orEmpty())
+            r.toMyActiveRide(cars[carId]?.name.orEmpty())
         }
         if (items.isEmpty() && active == null) MyReservationsUiState.Empty else MyReservationsUiState.Success(active, items)
     }
 
     // Success would navigate to the ride, so a successful cancel ends on Idle
-    fun onCancel(id: Int) = runAction(id, Res.string.my_reservations_error_cancel, onSuccess = SubmitStatus.Idle) {
-        val cancelled = reservationRepository.cancel(id)
-        updateSuccess { state ->
-            val updated = state.reservations
-                .map { if (it.id == id) cancelled.toMyReservationItem(it.carName) else it }
-                .sortedForDisplay()
-            state.copy(reservations = updated)
+    fun onCancelReservation(reservationId: Int) =
+        runAction(reservationId, Res.string.my_reservations_error_cancel, onSuccess = SubmitStatus.Idle) {
+            val cancelled = reservationRepository.cancel(reservationId)
+            uiState.update { state ->
+                if (state !is MyReservationsUiState.Success) return@update state
+                val reservations = state.reservations
+                    .map { if (it.id == reservationId) cancelled.toMyReservationItem(it.carName) else it }
+                    .sortedForDisplay()
+                state.copy(reservations = reservations)
+            }
         }
+
+    fun onStartRide(reservationId: Int) =
+        runAction(reservationId, Res.string.my_reservations_error_start) { rideRepository.start(reservationId) }
+
+    fun onActionErrorShown() {
+        uiState.update { if (it is MyReservationsUiState.Success) it.copy(actionStatus = it.actionStatus.clearedError()) else it }
     }
-
-    fun onStartRide(id: Int) = runAction(id, Res.string.my_reservations_error_start) { rideRepository.start(id) }
-
-    fun onActionErrorShown() = onNavigated()
 
     /** Called after navigating to the started ride, so the navigation does not fire again. */
     fun onNavigated() {
-        updateSuccess { it.copy(actionStatus = SubmitStatus.Idle) }
+        uiState.update { if (it is MyReservationsUiState.Success) it.copy(actionStatus = SubmitStatus.Idle) else it }
     }
 
     /** One action at a time. It outdates a running reload, so that is cancelled. */
     private fun runAction(
-        id: Int,
+        reservationId: Int,
         error: StringResource,
         onSuccess: SubmitStatus = SubmitStatus.Success,
         request: suspend () -> Unit
     ) {
-        val state = uiState.value as? MyReservationsUiState.Success ?: return
-        if (state.busyReservationId != null) return
+        val state = uiState.value
+        if (state !is MyReservationsUiState.Success || state.busyReservationId != null) return
         loader.cancel()
-        uiState.value = state.copy(busyReservationId = id, actionStatus = SubmitStatus.Loading)
+        uiState.value = state.copy(busyReservationId = reservationId, actionStatus = SubmitStatus.Loading)
 
         viewModelScope.launch {
             val status = submit(403 to error, 409 to error, 422 to error, block = request)
-            updateSuccess {
-                it.copy(busyReservationId = null, actionStatus = if (status == SubmitStatus.Success) onSuccess else status)
-            }
+            val result = if (status == SubmitStatus.Success) onSuccess else status
+            uiState.update { if (it is MyReservationsUiState.Success) it.copy(busyReservationId = null, actionStatus = result) else it }
         }
-    }
-
-    private fun updateSuccess(change: (MyReservationsUiState.Success) -> MyReservationsUiState.Success) {
-        uiState.update { if (it is MyReservationsUiState.Success) change(it) else it }
     }
 }
