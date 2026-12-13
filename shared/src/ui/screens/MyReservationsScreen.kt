@@ -17,10 +17,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleReservations
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
@@ -28,38 +28,10 @@ import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.util.*
 import nl.carsharing.app.ui.viewmodels.MyReservationsUiState
 import nl.carsharing.app.ui.viewmodels.MyReservationsViewModel
+import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-private val sampleMyActiveRide = MyActiveRide(1, "Toyota Yaris", LocalTime(14, 5))
-
-private val sampleMyReservations = listOf(
-    MyReservationItem(
-        id = 1,
-        carName = "Toyota Yaris",
-        status = MyReservationStatus.Confirmed,
-        start = LocalDateTime(2026, 11, 20, 10, 0),
-        end = LocalDateTime(2026, 11, 21, 10, 0),
-        totalPrice = 45.0
-    ),
-    MyReservationItem(
-        id = 2,
-        carName = "Tesla Model 3",
-        status = MyReservationStatus.Confirmed,
-        start = LocalDateTime(2026, 12, 2, 9, 0),
-        end = LocalDateTime(2026, 12, 4, 18, 0),
-        totalPrice = 158.0
-    ),
-    MyReservationItem(
-        id = 3,
-        carName = "Hyundai Nexo",
-        status = MyReservationStatus.Cancelled,
-        start = LocalDateTime(2026, 11, 9, 8, 0),
-        end = LocalDateTime(2026, 11, 9, 17, 0),
-        totalPrice = 65.0
-    )
-)
 
 private val NowTickInterval = 30.seconds
 
@@ -86,8 +58,9 @@ fun MyReservationsScreen(
 
     // Coming back (e.g. after a ride) shows fresh data
     LaunchedEffect(Unit) { viewModel.reload() }
-    LaunchedEffect((uiState as? MyReservationsUiState.Success)?.rideStarted) {
-        if ((uiState as? MyReservationsUiState.Success)?.rideStarted == true) {
+    val actionStatus = (uiState as? MyReservationsUiState.Success)?.actionStatus
+    LaunchedEffect(actionStatus) {
+        if (actionStatus == SubmitStatus.Success) {
             onStartRide()
             viewModel.onNavigated()
         }
@@ -100,11 +73,12 @@ fun MyReservationsScreen(
         onRoute = onRoute,
         onStartRide = viewModel::onStartRide,
         onCancel = viewModel::onCancel,
-        onActionErrorShown = viewModel::onActionErrorShown,
         onRetry = viewModel::refresh,
         onTabClick = onTabClick,
         modifier = modifier
     )
+
+    (actionStatus as? SubmitStatus.Error)?.let { ActionErrorDialog(it.message, viewModel::onActionErrorShown) }
 }
 
 @Composable
@@ -115,7 +89,6 @@ fun MyReservationsContent(
     onRoute: ((Int) -> Unit)?,
     onStartRide: (Int) -> Unit,
     onCancel: (Int) -> Unit,
-    onActionErrorShown: () -> Unit,
     onRetry: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
@@ -123,8 +96,8 @@ fun MyReservationsContent(
     ScreenScaffold(stringResource(Res.string.tab_rides), NavigationTab.Rides, onTabClick, modifier) { bodyModifier ->
         when (uiState) {
             MyReservationsUiState.Loading -> LoadingIndicator(bodyModifier)
+            is MyReservationsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             MyReservationsUiState.Empty -> EmptyText(stringResource(Res.string.my_reservations_empty), bodyModifier)
-            is MyReservationsUiState.Error -> ErrorView(stringResource(uiState.message), onRetry, bodyModifier)
             is MyReservationsUiState.Success -> {
                 LazyColumn(
                     contentPadding = ScreenContentPadding,
@@ -152,7 +125,6 @@ fun MyReservationsContent(
                         )
                     }
                 }
-                uiState.actionError?.let { ActionErrorDialog(it, onActionErrorShown) }
             }
         }
     }
@@ -161,14 +133,19 @@ fun MyReservationsContent(
 @Composable
 private fun ActionErrorDialog(message: StringResource, onClose: () -> Unit) {
     AppDialog(onDismissRequest = onClose) {
-        Text(stringResource(message), style = MaterialTheme.typography.bodyMedium)
-        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            SecondaryButton(
-                text = stringResource(Res.string.reservation_close),
-                onClick = onClose,
-                modifier = Modifier.fillMaxWidth(0.5f)
-            )
-        }
+        ActionErrorDialogContent(message, onClose)
+    }
+}
+
+@Composable
+private fun ColumnScope.ActionErrorDialogContent(message: StringResource, onClose: () -> Unit) {
+    Text(stringResource(message), style = MaterialTheme.typography.bodyMedium)
+    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        SecondaryButton(
+            text = stringResource(Res.string.reservation_close),
+            onClick = onClose,
+            modifier = Modifier.fillMaxWidth(0.5f)
+        )
     }
 }
 
@@ -304,68 +281,39 @@ private fun ReservationStatusChip(status: MyReservationStatus, modifier: Modifie
 }
 
 @Composable
-private fun MyReservationsPreviewContent(uiState: MyReservationsUiState, darkTheme: Boolean = false) {
-    CarSharingTheme(darkTheme = darkTheme) {
-        MyReservationsContent(
-            uiState = uiState,
-            now = previewNow,
-            onViewRide = { },
-            onRoute = { },
-            onStartRide = { },
-            onCancel = { },
-            onActionErrorShown = { },
-            onRetry = { },
-            onTabClick = { }
-        )
+private fun MyReservationsPreview(uiState: MyReservationsUiState, modifier: Modifier = Modifier) {
+    MyReservationsContent(
+        uiState = uiState,
+        now = previewNow,
+        onViewRide = { },
+        onRoute = { },
+        onStartRide = { },
+        onCancel = { },
+        onRetry = { },
+        onTabClick = { },
+        modifier = modifier
+    )
+}
+
+private val previewState = MyReservationsUiState.Success(SampleReservations.activeRide, SampleReservations.mine)
+
+@Preview(widthDp = 1536, heightDp = 824)
+@Composable
+private fun MyReservationsScreenPreview() {
+    CarSharingTheme {
+        PhonePreviewRow { phone ->
+            MyReservationsPreview(previewState, phone)
+            MyReservationsPreview(MyReservationsUiState.Empty, phone)
+            MyReservationsPreview(MyReservationsUiState.Loading, phone)
+            MyReservationsPreview(MyReservationsUiState.Error(Res.string.error_network), phone)
+        }
     }
 }
 
 @Preview
 @Composable
-private fun MyReservationsLoadingPreview() {
-    MyReservationsPreviewContent(MyReservationsUiState.Loading)
-}
-
-@Preview
-@Composable
-private fun MyReservationsErrorPreview() {
-    MyReservationsPreviewContent(MyReservationsUiState.Error(Res.string.error_network))
-}
-
-@Preview
-@Composable
-private fun MyReservationsEmptyPreview() {
-    MyReservationsPreviewContent(MyReservationsUiState.Empty)
-}
-
-@Preview
-@Composable
-private fun MyReservationsSuccessPreview() {
-    MyReservationsPreviewContent(MyReservationsUiState.Success(sampleMyActiveRide, sampleMyReservations))
-}
-
-@Preview
-@Composable
-private fun MyReservationsNoActiveRidePreview() {
-    MyReservationsPreviewContent(MyReservationsUiState.Success(null, sampleMyReservations))
-}
-
-@Preview
-@Composable
 private fun MyReservationsActionErrorPreview() {
-    MyReservationsPreviewContent(
-        MyReservationsUiState.Success(null, sampleMyReservations, actionError = Res.string.my_reservations_error_cancel)
-    )
-}
-
-@Preview
-@Composable
-private fun MyReservationsBusyPreview() {
-    MyReservationsPreviewContent(MyReservationsUiState.Success(null, sampleMyReservations, busyReservationId = 1))
-}
-
-@Preview
-@Composable
-private fun MyReservationsDarkPreview() {
-    MyReservationsPreviewContent(MyReservationsUiState.Success(sampleMyActiveRide, sampleMyReservations), darkTheme = true)
+    CarSharingTheme {
+        DialogPreviewFrame { ActionErrorDialogContent(Res.string.my_reservations_error_cancel, onClose = { }) }
+    }
 }

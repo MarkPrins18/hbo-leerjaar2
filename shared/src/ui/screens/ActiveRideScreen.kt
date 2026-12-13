@@ -4,6 +4,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -11,10 +12,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.ceil
-import kotlin.time.Duration.Companion.minutes
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleRides
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
@@ -22,48 +21,10 @@ import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.util.*
 import nl.carsharing.app.ui.viewmodels.ActiveRideUiState
 import nl.carsharing.app.ui.viewmodels.ActiveRideViewModel
-import nl.carsharing.app.ui.viewmodels.FinishState
-import org.jetbrains.compose.resources.StringResource
+import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-
-private val sampleActiveRideDetails = ActiveRideDetails(
-    carName = "Toyota Yaris",
-    licensePlate = "AB-123-C",
-    startedAt = LocalTime(14, 5),
-    reservationEnd = LocalDateTime(2026, 11, 21, 10, 0)
-)
-
-//remove placeholders until the sensors are connected (GPS/accelerometer); the server only gets the summary when finishing
-private val sampleActiveRideStats = ActiveRideStats(
-    speedKmh = 48,
-    drivingTime = 52.minutes,
-    totalTime = 75.minutes,
-    distanceM = 42_300,
-    avgSpeedKmh = 34
-)
-
-private val sampleActiveRideSummary = ActiveRideSummary(
-    avgAcceleration = 1.4,
-    avgDeceleration = 1.9,
-    latitude = 51.5890,
-    longitude = 4.7760
-)
-
-private val sampleActiveRideSuccess =ActiveRideUiState.Success(
-    rideId = 1,
-    ride = sampleActiveRideDetails,
-    stats = sampleActiveRideStats,
-    summary = sampleActiveRideSummary
-)
-
-private val sampleActiveRideResult = FinishedRideResult(
-    carName = "Toyota Yaris",
-    endTime = LocalDateTime(2026, 11, 20, 15, 20),
-    distanceM = 42_300,
-    bonusPoints = 12
-)
 
 private const val MIN_SPEED_KMH = 0
 private const val MAX_SPEED_KMH = 130
@@ -79,22 +40,42 @@ fun ActiveRideScreen(
     viewModel: ActiveRideViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Only the visual state of S07a; the status of the request is in the ViewModel
+    var confirming by rememberSaveable { mutableStateOf(false) }
 
     ActiveRideContent(
         uiState = uiState,
         onRoute = onRoute,
-        onFinishClick = viewModel::onFinishClick,
-        onConfirmFinish = viewModel::onConfirmFinish,
-        onDismissFinish = viewModel::onDismissFinish,
-        onCloseResult = {
-            viewModel.onCloseResult()
-            onFinished()
+        onFinishClick = {
+            viewModel.onFinishDialogOpened()
+            confirming = true
         },
-        onRetry = viewModel::retry,
+        onRetry = viewModel::refresh,
         onBack = onBack,
         onTabClick = onTabClick,
         modifier = modifier
     )
+
+    val state = uiState as? ActiveRideUiState.Success ?: return
+    val result = state.result
+    if (result != null) {
+        val close = {
+            viewModel.onCloseResult()
+            onFinished()
+        }
+        AppDialog(onDismissRequest = close) { ResultDialogContent(result, onClose = close) }
+    } else if (confirming) {
+        val dismiss = { if (state.finishStatus != SubmitStatus.Loading) confirming = false }
+        AppDialog(onDismissRequest = dismiss) {
+            FinishDialogContent(
+                distanceM = state.stats.distanceM,
+                summary = state.summary,
+                onCancel = dismiss,
+                onConfirm = viewModel::onConfirmFinish,
+                status = state.finishStatus
+            )
+        }
+    }
 }
 
 @Composable
@@ -102,9 +83,6 @@ fun ActiveRideContent(
     uiState: ActiveRideUiState,
     onRoute: (() -> Unit)?,
     onFinishClick: () -> Unit,
-    onConfirmFinish: () -> Unit,
-    onDismissFinish: () -> Unit,
-    onCloseResult: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
@@ -113,17 +91,9 @@ fun ActiveRideContent(
     ScreenScaffold(stringResource(Res.string.my_reservations_active_ride), NavigationTab.Rides, onTabClick, modifier, onBack) { bodyModifier ->
         when (uiState) {
             ActiveRideUiState.Loading -> LoadingIndicator(bodyModifier)
+            is ActiveRideUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             ActiveRideUiState.NoActiveRide -> EmptyText(stringResource(Res.string.active_ride_none), bodyModifier)
-            is ActiveRideUiState.Error -> ErrorView(stringResource(uiState.message), onRetry, bodyModifier)
-            is ActiveRideUiState.Success -> ActiveRideBody(
-                state = uiState,
-                onRoute = onRoute,
-                onFinishClick = onFinishClick,
-                onConfirmFinish = onConfirmFinish,
-                onDismissFinish = onDismissFinish,
-                onCloseResult = onCloseResult,
-                modifier = bodyModifier
-            )
+            is ActiveRideUiState.Success -> ActiveRideBody(uiState, onRoute, onFinishClick, bodyModifier)
         }
     }
 }
@@ -133,9 +103,6 @@ private fun ActiveRideBody(
     state: ActiveRideUiState.Success,
     onRoute: (() -> Unit)?,
     onFinishClick: () -> Unit,
-    onConfirmFinish: () -> Unit,
-    onDismissFinish: () -> Unit,
-    onCloseResult: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val separator = stringResource(Res.string.decimal_separator)
@@ -174,23 +141,6 @@ private fun ActiveRideBody(
             onClick = onFinishClick,
             modifier = Modifier.fillMaxWidth()
         )
-    }
-
-    when (val finish = state.finish) {
-        FinishState.Idle -> { }
-        FinishState.Confirming, FinishState.Submitting, is FinishState.Failed -> AppDialog(onDismissRequest = onDismissFinish) {
-            FinishDialogContent(
-                distanceM = stats.distanceM,
-                summary = state.summary,
-                onCancel = onDismissFinish,
-                onConfirm = onConfirmFinish,
-                error = (finish as? FinishState.Failed)?.message,
-                submitting = finish == FinishState.Submitting
-            )
-        }
-        is FinishState.Done -> AppDialog(onDismissRequest = onCloseResult) {
-            ResultDialogContent(finish.result, onClose = onCloseResult)
-        }
     }
 }
 
@@ -302,8 +252,7 @@ private fun ColumnScope.FinishDialogContent(
     summary: ActiveRideSummary,
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
-    error: StringResource? = null,
-    submitting: Boolean = false
+    status: SubmitStatus = SubmitStatus.Idle
 ) {
     val decimal = stringResource(Res.string.decimal_separator)
     val grouping = stringResource(Res.string.grouping_separator)
@@ -335,18 +284,18 @@ private fun ColumnScope.FinishDialogContent(
             formatDecimal(summary.longitude, 4, ".")
         )
     )
-    error?.let { ErrorText(stringResource(it)) }
+    SubmitFeedback(status)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         SecondaryButton(
             text = stringResource(Res.string.my_reservations_cancel),
             onClick = onCancel,
-            enabled = !submitting,
+            enabled = status != SubmitStatus.Loading,
             modifier = Modifier.weight(1f)
         )
         PrimaryButton(
             text = stringResource(Res.string.active_ride_finish_confirm),
             onClick = onConfirm,
-            enabled = !submitting,
+            enabled = status != SubmitStatus.Loading,
             modifier = Modifier.weight(1f)
         )
     }
@@ -386,50 +335,36 @@ private fun ColumnScope.ResultDialogContent(result: FinishedRideResult, onClose:
 }
 
 @Composable
-private fun ActiveRidePreviewContent(uiState: ActiveRideUiState, darkTheme: Boolean = false) {
-    CarSharingTheme(darkTheme = darkTheme) {
-        ActiveRideContent(
-            uiState = uiState,
-            onRoute = { },
-            onFinishClick = { },
-            onConfirmFinish = { },
-            onDismissFinish = { },
-            onCloseResult = { },
-            onRetry = { },
-            onBack = { },
-            onTabClick = { }
-        )
+private fun ActiveRidePreview(uiState: ActiveRideUiState, modifier: Modifier = Modifier) {
+    ActiveRideContent(
+        uiState = uiState,
+        onRoute = { },
+        onFinishClick = { },
+        onRetry = { },
+        onBack = { },
+        onTabClick = { },
+        modifier = modifier
+    )
+}
+
+private val previewState = ActiveRideUiState.Success(
+    rideId = 1,
+    ride = SampleRides.details,
+    stats = SampleRides.stats,
+    summary = SampleRides.summary
+)
+
+@Preview(widthDp = 1536, heightDp = 824)
+@Composable
+private fun ActiveRideScreenPreview() {
+    CarSharingTheme {
+        PhonePreviewRow { phone ->
+            ActiveRidePreview(previewState, phone)
+            ActiveRidePreview(ActiveRideUiState.NoActiveRide, phone)
+            ActiveRidePreview(ActiveRideUiState.Loading, phone)
+            ActiveRidePreview(ActiveRideUiState.Error(Res.string.error_network), phone)
+        }
     }
-}
-
-@Preview
-@Composable
-private fun ActiveRideLoadingPreview() {
-    ActiveRidePreviewContent(ActiveRideUiState.Loading)
-}
-
-@Preview
-@Composable
-private fun ActiveRideErrorPreview() {
-    ActiveRidePreviewContent(ActiveRideUiState.Error(Res.string.error_network))
-}
-
-@Preview
-@Composable
-private fun ActiveRideNoActiveRidePreview() {
-    ActiveRidePreviewContent(ActiveRideUiState.NoActiveRide)
-}
-
-@Preview
-@Composable
-private fun ActiveRideSuccessPreview() {
-    ActiveRidePreviewContent(sampleActiveRideSuccess)
-}
-
-@Preview
-@Composable
-private fun ActiveRideSuccessDarkPreview() {
-    ActiveRidePreviewContent(sampleActiveRideSuccess, darkTheme = true)
 }
 
 @Preview
@@ -437,20 +372,7 @@ private fun ActiveRideSuccessDarkPreview() {
 private fun ActiveRideFinishDialogPreview() {
     CarSharingTheme {
         DialogPreviewFrame {
-            FinishDialogContent(sampleActiveRideStats.distanceM, sampleActiveRideSummary, onCancel = { }, onConfirm = { })
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun ActiveRideFinishFailedDialogPreview() {
-    CarSharingTheme {
-        DialogPreviewFrame {
-            FinishDialogContent(
-                sampleActiveRideStats.distanceM, sampleActiveRideSummary, onCancel = { }, onConfirm = { },
-                error = Res.string.active_ride_error_finish
-            )
+            FinishDialogContent(SampleRides.stats.distanceM, SampleRides.summary, onCancel = { }, onConfirm = { })
         }
     }
 }
@@ -459,24 +381,6 @@ private fun ActiveRideFinishFailedDialogPreview() {
 @Composable
 private fun ActiveRideResultDialogPreview() {
     CarSharingTheme {
-        DialogPreviewFrame { ResultDialogContent(sampleActiveRideResult, onClose = { }) }
-    }
-}
-
-@Preview
-@Composable
-private fun ActiveRideFinishDialogDarkPreview() {
-    CarSharingTheme(darkTheme = true) {
-        DialogPreviewFrame {
-            FinishDialogContent(sampleActiveRideStats.distanceM, sampleActiveRideSummary, onCancel = { }, onConfirm = { })
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun ActiveRideResultDialogDarkPreview() {
-    CarSharingTheme(darkTheme = true) {
-        DialogPreviewFrame { ResultDialogContent(sampleActiveRideResult, onClose = { }) }
+        DialogPreviewFrame { ResultDialogContent(SampleRides.result, onClose = { }) }
     }
 }

@@ -11,8 +11,14 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 
 class RideRepository(private val client: HttpClient) {
+
+    /** The id of every ride this app finished; the ride history reloads on it (`uistate.md` section 4). */
+    val rideChanges: SharedFlow<Int>
+        field = MutableSharedFlow<Int>()
 
     suspend fun all(): List<Ride> = client.get("rides").body()
 
@@ -28,5 +34,5 @@ class RideRepository(private val client: HttpClient) {
         client.patch("rides/$rideId/finish") {
             contentType(ContentType.Application.Json)
             setBody(request)
-        }.body()
+        }.body<Ride>().also { rideChanges.emit(rideId) }
 }

@@ -23,6 +23,10 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlin.time.Instant
@@ -59,6 +63,21 @@ class CarRepository(private val client: HttpClient) {
     }.body()
 
     suspend fun getCar(carId: Int): Car = client.get("cars/$carId").body()
+
+    /** The cars by id, requested together. One that cannot be loaded is left out: the screen shows "unknown car". */
+    suspend fun carsById(ids: Collection<Int>): Map<Int, Car> = coroutineScope {
+        ids.distinct().map { id ->
+            async {
+                try {
+                    getCar(id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+            }
+        }.awaitAll().filterNotNull().associateBy { it.id }
+    }
 
     suspend fun myCars(): List<MyCarResponse> = client.get("cars/mine").body()
 
