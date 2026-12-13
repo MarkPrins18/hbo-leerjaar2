@@ -297,7 +297,7 @@ class RideHistoryViewModel(
 - `replaceAll` = `@Transaction` in de DAO (delete + insert), zodat de lijst nooit half leeg is.
 - De API-repository verandert niet: alleen `HttpClient`, geeft DTO's (`api.md`). De lokale repository kent geen `HttpClient`.
 - **Gebruikersdata wissen bij uitloggen**: de database is per toestel, niet per gebruiker. Bij `logout` (en een 401 die `Session` wist) moet elke cache met gebruikersdata leeg (`clear()` per lokale repository). Favorieten: wissen of per `userId` opslaan, zie open punten.
-- Alleen cachen wat een scherm opnieuw toont. De laatste zoek*opdracht* (filters) staat wél in Room (per toestel, blijft staan bij uitloggen: geen gebruikersdata); de zoek*resultaten* niet: die laadt `HomeViewModel` opnieuw van de server (filters, tijden, locatie wisselen steeds, beschikbaarheid verandert snel).
+- Alleen cachen wat een scherm opnieuw toont. De laatste zoek*opdracht* (filters) staat wél in Room, alleen als er minstens één filter is (zoeken zonder filters laat de vorige rij staan) (per toestel, blijft staan bij uitloggen: geen gebruikersdata); de zoek*resultaten* niet: die laadt `HomeViewModel` opnieuw van de server (filters, tijden, locatie wisselen steeds, beschikbaarheid verandert snel).
 
 ## 5. Afwijkingen van de codelab
 *Aanvulling (codelab, ouder)*. Gebruikt voor: de `ItemDao` met `suspend`-schrijven en `Flow`-lezen, `@PrimaryKey(autoGenerate = true)`, `version` ophogen bij een schemawijziging, `fallbackToDestructiveMigration`, `exportSchema = false`, de repository die de DAO doorgeeft. Wat wij anders doen:
