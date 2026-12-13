@@ -41,7 +41,8 @@ shared/                          ← ALLES wat Android en iOS delen
 ├── src/
 │   ├── App.kt                   root: Koin, AppContent (thema + taal) en AppNavigation (Scaffold + NavDisplay, back stack per tab)
 │   ├── api/ApiClient.kt         Ktor-client naar de server
-│   ├── data/                    AppSettingsRepository (thema + taal, nog in het geheugen)
+│   ├── data/                    AppSettingsRepository (thema + taal, opgeslagen met multiplatform-settings)
+│   ├── db/                      Room: AppDatabase, LastSearch (entity, DAO, repository)
 │   ├── navigation/Routes.kt     routes (NavKeys) + SavedStateConfiguration
 │   └── ui/
 │       ├── components/          gedeelde onderdelen (ScreenScaffold, BottomNavigationBar, knoppen, …)
@@ -58,7 +59,8 @@ androidApp/                      ← alleen wat Android verplicht
 ├── module.yaml                  applicationId, minSdk
 ├── src/
 │   ├── AndroidManifest.xml      start-activity, icoon, naam, thema, internet
-│   ├── MainActivity.kt          setContent { App(AndroidPlatformSettings) }
+│   ├── MainActivity.kt          setContent { App(AndroidPlatformSettings, androidDatabaseBuilder(this)) }
+│   ├── AndroidDatabase.kt       Room-builder (pad via Context)
 │   └── AndroidPlatformSettings.kt  taal (LocaleList) + statusbalk (WindowCompat)
 └── res/
     ├── values/strings.xml       app_name (naam onder het icoon)
@@ -72,7 +74,8 @@ iosApp/                          ← alleen wat iOS verplicht
 └── src/
     ├── iosApp.swift             @main
     ├── ContentView.swift        Compose in SwiftUI
-    ├── main.kt                  ComposeUIViewController { App(IosPlatformSettings) }
+    ├── main.kt                  ComposeUIViewController { App(IosPlatformSettings, iosDatabaseBuilder()) }
+    ├── IosDatabase.kt           Room-builder (pad in NSDocumentDirectory)
     └── IosPlatformSettings.kt   taal (AppleLanguages) + statusbalk (overrideUserInterfaceStyle)
 ```
 
@@ -84,13 +87,16 @@ AndroidManifest.xml (LAUNCHER)            iosApp.swift (@main)
         ↓                                         ↓
 MainActivity.kt                           ContentView.swift
   setContent {                              MainKt.MainViewController()
-    App(AndroidPlatformSettings) }
+    App(AndroidPlatformSettings,
+      androidDatabaseBuilder(this)) }
         ↓                                         ↓
         └──────────────┬──────────────────  main.kt
-                       ↓                      ComposeUIViewController { App(IosPlatformSettings) }
+                       ↓                      ComposeUIViewController { App(IosPlatformSettings, iosDatabaseBuilder()) }
               shared/src/App.kt  ←────────────────┘
                        ↓
-              KoinApplication → AppContent ThemeMode/AppLanguage uit AppSettingsRepository
+              KoinApplication              appModules + databaseModule(databaseBuilder)
+                       ↓
+              AppContent                   ThemeMode/AppLanguage uit AppSettingsRepository
                        ↓                   platform.SystemBarsEffect, platform.ProvideLanguage
               CarSharingTheme              ui/theme/Theme.kt (+ Type.kt)
                        ↓
@@ -108,16 +114,16 @@ MainActivity.kt                           ContentView.swift
 ### Android starten
 1. `androidApp/src/AndroidManifest.xml`: `<activity android:name=".MainActivity">` met `action.MAIN` + `category.LAUNCHER`. Het venster krijgt `@style/Theme.CarSharing`, `@string/app_name` en `@mipmap/ic_launcher`.
 2. `androidApp/module.yaml`: `namespace: nl.carsharing.app`, dus `.MainActivity` = `nl.carsharing.app.MainActivity`.
-3. `androidApp/src/MainActivity.kt`: `enableEdgeToEdge()` en daarna `setContent { App(AndroidPlatformSettings) }`.
+3. `androidApp/src/MainActivity.kt`: `enableEdgeToEdge()` en daarna `setContent { App(AndroidPlatformSettings, androidDatabaseBuilder(this)) }` (Room-builder uit `AndroidDatabase.kt`, `room.md` sectie 3.3).
 
 ### iOS starten
 1. `iosApp/src/iosApp.swift`: `@main struct iosApp: App` → `WindowGroup { ContentView() }`.
 2. `iosApp/src/ContentView.swift`: `ComposeView().ignoresSafeArea()`, die `MainKt.MainViewController()` aanroept (`MainKt` komt van de bestandsnaam `main.kt`).
-3. `iosApp/src/main.kt`: `fun MainViewController() = ComposeUIViewController { App(IosPlatformSettings) }`.
+3. `iosApp/src/main.kt`: `fun MainViewController() = ComposeUIViewController { App(IosPlatformSettings, iosDatabaseBuilder()) }` (Room-builder uit `IosDatabase.kt`).
 
 ### Gedeelde UI
-1. `shared/src/App.kt`: `App(platform)` → `AppContent` → `platform.ProvideLanguage(taal) { CarSharingTheme(darkTheme) { AppNavigation(…) } }`; `AppNavigation` = `Scaffold { innerPadding -> NavDisplay(…, Modifier.padding(innerPadding)) }`.
-2. Thema: `ThemeMode` uit `AppSettingsRepository` (Koin-singleton, begint op `System`) bepaalt `darkTheme`; bij `System` via `isSystemInDarkTheme()`. `CarSharingTheme` (`ui/theme/Theme.kt`) kiest daarmee de donkere of lichte kleuren van `CarSharingPalette` (lettertypen uit `Type.kt`). `platform.SystemBarsEffect` zet de statusbalk-icoontjes passend bij het app-thema (Android: `WindowCompat`-insetscontroller; iOS: `overrideUserInterfaceStyle`).
+1. `shared/src/App.kt`: `App(platform, databaseBuilder)` → `KoinApplication` met `appModules + databaseModule(databaseBuilder)` → `AppContent` → `platform.ProvideLanguage(taal) { CarSharingTheme(darkTheme) { AppNavigation(…) } }`; `AppNavigation` = `Scaffold { innerPadding -> NavDisplay(…, Modifier.padding(innerPadding)) }`.
+2. Thema: `ThemeMode` uit `AppSettingsRepository` (Koin-singleton, begint op de opgeslagen keuze, anders `System`) bepaalt `darkTheme`; bij `System` via `isSystemInDarkTheme()`. `CarSharingTheme` (`ui/theme/Theme.kt`) kiest daarmee de donkere of lichte kleuren van `CarSharingPalette` (lettertypen uit `Type.kt`). `platform.SystemBarsEffect` zet de statusbalk-icoontjes passend bij het app-thema (Android: `WindowCompat`-insetscontroller; iOS: `overrideUserInterfaceStyle`).
 3. `NavDisplay` toont het scherm van de bovenste route op de back stack; bij de start is dat `Route.Search` → `HomeScreen` (Zoeken, zonder login). Login komt pas bij [Huren] of tab Ritten/Account.
 
 ### Navigatie (Navigation 3)
@@ -134,7 +140,7 @@ Zie `.claude/nav3.md`: routes, de stacks (één per tab), login-flow, tab/terug-
 2. Bij het bouwen maakt de toolchain `Res.string.home_welcome` aan, in package `nl.carsharing.app.resources` (ingesteld in `shared/module.yaml`).
 3. Gebruik in een scherm: `stringResource(Res.string.home_welcome)`. Imports: `nl.carsharing.app.resources.Res`, `nl.carsharing.app.resources.home_welcome`, `org.jetbrains.compose.resources.stringResource`.
 
-De taal volgt het toestel, tenzij de gebruiker op Account een taal kiest (`AppLanguage` in `AppSettingsRepository`; `null` = toestel). `platform.ProvideLanguage` (interface `ui/util/PlatformSettings.kt`, implementatie in `androidApp`/`iosApp`) zet dan de resource-locale: Android geeft een nieuwe `Configuration`-kopie met `LocaleList` via `LocalConfiguration`, iOS zet `AppleLanguages`. Zonder `key(locale)`, zodat tabs en back stacks blijven. Thema en taal staan nog alleen in het geheugen (TODO's voor lokale opslag): na een herstart volgt de app weer het toestel.
+De taal volgt het toestel, tenzij de gebruiker op Account een taal kiest (`AppLanguage` in `AppSettingsRepository`; `null` = toestel). `platform.ProvideLanguage` (interface `ui/util/PlatformSettings.kt`, implementatie in `androidApp`/`iosApp`) zet dan de resource-locale: Android geeft een nieuwe `Configuration`-kopie met `LocaleList` via `LocalConfiguration`, iOS zet `AppleLanguages`. Zonder `key(locale)`, zodat tabs en back stacks blijven. Thema en taal worden opgeslagen met multiplatform-settings (`Settings()` in `AppSettingsRepository`, slides-p2 les 12 dia 16) en blijven na een herstart staan.
 
 ### Plaatje toevoegen
 1. Zet het bestand in `shared/composeResources/drawable/<naam>.png` (of `.xml`/`.svg`).

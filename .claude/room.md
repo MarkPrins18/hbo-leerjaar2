@@ -1,6 +1,6 @@
 # Lokale opslag met Room in de app
 
-Hoe we Room in `shared` toepassen (Android en iOS). Nog **niet ingebouwd**: de app heeft nu geen lokale opslag (slides-p2 les 12 *Aanvulling*, `[Projectkeuze]`); thema en taal staan alleen in het geheugen (`AppSettingsRepository`, TODO's voor opslag). Room toevoegen is een grotere wijziging: eerst een voorstel aan de gebruiker (`CLAUDE.md`). Koin: `koin.md`; UiState: `uistate.md`; API-repositories: `api.md`.
+Hoe we Room in `shared` toepassen (Android en iOS). Ingebouwd: de **laatste zoekopdracht** (filters van Home) staat in Room (`shared/src/db/`: `LastSearchEntity`, `LastSearchDao`, `AppDatabase`, `LastSearchRepository`; `dependencies/DatabaseModule.kt`); **thema en taal** staan met multiplatform-settings in `AppSettingsRepository` (sectie 1). De voorbeelden hieronder gebruiken favoriete auto's (nog niet gebouwd); de echte code is de referentie. Nieuwe tabellen of een nieuwe soort opslag: eerst een voorstel aan de gebruiker (`CLAUDE.md`). Koin: `koin.md`; UiState: `uistate.md`; API-repositories: `api.md`.
 
 Bronnen, in volgorde van gezag. Labels zoals in de leeswijzer van `informatie/slides-p2.md`:
 - *Uit de slides*: `informatie/slides-p2.md`, les 12 (dia N). **Leidend.**
@@ -17,8 +17,10 @@ In deze app:
 
 | Data | Keuze | Bron |
 |---|---|---|
+| Laatste zoekopdracht (filters, per toestel) | Room: één rij in `last_search` (**gebouwd**) | projectkeuze |
 | Reserveringshistorie, favoriete auto's/locaties, cache van serverdata | Room | slides dia 14 |
-| Eén instelling of vlag (taal, thema, "uitleg al gezien") | key-value | slides dia 5, 16 |
+| Thema en taal (**gebouwd**) | key-value: multiplatform-settings (`-no-arg`), precies als dia 16: `private val settings: Settings = Settings()` in `AppSettingsRepository`, keys als `const val`. `Settings` zit **niet** in Koin | slides dia 16 |
+| Andere losse instelling of vlag ("uitleg al gezien") | key-value, zelfde manier | slides dia 5, 16 |
 | JWT in `Session` (`//check`, les 12) | key-value, geen Room. Opslaan van een token is een beveiligingskeuze: eerst voorleggen. | projectkeuze |
 
 - Geen Room voor één waarde; geen key-value voor een lijst objecten (geen JSON-lijst in een `String`-key).
@@ -27,7 +29,7 @@ In deze app:
 ## 2. Setup (Amper)
 *Aanvulling [Extern: Kotlin Toolchain-docs *Configuring Room* en `examples/room-multiplatform` @ release/0.14; Android-docs KMP Room]*. De slides geven geen build-configuratie.
 
-`libs.versions.toml` (versies uit het toolchain-voorbeeld; controleer de nieuwste stabiele versie bij invoeren):
+`libs.versions.toml` (versies uit het toolchain-voorbeeld; zo ingebouwd en op Android gebouwd: Room 3.0.3, sqlite-bundled 2.7.1. multiplatform-settings 1.3.0 staat er ook, `multiplatform-settings-no-arg`):
 ```toml
 [versions]
 room3 = "3.0.3"
@@ -56,14 +58,14 @@ settings:
 - Amper ondersteunt alleen KSP2; Room 3 werkt daarmee (toolchain-voorbeeld).
 - **Gegenereerde code bestaat alleen per platform**, niet in `src/` (toolchain-docs *KSP*, warning). Room is daarop gebouwd: `AppDatabaseConstructor` is `expect` in `src/`, de `actual` genereert Room per platform. Verwijs in `src/` nooit naar gegenereerde klassen (`AppDatabase_Impl`).
 - **Uitzondering op "geen expect/actual in `shared`"** (`CLAUDE.md`): alleen dit ene `expect object`, omdat Room het vereist en de `actual`s zelf genereert. Wij schrijven geen `actual` en geen `src@android`/`src@ios`.
-- *[Open punt]* `-Xexpect-actual-classes`: voor zover bekend geeft een `expect object` zonder die vlag alleen een waarschuwing (expect/actual classes in Beta), geen fout. Niet gecontroleerd (Context7 dekt het niet); bij de proef zonder de vlag bouwen en hem alleen toevoegen (`settings.kotlin.freeCompilerArgs`) als de build faalt.
+- `-Xexpect-actual-classes` is **niet nodig**: zonder de vlag geeft het `expect object` alleen een Beta-waarschuwing, geen fout (gecontroleerd met de Android-build). iOS is nog niet gebouwd; faalt die op macOS, dan de vlag toevoegen via `settings.kotlin.freeCompilerArgs`.
 - Schema-export: wij zetten `exportSchema = false` (slides dia 7, codelab). Willen we het schema wel bewaren (nodig voor `@AutoMigration`), dan per platform een eigen `room.schemaLocation` in `settings@android`/`settings@iosArm64`/`settings@iosSimulatorArm64` → `kotlin.ksp.processorOptions`, anders schrijven de KSP-runs tegelijk naar hetzelfde bestand (toolchain-docs *Configuring Room*).
-- **Versie:** dit project draait Amper **0.14.1** (`kotlin_cli_version` in `./kotlin`), dezelfde lijn als het Room-voorbeeld en de Room-pagina (vanaf **0.14**, nov 2026). Op Windows bouwt `.\kotlin.bat build` iOS niet, dus iOS-fouten zie je pas op macOS. Eerst een kleine proef op Android.
+- **Versie:** dit project draait Amper **0.14.1** (`kotlin_cli_version` in `./kotlin`), dezelfde lijn als het Room-voorbeeld en de Room-pagina (vanaf **0.14**, nov 2026). Op Windows bouwt `.\kotlin.bat build` iOS niet, dus iOS-fouten zie je pas op macOS (iOS-deel nog niet geverifieerd).
 
 ## 3. Stappenplan
 *Uit de slides* (dia 6–7): **Entity → DAO → RoomDatabase (singleton) → repository**; architectuur `ViewModel → Repository → Dao → Room/SQLite`. Room genereert de DAO-implementatie met KSP (notities dia 6).
 
-Mappen (projectkeuze): `shared/src/db/` (package `nl.carsharing.app.db`) voor entity, DAO, database en lokale repository (alleen common code); de platformspecifieke builder in `androidApp/src/` en `iosApp/src/`, meegegeven aan `App()` zoals `PlatformSettings` (`appflow.md`); Koin in `dependencies/`. HTTP blijft in `api/`.
+Mappen (projectkeuze, zo gebouwd): `shared/src/db/` (package `nl.carsharing.app.db`) voor entity, DAO, database en lokale repository (alleen common code); de platformspecifieke builder in `androidApp/src/` en `iosApp/src/`, meegegeven aan `App()` zoals `PlatformSettings` (`appflow.md`); Koin in `dependencies/`. HTTP blijft in `api/`.
 
 ### 3.1 Entity
 *Uit de slides* (dia 6–7): `@Entity` = tabel, velden = kolommen, instanties = rijen; `@PrimaryKey`, `@ColumnInfo(name = …)`.
@@ -80,7 +82,9 @@ data class FavoriteCarEntity(
 - Alleen eenvoudige types (`Int`, `Long`, `Double`, `String`, `Boolean`, enum). Voor `Instant` e.d. een `@TypeConverter` of als `Long` (epoch millis) opslaan.
 
 ### 3.2 DAO
-*Uit de slides* (notities dia 6): schrijven als `suspend`, lezen met `@Query` als `Flow`. *Aanvulling [Extern: Android-docs KMP Room]*: in KMP **moet** elke DAO-functie `suspend` zijn of een `Flow` teruggeven.
+*Uit de slides* (dia 7, notities dia 6): schrijven met `@Insert` als `suspend`, lezen met `@Query` als `Flow`. *Aanvulling [Extern: Android-docs KMP Room]*: in KMP **moet** elke DAO-functie `suspend` zijn of een `Flow` teruggeven.
+
+Wat wij doen (`LastSearchDao`): `@Insert(onConflict = OnConflictStrategy.REPLACE)` uit de slides, met `REPLACE` omdat de tabel één rij heeft (`id = 0`) die steeds overschreven wordt. Het voorbeeld hieronder (favorieten, nog niet gebouwd) doet hetzelfde:
 ```kotlin
 @Dao
 interface FavoriteCarDao {
@@ -90,8 +94,8 @@ interface FavoriteCarDao {
     @Query("SELECT * FROM favorite_cars WHERE carId = :carId")
     fun get(carId: Int): Flow<FavoriteCarEntity?>
 
-    @Upsert
-    suspend fun upsert(car: FavoriteCarEntity)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(car: FavoriteCarEntity)
 
     @Query("DELETE FROM favorite_cars WHERE carId = :carId")
     suspend fun delete(carId: Int)
@@ -101,7 +105,7 @@ interface FavoriteCarDao {
 }
 ```
 - `Flow<X?>` bij één rij: na een delete stuurt Room `null` (slides notities dia 12).
-- `@Upsert` (Room-docs) i.p.v. `@Insert(onConflict = IGNORE)` (codelab, slides dia 7) voor data met een server-id: een nieuwere versie overschrijft de oude.
+- `@Insert(onConflict = REPLACE)` i.p.v. `IGNORE` (codelab, slides dia 7) als een nieuwere versie de oude moet overschrijven (één rij, of data met een server-id). *Aanvulling [Extern: Room-docs]*: `@Upsert` kan ook (werkt een bestaande rij bij i.p.v. delete + insert); alleen een optie, wij volgen de slides.
 - Meerdere schrijfacties die samen moeten slagen (cache vervangen): `@Transaction suspend fun` in de DAO.
 
 ### 3.3 RoomDatabase met een builder per platform
@@ -192,7 +196,7 @@ fun App(platform: PlatformSettings, databaseBuilder: RoomDatabase.Builder<AppDat
 class FavoriteCarRepository(private val dao: FavoriteCarDao) {
     fun favorites(): Flow<List<FavoriteCarEntity>> = dao.getAll()
     fun favorite(carId: Int): Flow<FavoriteCarEntity?> = dao.get(carId)
-    suspend fun add(car: FavoriteCarEntity) = dao.upsert(car)
+    suspend fun add(car: FavoriteCarEntity) = dao.insert(car)
     suspend fun remove(carId: Int) = dao.delete(carId)
     suspend fun clear() = dao.deleteAll()
 }
@@ -290,10 +294,10 @@ class RideHistoryViewModel(
 }
 ```
 - Het scherm toont altijd wat in Room staat; een mislukte verversing toont een fouttekst (`SubmitFeedback(refreshStatus)`), maar de oude lijst blijft staan.
-- `replaceAll` = `@Transaction` in de DAO (delete + upsert), zodat de lijst nooit half leeg is.
+- `replaceAll` = `@Transaction` in de DAO (delete + insert), zodat de lijst nooit half leeg is.
 - De API-repository verandert niet: alleen `HttpClient`, geeft DTO's (`api.md`). De lokale repository kent geen `HttpClient`.
 - **Gebruikersdata wissen bij uitloggen**: de database is per toestel, niet per gebruiker. Bij `logout` (en een 401 die `Session` wist) moet elke cache met gebruikersdata leeg (`clear()` per lokale repository). Favorieten: wissen of per `userId` opslaan, zie open punten.
-- Alleen cachen wat een scherm opnieuw toont. Geen cache van zoekresultaten (filters, tijden, locatie wisselen steeds) of van data die snel verandert (beschikbaarheid).
+- Alleen cachen wat een scherm opnieuw toont. De laatste zoek*opdracht* (filters) staat wél in Room (per toestel, blijft staan bij uitloggen: geen gebruikersdata); de zoek*resultaten* niet: die laadt `HomeViewModel` opnieuw van de server (filters, tijden, locatie wisselen steeds, beschikbaarheid verandert snel).
 
 ## 5. Afwijkingen van de codelab
 *Aanvulling (codelab, ouder)*. Gebruikt voor: de `ItemDao` met `suspend`-schrijven en `Flow`-lezen, `@PrimaryKey(autoGenerate = true)`, `version` ophogen bij een schemawijziging, `fallbackToDestructiveMigration`, `exportSchema = false`, de repository die de DAO doorgeeft. Wat wij anders doen:
@@ -307,7 +311,7 @@ class RideHistoryViewModel(
 | `AppContainer`/`AppDataContainer` met `by lazy`, `InventoryApplication`, `AppViewModelProvider.Factory` | Koin-modules in `dependencies/` + `koinViewModel()` | `koin.md` |
 | `interface ItemsRepository` + `OfflineItemsRepository` | Eén klasse zonder interface | `api.md` |
 | `saveItem()` als `suspend` in de ViewModel, aangeroepen met `rememberCoroutineScope` in het scherm | De ViewModel start zelf (`viewModelScope.launch`/`submit`) | `uistate.md` don't 5 |
-| `@Insert(onConflict = IGNORE)` | `@Upsert` voor data met een server-id | Een nieuwere serverversie moet de oude vervangen |
+| `@Insert(onConflict = IGNORE)` | `@Insert(onConflict = REPLACE)` (`LastSearchDao`); `@Upsert` alleen als optie | Eén rij of een nieuwere serverversie moet de oude vervangen; `@Insert` zoals de slides |
 | Database Inspector in Android Studio | Werkt volgens de codelab alleen met de SQLite van Android, niet met een gebundelde SQLite zoals `BundledSQLiteDriver` | Inspecteren: tijdelijk `AndroidSQLiteDriver` op Android (niet gecontroleerd) |
 | Alleen Android | Ook iOS (builder in `iosApp/src`, `NSDocumentDirectory`) | KMP |
 
