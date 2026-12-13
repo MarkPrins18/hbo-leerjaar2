@@ -77,6 +77,7 @@ fun FieldError.text(): String {
     return when (this) {
         FieldError.Required -> stringResource(Res.string.form_error_required)
         FieldError.NotANumber -> stringResource(Res.string.form_error_not_a_number)
+        FieldError.Negative -> stringResource(Res.string.form_error_negative)
         FieldError.LicensePlate -> stringResource(Res.string.form_error_license_plate)
         is FieldError.TooLong -> stringResource(Res.string.form_error_too_long, maxLength)
         is FieldError.OutOfRange ->

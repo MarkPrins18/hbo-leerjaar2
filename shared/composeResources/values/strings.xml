@@ -10,6 +10,7 @@
     <string name="decimal_separator">,</string>
     <string name="date_time_placeholder">dd-mm-jjjj uu:mm</string>
     <string name="select_date_time">Kies datum en tijd</string>
+    <string name="clear_date_time">Datum en tijd wissen</string>
 
     <string name="home_search_placeholder">Zoek op naam, prijs, afstand…</string>
     <string name="home_filters_toggle">Filters tonen of verbergen</string>
@@ -24,6 +25,8 @@
     <string name="home_last_search_max_price">max € %1$s</string>
     <string name="home_last_search_period">%1$s – %2$s</string>
     <string name="home_last_search_no_filters">zonder filters</string>
+    <string name="home_error_period_incomplete">Kies een start- én eindtijd</string>
+    <string name="home_error_period_order">Eind moet na de start liggen</string>
     <string name="home_available_cars">Beschikbare auto's (%1$d)</string>
     <string name="home_no_cars">Geen auto's gevonden</string>
     <string name="home_car_photo">Foto van de auto</string>
@@ -133,6 +136,7 @@
     <string name="form_error_license_plate">Geen Nederlands kenteken (bijv. AB-123-C)</string>
     <string name="form_error_too_long">Maximaal %1$d tekens</string>
     <string name="form_error_range">Tussen %1$s en %2$s</string>
+    <string name="form_error_negative">Mag niet negatief zijn</string>
     <string name="car_error_plate_exists">Dit kenteken is al geregistreerd</string>
     <string name="car_import_error_invalid">Controleer het kenteken (bijv. AB-123-C) en de capaciteit</string>
     <string name="car_import_error_rdw_rejected">Geen voertuig gevonden bij de RDW, of de gekozen aandrijving klopt niet</string>
