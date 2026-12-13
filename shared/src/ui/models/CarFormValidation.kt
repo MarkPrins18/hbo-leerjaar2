@@ -29,6 +29,7 @@ private val DriveType.capacityRange: ClosedFloatingPointRange<Double>
 sealed interface FieldError {
     data object Required : FieldError
     data object NotANumber : FieldError
+    data object Negative : FieldError
     data object LicensePlate : FieldError
     data class TooLong(val maxLength: Int) : FieldError
     data class OutOfRange(val min: Double, val max: Double) : FieldError

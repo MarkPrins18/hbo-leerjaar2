@@ -19,12 +19,13 @@ Geen `koin-android` (en geen `startKoin`/`Application`-klasse in `androidApp`): 
 ### Starten: `KoinApplication` in `App.kt`
 ```kotlin
 @Composable
-fun App() {
-    KoinApplication(configuration = koinConfiguration { modules(appModules) }) {
-        AppContent()
+fun App(platform: PlatformSettings, databaseBuilder: RoomDatabase.Builder<AppDatabase>) {
+    KoinApplication(configuration = koinConfiguration { modules(appModules + databaseModule(databaseBuilder)) }) {
+        AppContent(platform)
     }
 }
 ```
+`databaseModule` is een functie (de Room-builder komt per platform uit `androidApp`/`iosApp`), daarom niet in `appModules` (`room.md` sectie 3.4).
 
 ### Map `shared/src/dependencies/` (package `nl.carsharing.app.dependencies`)
 Alle Koin-registratie staat hier, per feature één bestand:
@@ -32,8 +33,9 @@ Alle Koin-registratie staat hier, per feature één bestand:
 | Bestand | Inhoud |
 |---|---|
 | `AppModules.kt` | `coreModule` (`HttpClient`, `Session`, `AppSettingsRepository`) en `val appModules = listOf(coreModule, authModule, …)` |
+| `DatabaseModule.kt` | `databaseModule(builder)`: Room-`AppDatabase` (`single { createDatabase(builder) }`) + DAO's. `Settings` (multiplatform-settings) zit niet in Koin: `AppSettingsRepository` maakt zelf `Settings()` (slides dia 16) |
 | `AuthModule.kt` | `authModule`: `AuthRepository` + `LoginViewModel` + `RegisterViewModel` |
-| `CarModule.kt` | `carModule`: `CarRepository` + `HomeViewModel`, `CarDetailViewModel`, `MyCarsViewModel`, `AddCarViewModel`, `EditCarViewModel`, `CarCostViewModel` |
+| `CarModule.kt` | `carModule`: `CarRepository`, `LastSearchRepository` (Room) + `HomeViewModel`, `CarDetailViewModel`, `MyCarsViewModel`, `AddCarViewModel`, `EditCarViewModel`, `CarCostViewModel` |
 | `<Feature>Module.kt` | `<feature>Module`: repository + ViewModels van die feature |
 
 ### Registreren: ViewModel → `viewModelOf`, al het andere → `singleOf`

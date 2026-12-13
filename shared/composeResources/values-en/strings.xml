@@ -10,6 +10,7 @@
     <string name="decimal_separator">.</string>
     <string name="date_time_placeholder">dd-mm-yyyy hh:mm</string>
     <string name="select_date_time">Choose date and time</string>
+    <string name="clear_date_time">Clear date and time</string>
 
     <string name="home_search_placeholder">Search by name, price, distance…</string>
     <string name="home_filters_toggle">Show or hide filters</string>
@@ -21,6 +22,8 @@
     <string name="home_last_search">Last search</string>
     <string name="home_last_search_max_price">max €%1$s</string>
     <string name="home_last_search_no_filters">without filters</string>
+    <string name="home_error_period_incomplete">Choose both a start and an end time</string>
+    <string name="home_error_period_order">End must be after start</string>
     <string name="home_available_cars">Available cars (%1$d)</string>
     <string name="home_no_cars">No cars found</string>
     <string name="home_car_photo">Photo of the car</string>
@@ -107,6 +110,7 @@
     <string name="form_error_license_plate">Not a Dutch licence plate (e.g. AB-123-C)</string>
     <string name="form_error_too_long">At most %1$d characters</string>
     <string name="form_error_range">Between %1$s and %2$s</string>
+    <string name="form_error_negative">Cannot be negative</string>
     <string name="car_error_plate_exists">This licence plate is already registered</string>
     <string name="car_import_error_invalid">Check the licence plate (e.g. AB-123-C) and the capacity</string>
     <string name="car_import_error_rdw_rejected">No vehicle found at the RDW, or the chosen drive does not match</string>

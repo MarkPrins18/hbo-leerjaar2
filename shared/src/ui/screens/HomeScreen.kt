@@ -79,14 +79,14 @@ fun HomeContent(
                     query = uiState.query,
                     onQueryChange = onQueryChange,
                     filtersExpanded = filtersExpanded,
-                    hasActiveFilters = uiState.lastSearch?.hasValues == true,
+                    hasActiveFilters = uiState.searchedFilters.hasValues,
                     onToggleFilters = onToggleFilters
                 )
             }
             item {
                 AnimatedVisibility(visible = filtersExpanded) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterFields(uiState.filters, onFiltersChange)
+                        FilterFields(uiState, onFiltersChange)
                         PrimaryButton(stringResource(Res.string.home_search), onSearch, Modifier.fillMaxWidth(), enabled = uiState.canSearch)
                     }
                 }
@@ -175,16 +175,19 @@ private fun SearchRow(
 
 @Composable
 private fun FilterFields(
-    filters: SearchFilters,
+    uiState: HomeUiState,
     onFiltersChange: (SearchFilters) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val filters = uiState.filters
+    val periodError = uiState.periodError
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
         TextFormRow(
             stringResource(Res.string.home_max_price),
             filters.maxPrice,
             number = true,
-            placeholder = stringResource(Res.string.home_max_price_placeholder)
+            placeholder = stringResource(Res.string.home_max_price_placeholder),
+            error = uiState.maxPriceError?.text()
         ) {
             onFiltersChange(filters.copy(maxPrice = it))
         }
@@ -192,7 +195,8 @@ private fun FilterFields(
             stringResource(Res.string.home_max_distance),
             filters.maxDistanceKm,
             number = true,
-            placeholder = stringResource(Res.string.home_max_distance_placeholder)
+            placeholder = stringResource(Res.string.home_max_distance_placeholder),
+            error = uiState.maxDistanceError?.text()
         ) {
             onFiltersChange(filters.copy(maxDistanceKm = it))
         }
@@ -200,14 +204,18 @@ private fun FilterFields(
             DateTimeField(
                 value = filters.startTime,
                 onValueChange = { onFiltersChange(filters.copy(startTime = it)) },
-                modifier = fieldModifier
+                modifier = fieldModifier,
+                isError = periodError != null && filters.startTime == null,
+                onClear = { onFiltersChange(filters.copy(startTime = null)) }
             )
         }
-        FormRow(stringResource(Res.string.home_period_end)) { fieldModifier ->
+        FormRow(stringResource(Res.string.home_period_end), error = periodError?.let { stringResource(it) }) { fieldModifier ->
             DateTimeField(
                 value = filters.endTime,
                 onValueChange = { onFiltersChange(filters.copy(endTime = it)) },
-                modifier = fieldModifier
+                modifier = fieldModifier,
+                isError = periodError != null && filters.startTime != null,
+                onClear = { onFiltersChange(filters.copy(endTime = null)) }
             )
         }
     }
@@ -296,7 +304,11 @@ private fun HomePreview(uiState: HomeUiState, filtersExpanded: Boolean = false, 
     )
 }
 
-private val previewState = HomeUiState(lastSearch = SampleSearch.lastSearch, cars = LoadState.Success(SampleCars.all))
+private val previewState = HomeUiState(
+    lastSearch = SampleSearch.lastSearch,
+    searchedFilters = SampleSearch.lastSearch,
+    cars = LoadState.Success(SampleCars.all)
+)
 
 @Composable
 internal fun HomePreviewSingle(modifier: Modifier = Modifier) {

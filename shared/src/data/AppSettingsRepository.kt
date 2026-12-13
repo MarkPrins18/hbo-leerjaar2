@@ -1,5 +1,6 @@
 package nl.carsharing.app.data
 
+import com.russhwolf.settings.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import nl.carsharing.app.resources.*
@@ -21,23 +22,28 @@ enum class AppLanguage(val code: String, val label: StringResource) {
     }
 }
 
+private const val KEY_THEME_MODE = "THEME_MODE"
+private const val KEY_LANGUAGE = "LANGUAGE"
+
 class AppSettingsRepository {
-    // TODO: load the saved choice from local storage
+    private val settings: Settings = Settings()
+
     val themeMode: StateFlow<ThemeMode>
-        field = MutableStateFlow(ThemeMode.System)
+        field = MutableStateFlow(
+            ThemeMode.entries.find { it.name == settings.getStringOrNull(KEY_THEME_MODE) } ?: ThemeMode.System
+        )
 
     // null = the language of the device
-    // TODO: load the saved choice from local storage
     val language: StateFlow<AppLanguage?>
-        field = MutableStateFlow(null)
+        field = MutableStateFlow(AppLanguage.entries.find { it.name == settings.getStringOrNull(KEY_LANGUAGE) })
 
     fun setThemeMode(mode: ThemeMode) {
         themeMode.value = mode
-        // TODO: persist the choice in local storage
+        settings.putString(KEY_THEME_MODE, mode.name)
     }
 
     fun setLanguage(language: AppLanguage) {
         this.language.value = language
-        // TODO: persist the choice in local storage
+        settings.putString(KEY_LANGUAGE, language.name)
     }
 }

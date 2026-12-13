@@ -5,37 +5,53 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.db.LastSearchRepository
+import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.CarListItem
+import nl.carsharing.app.ui.models.FieldError
 import nl.carsharing.app.ui.models.SearchFilters
 import nl.carsharing.app.ui.models.matchesQuery
 import nl.carsharing.app.ui.models.toCarListItem
 import nl.carsharing.app.ui.util.toDecimalOrNull
+import org.jetbrains.compose.resources.StringResource
 
 // cars: the search result filtered on query. The search runs in init, so Empty always means
 // "no cars match", never "not searched yet".
+// lastSearch is the stored row (Room), searchedFilters the filters of the shown cars: a search
+// without filters is not stored, so the two can differ.
 data class HomeUiState(
     val query: String = "",
     val filters: SearchFilters = SearchFilters(),
     val lastSearch: SearchFilters? = null,
+    val searchedFilters: SearchFilters = SearchFilters(),
     val cars: LoadState<List<CarListItem>> = LoadState.Loading
 ) {
     // Same rules as CarFilter.validate() on the server, so its 400 is never the feedback.
-    val canSearch: Boolean
+    val maxPriceError: FieldError? get() = filters.maxPrice.notNegativeError()
+    val maxDistanceError: FieldError? get() = filters.maxDistanceKm.notNegativeError()
+    val periodError: StringResource?
         get() = with(filters) {
-            maxPrice.isBlankOrNotNegative() && maxDistanceKm.isBlankOrNotNegative() &&
-                (if (startTime == null || endTime == null) startTime == endTime else endTime > startTime)
+            when {
+                startTime == null && endTime == null -> null
+                startTime == null || endTime == null -> Res.string.home_error_period_incomplete
+                endTime <= startTime -> Res.string.home_error_period_order
+                else -> null
+            }
         }
+    val canSearch: Boolean
+        get() = maxPriceError == null && maxDistanceError == null && periodError == null
 }
 
-private fun String.isBlankOrNotNegative(): Boolean {
-    if (isBlank()) return true
-    val number = toDecimalOrNull() ?: return false
-    return number >= 0
+private fun String.notNegativeError(): FieldError? {
+    if (isBlank()) return null
+    val number = toDecimalOrNull() ?: return FieldError.NotANumber
+    return if (number < 0) FieldError.Negative else null
 }
 
 // TODO: replace fixed location with GPS (expect/actual)
@@ -44,6 +60,7 @@ private const val FIXED_LONGITUDE = 4.7760
 
 class HomeViewModel(
     private val carRepository: CarRepository,
+    private val lastSearchRepository: LastSearchRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -52,7 +69,7 @@ class HomeViewModel(
             HomeUiState(
                 query = savedStateHandle[QUERY] ?: "",
                 filters = savedStateHandle.getJson(FILTERS) ?: SearchFilters(),
-                lastSearch = savedStateHandle.getJson(LAST_SEARCH)
+                searchedFilters = savedStateHandle.getJson(SEARCHED_FILTERS) ?: SearchFilters()
             )
         )
 
@@ -61,12 +78,17 @@ class HomeViewModel(
     private val searchLoader = Loader(viewModelScope)
 
     init {
-        refresh()
+        viewModelScope.launch {
+            val last = lastSearchRepository.getLastSearchStream().first()
+            val searched = savedStateHandle.getJson<SearchFilters>(SEARCHED_FILTERS) ?: last ?: SearchFilters()
+            uiState.update { it.copy(lastSearch = last, searchedFilters = searched) }
+            search(searched)
+        }
         viewModelScope.launch { carRepository.carChanges.collect { refresh() } }
     }
 
     fun refresh() {
-        search(uiState.value.lastSearch ?: SearchFilters())
+        search(uiState.value.searchedFilters)
     }
 
     fun onQueryChange(query: String) {
@@ -82,8 +104,9 @@ class HomeViewModel(
     fun onSearch() {
         if (!uiState.value.canSearch) return
         val filters = uiState.value.filters
-        savedStateHandle.setJson(LAST_SEARCH, filters)
-        uiState.update { it.copy(lastSearch = filters) }
+        savedStateHandle.setJson(SEARCHED_FILTERS, filters)
+        uiState.update { it.copy(searchedFilters = filters, lastSearch = if (filters.hasValues) filters else it.lastSearch) }
+        if (filters.hasValues) viewModelScope.launch { lastSearchRepository.insertLastSearch(filters) }
         search(filters)
     }
 
@@ -121,6 +144,6 @@ class HomeViewModel(
     private companion object {
         const val QUERY = "query"
         const val FILTERS = "filters"
-        const val LAST_SEARCH = "lastSearch"
+        const val SEARCHED_FILTERS = "searchedFilters"
     }
 }

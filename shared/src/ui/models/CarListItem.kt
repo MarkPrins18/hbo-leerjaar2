@@ -2,6 +2,7 @@ package nl.carsharing.app.ui.models
 
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
+import nl.carsharing.app.db.LastSearchEntity
 import nl.carsharing.app.ui.util.formatDecimal
 
 @Serializable
@@ -14,6 +15,20 @@ data class SearchFilters(
     val hasValues: Boolean
         get() = maxPrice.isNotBlank() || maxDistanceKm.isNotBlank() || startTime != null || endTime != null
 }
+
+fun LastSearchEntity.toSearchFilters() = SearchFilters(
+    maxPrice = maxPrice,
+    maxDistanceKm = maxDistanceKm,
+    startTime = startTime?.let { LocalDateTime.parse(it) },
+    endTime = endTime?.let { LocalDateTime.parse(it) }
+)
+
+fun SearchFilters.toLastSearchEntity() = LastSearchEntity(
+    maxPrice = maxPrice,
+    maxDistanceKm = maxDistanceKm,
+    startTime = startTime?.toString(),
+    endTime = endTime?.toString()
+)
 
 data class CarListItem(
     val id: Int,
