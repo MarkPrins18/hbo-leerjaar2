@@ -52,7 +52,7 @@ class RideHistoryViewModel(
                 val carIds = reservationsRequest.await().associate { it.id to it.carId }
                 if (completed.isEmpty()) return@coroutineScope RideHistoryUiState.Empty
 
-                val cars = carRepository.carsById(carIds.values)
+                val cars = carRepository.carsById(completed.mapNotNull { carIds[it.reservationId] })
                 val rides = completed.map { ride ->
                     val car = cars[carIds[ride.reservationId]]
                     ride.toRideHistoryItem(car?.name.orEmpty(), car?.licensePlate.orEmpty())

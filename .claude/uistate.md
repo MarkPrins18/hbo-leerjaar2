@@ -172,7 +172,7 @@ val uiState: StateFlow<MyCarsUiState>
 - Geen Compose-state (`mutableStateOf`) in de ViewModel, alleen `StateFlow` (slides les 10 dia 7; `koin.md` don't 8).
 - De ViewModel zet geen tekst om: geen `getString`/`stringResource`. Teksten blijven `StringResource` in de UiState en het scherm zet ze om, zodat ze meewisselen met de taal (slides les 10 dia 7: ViewModel vrij van Compose; projectkeuze). Heeft de ViewModel een taalafhankelijke waarde nodig, dan geeft het scherm die mee via `parametersOf`. Toegepast: het decimaalteken voor het formulier van `EditCarViewModel` (`koin.md` stap 5).
 - ViewModels halen data uit een **repository** (`api/`, `api.md`), nooit uit `sample/`. Voorbeelddata (`shared/src/sample/`, `components.md`) is voor previews; een ViewModel gebruikt hem alleen zolang zijn feature nog niet is omgezet (`// TODO backend`).
-- Omgezet naar de server (voorbeeld voor de rest): `CarDetailViewModel` (Loading/Success/Error), `MyCarsViewModel` (met `deleteStatus`), `AddCarViewModel` (formulier + `submit`) en `EditCarViewModel` (eerst laden, dan formulier, met `SavedStateHandle`) en `CarCostViewModel` (blokken met elk een `LoadState`). `HomeViewModel` (invoer + resultaat als `LoadState`, zoekterm gefilterd in de ViewModel). Reservation, MyReservations, ActiveRide en RideHistory hebben een ViewModel met `load()`/`attempt` (sectie 4) en staan als referentie in de repo.
+- Omgezet naar de server (voorbeeld voor de rest): `CarDetailViewModel` (Loading/Success/Error), `MyCarsViewModel` (met `deleteStatus`), `AddCarViewModel` (formulier + `submit`) en `EditCarViewModel` (eerst laden, dan formulier, met `SavedStateHandle`) en `CarCostViewModel` (blokken met elk een `LoadState`). `HomeViewModel` (invoer + resultaat als `LoadState`, zoekterm gefilterd in de ViewModel). Ook omgezet: `ReservationViewModel` (eerst laden, dan formulier), `MyReservationsViewModel` (acties met `busyReservationId`/`actionStatus`), `ActiveRideViewModel` en `RideHistoryViewModel`; allemaal met `Loader` en `submit()` (sectie 4).
 
 ## 4. Netwerkrequests
 VM zet `Loading` → repository in `viewModelScope.launch` → `Success`/`Error` (Dave Leeds; slides les 11 dia 16–17, 30). De ViewModel zet zelf `Loading` en `Success`, zoals dia 17; het starten, de try/catch, de fouttekst en het annuleren van de vorige request doet een `Loader` (projectkeuze):
@@ -202,22 +202,18 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 - `refresh()` geeft `Unit` en is ook de retry van het scherm (`onRetry = viewModel::refresh`).
 - `CancellationException` gooit de `Loader` altijd opnieuw; daarna `catch (e: Exception)`. Netwerkfouten herkennen met `kotlinx.io.IOException`, nooit `java.io`.
 
-`load()` (naast de `Loader`: geeft een `Job` terug en zet een hele `state`; gebruikt door Reservation, MyReservations, ActiveRide en RideHistory) en `loadErrorFor()` staan in `ui/viewmodels/LoadState.kt`:
-- `load(state, loading, error, merge) { request }`: met een `loading`-state wordt die eerst gezet; bij een fout wordt het `error(loadErrorFor(e))`.
-- **Stille variant:** `loading = null` laat de oude state staan tijdens het laden én bij een fout (verversen als het scherm terugkomt, zoals `MyReservationsViewModel.reload()`). `merge(current, loaded)` combineert het antwoord met de state van dat moment in één `update`, zodat een lopende actie (busy, foutmelding) niet wordt overschreven. Start een actie, dan de lopende stille load annuleren: het antwoord is verouderd.
-- `attempt(map) { block }`: voor acties (annuleren, afronden, aanmaken). Geeft `null` bij succes, anders de gemapte fout (`map(e)`, bv. een enum met `StringResource`); `CancellationException` wordt opnieuw gegooid. Geen kale `runCatching`.
-- `attemptOrNull { block }`: resultaat of `null`, voor gegevens die alleen mooi zijn om te hebben (autonaam in S06/S09: lege naam, het scherm toont `car_unknown`). Ook hier gaat `CancellationException` door.
-- `CancellationException` wordt altijd opnieuw gegooid; daarna `catch (e: Exception)`. Netwerkfouten herkennen met `kotlinx.io.IOException`, nooit `java.io`.
-- `load()` geeft de `Job` terug. Kan een scherm opnieuw laden terwijl een vorige request nog loopt (retry, verversen na wijziging), bewaar de `Job` en doe `job?.cancel()` vóór de volgende `load()`, anders kan een oud antwoord een nieuw overschrijven (projectkeuze).
-- `loadErrorFor(e)`: geeft `errorMessage(e)` (`ErrorMessage.kt`), dus dezelfde `error_*`-teksten als de `Loader`.
+Naast `LoadState` staan in `ui/viewmodels/LoadState.kt` twee helpers:
+- `attemptOrNull { block }`: resultaat of `null`, voor gegevens die alleen mooi zijn om te hebben. `CancellationException` gaat door.
+- `CarRepository.carsById(ids)`: haalt de unieke auto's tegelijk op (`async`); een auto die niet laadt valt weg (via `attemptOrNull`) en het scherm toont `car_unknown`. Voor de autonaam bij reserveringen en ritten (MyReservations, RideHistory): die endpoints geven alleen een `carId`.
 
-Meerdere requests voor één scherm (auto + voorwaarden): tegelijk met `coroutineScope { async { … } }` binnen het `load`-blok; faalt er één, dan gooit `coroutineScope` die fout en gaat die naar `onError` (`CarDetailViewModel`). Niet per item van een lijst: dan geeft het lijstendpoint de extra data mee (`api.md` sectie 4).
+Meerdere requests voor één scherm (auto + voorwaarden): tegelijk met `coroutineScope { async { … } }` binnen het `load`-blok; faalt er één, dan gooit `coroutineScope` die fout en gaat die naar `onError` (`CarDetailViewModel`). Liever niet per item van een lijst: dan geeft het lijstendpoint de extra data mee (`api.md` sectie 4). Uitzondering: `carsById` (hierboven), één request per unieke auto en alleen voor de auto's die getoond worden.
 
 `uiState` binnen de klasse doorgeven werkt: daar is het de `MutableStateFlow` uit `field`.
 
 ### Verversen na een wijziging op een ander scherm
 Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt niet vanzelf opnieuw: na auto toevoegen/bewerken/verwijderen toonde MyCars oude data. Daarom (projectkeuze):
 - `CarRepository.carChanges` (`SharedFlow<Int>`, het auto-id) gaat af na elke gelukte schrijfactie op een auto (`importCar`, `updateCar`, `updateLocation`, `deleteCar`). Nieuwe schrijffunctie op auto-data (bv. voorwaarden opslaan, foto's) → ook `carChanges.emit(carId)`.
+- Zo ook `ReservationRepository.reservationChanges` (na `create`/`cancel`) en `RideRepository.rideChanges` (na `start` en na `finish`; `finish` ook als hij mislukt, want een 409 of verloren antwoord kan de rit toch hebben afgerond).
 - Elke ViewModel die auto-data toont, luistert in `init`, ná `refresh()`:
   ```kotlin
   init {
@@ -226,14 +222,14 @@ Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt n
       // CarDetailViewModel: carRepository.carChanges.filter { it == carId }.collect { refresh() }
   }
   ```
-- Gewoon `refresh()`: het scherm is niet zichtbaar als de wijziging gebeurt (die doe je op een ander scherm), dus er is geen spinner in beeld. Uitzondering: een scherm dat zelf wijzigt en zichtbaar blijft (MyCars verwijdert) werkt zijn state lokaal bij en herlaadt zonder `Loading` (`reload()` in `MyCarsViewModel`: de lijst blijft staan, een fout alleen als er nog geen lijst is).
-- Toegepast: `MyCarsViewModel`, `CarDetailViewModel`, `HomeViewModel`. Een formulier (`EditCarViewModel`) luistert niet: het zou de invoer van de gebruiker overschrijven.
+- Gewoon `refresh()`: het scherm is niet zichtbaar als de wijziging gebeurt (die doe je op een ander scherm), dus er is geen spinner in beeld. Uitzondering: een scherm dat zelf wijzigt en zichtbaar blijft (MyCars verwijdert) werkt zijn state lokaal bij en herlaadt zonder `Loading` (`reload()` in `MyCarsViewModel` en `MyReservationsViewModel`: de lijst blijft staan, een fout alleen als er nog geen lijst is). `MyReservationsViewModel` herlaadt zo ook tijdens een eigen actie: de flows gaan pas af als de server geslaagd is, en `reload()` laat `busyReservationId`/`actionStatus` staan.
+- Toegepast: `MyCarsViewModel`, `CarDetailViewModel`, `HomeViewModel`; `MyReservationsViewModel` (`reservationChanges`, `rideChanges`, `carChanges`), `RideHistoryViewModel` (`rideChanges`, `carChanges`) en `ActiveRideViewModel` (`carChanges`, niet tijdens het afronden of met een resultaat: `refresh()` zet `Loading` en dan verschijnt S07b niet). Een formulier (`EditCarViewModel`) luistert niet: het zou de invoer van de gebruiker overschrijven.
 - Waarom niet herladen bij terugkomen (lifecycle-resume in het scherm): dat laadt ook na elke tabwissel of terugkeer uit de achtergrond, met een spinner op het moment dat de gebruiker kijkt, en hangt af van hoe Nav3 de lifecycle per entry doorgeeft (bij ons met een stack per tab). Het signaal laadt alleen als er echt iets veranderd is, platformonafhankelijk. Geen replay: bij het openen laadt `init` al, dus niet dubbel. Na process death maakt Koin de ViewModels opnieuw en laden ze in `init`.
 
 - Fouttekst: `errorMessage()` in `ui/viewmodels/ErrorMessage.kt`, dezelfde als bij `submit()`. Tabel met generieke teksten en hoe je een eigen tekst per status toevoegt: `api.md` sectie 3.
 - De `HttpClient` gooit bij elke niet-2xx-status (`expectSuccess = true`); de repository vangt niets, `Loader.load()`/`submit()` vangen (projectkeuze, slides-p2 les 11 *Aanvulling*).
 - Geen `ApiOperation`/`safeApiCall` (slides les 11 dia 14): projectkeuze les 11 *Aanvulling*.
-- Acties (opslaan, verwijderen) gaan via `submit()` (sectie 1), niet via een `Loader`. Een actie annuleert niets; dubbel versturen voorkomt `status != SubmitStatus.Loading` in `canSubmit`/`canSave`.
+- Acties (opslaan, verwijderen) gaan via `submit()` (sectie 1), niet via een `Loader`. Een actie wordt zelf niet geannuleerd; wel annuleert hij de lopende load van zijn scherm, want dat antwoord is na de actie verouderd (`loader.cancel()` in `MyReservationsViewModel.runAction` en `ActiveRideViewModel.onConfirmFinish`). Dubbel versturen voorkomt `status != SubmitStatus.Loading` in `canSubmit`/`canSave`.
 - Verlopen token (401 op een request met het huidige token) en timeouts handelt de `HttpClient` af (`api.md` sectie 1); de ViewModel doet daar niets voor.
 - **Focus is Android. Vóór iOS-werk: AI legt de foutafhandeling (welke exceptions Ktor/Darwin gooit) eerst opnieuw voor aan de gebruiker; niet zelf aanpassen.** (`//check` in `ErrorMessage.kt`.)
 
@@ -279,7 +275,7 @@ Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt n
 - [ ] Laadt data → `sealed interface <Naam>UiState` (Loading, Success, Error(StringResource), en `Empty` als de lijst leeg kan zijn); formulier → `data class` met `status`; eerst laden, dan formulier → `Success(form, status)`.
 - [ ] `val uiState: StateFlow<…>` + `field = MutableStateFlow<…>(…)`.
 - [ ] Data uit een repository (`api.md`), niet uit `sample/`.
-- [ ] Toont auto-data → in `init` luisteren naar `carRepository.carChanges` (sectie 4, *Verversen na een wijziging*).
+- [ ] Toont auto-data → in `init` luisteren naar `carRepository.carChanges`; reserveringen of ritten → ook `reservationChanges`/`rideChanges` (sectie 4, *Verversen na een wijziging*).
 - [ ] Laden met een `Loader` boven `init` en `refresh()` volgens sectie 4; acties met `submit { }`; eigen tekst per status als `409 to Res.string.x`; navigeren na succes via `status == Success` (of het resultaat zelf, zoals `createdCarId`) + `onNavigated()`.
 - [ ] Foutteksten: generieke `error_*` bestaan al; alleen featurespecifieke `<feature>_error_*` toevoegen in `values/` én `values-en/`.
 - [ ] Scherm: `collectAsStateWithLifecycle()` en `when (uiState)`; alleen visuele state in `rememberSaveable`.

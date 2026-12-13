@@ -56,8 +56,6 @@ fun MyReservationsScreen(
         }
     }
 
-    // Coming back (e.g. after a ride) shows fresh data
-    LaunchedEffect(Unit) { viewModel.reload() }
     val actionStatus = (uiState as? MyReservationsUiState.Success)?.actionStatus
     LaunchedEffect(actionStatus) {
         if (actionStatus == SubmitStatus.Success) {
@@ -153,7 +151,7 @@ private fun ColumnScope.ActionErrorDialogContent(message: StringResource, onClos
     Text(stringResource(message), style = MaterialTheme.typography.bodyMedium)
     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         SecondaryButton(
-            text = stringResource(Res.string.dialog_close),
+            text = stringResource(Res.string.common_close),
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(0.5f)
         )

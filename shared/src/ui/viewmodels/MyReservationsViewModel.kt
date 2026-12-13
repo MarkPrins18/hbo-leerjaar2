@@ -47,21 +47,21 @@ class MyReservationsViewModel(
 
     private val loader = Loader(viewModelScope)
 
-    init { refresh() }
+    init {
+        refresh()
+        viewModelScope.launch { reservationRepository.reservationChanges.collect { reload() } }
+        viewModelScope.launch { rideRepository.rideChanges.collect { reload() } }
+        viewModelScope.launch { carRepository.carChanges.collect { reload() } }
+    }
 
     fun refresh() {
         uiState.value = MyReservationsUiState.Loading
-        load()
+        reload()
     }
 
-    /** When the screen comes back: the old data stays visible, also when this fails. Not during an action. */
-    fun reload() {
-        val state = uiState.value
-        val busy = (state as? MyReservationsUiState.Success)?.busyReservationId != null
-        if (state != MyReservationsUiState.Loading && !busy) load()
-    }
-
-    private fun load() {
+    // Without Loading: the list stays until the new one arrives, also when this fails.
+    // The change flows emit after the server succeeded, so this may run during an action.
+    private fun reload() {
         loader.load({ message ->
             uiState.update {
                 if (it is MyReservationsUiState.Success || it == MyReservationsUiState.Empty) it else MyReservationsUiState.Error(message)

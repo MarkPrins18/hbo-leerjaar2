@@ -216,7 +216,7 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose:
     }
     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         SecondaryButton(
-            text = stringResource(Res.string.dialog_close),
+            text = stringResource(Res.string.common_close),
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(0.5f)
         )

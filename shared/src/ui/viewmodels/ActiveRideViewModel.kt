@@ -10,7 +10,6 @@ import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.api.RideRepository
-import nl.carsharing.app.api.RideTracker
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.ActiveRideDetails
 import nl.carsharing.app.ui.models.ActiveRideStats
@@ -51,7 +50,13 @@ class ActiveRideViewModel(
 
     init {
         refresh()
-        viewModelScope.launch { carRepository.carChanges.collect { refresh() } }
+        viewModelScope.launch {
+            carRepository.carChanges.collect {
+                // A refresh would replace the finish in progress or its result (S07b)
+                val state = uiState.value
+                if (state !is ActiveRideUiState.Success || (state.finishStatus != SubmitStatus.Loading && state.result == null)) refresh()
+            }
+        }
         viewModelScope.launch {
             tracker.stats.collect { stats ->
                 uiState.update { if (it is ActiveRideUiState.Success) it.copy(stats = stats) else it }

@@ -1,4 +1,4 @@
-package nl.carsharing.app.api
+package nl.carsharing.app.ui.viewmodels
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

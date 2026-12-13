@@ -7,7 +7,6 @@
 
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Annuleren</string>
-    <string name="dialog_close">Sluiten</string>
     <string name="decimal_separator">,</string>
     <string name="date_time_placeholder">dd-mm-jjjj uu:mm</string>
     <string name="select_date_time">Kies datum en tijd</string>

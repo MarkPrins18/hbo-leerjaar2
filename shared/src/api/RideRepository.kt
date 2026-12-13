@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.SharedFlow
 
 class RideRepository(private val client: HttpClient) {
 
-    /** The id of every ride this app finished; the ride history reloads on it (`uistate.md` section 4). */
+    /** The id of every ride this app started or finished; screens with rides reload on it (`uistate.md` section 4). */
     val rideChanges: SharedFlow<Int>
         field = MutableSharedFlow<Int>()
 
@@ -28,11 +28,16 @@ class RideRepository(private val client: HttpClient) {
         return if (response.status == HttpStatusCode.NoContent) null else response.body()
     }
 
-    suspend fun start(reservationId: Int): Ride = client.post("reservations/$reservationId/rides").body()
+    suspend fun start(reservationId: Int): Ride =
+        client.post("reservations/$reservationId/rides").body<Ride>().also { rideChanges.emit(it.id) }
 
-    suspend fun finish(rideId: Int, request: RideFinishRequest): Ride =
+    // Also on failure: a 409 or a lost answer can still mean the ride is finished
+    suspend fun finish(rideId: Int, request: RideFinishRequest): Ride = try {
         client.patch("rides/$rideId/finish") {
             contentType(ContentType.Application.Json)
             setBody(request)
-        }.body<Ride>().also { rideChanges.emit(rideId) }
+        }.body()
+    } finally {
+        rideChanges.emit(rideId)
+    }
 }

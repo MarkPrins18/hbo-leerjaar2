@@ -186,7 +186,7 @@ private fun ColumnScope.ConfirmationDialogContent(
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         SecondaryButton(
-            text = stringResource(Res.string.dialog_close),
+            text = stringResource(Res.string.common_close),
             onClick = onClose,
             modifier = Modifier.weight(1f)
         )

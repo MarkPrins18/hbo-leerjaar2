@@ -258,7 +258,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
   3. De lijst wordt gesorteerd voor weergave (`sortedForDisplay`).
   4. Bij een lopende rit staat bovenaan "Lopende rit" met auto, "Gestart om hh:mm", "Bezig" en "Bekijken" (→ S07, **Lopende rit bekijken**).
   5. Elke kaart toont auto, statuschip, periode en prijs, met knoppen volgens **Reservering annuleren** en **Rit starten**.
-  6. Bij terugkeer naar het scherm ververst `reload()` stil: de oude lijst blijft staan, ook bij een fout.
+  6. Na een wijziging (reservering aangemaakt of geannuleerd, rit gestart of afgerond, auto gewijzigd) ververst de ViewModel stil via de changes-flows: de oude lijst blijft staan, ook bij een fout.
 - **Alternatief en fout:**
   - Geen reserveringen en geen rit: Empty, "Nog geen reserveringen".
   - Wel een rit, geen reserveringen: gewoon Success.

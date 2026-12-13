@@ -10,8 +10,14 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 
 class ReservationRepository(private val client: HttpClient) {
+
+    /** The id of every reservation this app created or cancelled; My reservations reloads on it (`uistate.md` section 4). */
+    val reservationChanges: SharedFlow<Int>
+        field = MutableSharedFlow<Int>()
 
     suspend fun mine(): List<Reservation> = client.get("reservations").body()
 
@@ -19,7 +25,8 @@ class ReservationRepository(private val client: HttpClient) {
         client.post("reservations") {
             contentType(ContentType.Application.Json)
             setBody(request)
-        }.body()
+        }.body<Reservation>().also { reservationChanges.emit(it.id) }
 
-    suspend fun cancel(id: Int): Reservation = client.patch("reservations/$id/cancel").body()
+    suspend fun cancel(id: Int): Reservation =
+        client.patch("reservations/$id/cancel").body<Reservation>().also { reservationChanges.emit(id) }
 }
