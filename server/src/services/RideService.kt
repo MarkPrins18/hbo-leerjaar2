@@ -27,7 +27,7 @@ class RideService(
             throw ConflictException("Reservering $reservationId is nu niet actief")
         }
         return rideRepository.startRideIfNoneInProgress(reservationId, now)
-            ?: throw ConflictException("Er loopt al een rit met auto ${reservation.carId} of reservering $reservationId is niet meer bevestigd")
+            ?: throw ConflictException("Je hebt al een lopende rit, er loopt al een rit met auto ${reservation.carId}, of reservering $reservationId is niet meer bevestigd")
     }
 
     suspend fun getActiveRide(userId: Int): Ride? =
@@ -45,13 +45,14 @@ class RideService(
         if (reservation.userId != userId) {
             throw ForbiddenException()
         }
-        request.validate()
+        val now = Clock.System.now()
+        request.validate(elapsedSeconds = (now - ride.startTime).inWholeMilliseconds / 1000.0)
 
         if (ride.status != RideStatus.IN_PROGRESS) {
             throw rideAlreadyFinished(rideId)
         }
         val bonusPoints = calculateBonusPoints(request.distanceM, request.avgAcceleration, request.avgDeceleration)
-        return rideRepository.finishRide(rideId, Clock.System.now(), request, bonusPoints)
+        return rideRepository.finishRide(rideId, now, request, bonusPoints)
             ?: throw rideAlreadyFinished(rideId)
     }
 

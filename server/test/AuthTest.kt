@@ -12,7 +12,6 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.runBlocking
 import models.User
 import org.mindrot.jbcrypt.BCrypt
-import repositories.RideRepository
 import repositories.UserRepository
 import services.AuthService
 import services.ConflictException
@@ -22,9 +21,7 @@ import services.UserService
 import services.ValidationException
 import services.validate
 import contracts.requests.LoginRequest
-import contracts.models.Ride
 import contracts.requests.RegisterRequest
-import contracts.requests.RideFinishRequest
 import contracts.responses.ErrorResponse
 import contracts.responses.LoginResponse
 import contracts.responses.UserResponse
@@ -33,7 +30,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 // ==================== Test data ====================
 
@@ -75,15 +71,6 @@ private class FakeAuthUserRepository(vararg users: User) : UserRepository {
     override suspend fun findById(userId: Int): User? = TODO()
     override suspend fun findAll(): List<User> = TODO()
     override suspend fun userExists(userId: Int): Boolean = TODO()
-}
-
-private class UnusedAuthRideRepository : RideRepository {
-    override suspend fun startRideIfNoneInProgress(reservationId: Int, startTime: Instant): Ride? = TODO()
-    override suspend fun getRideById(rideId: Int): Ride? = TODO()
-    override suspend fun getRideInProgressByUserId(userId: Int): Ride? = TODO()
-    override suspend fun getRidesByUserId(userId: Int): List<Ride> = TODO()
-    override suspend fun getTotalBonusPointsByUserId(userId: Int): Int = TODO()
-    override suspend fun finishRide(id: Int, endTime: Instant, request: RideFinishRequest, bonusPoints: Int): Ride? = TODO()
 }
 
 // ==================== 1. Validation: RegisterRequest ====================
@@ -195,7 +182,7 @@ class UserValidationTest {
 
 class UserRegistrationServiceTest {
     private val repository = FakeAuthUserRepository(existingUser())
-    private val service = UserService(repository, UnusedAuthRideRepository())
+    private val service = UserService(repository)
 
     // ---------- register ----------
 

@@ -18,8 +18,11 @@ data class RegisterUiState(
     val repeatPasswordVisible: Boolean = false,
     val status: SubmitStatus = SubmitStatus.Idle
 ) {
+    val emailInvalid: Boolean
+        get() = email.isNotBlank() && !isValidEmail(email)
+
     val canSubmit: Boolean
-        get() = email.isNotBlank() &&
+        get() = isValidEmail(email) &&
             isValidPassword(password) &&
             passwordsMatch(password, repeatPassword) &&
             status != SubmitStatus.Loading
@@ -33,6 +36,9 @@ class RegisterViewModel(
 
     val uiState: StateFlow<RegisterUiState>
         field = MutableStateFlow(RegisterUiState())
+
+    // Set once registering succeeds, so a retry after a failed login does not register again and get a 409
+    private var registeredEmail: String? = null
 
     fun onEmailChange(email: String) {
         uiState.update { it.copy(email = email, status = it.status.clearedError()) }
@@ -66,7 +72,10 @@ class RegisterViewModel(
                 401 to Res.string.auth_error_invalid_credentials,
                 409 to Res.string.auth_error_email_taken
             ) {
-                authRepository.register(email, form.password)
+                if (email != registeredEmail) {
+                    authRepository.register(email, form.password)
+                    registeredEmail = email
+                }
                 session.save(authRepository.login(email, form.password))
             }
             uiState.update { it.copy(status = status) }

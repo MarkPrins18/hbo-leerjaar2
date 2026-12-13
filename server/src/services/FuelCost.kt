@@ -2,7 +2,7 @@ package services
 
 import contracts.models.*
 import contracts.responses.FuelCostResponse
-import kotlin.math.round
+import kotlin.math.roundToLong
 
 // Prices in EUR per unit. Fixed values: update them by hand when prices change.
 const val PETROL_PRICE_PER_L = 2.22
@@ -29,7 +29,7 @@ fun calculateFuelCost(car: Car, distanceKm: Double): FuelCostResponse {
         consumptionPer100Km = consumption,
         unit = unit,
         pricePerUnit = pricePerUnit,
-        estimatedCost = round(cost * 100) / 100
+        estimatedCost = roundToCents(cost)
     )
 }
 
@@ -38,3 +38,6 @@ private fun fuelPrice(fuelType: FuelType): Double = when (fuelType) {
     FuelType.DIESEL -> DIESEL_PRICE_PER_L
     FuelType.LPG -> LPG_PRICE_PER_L
 }
+
+// roundToLong rounds .5 up; kotlin.math.round would round it to the even cent.
+internal fun roundToCents(amount: Double): Double = (amount * 100).roundToLong() / 100.0

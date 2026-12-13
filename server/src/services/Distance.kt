@@ -4,8 +4,6 @@ import kotlin.math.*
 
 private const val EARTH_RADIUS_KM = 6371.0
 
-//check this math
-
 fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
     val dLat = (lat2 - lat1).toRadians()
     val dLon = (lon2 - lon1).toRadians()

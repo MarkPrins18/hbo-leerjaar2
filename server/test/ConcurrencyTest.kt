@@ -130,6 +130,7 @@ class ConcurrencyTest {
         val token = client.login(RENTER_ID)
         val reservation = insertActiveReservation()
         val rideId = client.post("/reservations/${reservation.id}/rides") { bearerAuth(token) }.body<Ride>().id
+        startedAnHourAgo(rideId)
         val locationsBefore = locationCount(CAR_ID)
 
         val statuses = inParallel(PARALLEL_REQUESTS) {
