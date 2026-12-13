@@ -43,7 +43,7 @@ fun List<MyReservationItem>.sortedForDisplay(): List<MyReservationItem> =
     sortedWith(compareByDescending<MyReservationItem> { it.isOpen }.thenBy { it.start })
 
 fun Ride.toMyActiveRide(carName: String, zone: TimeZone = TimeZone.currentSystemDefault()) =
-    MyActiveRide(id, reservationId, carName, startTime.toLocal(zone).time)
+    MyActiveRide(id, carName, startTime.toLocal(zone).time)
 
 fun Ride.toActiveRideDetails(
     reservation: Reservation,

@@ -26,4 +26,4 @@ data class MyReservationItem(
         isOpen && now.toLocal(zone) < start
 }
 
-data class MyActiveRide(val id: Int, val reservationId: Int, val carName: String, val startedAt: LocalTime)
+data class MyActiveRide(val id: Int, val carName: String, val startedAt: LocalTime)

@@ -130,7 +130,7 @@ private fun MyReservationsList(
             ReservationCard(
                 reservation = reservation,
                 now = now,
-                riding = uiState.activeRide?.reservationId == reservation.id,
+                riding = uiState.activeRide != null,
                 busy = uiState.busyReservationId == reservation.id,
                 actionsEnabled = uiState.busyReservationId == null,
                 onRoute = onRoute?.let { route -> { route(reservation.id) } },
