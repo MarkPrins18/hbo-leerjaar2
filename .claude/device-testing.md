@@ -29,6 +29,9 @@ De app praat met `DEFAULT_BASE_URL` in `shared/src/api/ApiClient.kt` (nu `LOCAL_
    - Invoer: `adb -s <serial> shell input tap <x> <y>`, `... input text "tekst"`, `... input keyevent KEYCODE_BACK`.
    - Schermstructuur: `adb -s <serial> shell uiautomator dump /sdcard/ui.xml` en `adb -s <serial> pull /sdcard/ui.xml` (bevat teksten en `bounds` voor de tap-coördinaten).
    - Screenshot: `adb -s <serial> exec-out screencap -p > screen.png` (in PowerShell via `cmd /c "adb ... > screen.png"`, anders raakt de PNG beschadigd).
+   - Scherm draaien: `adb -s <serial> shell cmd window user-rotation lock 1` (liggend) of `lock 0` (staand, natuurlijke stand); terugzetten met `... user-rotation free`. Zet de stand vast tijdens een test, anders draait de sensor hem terug. `settings put system user_rotation` werkt op de tablet (OnePlus OPD2481) niet.
+   - App-data wissen: `adb shell pm clear nl.carsharing.app` geeft een `SecurityException`. Wel: eerst `adb -s <serial> shell am force-stop nl.carsharing.app`, dan `adb -s <serial> shell run-as nl.carsharing.app rm -f shared_prefs/nl.carsharing.app_preferences.xml databases/carsharing.db databases/carsharing.db-shm databases/carsharing.db-wal databases/carsharing.db.lck` (glob werkt niet via `run-as`, bestanden expliciet noemen). Wist thema/taal (multiplatform-settings) en de laatste zoekopdracht (Room).
+   - Herstart-test: `am force-stop nl.carsharing.app` en opnieuw starten. Thema/taal en laatste zoekopdracht blijven; inloggen niet (token alleen in geheugen).
    - Opruimen: `adb -s <serial> reverse --remove-all`.
 
 ## Render (online backend)
