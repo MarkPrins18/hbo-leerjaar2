@@ -158,9 +158,9 @@ private fun AppNavigation(settings: AppSettingsRepository) {
                 onTabClick = onTabClick
             )
         }
-        entry<Route.Reservation> {
-            // TODO backend: pass route.carId to ReservationScreen so it reserves that car instead of the sample car
+        entry<Route.Reservation> { route ->
             ReservationScreen(
+                carId = route.carId,
                 onBack = goBack,
                 onGoToReservations = {
                     goBack()
@@ -173,7 +173,7 @@ private fun AppNavigation(settings: AppSettingsRepository) {
             // TODO: onRoute (Google Maps) is not connected yet
             MyReservationsScreen(
                 onViewRide = { navigate(Route.ActiveRide) },
-                onStartRide = { navigate(Route.ActiveRide) },
+                onRideStarted = { navigate(Route.ActiveRide) },
                 onTabClick = onTabClick
             )
         }
