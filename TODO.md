@@ -17,7 +17,21 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
 - **H7 Werk- en samenwerkomgeving:** wat laten we zien (GitHub-flow, Actions, Amper, `CLAUDE.md`-afspraken)?
 - **H5 Design patterns:** iedereen zoekt zelf 2 patterns (1 herkend in een framework of library, 1 zelf toegepast); alle patterns binnen de groep zijn verschillend, dus vooraf naast elkaar leggen.
 
+**Ontbrekende diagrammen** (al in het document: use case diagram (deels), S00-navigatie, wireframes S01–S13):
+- **Use case diagram aanvullen (H1.5, verplicht):** `diagrams/usecases/UseCases.puml` heeft alleen de Huurder met reserveren en ritten. Toevoegen: actoren Bezoeker en Eigenaar; use cases registreren, inloggen, zoeken en filteren, autodetails, route openen, account, auto toevoegen met foto's, auto wijzigen en verwijderen, verhuurvoorwaarden, kosten.
+- **Klassendiagram van de app (H3.4, verplicht):** één feature volledig (bv. reserveren: Screen → ViewModel → `UiState` → Repository → `ApiClient`) plus de gedeelde onderdelen (`Session`, Koin-modules, `PlatformSettings`). `diagrams/classes/Architecture.puml` is het backend-diagram en telt hier niet.
+- **Packagediagram van de app (H3.5, verplicht):** packages van `shared` (`api`, `data`, `db`, `dependencies`, `navigation`, `ui/*`) met afhankelijkheden, plus `contracts`, `androidApp` en `iosApp`.
+- **Sequentiediagrammen vanuit de app (H3.6, verplicht):** 2 à 3 flows door de app-lagen, bv. zoeken met GPS, reserveren, rit afronden met sensoren. De 7 in `diagrams/sequence/` tonen de app als één blok en gaan over de backend.
+- **Design patterns (H5, verplicht, per student):** per pattern een klassendiagram én een sequentiediagram: 4 × 2 × 2 = 16 diagrammen. Ieder maakt die van zijn eigen patterns.
+- **Systeemoverzicht C4-containers (H3.1, optioneel):** app, API, database, `contracts` en externe diensten in één plaatje.
+- **Toestandsdiagram `UiState` (H3.2, optioneel):** Loading → Success/Empty/Error → opnieuw proberen.
+- Renderen buiten IntelliJ: `java -jar` met `plantuml-mit-*.jar` uit de plugin `plantuml4idea`. Bij een hogere dpi (`-Sdpi=150`) is `-DPLANTUML_LIMIT_SIZE=16384` nodig, anders wordt S00 rechts afgeknipt.
+
 ## App
+
+- **Geen app-tests**: er zijn nog geen unit tests (≥ 3) en UI-tests (≥ 3) voor de app; nodig voor H6 en de demo.
+- **Sensoren werken nog niet**: GPS gebruikt een vaste locatie (`HomeViewModel`, `EditCarViewModel`), `RideTracker` geeft overal 0 (afstand, rijgedrag) en de camera voor foto's ontbreekt. Minimaal 2 sensoren zijn verplicht; nodig voor H4.2 en de demo.
+- **Route openen werkt niet** (S06, S07): staat als must have (F14) in H1.
 
 - **Inloggen blijft niet bewaard na een herstart van de app**: het JWT-token staat alleen in het geheugen (`Session`, `shared/src/api/`); na het stoppen van de app moet je opnieuw inloggen. Let op: opslaan van het token is een beveiligingskeuze, eerst voorleggen (zie `.claude/room.md` §1: key-value, geen Room).
 - **Accountscherm toont voorbeelddata**: alles komt uit de vaste `sampleAccount` in `shared/src/ui/screens/AccountScreen.kt` (`// TODO backend`): het e-mailadres "jan@voorbeeld.nl" in plaats van dat van de ingelogde gebruiker, "Mijn auto's (2)" (`carCount`), "Rittenhistorie (12)" en "Voltooide ritten" (`completedRides`) en het saldo 128 (`bonusPoints`). Nodig: een `AccountViewModel` die dit van de server laadt (`uistate.md`).
