@@ -42,8 +42,7 @@ opt startTime en endTime opgegeven
 end
 
 svc -> loc : getLatestLocationsByCarId()
-loc -> db : SELECT location WHERE NOT EXISTS
-(nieuwere rij van dezelfde auto)
+loc -> db : SELECT location WHERE NOT EXISTS\n(nieuwere rij van dezelfde auto)
 db --> loc : nieuwste rij per auto
 loc --> svc : Map<Int, Location>
 
