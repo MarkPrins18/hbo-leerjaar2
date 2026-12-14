@@ -1,4 +1,23 @@
 # TODO
 
+## Ontwikkeldocument app (periode 2)
+
+Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.docx`. Geel gemarkeerd = nog uitwerken; blauwgrijze blokken = eisen van school (werkaantekening, weghalen voor het inleveren, uiterlijk zo 17-01-2027).
+
+**Navragen bij de docent (di 15-12-2026):**
+- Mag het ontwikkeldocument van P2 een **los document** over de app zijn, zonder het P1-deel? De checklist zegt "deel 2 is een uitbreiding van deel 1 (zelfde ontwikkeldocument, aangevuld)". Wij laten P1 weg.
+- Is het goed om te focussen op **toegevoegde waarde** (keuzes en onderbouwing) in plaats van elk checklist-onderdeel apart af te vinken?
+- **Testen (H6):** welk framework is goed voor UI-tests in Compose Multiplatform (de checklist noemt Espresso "of een ander framework")? Moet er een testrapport bij, zoals in P1? Is een verwijzing naar de integratietests van de backend genoeg?
+
+**Bespreken met het team (di 15-12-2026):**
+- **H1 Eisen:** de MoSCoW-tabellen (F1 t/m F23) heb ik zelf afgeleid uit de casus, de wireframes en de app; er bestonden nog geen eisentabellen voor de app. Vergelijken met de GitHub-issues, issuenummers als ID gebruiken, prioriteiten vaststellen en per eis de status invullen. User stories en use cases staan er alleen voor reserveren en ritten (uit `.claude/usecases.md`); de rest aanvullen en het use case diagram uitbreiden.
+- **H2 UX-ontwerp:** bepalen wat we toevoegen: doelgroep en scenario's, user flows, wireframes S01–S13, iteraties op basis van feedback, toegankelijkheid.
+- **H3 Architectuur:** afspreken hoe gedetailleerd (zie het voorstel in de chat van 14-12).
+- **AI-verantwoording:** per hoofdstuk (H3, H4, H6) of in één hoofdstuk (H9.3)? De eisen vragen AI bij ontwerp, realisatie en tests.
+- **H7 Werk- en samenwerkomgeving:** wat laten we zien (GitHub-flow, Actions, Amper, `CLAUDE.md`-afspraken)?
+- **H5 Design patterns:** iedereen zoekt zelf 2 patterns (1 herkend in een framework of library, 1 zelf toegepast); alle patterns binnen de groep zijn verschillend, dus vooraf naast elkaar leggen.
+
+## App
+
 - **Inloggen blijft niet bewaard na een herstart van de app**: het JWT-token staat alleen in het geheugen (`Session`, `shared/src/api/`); na het stoppen van de app moet je opnieuw inloggen. Let op: opslaan van het token is een beveiligingskeuze, eerst voorleggen (zie `.claude/room.md` §1: key-value, geen Room).
 - **Accountscherm toont voorbeelddata**: alles komt uit de vaste `sampleAccount` in `shared/src/ui/screens/AccountScreen.kt` (`// TODO backend`): het e-mailadres "jan@voorbeeld.nl" in plaats van dat van de ingelogde gebruiker, "Mijn auto's (2)" (`carCount`), "Rittenhistorie (12)" en "Voltooide ritten" (`completedRides`) en het saldo 128 (`bonusPoints`). Nodig: een `AccountViewModel` die dit van de server laadt (`uistate.md`).
