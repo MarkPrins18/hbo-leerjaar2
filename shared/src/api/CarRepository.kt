@@ -5,6 +5,7 @@ import contracts.models.RentalTerms
 import contracts.requests.CarChangeDto
 import contracts.requests.CarDto
 import contracts.requests.LocationRequest
+import contracts.requests.RentalTermsRequest
 import contracts.responses.CarMapResponse
 import contracts.responses.FuelCostResponse
 import contracts.responses.LocationResponse
@@ -68,6 +69,12 @@ class CarRepository(private val client: HttpClient) {
     } catch (e: ClientRequestException) {
         if (e.response.status == HttpStatusCode.NotFound) null else throw e
     }
+
+    suspend fun saveRentalTerms(carId: Int, request: RentalTermsRequest): RentalTerms =
+        client.put("cars/$carId/rental-terms") {
+            contentType(ContentType.Application.Json)
+            setBody(request)
+        }.body<RentalTerms>().also { carChanges.emit(carId) }
 
     suspend fun deleteCar(carId: Int) {
         client.delete("cars/$carId")

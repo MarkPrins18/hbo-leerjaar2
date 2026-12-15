@@ -240,9 +240,8 @@ private fun AppNavigation(settings: AppSettingsRepository) {
         entry<Route.CarCost> { route ->
             CarCostScreen(carId = route.carId, onBack = goBack, onTabClick = onTabClick)
         }
-        entry<Route.RentalTerms> {
-            // TODO backend: pass route.carId to RentalTermsScreen so it loads the terms of that car
-            RentalTermsScreen(onBack = goBack, onSaved = goBack, onTabClick = onTabClick)
+        entry<Route.RentalTerms> { route ->
+            RentalTermsScreen(carId = route.carId, onBack = goBack, onSaved = goBack, onTabClick = onTabClick)
         }
     }
 

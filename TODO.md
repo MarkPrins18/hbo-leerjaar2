@@ -34,4 +34,11 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
 - **Route openen werkt niet** (S06, S07): staat als must have (F14) in H1.
 
 - **Inloggen blijft niet bewaard na een herstart van de app**: het JWT-token staat alleen in het geheugen (`Session`, `shared/src/api/`); na het stoppen van de app moet je opnieuw inloggen. Let op: opslaan van het token is een beveiligingskeuze, eerst voorleggen (zie `.claude/room.md` §1: key-value, geen Room).
-- **Accountscherm toont voorbeelddata**: alles komt uit de vaste `sampleAccount` in `shared/src/ui/screens/AccountScreen.kt` (`// TODO backend`): het e-mailadres "jan@voorbeeld.nl" in plaats van dat van de ingelogde gebruiker, "Mijn auto's (2)" (`carCount`), "Rittenhistorie (12)" en "Voltooide ritten" (`completedRides`) en het saldo 128 (`bonusPoints`). Nodig: een `AccountViewModel` die dit van de server laadt (`uistate.md`).
+- **Accountacties doen nog niets op de server**: e-mailadres wijzigen, wachtwoord wijzigen, account verwijderen en probleem melden hebben nog geen endpoint (`// TODO backend` in `AccountViewModel`); het dialoogvenster sluit alsof het gelukt is.
+- **Thema en taal onbereikbaar als het account niet laadt**: het foutscherm van `AccountScreen` toont alleen opnieuw proberen en uitloggen.
+- **Huurvoorwaarden (S12)**, `RentalTermsViewModel`:
+  - De prijs verschijnt altijd met een punt; in het Nederlands moet dat een komma zijn.
+  - De app controleert de servergrenzen niet: prijs 0,01 t/m 999.999,99 en locatie maximaal 255 tekens.
+  - De invoer staat niet in `SavedStateHandle` en gaat verloren als het OS de app afsluit.
+- **Voorbeelddata verplaatsen**: `sampleAccountState` (`AccountScreen.kt`) en `sampleRentalTermsState` (`RentalTermsScreen.kt`) naar `shared/src/sample/` (`components.md`).
+- **Documentatie bijwerken**: `diagrams/usecases/Account.puml` noemt nog "Donkere modus instellen" in plaats van de themakeuze, en de endpointtabel in `.claude/api.md` mist `saveRentalTerms`.
