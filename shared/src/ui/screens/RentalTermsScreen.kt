@@ -20,6 +20,7 @@ import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+// TODO: move to sample/SampleRentalTerms.kt (components.md)
 private val sampleRentalTermsState = RentalTermsUiState.Success(
     carName = "Toyota Yaris",
     licensePlate = "AB-123-C",

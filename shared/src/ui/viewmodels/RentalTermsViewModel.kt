@@ -36,6 +36,7 @@ enum class TimeWindowError(val message: StringResource) {
     Order(Res.string.rental_terms_error_time_order)
 }
 
+// TODO: check the server limits too (CarValidation.kt): price 0.01 to 999,999.99, pickup and return location at most 255 characters
 fun RentalTermsForm.priceIsValid(): Boolean =
     (pricePerDay.toDecimalOrNull() ?: 0.0) > 0.0
 
@@ -68,6 +69,7 @@ private fun String.toLocalTimeOrNull(): LocalTime? =
     if (isEmpty()) null else LocalTime(take(2).toInt(), takeLast(2).toInt())
 
 private fun RentalTerms.toRentalTermsForm() = RentalTermsForm(
+    // TODO: use the decimal separator of the language (comma in Dutch), passed by the screen like in EditCarViewModel
     pricePerDay = formatDecimal(pricePerDay, 2, "."),
     pickupLocation = pickupLocation,
     pickupTimeStart = pickupTimeStart?.toDigits().orEmpty(),
@@ -132,6 +134,7 @@ class RentalTermsViewModel(
         }
     }
 
+    // TODO: keep the input in SavedStateHandle, so it survives process death (uistate.md section 6)
     fun onFormChange(form: RentalTermsForm) {
         updateSuccess { it.copy(form = form, status = it.status.clearedError()) }
     }

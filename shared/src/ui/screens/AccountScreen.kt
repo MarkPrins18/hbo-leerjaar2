@@ -29,6 +29,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Theme, Language }
 
+// TODO: move to sample/SampleAccount.kt (components.md)
 private val sampleAccountState = AccountUiState.Success(
     account = AccountSummary(
         email = "jan@voorbeeld.nl",
@@ -180,6 +181,7 @@ fun AccountContent(
     ScreenScaffold(stringResource(Res.string.account_title), NavigationTab.Account, onTabClick, modifier) { bodyModifier ->
         when (uiState) {
             AccountUiState.Loading -> LoadingIndicator(bodyModifier)
+            // TODO: keep the theme and language choice reachable when the account does not load (also the dialogs above, now only shown in Success)
             is AccountUiState.Error -> Column(bodyModifier.padding(ScreenContentPadding)) {
                 LoadError(uiState.message, onRetry, Modifier.weight(1f))
                 SecondaryButton(
