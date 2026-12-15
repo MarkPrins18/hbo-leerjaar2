@@ -1,11 +1,11 @@
 # Slides periode 2 – AI-powered Software Development (AIP)
 
 Samenvatting van de lesslides van periode 2 (Compose-app, module `shared`), als naslag voor "hoe doe je X in Kotlin/Compose" en voor het assessment.
-Bron: `OneDrive - Avans Hogeschool\Code & Conquer leerjaar 2\Periode 2\Slides` (`AIP Les 8/9/10/12.pptx`, `FSA Les 11.pptx`, incl. sprekersnotities; gastles: `AIP - Les 11 Compose State.pptx`).
+Bron: `OneDrive - Avans Hogeschool\Code & Conquer leerjaar 2\Periode 2\Slides` (`AIP Les 8/9/10/12.pptx`, `FSA Les 11.pptx`, `AIP Les 13 - MapLibre en Location.pptx`, `FSA Les 13 - Maps and Location (GPS sensor).pptx`, incl. sprekersnotities; gastles: `AIP - Les 11 Compose State.pptx`).
 Periode 1 (Ktor-API): zie `slides-p1.md`. Codevoorbeelden en demo-repo's: zie `voorbeelden.md`.
 
-**Leeswijzer** (geldt voor elke les die al is ingedeeld met *Uit de slides* / *Uit de gastles* / *Aanvulling*; nu: *Planning & werkwijze P2*, les 8, 9, 10, 11, de gastles van les 11 en les 12):
-- `### Uit de slides` = alleen wat in de pptx van de docent staat. Elk punt eindigt met `(dia N)` (tekst op de dia), `(dia N, afbeelding)` (overgenomen uit een screenshot op de dia) of `(notities dia N)` (sprekersnotities). Dit is de lesstof en heeft **voorrang**.
+**Leeswijzer** (geldt voor elke les die al is ingedeeld met *Uit de slides* / *Uit de gastles* / *Aanvulling*; nu: *Planning & werkwijze P2*, les 8, 9, 10, 11, de gastles van les 11, les 12 en les 13):
+- `### Uit de slides` = alleen wat in de pptx van de docent staat. Elk punt eindigt met `(dia N)` (tekst op de dia), `(dia N, afbeelding)` (overgenomen uit een screenshot op de dia) of `(notities dia N)` (sprekersnotities). Les 13 heeft twee decks en zet de decknaam ervoor: `(AIP dia N)` / `(FSA dia N)`. Dit is de lesstof en heeft **voorrang**.
 - `### Uit de gastles` = alleen wat in de pptx van een gastspreker staat (nu: Dave Leeds, les 11), met dezelfde dia-verwijzingen. Dit is **niet** de lesstof van de docent: wel bruikbaar (boven een *Aanvulling*), maar bij een conflict gaan de docentslides (*Uit de slides*) voor.
 - `### Aanvulling (niet uit de slides)` = geen docentmateriaal. Elk punt begint met een bronlabel:
   - `[Repo: naam @ commit]` – demo-repo; code staat in `voorbeelden.md`.
@@ -27,12 +27,13 @@ Periode 1 (Ktor-API): zie `slides-p1.md`. Codevoorbeelden en demo-repo's: zie `v
 - [Les 11 – Ktor Client, data layer, Coil, coroutines](#les-11--ktor-client-data-layer-coil-coroutines)
 - [Les 11 – Gastles (Dave Leeds, state management)](#les-11--gastles-dave-leeds-state-management)
 - [Les 12 – Data persistence (Room, key-value), design patterns](#les-12--data-persistence-room-key-value-design-patterns)
+- [Les 13 – GPS en Maps (MapLibre, Location)](#les-13--gps-en-maps-maplibre-location)
 
 ---
 
 ## Planning & werkwijze P2
 
-Bron: `AIP Les 8.pptx` (dia 4–6, 45–47), `AIP Les 10.pptx` (dia 2), `FSA Les 11.pptx` (dia 2, alleen onderwerpen les 11–12) en `AIP Les 12.pptx` (dia 2), gecontroleerd 2026-11-26; les 11/12 bijgewerkt 2026-12-02 en 2026-12-08.
+Bron: `AIP Les 8.pptx` (dia 4–6, 45–47), `AIP Les 10.pptx` (dia 2), `FSA Les 11.pptx` (dia 2, alleen onderwerpen les 11–12), `AIP Les 12.pptx` (dia 2) en `AIP Les 13 - MapLibre en Location.pptx` (dia 2, 29), gecontroleerd 2026-11-26; les 11/12 bijgewerkt 2026-12-02 en 2026-12-08, les 13 en vakantie 2026-12-15.
 
 ### Uit de slides
 
@@ -44,16 +45,18 @@ Bron: `AIP Les 8.pptx` (dia 4–6, 45–47), `AIP Les 10.pptx` (dia 2), `FSA Les
 | 1–3 dec | Les 11 – Ktor Client, data layer, Coil, coroutines (in de les: gastles Dave Leeds over state management in Compose) |
 | 8–10 dec | Les 12 – Data persistence en korte intro design patterns |
 | 15–17 dec | Les 13 – GPS en Maps (MapLibre) |
+| ma 21 dec, ma 28 dec | Kerstvakantie, daarna onderwijsvrije dagen |
 | 5–7 jan | Werken aan project (herkansingen deel 1) |
 | 12–14 jan | Afronden; portfolio inleveren uiterlijk **zo 17 jan 2027** |
 | 19–28 jan | Assessments deel 2 |
 
-(Les 11 en les 12: `AIP Les 12.pptx` dia 2, meest recente versie; die bevestigt `FSA Les 11.pptx` dia 2 en de gebruiker (2026-12-02). De rest: Les 10 en Les 12 dia 2; Les 8 dia 5 heeft een oudere versie. Dia 2 van les 11 is wel een planning van een vorig jaar (inleveren 19-01-2025), dus de data daarop gelden niet; zie les 11.)
+(Meest recente versie: `AIP Les 13 - MapLibre en Location.pptx` dia 2; de vakantieregel komt daaruit, de overige data zijn gelijk. Les 11 en les 12: `AIP Les 12.pptx` dia 2; die bevestigt `FSA Les 11.pptx` dia 2 en de gebruiker (2026-12-02). De rest: Les 10 en Les 12 dia 2; Les 8 dia 5 heeft een oudere versie. Dia 2 van les 11 is wel een planning van een vorig jaar (inleveren 19-01-2025), dus de data daarop gelden niet; zie les 11.)
 
 - Werkwijze: met de basiskennis Kotlin/Ktor uit P1 kun je snel aan onderdelen van de app beginnen. Lesweek 1–5 = basisvaardigheden voor iedereen in de groep: (Les 8 dia 4)
   - Les 1–2 (= les 8–9): Compose UI + state hoisting → losse screen-composables + previews uitwerken.
   - Les 3–4: navigatie, state management met ViewModel, Koin, Coil → navigatie tussen screens + Ktor API koppelen.
   - Les 5–6: (State)Flow en libraries voor data persistence, GPS en Maps, camera → alles om de app af te ronden.
+- Na de kerstvakantie is er geen les meer: proftaak afronden, met nog een korte toelichting op de portfolio-oplevering en de assessmentplanning. (AIP Les 13 dia 29)
 - Alles wat je leert voor Android met Jetpack Compose is 100% toepasbaar op het Android-deel van een KMP-app; Hyperskill bouwt een KMP-track (hyperskill.org/learn/step/48198). (notities Les 8 dia 5)
 - Tooling: Android Studio is gebaseerd op IntelliJ Community en loopt 1–2 versies achter, meestal met een nieuwe AGP per versie; goed alternatief is IntelliJ met Android- en KMP-plugin. (Les 8 dia 6)
 - Keuzes die de profgroep zelf maakt na eerst kleinschalig oefenen: Android Studio of IntelliJ, Gradle of Kotlin Toolchain (Amper), KMP-structuur of Android-only. (Les 8 dia 45)
@@ -999,3 +1002,457 @@ abstract class InventoryDatabase : RoomDatabase() { … }
 - [Let op: bronnen verschillen] Dia 10 noemt `collectAsState` als collector, dia 12 `collectAsStateWithLifecycle()`. Wij volgen dia 12 (en les 10 dia 6).
 - [Projectregel] De app gebruikt Koin (`.claude/koin.md`), geen handmatige `AppContainer`: de database is `single { }` in een Koin-module (`dependencies/DatabaseModule.kt`) i.p.v. `by lazy` (dia 9, 32) of double-checked locking (dia 8). `Settings` niet: die volgt dia 16 (`private val settings: Settings = Settings()` in de repository).
 - [Projectkeuze] Lokale opslag in de app (`.claude/room.md`): de laatste zoekopdracht (filters van Home, per toestel) in Room (`shared/src/db/`, `@Insert(onConflict = REPLACE)` omdat het één rij is); thema en taal met multiplatform-settings in `AppSettingsRepository`. De rest komt van de API. Meer lokale opslag toevoegen is een grotere wijziging: eerst een voorstel (`CLAUDE.md`).
+
+## Les 13 – GPS en Maps (MapLibre, Location)
+
+Bron: twee pptx'en van dezelfde docent (auteur in beide bestanden: Paul de Mast), verwerkt 2026-12-15:
+- **AIP** = `AIP Les 13 - MapLibre en Location.pptx` (30 dia's + sprekersnotities): MapLibre Compose, Kotlin Multiplatform, planning van dit schooljaar. **Dit is de lesstof van nu.**
+- **FSA** = `FSA Les 13 - Maps and Location (GPS sensor).pptx` (32 dia's + sprekersnotities): Google Maps Compose, Android-only. Ouder: de planning op dia 2 is van 2024–2025 (inleveren 19-01-2025) en het bestand is laatst gewijzigd op 2024-12-17.
+
+Verwijzingen in deze les noemen altijd het deck: `(AIP dia N)` of `(FSA dia N)`. Staan beide erbij, dan staat hetzelfde in beide decks. Bij een verschil gaat AIP voor.
+Niet opgenomen: AIP dia 1 (titel), dia 2 (planning, zie *Planning & werkwijze P2*), dia 30 (afsluiting); FSA dia 1 (titel), dia 2 (verouderde planning), dia 32 (afsluiting).
+
+### Uit de slides
+
+**Programma**
+- AIP: MapLibre Compose (project aanmaken, kaartopties en camerapositie, tekenen op de kaart, locatiedata en markers, clustering), Maps, Location, GPS (en camera) toepassen in de Incidenten-app, emulator-tooling voor GPS. Oorspronkelijk gebaseerd op *A practical guide to MapLibre Compose* (medium.com/@joy458963214/a-practical-guide-to-maplibre-compose-94a8cb6f79c4). (AIP dia 4)
+- FSA: dezelfde opbouw met de `GoogleMap` composable en een API key, toegepast in de Inventory-app (codelab Unit 6). (FSA dia 3)
+
+**Google Maps of MapLibre Compose** (github.com/maplibre/maplibre-compose) (AIP dia 3)
+
+| | Google Maps (Maps SDK en Maps Compose) | MapLibre Compose |
+|---|---|---|
+| Licentie | Commercieel, gesloten | Open source community project |
+| Account/API key | Verplicht, met Google Cloud-project en betaalgegevens | Niet nodig bij gratis tile-bronnen (de demo gebruikt OpenFreeMap) |
+| Platforms (Compose) | Alleen Android; voor iOS en web aparte SDK's | Kotlin Multiplatform: Android, iOS, desktop en web met één codebase |
+| Kaartdata | Van Google, vast ingebouwd | Kies zelf: OpenStreetMap via OpenFreeMap, MapTiler, Protomaps of eigen tiles |
+| Styling | Beperkt via cloud styling of JSON | Volledig vrij via MapLibre Style Spec (JSON); eigen lagen, GeoJSON en data-gedreven styling |
+
+- Toegepast in o.a. github.com/streetcomplete/StreetComplete. (AIP dia 3)
+- MapLibre ontstond in 2020 als open-source fork van Mapbox GL, nadat Mapbox zijn licentie had gesloten. (notities AIP dia 3)
+
+#### MapLibre Compose (AIP)
+
+**Stap 1: dependencies** in `libs.versions.toml` van een nieuw KTC-project (maplibre.org/maplibre-compose/getting-started): (AIP dia 5; versie: AIP dia 5, afbeelding)
+```toml
+[versions]
+maplibre-compose = "0.21.0"
+
+[libraries]
+maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.ref = "maplibre-compose" }
+maplibre-compose-material3 = { module = "org.maplibre.compose:maplibre-compose-material3", version.ref = "maplibre-compose" }
+…
+```
+
+**Stap 2a: `MapState`** – "Holds the observable style, camera, and map operations for one logical map." (AIP dia 6, afbeelding) `baseStyle` heeft meerdere opties; je eigen lagen zet je in de lambda: (AIP dia 6)
+```kotlin
+val mapState = rememberMapState(
+    baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/liberty"),
+    initialCameraPosition = CameraPosition(
+        center = avansHA,
+        zoom = 12.0,
+        pitch = 45.0,
+        bearing = 270.0,
+    ),
+) {
+    CampusFillLayer()
+    BuildingLayer()
+    LocationIndicatorLayer(id = "user-location", locationState = locationState)
+}
+```
+
+**Stap 2b: `MaplibreMap`** (AIP dia 7)
+```kotlin
+MaplibreMap(
+    modifier = modifier,
+    state = mapState,
+    interactions = MapInteractions.Standard,
+    uiOptions = MapUiOptions.Standard,
+) {
+    Box(Modifier.fillMaxSize()) {
+        OverlayOrnaments(
+            locationState = locationState,
+            trackingLocation = trackingLocation,
+            onTrackingLocationChange = { trackingLocation = it },
+        )
+    }
+}
+```
+- `interactions`: welke camerabewegingen zijn toegestaan (`Standard`: pan, zoom, rotate, pitch). `uiOptions`: welke gestures, scrolling, key bindings, … zijn toegestaan. KDoc van v0.21.0: "A binding cannot enable a camera movement that MapInteractions disallows." (AIP dia 7)
+
+**Camerapositie**: `CameraPosition(center = avansHA, zoom = 12.0, bearing = 270.0, pitch = 45.0)` (AIP dia 8)
+- Zoom: 0 = hele wereld in 512 dp, ±1 wereld, ±5 continent, ±10 stad, ±15 straten, ±20 gebouwen; elk niveau verder is 2x zo groot. (AIP dia 8)
+- `bearing` = kijkrichting van de camera, in graden met de klok mee vanaf het noorden. (AIP dia 8) Noord 0°, oost 90°, zuid 180°, west 270°; tilt 0° = recht naar beneden (nadir). (AIP dia 8, afbeelding; FSA dia 10, afbeelding)
+- Van Google Maps naar MapLibre: `tilt` → `pitch`, `target` (`LatLng`) → `center` (`Position`). (AIP dia 8)
+
+**Stap 2c: ornaments** (schaalbalk en kompas als overlay; leest de `MapState` via `LocalMapState`): (AIP dia 9)
+```kotlin
+@Composable
+private fun BoxScope.OverlayOrnaments() {
+    val mapState = checkNotNull(LocalMapState.current)
+
+    ScaleBar(
+        metersPerDp = { mapState.viewport?.metersPerDpAtCenter ?: 0.0 },
+        modifier = Modifier.align(Alignment.TopStart),
+    )
+    DisappearingCompassButton(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(16.dp),
+    )
+}
+```
+- `DisappearingScaleBar` verschijnt bij zoomen en verdwijnt weer; `DisappearingCompassButton` verschijnt als de kaart gedraaid of gekanteld is. (AIP dia 9)
+
+**Stap 3: eigen gegevens met GeoJSON** (en.wikipedia.org/wiki/GeoJSON) (AIP dia 10)
+- Een GeoJSON-bestand bevat een `FeatureCollection`: een lijst features met elk een **geometry** (waar: `Point`, `LineString`, `Polygon`) en **properties** (wat: willekeurige gegevens). Voorbeeld: alle treinstations van Nederland (ProRail via PDOK, open data): `https://api.pdok.nl/prorail/spoorwegen/ogc/v1/collections/station/items?f=json&limit=1000`.
+  ```json
+  {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        4.797505832424382,
+        51.58491297414899
+      ]
+    },
+    "properties": {
+      "name": "Avans Hogeschoollaan",
+      "shortName": "HA",
+      "description": "In dit gebouw zit ook OpenX"
+    }
+  }
+  ```
+- **Let op de volgorde**: GeoJSON gebruikt [lengtegraad, breedtegraad] = [x, y], net als vrijwel alle GIS-software; mensen en Google Maps (`LatLng`) schrijven meestal lat, lon. Gebruik in Kotlin daarom benoemde argumenten: `Position(longitude = …, latitude = …)`. Verwissel je ze in een handgeschreven `.geojson`, dan ligt je marker voor de kust van Somalië in plaats van in Breda.
+
+**Markers** – eigen model omzetten naar een `Feature`: (AIP dia 11)
+```kotlin
+private val avansHA = Position(latitude = 51.58491297414899, longitude = 4.797505832424382)
+private val avansLA = Position(latitude = 51.58568343253529, longitude = 4.791634926186674)
+private val avansLD = Position(latitude = 51.58585008956246, longitude = 4.7946282714871895)
+
+private data class Building(
+    val position: Position,
+    val name: String,
+    val shortName: String,
+    val description: String? = null,
+)
+
+private val buildings = listOf(
+    Building(avansHA, "Avans Hogeschoollaan", "HA", "In dit gebouw zit ook OpenX"),
+    Building(avansLA, "Avans Lovensdijkstraat LA", "LA", "voltijd technische studies"),
+    Building(avansLD, "Avans Lovensdijkstraat LD", "LD", "oa studie chemie en MNEXT"),
+)
+
+private fun Building.toFeature(): Feature<Point, JsonObject> =
+    Feature(
+        geometry = Point(coordinates = position),
+        properties = buildJsonObject {
+            put("name", name)
+            put("shortName", shortName)
+            put("description", description)
+        },
+    )
+```
+Een source met de features, en een `SymbolLayer` die ze tekent als iconen en/of tekstlabels: (AIP dia 12; AIP dia 12, afbeelding)
+```kotlin
+@Composable
+private fun BuildingLayer() {
+    val buildingsSource: GeoJsonSource = rememberGeoJsonSource(
+        data = GeoJsonData.Features(
+            geoJson = FeatureCollection(features = buildings.map { it.toFeature() }),
+        ),
+    )
+
+    SymbolLayer(
+        id = "building-symbol-layer",
+        source = buildingsSource,
+        iconImage = image(…),
+        iconColor = …
+    )
+}
+```
+
+**Vlak tekenen** met een `FillLayer` (het eerste en laatste punt van de polygon zijn gelijk): (AIP dia 13)
+```kotlin
+@Composable
+private fun CampusFillLayer() {
+    val source: GeoJsonSource = rememberGeoJsonSource(
+        data = GeoJsonData.Features(
+            geoJson = FeatureCollection(features = listOf(campusPolygonFeature())),
+        ),
+    )
+
+    FillLayer(
+        id = "campus-fill-layer",
+        source = source,
+        color = const(Color(0x334CAF50)),
+        outlineColor = const(Color(0xFF2E7D32)),
+    )
+}
+
+private fun campusPolygonFeature(): Feature<Polygon, JsonObject> =
+    Feature(
+        geometry = Polygon(
+            coordinates = listOf(
+                listOf(
+                    avansHA, avansLD, avansLA, avansHA,
+                ),
+            ),
+        ),
+        properties = buildJsonObject {
+            put("name", "Avans campus (demo polygon)")
+        },
+    )
+```
+
+**Zoomen zodat alles zichtbaar is**
+- Alleen begin- en eindpunt van een route zijn niet genoeg: de route zelf kan daarbuiten lopen. (AIP dia 14, afbeelding; FSA dia 16, afbeelding)
+- MapLibre v0.21: (AIP dia 14)
+  - `animateCameraToBounds(boundingBox, fit, animation)` zoomt met animatie op een vak, met de echte grootte van het kaartvlak; tussenliggende zooms (13,4) kunnen en de breedtegraadcorrectie zit erin. `fitCameraToBounds` doet hetzelfde zonder animatie.
+  - `CameraFit(fitPadding = DpPadding(...))`: marge in dp per kant, zodat markers uit de rand blijven en er onderaan ruimte is voor een infokaart.
+  - `cameraForCoordinates` berekent alleen de camera, zonder hem te verplaatsen.
+- Huidige manier volgens de notities (AIP dia 15–16): posities aan `cameraForCoordinates` geven; MapLibre berekent de fit met de echte viewport en padding. De functie is `suspend`, wacht op een viewport en geeft `CameraPosition?` terug: (AIP dia 17; AIP dia 17, afbeelding)
+  ```kotlin
+  LaunchedEffect(mapState) {
+      val camera = mapState.cameraForCoordinates(
+          coordinates = buildings.map { it.position },
+          fit = CameraFit(
+              pitch = 20.0,
+              fitPadding = DpPadding.all(24.dp),
+          ),
+      ) ?: return@LaunchedEffect
+
+      mapState.animateCamera(
+          update = camera.copy(zoom = minOf(camera.zoom, 17.0)).toCameraUpdate(),
+          animation = CameraAnimation.Fly { duration = 2.seconds },
+      )
+  }
+  ```
+  `DpPadding.all` is een eigen extensie: `private fun DpPadding.Companion.all(padding: Dp) = DpPadding(padding, padding, padding, padding)`. (notities AIP dia 17)
+- Ook op de dia's: zelf min/max van latitude en longitude bepalen → `BoundingBox` → camera. De notities noemen dat zelf berekenen de manier van de oude MapLibre-versie ("Vroeger"): (AIP dia 15–16)
+  ```kotlin
+  private fun buildingsToBoundingBox(positions: List<Position>): BoundingBox? {
+      if (positions.isEmpty()) return null
+
+      var minLat = Double.POSITIVE_INFINITY
+      var maxLat = Double.NEGATIVE_INFINITY
+      var minLon = Double.POSITIVE_INFINITY
+      var maxLon = Double.NEGATIVE_INFINITY
+
+      for (p in positions) {
+          minLat = min(minLat, p.latitude)
+          maxLat = max(maxLat, p.latitude)
+          minLon = min(minLon, p.longitude)
+          maxLon = max(maxLon, p.longitude)
+      }
+
+      return BoundingBox(
+          southwest = Position(longitude = minLon, latitude = minLat),
+          northeast = Position(longitude = maxLon, latitude = maxLat)
+      )
+  }
+
+  val bounds = buildingsToBoundingBox(buildings.map { it.position })
+      ?: return@LaunchedEffect
+
+  mapState.animateCameraToBounds(
+      boundingBox = bounds,
+      fit = CameraFit(
+          pitch = 20.0,
+          fitPadding = DpPadding.all(24.dp),
+      ),
+      animation = CameraAnimation.Fly { duration = 2.seconds },
+  )
+  ```
+
+**Clustering** – houdt een kaart met heel veel markers overzichtelijk; zie `ClusteredPointsDemo` in github.com/maplibre/maplibre-compose/tree/main/demo-app. (AIP dia 18) De les-demo toont de treinstations als clusters met een aantal. (AIP dia 19, afbeelding)
+```kotlin
+// 1. Source: clustering aanzetten
+val stations = rememberGeoJsonSource(GeoJsonData.Uri(PDOK_STATIONS_URL)) {
+    cluster = true
+    clusterRadius = 40    // in 1/512 van een tile, niet in dp
+    clusterMaxZoom = 11   // boven zoom 11 alleen losse punten
+}
+// 2. Layers: clusters en losse punten scheiden met een filter
+CircleLayer(                                              // bolletje van een cluster
+    id = "clusters", source = stations,
+    filter = feature.has("point_count"),
+    radius = step(feature["point_count"].asNumber(),
+        const(14.dp), 25 to const(20.dp), 100 to const(28.dp)),
+    onClick = { features -> zoomIn(features.first()); ClickResult.Consume },
+)
+SymbolLayer(                                              // getal van een cluster
+    id = "cluster-counts", source = stations,
+    filter = feature.has("point_count"),
+    textField = feature["point_count_abbreviated"].convertToString(),
+)
+CircleLayer(id = "stations", source = stations, filter = !feature.has("point_count"))   // één station
+// 3. Klik op een cluster: inzoomen tot het uit elkaar valt
+fun zoomIn(cluster: Feature<*, *>) = scope.launch {
+    val zoom = mapState.style.sources[stations]?.getClusterExpansionZoom(cluster) ?: return@launch
+    val center = (cluster.geometry as Point).coordinates
+    mapState.animateCamera(CameraUpdate(center = center, zoom = zoom))
+}
+```
+(AIP dia 20)
+- Een cluster is zelf ook een feature, met de properties `point_count` en `point_count_abbreviated` ("1.2k"). `step(...)`: hoe meer punten, hoe groter het bolletje. `getClusterExpansionZoom()` geeft het zoomniveau waarop het cluster uiteenvalt. (notities AIP dia 20)
+
+#### Locatie en permissies
+
+- Declareren in `AndroidManifest.xml` (in de demo: `androidApp/src/AndroidManifest.xml`): (AIP dia 27; AIP dia 27, afbeelding; FSA dia 19)
+  ```xml
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+  ```
+- Locatie is een **runtime permission** ("dangerous"): bewaakt de privacy, staat in het manifest én de gebruiker moet toestemming geven. Dat vraagt boilerplate; zie developer.android.com/training/permissions/requesting en developer.android.com/training/location/permissions. (AIP dia 24; FSA dia 21) In het systeemvenster kiest de gebruiker *Precise* of *Approximate*, en *While using the app*, *Only this time* of *Don't allow*. (AIP dia 24, afbeelding; FSA dia 21, afbeelding)
+- Workflow: 1 declareer in het manifest → 2 ontwerp een UX die zichzelf uitlegt → 3 wacht tot de gebruiker een actie doet die de permissie nodig heeft → 4 al toegestaan? Ja: 8a. Nee: 5a uitleg (rationale) nodig? Zo ja 5b leg uit waarom → 6 vraag de permissie aan → 7 toegestaan? Ja: 8a gebruik de gegevens. Nee: 8b laat de app netjes met minder functionaliteit doorwerken (*gracefully degrade*). (AIP dia 25, afbeelding; FSA dia 22, afbeelding)
+- Tip voor Android met Jetpack Compose: accompanist (github.com/google/accompanist/tree/main/permissions). (AIP dia 25; FSA dia 22)
+- **MapLibre Compose neemt veel van dit schema over**, in common code voor Android, iOS, web en desktop (maplibre.org/maplibre-compose/location): (AIP dia 26)
+  - controleert de permissie, houdt de status bij als Compose-state en vraagt hem aan wanneer jij dat wilt (`locationState::requestPermission`);
+  - haalt na toestemming de locatie op en toont die op de kaart (stip en meebewegende camera); regelt de terugval na een weigering.
+  - Zelf doen: permissies declareren in `AndroidManifest.xml` (iOS: `Info.plist`) en de UX kiezen die de aanvraag start (maplibre.org/maplibre-compose/location/#request-location-permission); op Android is een uitleg (rationale) aanbevolen.
+
+**Android-only: `FusedLocationProviderClient`** (FSA)
+- Heeft `ACCESS_COARSE_LOCATION` of `ACCESS_FINE_LOCATION` nodig. Met alleen coarse krijg je een vervaagde locatie en minder vaak updates; vanaf Android 12 kan de gebruiker coarse afdwingen, dus test dat ook. Op de achtergrond krijg je geen locaties, tenzij met een *foreground location service* of `ACCESS_BACKGROUND_LOCATION`. (FSA dia 18, afbeelding)
+- Laatst bekende locatie; kan `null` zijn en willekeurig oud, dus controleer de leeftijd: (FSA dia 20; FSA dia 20, afbeelding)
+  ```kotlin
+  if (locationPermissionsGranted) {
+      val fusedLocationClient: FusedLocationProviderClient = LocationServices.getFusedLocationProviderClient(context)
+      fusedLocationClient.lastLocation
+          .addOnSuccessListener { location ->
+              if (location != null) {
+                  val latitude = location.latitude
+                  val longitude = location.longitude
+                  coordinates = LatLng(latitude, longitude)
+                  //…
+              }
+          }
+  }
+  ```
+
+#### GPS simuleren in de emulator
+
+- Manier 1: *Extended controls* → *Location* → tab *Routes*: begin en eind kiezen (auto, ov, lopen, fiets), route opslaan, *Playback speed* instellen en **Play route**. (AIP dia 21, afbeelding; FSA dia 27, afbeelding)
+- Manier 2: **Import GPX/KML** op dezelfde tab, handig om een wandeling te simuleren. GPX = GPS exchange file, KML = keyhole markup language. (AIP dia 22; FSA dia 28; verschil: support.cluetrust.com/hc/en-us/articles/201688457, notities AIP dia 22)
+- GPX-bestand maken: gpx.studio (AIP dia 23) of gpxgenerator.com/m (FSA dia 29). Leg bij de GPX Generator het laatste punt dicht bij het eerste, anders springt de positie aan het eind ineens terug. (FSA dia 29, afbeelding)
+
+#### Google Maps Compose (FSA, Android-only, alleen ter vergelijking)
+
+**Opzet**
+- Dependencies (Gradle): `com.google.maps.android:maps-compose:6.4.0`; optioneel `maps-compose-utils:6.4.0` (clustering, Street View-metadata) en `maps-compose-widgets:6.4.0` (schaalbalk). (FSA dia 4)
+- API key als `<meta-data android:name="com.google.android.geo.API_KEY" android:value="Aiza…"/>` binnen `<application>`; tip: key in `local.properties` met de secrets-gradle-plugin. (FSA dia 5) Zonder key crasht de app met `java.lang.RuntimeException: API key not found.` (FSA dia 5, afbeelding)
+- In Google Cloud *Maps SDK for Android* inschakelen (API Library); verkeer bekijken onder *APIs & Services*. (FSA dia 6–7, afbeelding)
+
+**Kaart met marker** (github.com/googlemaps/android-maps-compose) – `MapProperties` = de kaart zelf (`mapType`, min/max zoom), `MapUiSettings` = de bediening (`mapToolBarEnabled`, `compassEnabled`, `zoomControlsEnabled`). (FSA dia 8) `MapType`: `NORMAL`, `SATELLITE`, `HYBRID`, `NONE`, `TERRAIN`. (FSA dia 8, afbeelding)
+```kotlin
+@Composable
+fun ShowMap(modifier: Modifier = Modifier) {
+    var mapProperties by remember {
+        mutableStateOf(
+            MapProperties(
+                mapType = MapType.SATELLITE,
+            )
+        )
+    }
+
+    val avansHA = LatLng(51.58466, 4.797556)
+    val cameraPositionState = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(avansHA, 18f)
+    }
+    val avansHAState = rememberMarkerState(position = avansHA)
+
+    Box(modifier.fillMaxSize()) {
+        GoogleMap(
+            properties = mapProperties,
+            cameraPositionState = cameraPositionState,
+        ) {
+            Marker(
+                state = avansHAState,
+                title = "Avans HA",
+                snippet = "Marker at Avans Hogeschoollaan"
+            )
+        }
+    }
+}
+```
+(FSA dia 9; op de dia ontbreekt één sluitaccolade)
+- Camera met kanteling en richting: `CameraPosition(avansHA, 18f, 45f, 270f)` = target, zoom, tilt, bearing. Zoom 0 = hele wereld in 256dp. (FSA dia 10; FSA dia 10, afbeelding)
+- Eigen knoppen wijzigen de state met `copy`: `mapUiSettings = mapUiSettings.copy(zoomControlsEnabled = !mapUiSettings.zoomControlsEnabled)`; zo ook `mapProperties.copy(mapType = …)`. (FSA dia 11)
+- Tekenen met `Polyline`, `Polygon` en `Circle` in de `GoogleMap`-lambda, bv. `Polygon(points = polylinePoints, fillColor = Color.Red.copy(alpha = 0.3f))` met een lijst `LatLng`. (FSA dia 12)
+- Zoomen naar bounds (hier uit de JSON van een route-API): (FSA dia 17)
+  ```kotlin
+  val southWest = LatLng(51.587928, 4.799044)
+  val northEast = LatLng(51.590473, 4.797588)
+  val bounds = LatLngBounds.builder()
+      .include(southWest)
+      .include(northEast)
+      .build()
+
+  MapEffect(key1 = bounds) {
+      cameraPositionState.move(
+          CameraUpdateFactory.newLatLngBounds(bounds, 64)   // 64 = padding
+      )
+  }
+  ```
+
+**Clustering** – later aan Maps Compose toegevoegd (github.com/googlemaps/android-maps-compose/issues/44). (FSA dia 23) Het item implementeert `ClusterItem`: (FSA dia 25)
+```kotlin
+data class MyItem(
+    val itemPosition: LatLng,
+    val itemTitle: String,
+    val itemSnippet: String,
+    val itemZIndex: Float,
+) : ClusterItem {
+    override fun getPosition(): LatLng =
+        itemPosition
+
+    override fun getTitle(): String =
+        itemTitle
+
+    override fun getSnippet(): String =
+        itemSnippet
+
+    override fun getZIndex(): Float =
+        itemZIndex
+}
+```
+- De demo vult een `mutableStateListOf<MyItem>()` met 100 willekeurige punten rond HA in een `LaunchedEffect(Unit)` (FSA dia 24) en toont ze met `Clustering(items = items, onClusterClick = { …; false }, onClusterItemClick = { …; false }, onClusterItemInfoWindowClick = { … }, clusterItemContent = null)`. (FSA dia 26)
+
+**Toepassing in de Inventory-app** (github.com/pjfmast/fsa-inventory-location-and-map/tree/add-location-and-map) (FSA dia 13)
+- De Room-entity `Item` krijgt `val latitude: Double` en `val longitude: Double`. Noem een property niet `long`: dat gaat mis met Room (stackoverflow.com/questions/55436888, youtu.be/0rc75uR0CNs?t=1193). (FSA dia 13)
+- `MapViewModel` zet de repository-`Flow` om naar state voor de kaart: (FSA dia 14)
+  ```kotlin
+  class MapViewModel(itemsRepository: ItemsRepository) : ViewModel() {
+      val mapUiState: StateFlow<MapUiState> =
+          itemsRepository.getAllItemsStream().map { MapUiState(it) }
+              .stateIn(
+                  scope = viewModelScope,
+                  started = SharingStarted.WhileSubscribed(TIMEOUT_MILLIS),
+                  initialValue = MapUiState()
+              )
+
+      companion object {
+          private const val TIMEOUT_MILLIS = 5_000L
+      }
+  }
+
+  data class MapUiState(val itemList: List<Item> = listOf())
+  ```
+- Het scherm tekent per item een marker: `itemList.forEach { Marker(state = MarkerState(position = LatLng(it.latitude, it.longitude)), title = "Name: ${it.name}") }`. (FSA dia 15)
+
+#### Verder lezen en doen
+
+- MapLibre: maplibre.org/maplibre-compose; *Maps with Compose Multiplatform* deel 1 en 2 (medium.com/@youssef.mu.saber/maps-with-compose-multiplatform-part-1-ee328939b913 en …/maps-with-compose-multiplatform-part-2-0f26bb127644). Projecten met een kaart: StreetComplete, github.com/joreilly. De Incidenten-app "wordt deze week gedeeld". (AIP dia 28)
+- Google Maps: *How to Build an MVVM Parking Spot Finder with Maps Compose* (youtube.com/watch?v=0rc75uR0CNs), medium.com/@alrodiaz15/google-maps-location-jetpack-compose-36cd3fa617a4, BikeShare van github.com/joreilly. (FSA dia 30)
+- Nu: Unit 6 afmaken (indien nog niet gedaan) en location en maps toepassen in je eigen app. UI-testen: developer.android.com/codelabs/jetpack-compose-testing. Na de kerstvakantie geen les meer: proftaak afronden, korte toelichting op de portfolio-oplevering en de assessmentplanning. (AIP dia 29; FSA dia 31)
+
+### Aanvulling (niet uit de slides)
+- [Let op: bronnen verschillen] Kaartlibrary: AIP gebruikt MapLibre Compose, FSA Google Maps Compose. AIP is de les van dit jaar en werkt in common code; Google Maps Compose is Android-only (AIP dia 3) en past dus niet in `shared`.
+- [Let op: bronnen verschillen] Zoom 0 = de hele wereld in 512 dp bij MapLibre (AIP dia 8), 256 dp bij Google Maps (FSA dia 10). Neem zoomwaarden uit Google Maps-voorbeelden dus niet één op één over.
+- [Let op: bronnen verschillen] AIP dia 12 zegt in de tekst dat lagen in de lambda van `MaplibreMap() {}` staan; de code op dia 6 en 12 zet ze in de lambda van `rememberMapState`, en die van `MaplibreMap` bevat op dia 7 en 9 de overlay. Volg de code.
+- [Let op: bronnen verschillen] Repo van MapLibre Compose: `maplibre/maplibre-compose` (AIP dia 3–4), `sargunv/maplibre-compose` (notities FSA dia 3). Gebruik de link uit AIP.
+- [Let op: bronnen verschillen] `OverlayOrnaments` krijgt op AIP dia 7 drie parameters (`locationState`, `trackingLocation`, `onTrackingLocationChange`), maar heeft op AIP dia 9 geen parameters. De code is dus niet één op één samen te kopiëren.
+- [Let op: bronnen verschillen] In de bounds-code van FSA dia 17 ligt `southWest` oostelijker (4.799) dan `northEast` (4.797): de lengtegraden lijken verwisseld. Letterlijk overgenomen.
+- [Projectregel] `shared` bevat alleen common code, geen expect/actual: kaart en locatie via MapLibre Compose passen daarin (AIP dia 26). `FusedLocationProviderClient` en accompanist zijn Android-only (FSA dia 18–22) en kunnen niet in `shared`; platformcode hoort in `androidApp`/`iosApp` en gaat via `PlatformSettings` naar `App()`. De manifest-permissies horen in `androidApp/src/AndroidManifest.xml`.
+- [Projectregel] De demo-code heeft vaste teksten (`"Toggle MapType"`, `title = "Avans HA"`); bij ons gaan UI-teksten via `stringResource`.
