@@ -30,12 +30,12 @@ class ExposedRideRepository : RideRepository {
             .singleOrNull()?.get(ReservationTable.carId)
             ?: return@suspendTransaction null
         // Car first, then reservation (the lock order of createReservationIfAvailable), then user
-        CarTable.selectAll().where { CarTable.id eq carId }.forUpdate().toList()
+        val _ = CarTable.selectAll().where { CarTable.id eq carId }.forUpdate().toList()
         val reservation = ReservationTable.selectAll().where { ReservationTable.id eq reservationId }.forUpdate().single()
         // Checked again under the lock: a finish in between may have completed the reservation
         if (reservation[ReservationTable.status] != ReservationStatus.CONFIRMED) return@suspendTransaction null
         val userId = reservation[ReservationTable.userId]
-        UserTable.selectAll().where { UserTable.id eq userId }.forUpdate().toList()
+        val _ = UserTable.selectAll().where { UserTable.id eq userId }.forUpdate().toList()
 
         if (hasRideInProgress(ReservationTable.carId eq carId)) return@suspendTransaction null
         if (hasRideInProgress(ReservationTable.userId eq userId)) return@suspendTransaction null

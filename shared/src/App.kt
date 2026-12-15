@@ -12,7 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
@@ -194,7 +194,7 @@ private fun AppNavigation(settings: AppSettingsRepository) {
             val language by settings.language.collectAsStateWithLifecycle()
             AccountScreen(
                 themeMode = themeMode,
-                language = language ?: AppLanguage.fromLanguageTag(Locale.current.language),
+                language = language ?: AppLanguage.fromLanguageTag(LocalLocale.current.language),
                 onThemeModeChange = settings::setThemeMode,
                 onLanguageChange = settings::setLanguage,
                 onMyCarsClick = { navigate(Route.MyCars) },

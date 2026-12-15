@@ -24,7 +24,7 @@ class ExposedReservationRepository : ReservationRepository {
     override suspend fun createReservationIfAvailable(
         carId: Int, userId: Int, startTime: Instant, endTime: Instant, status: ReservationStatus, totalPrice: Double
     ): Reservation? = suspendTransaction {
-        CarTable.selectAll().where { CarTable.id eq carId }.forUpdate().toList()
+        val _ = CarTable.selectAll().where { CarTable.id eq carId }.forUpdate().toList()
 
         val hasOverlap = !ReservationTable.selectAll().where {
             (ReservationTable.carId eq carId) and overlapsActiveReservation(startTime, endTime)

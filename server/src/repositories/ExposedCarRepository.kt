@@ -192,7 +192,7 @@ class ExposedCarRepository : CarRepository {
         // Same locks as reserving (car row) and starting a ride (reservation rows), so check and delete are atomic
         val carExists = CarTable.selectAll().where { CarTable.id eq carId }.forUpdate().toList().isNotEmpty()
         if (!carExists) return@suspendTransaction false
-        ReservationTable.selectAll().where { ReservationTable.carId eq carId }.forUpdate().toList()
+        val _ = ReservationTable.selectAll().where { ReservationTable.carId eq carId }.forUpdate().toList()
         if (isCarInUse(carId)) return@suspendTransaction false
 
         // Important! Delete subtype and references first, they reference car.
