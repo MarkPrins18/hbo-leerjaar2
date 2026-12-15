@@ -24,7 +24,7 @@ skinparam classStereotypeFontColor #5B6573
 skinparam legendBackgroundColor #FFFFFF
 skinparam legendBorderColor #8A94A6
 
-package "shared" #E8E0F5 {
+package "contracts" #E8E0F5 {
     class SharedModels <<file>> {
         contracts.models
         --
@@ -48,9 +48,9 @@ package "shared" #E8E0F5 {
     }
 }
 
-package "composeApp" #E8E0F5 {
+package "shared" #E8E0F5 {
     class App <<file>> {
-        +App()
+        +App(platform, databaseBuilder)
     }
 }
 

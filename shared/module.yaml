@@ -19,6 +19,9 @@ dependencies:
   - $libs.koin.core
   - $libs.koin.compose
   - $libs.koin.compose.viewmodel
+  - $libs.multiplatform.settings.no.arg
+  - $libs.androidx.room3.runtime: exported
+  - $libs.androidx.sqlite.bundled
 
 dependencies@android:
   - $compose.uiTooling
@@ -29,12 +32,12 @@ dependencies@android:
 dependencies@ios:
   - $libs.ktor.client.darwin
 
-test-dependencies:
-  - $libs.kotlinx.coroutines.test
-
 settings:
   kotlin:
     serialization: enabled
+    ksp:
+      processors:
+        - $libs.androidx.room3.compiler
   compose:
     enabled: true
     resources:

@@ -9,7 +9,7 @@ import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.util.getOrFail
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import requireAuthentication
 import services.MAX_PHOTO_BYTES
@@ -28,7 +28,7 @@ fun Route.photoRoutes(
             call.receiveMultipart().forEachPart { part ->
                 val file = part as? PartData.FileItem
                 if (file != null && file.name == "photo" && data == null) {
-                    data = file.provider().readRemaining(MAX_PHOTO_BYTES + 1L).readByteArray()
+                    data = file.provider().readBuffer(MAX_PHOTO_BYTES + 1L).readByteArray()
                 }
                 part.release()
             }

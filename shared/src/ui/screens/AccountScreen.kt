@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import nl.carsharing.app.data.*
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
@@ -26,7 +27,7 @@ import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
 
-private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Language }
+private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Theme, Language }
 
 private val sampleAccountState = AccountUiState.Success(
     account = AccountSummary(
@@ -39,10 +40,11 @@ private val sampleAccountState = AccountUiState.Success(
 
 @Composable
 fun AccountScreen(
+    themeMode: ThemeMode,
+    language: AppLanguage,
     modifier: Modifier = Modifier,
-    // TODO: not connected yet (App.kt); dark mode must switch CarSharingTheme via an app setting
-    darkMode: Boolean = false,
-    onDarkModeChange: (Boolean) -> Unit = { },
+    onThemeModeChange: (ThemeMode) -> Unit = { },
+    onLanguageChange: (AppLanguage) -> Unit = { },
     onMyCarsClick: () -> Unit = { },
     onRideHistoryClick: () -> Unit = { },
     onLogout: () -> Unit = { },
@@ -58,9 +60,10 @@ fun AccountScreen(
 
     AccountContent(
         uiState = uiState,
-        darkMode = darkMode,
+        themeMode = themeMode,
+        language = language,
         onEditAccountClick = { showDialog(AccountDialog.Options) },
-        onDarkModeChange = onDarkModeChange,
+        onThemeClick = { showDialog(AccountDialog.Theme) },
         onLanguageClick = { showDialog(AccountDialog.Language) },
         onMyCarsClick = onMyCarsClick,
         onRideHistoryClick = onRideHistoryClick,
@@ -129,11 +132,26 @@ fun AccountScreen(
                 },
                 onDismiss = { showDialog(null) }
             )
-            AccountDialog.Language -> LanguageDialog(
-                selectedLanguage = state.languageChoice,
-                onLanguageChange = viewModel::onLanguageChoiceChange,
+            AccountDialog.Theme -> ChoiceDialog(
+                title = stringResource(Res.string.account_theme),
+                hint = stringResource(Res.string.theme_hint),
+                options = ThemeMode.entries,
+                selected = themeMode,
+                label = { it.label },
                 onConfirm = {
-                    viewModel.onLanguageConfirm()
+                    onThemeModeChange(it)
+                    showDialog(null)
+                },
+                onDismiss = { showDialog(null) }
+            )
+            AccountDialog.Language -> ChoiceDialog(
+                title = stringResource(Res.string.account_language),
+                hint = stringResource(Res.string.language_hint),
+                options = AppLanguage.entries,
+                selected = language,
+                label = { it.label },
+                onConfirm = {
+                    onLanguageChange(it)
                     showDialog(null)
                 },
                 onDismiss = { showDialog(null) }
@@ -146,9 +164,10 @@ fun AccountScreen(
 @Composable
 fun AccountContent(
     uiState: AccountUiState,
-    darkMode: Boolean,
+    themeMode: ThemeMode,
+    language: AppLanguage,
     onEditAccountClick: () -> Unit,
-    onDarkModeChange: (Boolean) -> Unit,
+    onThemeClick: () -> Unit,
     onLanguageClick: () -> Unit,
     onMyCarsClick: () -> Unit,
     onRideHistoryClick: () -> Unit,
@@ -162,7 +181,7 @@ fun AccountContent(
         when (uiState) {
             AccountUiState.Loading -> LoadingIndicator(bodyModifier)
             is AccountUiState.Error -> Column(bodyModifier.padding(ScreenContentPadding)) {
-                ErrorView(stringResource(uiState.message), onRetry, Modifier.weight(1f))
+                LoadError(uiState.message, onRetry, Modifier.weight(1f))
                 SecondaryButton(
                     text = stringResource(Res.string.account_logout),
                     onClick = onLogout,
@@ -172,10 +191,10 @@ fun AccountContent(
             }
             is AccountUiState.Success -> AccountDetails(
                 account = uiState.account,
-                darkMode = darkMode,
-                language = uiState.language,
+                themeMode = themeMode,
+                language = language,
                 onEditAccountClick = onEditAccountClick,
-                onDarkModeChange = onDarkModeChange,
+                onThemeClick = onThemeClick,
                 onLanguageClick = onLanguageClick,
                 onMyCarsClick = onMyCarsClick,
                 onRideHistoryClick = onRideHistoryClick,
@@ -190,10 +209,10 @@ fun AccountContent(
 @Composable
 private fun AccountDetails(
     account: AccountSummary,
-    darkMode: Boolean,
+    themeMode: ThemeMode,
     language: AppLanguage,
     onEditAccountClick: () -> Unit,
-    onDarkModeChange: (Boolean) -> Unit,
+    onThemeClick: () -> Unit,
     onLanguageClick: () -> Unit,
     onMyCarsClick: () -> Unit,
     onRideHistoryClick: () -> Unit,
@@ -210,7 +229,12 @@ private fun AccountDetails(
         ProfileRow(account.email, onEditAccountClick)
 
         SectionHeader(stringResource(Res.string.account_section_appearance), Modifier.padding(top = 8.dp))
-        ToggleRow(AppIcons.DarkMode, stringResource(Res.string.account_dark_mode), darkMode, onDarkModeChange)
+        MenuRow(
+            icon = AppIcons.DarkMode,
+            label = stringResource(Res.string.account_theme),
+            onClick = onThemeClick,
+            value = stringResource(themeMode.label)
+        )
 
         SectionHeader(stringResource(Res.string.account_language), Modifier.padding(top = 8.dp))
         MenuRow(
@@ -318,30 +342,6 @@ private fun MenuRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp)
         )
-    }
-}
-
-@Composable
-private fun ToggleRow(
-    icon: ImageVector,
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .block(LocalAppColors.current.blockFill)
-            .clip(MaterialTheme.shapes.extraSmall)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -509,15 +509,7 @@ private fun ReportProblemDialog(
         )
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         Text(stringResource(Res.string.report_type), style = MaterialTheme.typography.bodyMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ProblemType.entries.forEach { option ->
-                Chip(
-                    text = stringResource(option.label),
-                    emphasized = option == form.type,
-                    modifier = Modifier.clickable { onTypeChange(option) }
-                )
-            }
-        }
+        ChoiceChips(ProblemType.entries, form.type, onTypeChange) { stringResource(it.label) }
         Text(stringResource(Res.string.report_summary), style = MaterialTheme.typography.bodyMedium)
         CompactTextField(value = form.summary, onValueChange = onSummaryChange, modifier = Modifier.fillMaxWidth())
         Text(stringResource(Res.string.report_steps), style = MaterialTheme.typography.bodyMedium)
@@ -531,32 +523,37 @@ private fun ReportProblemDialog(
 }
 
 @Composable
-private fun LanguageDialog(
-    selectedLanguage: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit,
-    onConfirm: () -> Unit,
+private fun <T : Enum<T>> ChoiceDialog(
+    title: String,
+    hint: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> StringResource,
+    onConfirm: (T) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var choice by rememberSaveable { mutableStateOf(selected) }
+
     FormDialog(
-        title = stringResource(Res.string.account_language),
+        title = title,
         onDismiss = onDismiss,
-        confirmButton = { PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm) },
+        confirmButton = { PrimaryButton(stringResource(Res.string.common_save), onClick = { onConfirm(choice) }) },
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
     ) {
         Text(
-            text = stringResource(Res.string.language_hint),
+            text = hint,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Column(Modifier.selectableGroup()) {
-            AppLanguage.entries.forEachIndexed { index, option ->
+            options.forEachIndexed { index, option ->
                 if (index > 0) HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
                 RadioOptionRow(
-                    label = stringResource(option.label),
-                    selected = option == selectedLanguage,
-                    onClick = { onLanguageChange(option) }
+                    label = stringResource(label(option)),
+                    selected = option == choice,
+                    onClick = { choice = option }
                 )
             }
         }
@@ -610,12 +607,13 @@ private fun RadioOptionRow(
 }
 
 @Composable
-private fun AccountPreviewPhone(uiState: AccountUiState, darkMode: Boolean = false) {
+private fun AccountPreviewPhone(uiState: AccountUiState, themeMode: ThemeMode = ThemeMode.System) {
     AccountContent(
         uiState = uiState,
-        darkMode = darkMode,
+        themeMode = themeMode,
+        language = AppLanguage.Dutch,
         onEditAccountClick = { },
-        onDarkModeChange = { },
+        onThemeClick = { },
         onLanguageClick = { },
         onMyCarsClick = { },
         onRideHistoryClick = { },
@@ -640,7 +638,7 @@ private fun AccountScreenPreview() {
         ) {
             AccountPreviewPhone(sampleAccountState)
             AccountPreviewPhone(AccountUiState.Loading)
-            AccountPreviewPhone(AccountUiState.Error(Res.string.load_error_network))
+            AccountPreviewPhone(AccountUiState.Error(Res.string.error_network))
         }
     }
 }
@@ -650,7 +648,7 @@ private fun AccountScreenPreview() {
 private fun AccountScreenDarkPreview() {
     CarSharingTheme(darkTheme = true) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)) {
-            AccountPreviewPhone(sampleAccountState, darkMode = true)
+            AccountPreviewPhone(sampleAccountState, themeMode = ThemeMode.Dark)
         }
     }
 }
@@ -697,8 +695,32 @@ private fun ReportProblemDialogPreview() {
 
 @Preview
 @Composable
+private fun ThemeDialogPreview() {
+    CarSharingTheme {
+        ChoiceDialog(
+            stringResource(Res.string.account_theme),
+            stringResource(Res.string.theme_hint),
+            ThemeMode.entries,
+            ThemeMode.System,
+            { it.label },
+            { },
+            { }
+        )
+    }
+}
+
+@Preview
+@Composable
 private fun LanguageDialogPreview() {
     CarSharingTheme {
-        LanguageDialog(AppLanguage.Dutch, { }, { }, { })
+        ChoiceDialog(
+            stringResource(Res.string.account_language),
+            stringResource(Res.string.language_hint),
+            AppLanguage.entries,
+            AppLanguage.Dutch,
+            { it.label },
+            { },
+            { }
+        )
     }
 }

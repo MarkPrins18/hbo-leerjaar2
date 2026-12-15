@@ -78,7 +78,7 @@ fun RentalTermsContent(
     ScreenScaffold(stringResource(Res.string.rental_terms_title), NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
         when (uiState) {
             RentalTermsUiState.Loading -> LoadingIndicator(bodyModifier)
-            is RentalTermsUiState.Error -> ErrorView(stringResource(uiState.message), onRetry, bodyModifier)
+            is RentalTermsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             is RentalTermsUiState.Success -> RentalTermsFields(uiState, onFormChange, onSave, bodyModifier)
         }
     }
@@ -242,11 +242,11 @@ private fun RentalTermsScreenPreview() {
                 sampleRentalTermsState.copy(
                     forRent = false,
                     form = RentalTermsForm(pricePerDay = "0", pickupTimeStart = "2000", pickupTimeEnd = "0800"),
-                    status = SubmitStatus.Error(AuthError.Network)
+                    status = SubmitStatus.Error(Res.string.error_network)
                 )
             )
             RentalTermsPreviewPhone(RentalTermsUiState.Loading)
-            RentalTermsPreviewPhone(RentalTermsUiState.Error(Res.string.load_error_network))
+            RentalTermsPreviewPhone(RentalTermsUiState.Error(Res.string.error_network))
         }
     }
 }

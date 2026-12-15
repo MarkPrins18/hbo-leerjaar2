@@ -70,6 +70,13 @@ fun RegisterContent(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth()
         )
+        if (uiState.emailInvalid) {
+            Text(
+                text = stringResource(Res.string.account_email_invalid),
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalAppColors.current.errorText
+            )
+        }
         Text(stringResource(Res.string.auth_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(
             value = uiState.password,
@@ -141,7 +148,7 @@ private fun RegisterScreenPreview() {
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
         ) {
             RegisterPreviewPhone(sampleRegisterState)
-            RegisterPreviewPhone(sampleCompleteRegisterState.copy(status = SubmitStatus.Error(AuthError.EmailTaken)))
+            RegisterPreviewPhone(sampleCompleteRegisterState.copy(status = SubmitStatus.Error(Res.string.auth_error_email_taken)))
             RegisterPreviewPhone(sampleCompleteRegisterState.copy(status = SubmitStatus.Loading))
         }
     }

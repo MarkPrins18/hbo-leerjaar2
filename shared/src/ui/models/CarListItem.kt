@@ -2,6 +2,7 @@ package nl.carsharing.app.ui.models
 
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
+import nl.carsharing.app.db.LastSearchEntity
 import nl.carsharing.app.ui.util.formatDecimal
 
 @Serializable
@@ -15,6 +16,20 @@ data class SearchFilters(
         get() = maxPrice.isNotBlank() || maxDistanceKm.isNotBlank() || startTime != null || endTime != null
 }
 
+fun LastSearchEntity.toSearchFilters() = SearchFilters(
+    maxPrice = maxPrice,
+    maxDistanceKm = maxDistanceKm,
+    startTime = startTime?.let { LocalDateTime.parse(it) },
+    endTime = endTime?.let { LocalDateTime.parse(it) }
+)
+
+fun SearchFilters.toLastSearchEntity() = LastSearchEntity(
+    maxPrice = maxPrice,
+    maxDistanceKm = maxDistanceKm,
+    startTime = startTime?.toString(),
+    endTime = endTime?.toString()
+)
+
 data class CarListItem(
     val id: Int,
     val name: String,
@@ -23,11 +38,12 @@ data class CarListItem(
 )
 
 //check: prices are compared without thousands separator, while formatMoney shows "€ 1.250,00" (search "1.250" fails)
-fun matchesQuery(car: CarListItem, query: String, decimalSeparator: String): Boolean {
+// Comma and dot both mean the decimal separator, so the app language does not matter.
+fun matchesQuery(car: CarListItem, query: String): Boolean {
     val needle = query.trim().lowercase()
     if (needle.isEmpty()) return true
-    val numberNeedle = needle.replace(",", decimalSeparator).replace(".", decimalSeparator)
+    val numberNeedle = needle.replace(',', '.')
     return car.name.lowercase().contains(needle) ||
-        formatDecimal(car.pricePerDay, 2, decimalSeparator).contains(numberNeedle) ||
-        formatDecimal(car.distanceKm, 1, decimalSeparator).contains(numberNeedle)
+        formatDecimal(car.pricePerDay, 2, ".").contains(numberNeedle) ||
+        formatDecimal(car.distanceKm, 1, ".").contains(numberNeedle)
 }

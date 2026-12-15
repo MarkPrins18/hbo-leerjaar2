@@ -12,6 +12,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 // Upper limits follow the database columns: decimal(6,2) = 9999.99, decimal(7,2) = 99999.99
+// The car limits are mirrored in the app (shared/src/ui/models/CarFormValidation.kt): change both together
 private val DUTCH_LICENSE_PLATE = Regex("[A-Z0-9]{6}")
 private const val NAME_MAX_LENGTH = 100
 private const val COLOR_MAX_LENGTH = 50
@@ -79,24 +80,40 @@ private fun checkLicensePlate(licensePlate: String) {
     }
 }
 
-private fun CarChangeDto.checkFieldsMatchSubtype(car: Car) {
-    val iceFieldsChanged = fuelType != null || tankCapacityL != null || automaticTransmission != null
-    val bevFieldsChanged = batteryCapacityKWh != null
-    val fcevFieldsChanged = tankCapacityKgH2 != null
-
-    val invalid = when (car) {
-        is ICECar -> bevFieldsChanged || fcevFieldsChanged
-        is BEVCar -> iceFieldsChanged || fcevFieldsChanged
-        is FCEVCar -> iceFieldsChanged || bevFieldsChanged
-    }
+/** The car type is only known after the RDW lookup, so this runs on the mapped [car]. */
+fun CarDto.validateFieldsMatchSubtype(car: Car) {
+    val invalid = car.hasFieldsOfOtherSubtype(
+        iceFields = tankCapacityL != null || automaticTransmission != null,
+        bevFields = batteryCapacityKWh != null,
+        fcevFields = tankCapacityKgH2 != null
+    )
     if (invalid) {
-        val type = when (car) {
-            is ICECar -> "ICE"
-            is BEVCar -> "BEV"
-            is FCEVCar -> "FCEV"
-        }
-        throw ValidationException("Deze velden kunnen niet worden aangepast voor een $type-auto")
+        throw ValidationException("Deze velden horen niet bij een ${car.subtypeName()}-auto")
     }
+}
+
+private fun CarChangeDto.checkFieldsMatchSubtype(car: Car) {
+    val invalid = car.hasFieldsOfOtherSubtype(
+        iceFields = fuelType != null || tankCapacityL != null || automaticTransmission != null,
+        bevFields = batteryCapacityKWh != null,
+        fcevFields = tankCapacityKgH2 != null
+    )
+    if (invalid) {
+        throw ValidationException("Deze velden kunnen niet worden aangepast voor een ${car.subtypeName()}-auto")
+    }
+}
+
+private fun Car.hasFieldsOfOtherSubtype(iceFields: Boolean, bevFields: Boolean, fcevFields: Boolean): Boolean =
+    when (this) {
+        is ICECar -> bevFields || fcevFields
+        is BEVCar -> iceFields || fcevFields
+        is FCEVCar -> iceFields || bevFields
+    }
+
+private fun Car.subtypeName(): String = when (this) {
+    is ICECar -> "ICE"
+    is BEVCar -> "BEV"
+    is FCEVCar -> "FCEV"
 }
 
 /** RDW values that don't fit the database columns are the RDW data's fault, not the client's. */
@@ -189,7 +206,10 @@ fun ReservationRequest.validate(now: Instant) {
     }
 }
 
-fun RideFinishRequest.validate() {
+// 252 km/h: a higher average is not a real ride, but a made-up distance for bonus points
+private const val MAX_RIDE_SPEED_M_PER_S = 70.0
+
+fun RideFinishRequest.validate(elapsedSeconds: Double) {
     if (!distanceM.isFinite() || !avgAcceleration.isFinite() || !avgDeceleration.isFinite()) {
         throw ValidationException("Afstand en acceleraties moeten een geldig getal zijn")
     }
@@ -198,6 +218,9 @@ fun RideFinishRequest.validate() {
     }
     if (distanceM > MAX_RIDE_DISTANCE_M) {
         throw ValidationException("Afstand mag niet groter zijn dan ${(MAX_RIDE_DISTANCE_M / 1000).toInt()} km per rit")
+    }
+    if (distanceM > elapsedSeconds * MAX_RIDE_SPEED_M_PER_S) {
+        throw ValidationException("Afstand is te groot voor de duur van de rit")
     }
     validateCoordinates(latitude, longitude)
 }

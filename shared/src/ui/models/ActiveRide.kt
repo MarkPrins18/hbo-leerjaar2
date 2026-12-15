@@ -3,7 +3,6 @@ package nl.carsharing.app.ui.models
 import kotlin.time.Duration
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import kotlinx.serialization.Serializable
 
 data class ActiveRideDetails(
     val carName: String,
@@ -29,7 +28,6 @@ data class ActiveRideSummary(
     val longitude: Double
 )
 
-@Serializable
 data class FinishedRideResult(
     val carName: String,
     val endTime: LocalDateTime,

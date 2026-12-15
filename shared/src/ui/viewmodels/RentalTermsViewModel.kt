@@ -12,9 +12,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
 import nl.carsharing.app.api.CarRepository
-import nl.carsharing.app.api.RentalTermsRepository
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.ui.models.name
 import nl.carsharing.app.ui.util.formatDecimal
+import nl.carsharing.app.ui.util.toDecimalOrNull
 import org.jetbrains.compose.resources.StringResource
 
 const val TIME_DIGITS = 4
@@ -36,7 +37,7 @@ enum class TimeWindowError(val message: StringResource) {
 }
 
 fun RentalTermsForm.priceIsValid(): Boolean =
-    (pricePerDay.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0.0
+    (pricePerDay.toDecimalOrNull() ?: 0.0) > 0.0
 
 fun RentalTermsForm.pickupTimeError(): TimeWindowError? = timeWindowError(pickupTimeStart, pickupTimeEnd)
 
@@ -103,24 +104,26 @@ sealed interface RentalTermsUiState {
 
 class RentalTermsViewModel(
     private val carRepository: CarRepository,
-    private val rentalTermsRepository: RentalTermsRepository,
     private val carId: Int
 ) : ViewModel() {
 
     val uiState: StateFlow<RentalTermsUiState>
         field = MutableStateFlow<RentalTermsUiState>(RentalTermsUiState.Loading)
 
+    private val loader = Loader(viewModelScope)
+
     init {
         refresh()
     }
 
     fun refresh() {
-        load(uiState, RentalTermsUiState.Loading, RentalTermsUiState::Error) {
-            coroutineScope {
+        uiState.value = RentalTermsUiState.Loading
+        loader.load({ message -> uiState.value = RentalTermsUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
+            uiState.value = coroutineScope {
                 val car = async { carRepository.getCar(carId) }
-                val terms = async { rentalTermsRepository.rentalTerms(carId) }
+                val terms = async { carRepository.rentalTerms(carId) }
                 RentalTermsUiState.Success(
-                    carName = "${car.await().brand} ${car.await().model}",
+                    carName = car.await().name,
                     licensePlate = car.await().licensePlate,
                     forRent = terms.await() != null,
                     form = terms.await()?.toRentalTermsForm() ?: RentalTermsForm()
@@ -140,7 +143,7 @@ class RentalTermsViewModel(
 
         viewModelScope.launch {
             val status = submit {
-                rentalTermsRepository.save(carId, state.form.toRequest())
+                carRepository.saveRentalTerms(carId, state.form.toRequest())
             }
             updateSuccess { it.copy(status = status) }
         }

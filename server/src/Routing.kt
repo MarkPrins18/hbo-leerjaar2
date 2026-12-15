@@ -43,7 +43,7 @@ fun Application.configureRouting() {
     val rideRepository = ExposedRideRepository()
     val rideService = RideService(rideRepository, reservationRepository)
     val locationService = LocationService(carRepository, locationRepository)
-    val userService = UserService(userRepository, rideRepository)
+    val userService = UserService(userRepository)
     val tokenService = TokenService(jwtConfig())
     val authService = AuthService(userRepository, tokenService)
     configureAuthentication(tokenService)

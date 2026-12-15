@@ -15,7 +15,7 @@
 - Search (openbaar): `Search` (S01) → `CarDetail(carId)` (S02) → [Huren] `Reservation(carId)` (S03, login nodig).
 - Rides (login): `Rides` = `MyReservationsScreen` (S06) → [Start rit]/banner [Bekijken] `ActiveRide` (S07).
 - Account (login): `Account` = `AccountScreen` (S08): [Jouw auto's] → `MyCars` (S10) → `AddCar`/`EditCar(carId)` (S11), `RentalTerms(carId)` (S12, [Opslaan] = `goBack` naar S10), `CarCost(carId)` (S13); [Rittenhistorie] → `RideHistory` (S09); [Uitloggen] en S08a3 [Verwijderen] → `logout` (naar S01).
-- Dialogen en bottom sheets (S03a, S07a/b, S08a/a1/a2/a3, S08b, S08c taal, S09a, S10a) zijn state in het scherm, geen routes.
+- Dialogen en bottom sheets (S03a, S07a/b, S08a/a1/a2/a3, S08b, S08c taal, S08d thema, S09a, S10a) zijn state in het scherm, geen routes.
 
 ## Gedrag
 - Login (S00): Zoeken is openbaar. `navigateLoggedIn(route)` (bij [Huren]) en een tik op tab Ritten/Account zonder login zetten `Route.Login(redirect)` bovenop de actieve stack; `redirect` is de gewenste route of tab-root. Terug vanaf Login/Register = gewoon pop, dus terug naar waar je was, niet ingelogd.
@@ -47,6 +47,7 @@ Login bovenop de stack met een doel-route (`Login(redirect)`, na inloggen Login 
 - Schermen kennen de back stack niet: ze krijgen callbacks (`onBack`, `onTabClick`, `onCarClick`, …) die `App.kt` invult.
 - Bottom bar en titelbalk via `ScreenScaffold(title, selectedTab, onTabClick, onBack = …)` uit `ui/components/ScreenScaffold.kt`; het scherm geeft zelf zijn `selectedTab` op.
 - Route-argumenten (bv. `carId`) gaan als parameter naar het scherm.
+- Terug na opslaan (`onSaved = goBack`) laadt het vorige scherm niet opnieuw: zijn ViewModel leeft door. Verversen gaat via `CarRepository.carChanges` (`uistate.md` sectie 4), niet via navigatie-callbacks of resultaten tussen schermen.
 - ViewModel: `koinViewModel()` als laatste default-parameter van het scherm, niet in `entry<…>`; met argument `koinViewModel { parametersOf(carId) }`. Zie `koin.md` en `uistate.md`. `rememberViewModelStoreNavEntryDecorator()` koppelt de ViewModel aan de entry.
 - `@Preview` op de stateless `<Naam>Content`, zonder Koin.
 - Teksten via `stringResource(Res.string.x)`, in `composeResources/values/strings.xml` én `values-en/strings.xml`.

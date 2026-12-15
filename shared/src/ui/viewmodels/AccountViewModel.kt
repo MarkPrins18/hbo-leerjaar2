@@ -1,20 +1,20 @@
 package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import contracts.models.RideStatus
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import nl.carsharing.app.api.AccountRepository
+import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.RideRepository
 import nl.carsharing.app.ui.models.AccountSummary
-import nl.carsharing.app.ui.models.AppLanguage
 import nl.carsharing.app.ui.models.ProblemType
 import org.jetbrains.compose.resources.StringResource
-
-private val EMAIL_PATTERN = Regex("""^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$""")
 
 data class ChangeEmailForm(
     val newEmail: String = "",
@@ -22,10 +22,10 @@ data class ChangeEmailForm(
     val passwordVisible: Boolean = false
 ) {
     val emailInvalid: Boolean
-        get() = newEmail.isNotBlank() && !EMAIL_PATTERN.matches(newEmail.trim())
+        get() = newEmail.isNotBlank() && !isValidEmail(newEmail)
 
     val canSubmit: Boolean
-        get() = EMAIL_PATTERN.matches(newEmail.trim()) && password.isNotEmpty()
+        get() = isValidEmail(newEmail) && password.isNotEmpty()
 }
 
 data class ChangePasswordForm(
@@ -63,8 +63,6 @@ sealed interface AccountUiState {
     data object Loading : AccountUiState
     data class Success(
         val account: AccountSummary,
-        val language: AppLanguage = AppLanguage.Dutch,
-        val languageChoice: AppLanguage = language,
         val changeEmail: ChangeEmailForm = ChangeEmailForm(),
         val changePassword: ChangePasswordForm = ChangePasswordForm(),
         val deleteAccount: DeleteAccountForm = DeleteAccountForm(),
@@ -75,38 +73,47 @@ sealed interface AccountUiState {
 
 class AccountViewModel(
     private val accountRepository: AccountRepository,
-    private val rideRepository: RideRepository
+    private val rideRepository: RideRepository,
+    private val carRepository: CarRepository
 ) : ViewModel() {
 
     val uiState: StateFlow<AccountUiState>
         field = MutableStateFlow<AccountUiState>(AccountUiState.Loading)
 
+    private val loader = Loader(viewModelScope)
+
     init {
         refresh()
+        viewModelScope.launch { rideRepository.rideChanges.collect { reload() } }
+        viewModelScope.launch { carRepository.carChanges.collect { reload() } }
     }
 
     fun refresh() {
-        load(uiState, AccountUiState.Loading, AccountUiState::Error) {
-            coroutineScope {
+        uiState.value = AccountUiState.Loading
+        reload()
+    }
+
+    // Without Loading: the account on screen and an open dialog stay until the new data arrives
+    private fun reload() {
+        loader.load({ message -> uiState.update { it as? AccountUiState.Success ?: AccountUiState.Error(message) } }) {
+            val account = coroutineScope {
                 val user = async { accountRepository.me() }
-                val cars = async { accountRepository.myCars() }
+                val cars = async { carRepository.myCars() }
                 val rides = async { rideRepository.all() }
-                AccountUiState.Success(
-                    AccountSummary(
-                        email = user.await().email,
-                        bonusPoints = user.await().bonusPoints,
-                        completedRides = rides.await().count { it.status == RideStatus.COMPLETED },
-                        carCount = cars.await().size
-                    )
+                AccountSummary(
+                    email = user.await().email,
+                    bonusPoints = user.await().bonusPoints,
+                    completedRides = rides.await().count { it.status == RideStatus.COMPLETED },
+                    carCount = cars.await().size
                 )
             }
+            uiState.update { (it as? AccountUiState.Success)?.copy(account = account) ?: AccountUiState.Success(account) }
         }
     }
 
     fun onDialogChange() {
         updateSuccess {
             it.copy(
-                languageChoice = it.language,
                 changeEmail = ChangeEmailForm(),
                 changePassword = ChangePasswordForm(),
                 deleteAccount = DeleteAccountForm(),
@@ -199,15 +206,6 @@ class AccountViewModel(
         val state = uiState.value as? AccountUiState.Success ?: return
         if (!state.problemReport.canSubmit) return
         // TODO backend: send the report to the server (no endpoint yet)
-    }
-
-    fun onLanguageChoiceChange(language: AppLanguage) {
-        updateSuccess { it.copy(languageChoice = language) }
-    }
-
-    fun onLanguageConfirm() {
-        // TODO: the choice only changes the label here; it must switch the app language (and be remembered)
-        updateSuccess { it.copy(language = it.languageChoice) }
     }
 
     private fun updateSuccess(transform: (AccountUiState.Success) -> AccountUiState.Success) {

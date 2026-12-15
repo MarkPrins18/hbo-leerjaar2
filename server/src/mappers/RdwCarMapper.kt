@@ -29,7 +29,12 @@ fun RdwVehicleDto.toCar(
             ?: throw UnprocessableException("Geen hoofdbrandstof gevonden voor kenteken $licensePlate")
     }
 
-    val vehicleType = mapVehicleType(this.vehicleType)
+    val brand = brand ?: throw UnprocessableException("Geen merk bekend voor kenteken $licensePlate")
+    val model = model ?: throw UnprocessableException("Geen handelsbenaming bekend voor kenteken $licensePlate")
+    val color = color ?: throw UnprocessableException("Geen kleur bekend voor kenteken $licensePlate")
+    val vehicleType = mapVehicleType(
+        this.vehicleType ?: throw UnprocessableException("Geen voertuigsoort bekend voor kenteken $licensePlate")
+    )
 
     val readyToDriveWeightKg = this.readyToDriveWeightKg?.toIntOrNull()
         ?: throw UnprocessableException("Geen massa rijklaar bekend voor kenteken $licensePlate")
@@ -37,7 +42,9 @@ fun RdwVehicleDto.toCar(
     val combinedConsumption = consumptionCombined ?: hoofdbrandstof.consumptionCombined?.toDoubleOrNull()
     val co2EmissionCombined = hoofdbrandstof.co2EmissionCombined?.toDoubleOrNull()
 
-    val productionYear = parseProductionYear(firstAdmissionDate)
+    val productionYear = parseProductionYear(
+        firstAdmissionDate ?: throw UnprocessableException("Geen datum eerste toelating bekend voor kenteken $licensePlate")
+    )
     val seats = this.seats?.toIntOrNull()
     val doors = this.doors?.toIntOrNull()
 

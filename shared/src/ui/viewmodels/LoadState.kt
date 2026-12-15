@@ -1,41 +1,31 @@
 package nl.carsharing.app.ui.viewmodels
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import contracts.models.Car
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.io.IOException
-import nl.carsharing.app.api.ApiStatusException
-import nl.carsharing.app.resources.*
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import nl.carsharing.app.api.CarRepository
 import org.jetbrains.compose.resources.StringResource
 
-fun <S> ViewModel.load(
-    state: MutableStateFlow<S>,
-    loading: S,
-    error: (StringResource) -> S,
-    request: suspend () -> S
-): Job {
-    state.value = loading
-    return viewModelScope.launch {
-        state.value = try {
-            request()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            error(loadErrorFor(e))
-        }
-    }
+/** State of one block on a screen whose blocks load separately, each with its own [Loader]. [Empty] only for a list. */
+sealed interface LoadState<out T> {
+    data object Loading : LoadState<Nothing>
+    data class Success<T>(val value: T) : LoadState<T>
+    data object Empty : LoadState<Nothing>
+    data class Error(val message: StringResource) : LoadState<Nothing>
 }
 
-//check Android only: on iOS Ktor throws other exceptions for network errors; review with the user before iOS work
-fun loadErrorFor(e: Exception): StringResource = when (e) {
-    is ApiStatusException -> when (e.status) {
-        401 -> Res.string.load_error_unauthorized
-        404 -> Res.string.load_error_not_found
-        else -> Res.string.load_error_server
-    }
-    is IOException -> Res.string.load_error_network
-    else -> Res.string.load_error_server
+/** The result of [block], or `null` when it fails: for data that is only nice to have. */
+internal suspend fun <T> attemptOrNull(block: suspend () -> T): T? = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    null
+}
+
+/** The cars by id, requested together. One that cannot be loaded is left out: the screen shows "unknown car". */
+internal suspend fun CarRepository.carsById(ids: Collection<Int>): Map<Int, Car> = coroutineScope {
+    ids.distinct().map { id -> async { attemptOrNull { getCar(id) } } }.awaitAll().filterNotNull().associateBy { it.id }
 }
