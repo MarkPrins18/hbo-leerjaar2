@@ -199,7 +199,7 @@ private fun TimePickerPopup(
                     clockDialColor = MaterialTheme.colorScheme.surfaceVariant,
                     timeSelectorSelectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     timeSelectorSelectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    timeSelectorUnselectedContainerColor = MaterialTheme.colorScheme.surface
+                    timeSelectorContainerColor = MaterialTheme.colorScheme.surface
                 )
             )
         }

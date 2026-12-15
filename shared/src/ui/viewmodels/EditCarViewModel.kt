@@ -69,7 +69,7 @@ class EditCarViewModel(
         uiState.update { if (it is EditCarUiState.Success) it.copy(form = form, status = it.status.clearedError()) else it }
     }
 
-    // TODO GPS: read the device location (expect/actual; HomeViewModel still uses a fixed one), send it with
+    // TODO GPS: read the device location in the screen (MapLibre Compose location API), send it with
     //  carRepository.updateLocation(carId, latitude, longitude) through submit() and put the response in Success.location
     fun onSetLocation() { }
 

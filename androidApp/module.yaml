@@ -9,4 +9,7 @@ settings:
   android:
     applicationId: nl.carsharing.app
     namespace: nl.carsharing.app
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
     minSdk: 26

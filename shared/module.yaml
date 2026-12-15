@@ -44,3 +44,6 @@ settings:
       packageName: nl.carsharing.app.resources
   android:
     namespace: nl.carsharing.shared
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2

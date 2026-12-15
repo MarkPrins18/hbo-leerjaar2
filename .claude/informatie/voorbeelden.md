@@ -182,7 +182,7 @@ https://github.com/terrakok/nav3-recipes — bekeken @ `3348056` (2026-05-31)
 ### demo-maplibre-compose
 https://github.com/pjfmast/demo-maplibre-compose — bekeken @ `18e061b` (2026-12-15), branch `master`
 
-**Waarvoor:** de demo van de docent bij les 13; de code op de AIP-dia's komt hieruit. De slides noemen de repo zonder link. KMP (Android, iOS, desktop, web) met de Kotlin Toolchain en alles in common code, dus de eerste keus voor onze kaart. Let op: de teksten staan hard in de code (bij ons `stringResource`), alles staat in één scherm zonder ViewModel, en `DynamicColorScheme` gebruikt `expect`/`actual` (niet nodig voor de kaart, niet overnemen). De demo draait op nieuwere versies dan wij, zie [stap 1](#kaart-en-locatie-maplibre-compose).
+**Waarvoor:** de demo van de docent bij les 13; de code op de AIP-dia's komt hieruit. De slides noemen de repo zonder link. KMP (Android, iOS, desktop, web) met de Kotlin Toolchain en alles in common code, dus de eerste keus voor onze kaart. Let op: de teksten staan hard in de code (bij ons `stringResource`), alles staat in één scherm zonder ViewModel, en `DynamicColorScheme` gebruikt `expect`/`actual` (niet nodig voor de kaart, niet overnemen). De demo draait op dezelfde Toolchain-, Kotlin- en Compose-versie als wij, zie [stap 1](#kaart-en-locatie-maplibre-compose).
 
 | Bestand | Wat zie je er |
 |---|---|
@@ -712,18 +712,18 @@ settings:
 - Vulkan is de aanbeveling; voor toestellen zonder Vulkan-driver is er `maplibre-compose-runtime-opengl-android`. Geen van beide werkt op een 32-bits x86-emulator. (`maplibre-compose` @ 2c939ef, `docs/src/content/docs/platform-setup.mdx`)
 - iOS heeft geen runtime-dependency nodig, wel linker flags (stap 2).
 
-Onze versies tegenover 0.21.0 (gecontroleerd 2026-12-15 in de docs, de gepubliceerde artifacts op Maven Central en onze laatste buildlog; **niet gebouwd of gedraaid**):
+Onze versies tegenover 0.21.0 (gecontroleerd 2026-12-15 in de docs, de gepubliceerde artifacts op Maven Central en `show settings`; onze app bouwt op Android met deze versies, maar **MapLibre zelf is nog niet toegevoegd, gebouwd of gedraaid**):
 
 | | Wij | MapLibre Compose 0.21.0 | Uitkomst |
 |---|---|---|---|
 | Android `minSdk` | 26 (`androidApp`), 24 (`shared`, standaard) | 24 of hoger | voldoet |
-| Android `compileSdk` | 37.0 (standaard van Kotlin Toolchain 0.14.1) | 37.2 of hoger | **voldoet niet**: instellen zoals hierboven; toolchain 0.14.1 kent `minorApiLevel` |
-| Compose Multiplatform | 1.12.1 (standaard van de toolchain) | gebouwd met en afhankelijk van 1.13.0 | **lager**: niet getest |
-| Kotlin | 2.4.20 (standaard van de toolchain; `kotlin = "2.4.0"` in onze toml wordt nergens gebruikt) | gebouwd met 2.4.21, vraagt stdlib 2.4.21; klib-ABI 2.4.0 | iets lager: niet getest |
+| Android `compileSdk` | 37.2 (al ingesteld in `shared` en `androidApp`) | 37.2 of hoger | voldoet |
+| Compose Multiplatform | 1.13.0 (standaard van Kotlin Toolchain 0.15.0) | gebouwd met en afhankelijk van 1.13.0 | gelijk |
+| Kotlin | 2.5.0 (standaard van Kotlin Toolchain 0.15.0) | gebouwd met 2.4.21, vraagt stdlib 2.4.21; klib-ABI 2.4.0 | hoger: voldoet, niet getest |
 | `lifecycle-runtime-compose` | 2.11.0 | 2.11.0 | gelijk |
 | iOS | geen versie ingesteld | iOS 15.5 of hoger, geen Intel-simulator | nog controleren op een Mac |
 
-De docentdemo gebruikt Kotlin Toolchain 0.15.0, Kotlin 2.5.0 en Compose 1.13.0 (`common.module-template.yaml`). Upgraden of eerst met onze versies proberen is een teamkeuze.
+De docentdemo gebruikt Kotlin Toolchain 0.15.0, Kotlin 2.5.0 en Compose 1.13.0 (`common.module-template.yaml`), dezelfde versies als wij.
 
 **2. Permissies.** Android: de twee `uses-permission`-regels uit `slides-p2.md` (AIP dia 27) in `androidApp/src/AndroidManifest.xml`. iOS: in `iosApp/src/Info.plist`:
 ```xml

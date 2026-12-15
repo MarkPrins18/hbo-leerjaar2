@@ -54,7 +54,7 @@ private fun String.notNegativeError(): FieldError? {
     return if (number < 0) FieldError.Negative else null
 }
 
-// TODO: replace fixed location with GPS (expect/actual)
+// TODO: replace fixed location with GPS (MapLibre Compose location API, read in the screen)
 private const val FIXED_LATITUDE = 51.5890
 private const val FIXED_LONGITUDE = 4.7760
 

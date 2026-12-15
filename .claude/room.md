@@ -60,7 +60,7 @@ settings:
 - **Uitzondering op "geen expect/actual in `shared`"** (`CLAUDE.md`): alleen dit ene `expect object`, omdat Room het vereist en de `actual`s zelf genereert. Wij schrijven geen `actual` en geen `src@android`/`src@ios`.
 - `-Xexpect-actual-classes` is **niet nodig**: zonder de vlag geeft het `expect object` alleen een Beta-waarschuwing, geen fout (gecontroleerd met de Android-build). iOS is nog niet gebouwd; faalt die op macOS, dan de vlag toevoegen via `settings.kotlin.freeCompilerArgs`.
 - Schema-export: wij zetten `exportSchema = false` (slides dia 7, codelab). Willen we het schema wel bewaren (nodig voor `@AutoMigration`), dan per platform een eigen `room.schemaLocation` in `settings@android`/`settings@iosArm64`/`settings@iosSimulatorArm64` → `kotlin.ksp.processorOptions`, anders schrijven de KSP-runs tegelijk naar hetzelfde bestand (toolchain-docs *Configuring Room*).
-- **Versie:** dit project draait Amper **0.14.1** (`kotlin_cli_version` in `./kotlin`), dezelfde lijn als het Room-voorbeeld en de Room-pagina (vanaf **0.14**, nov 2026). Op Windows bouwt `.\kotlin.bat build` iOS niet, dus iOS-fouten zie je pas op macOS (iOS-deel nog niet geverifieerd).
+- **Versie:** dit project draait Amper **0.15.0** (`kotlin_cli_version` in `./kotlin`); het Room-voorbeeld en de Room-pagina zijn van **0.14** (nov 2026), onze Room-setup bouwt op Android ook met 0.15.0. Op Windows bouwt `.\kotlin.bat build` iOS niet, dus iOS-fouten zie je pas op macOS (iOS-deel nog niet geverifieerd).
 
 ## 3. Stappenplan
 *Uit de slides* (dia 6–7): **Entity → DAO → RoomDatabase (singleton) → repository**; architectuur `ViewModel → Repository → Dao → Room/SQLite`. Room genereert de DAO-implementatie met KSP (notities dia 6).
