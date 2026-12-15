@@ -18,6 +18,12 @@ Voorbeelden uit de demo-repo's van de docent (pjfmast) en de andere repo's uit d
 | [Kotlin/KMP-App-Template](#kmp-app-template) | Officiële KMP-template van JetBrains: Ktor Client, Coil 3, Koin, storage achter repository | – (niet in slides) | Coil-dependencies in `module.yaml`, `AsyncImage`; `Flow` uit een storage + `stateIn` in de ViewModel |
 | [android/nav3-recipes](#android-nav3-recipes) | Officiële Navigation 3-recepten (Android) | 10 | Eén specifiek navigatiepatroon opzoeken (dialog, bottom sheet, tabs, …) |
 | [terrakok/nav3-recipes](#terrakok-nav3-recipes) | Dezelfde recepten in Compose Multiplatform | 10 | Als bij android/nav3-recipes, maar code die ook op iOS werkt |
+| [pjfmast/demo-maplibre-compose](#demo-maplibre-compose) | **Les 13-demo**: MapLibre Compose + locatie in KMP met de Kotlin Toolchain | 13 | Eerste keus voor kaart, markers, permissieknop en dependencies |
+| [maplibre/maplibre-compose](#maplibre-compose) | Broncode, docs en demo-app van de kaartlibrary | 13 | API opzoeken: `LocationState`, `LocationProvider`, clustering, platformeisen |
+| [streetcomplete/StreetComplete](#streetcomplete) | Grote KMP-app met MapLibre Compose | 13 | Locatie uitlezen buiten Compose (voor `RideTracker`) |
+| [joreilly/GalwayBus en BikeShare](#joreilly-galwaybus-en-bikeshare) | KMP-apps met een kaart, zonder MapLibre | 13 | Alleen de afstandsfunctie in common code |
+| [pjfmast/fsa-inventory-location-and-map](#fsa-inventory-location-and-map) | Google Maps + `FusedLocationProviderClient` (Android-only) | 13 (FSA) | Alleen ter vergelijking |
+| [googlemaps/android-maps-compose](#android-maps-compose) | Google Maps Compose (Android-only) | 13 (FSA) | Alleen ter vergelijking |
 | [google-developer-training/…-tip-calculator](#tip-calculator) | Codelab Tip Time: state hoisting, `TextField` | 8 | Referentie voor het codelab; let op `java.text` |
 | [JetBrains/compose-multiplatform-core](#compose-multiplatform-core) | Broncode van de CMP-fork | 9 | Alleen achtergrond, niet voor voorbeeldcode |
 
@@ -110,7 +116,7 @@ https://github.com/pjfmast/HouseHelper-KTC — bekeken @ `4003e3c` (2026-11-24),
 Niet gebruiken: de Lunch Tray-app uit het nav3-codelab (les 10) is als KMP-versie (nog) niet publiek; `pjfmast/fsa-lunch-tray-nav3` (`45a8ad7`, 2025-11-25) is een oudere Android/Gradle-versie met een oudere nav3 en een eigen workaround voor `rememberNavBackStack`.
 
 ### ktor-android-incident-demo
-https://github.com/pjfmast/ktor-android-incident-demo — bekeken @ `4c7a26d` (2026-11-21), branch `main`
+https://github.com/pjfmast/ktor-android-incident-demo — bekeken @ `4c7a26d` (2026-11-21), branch `main`; kaart en locatie bekeken @ `b33e3cf` (2026-12-15)
 
 **Waarvoor:** full-stack demo van de docent (Kotlin Toolchain, modules `server`, `shared`, `android`, `dashboard`) rond het melden van incidenten in de openbare ruimte. Staat niet in de slides. **Ktor Client** = de HTTP-client van Ktor waarmee de app de eigen API aanroept (JSON via ContentNegotiation). Raadplegen als je de app aan onze API koppelt: API-klassen met Ktor Client, JWT-token opslaan en meesturen, foutafhandeling als `ApiResult`, Koin-modules in DSL-vorm, en Nav3 met login/uitloggen. Let op: de app is **Android-only** (`product: android/app`, niet KMP; `shared` is alleen `[jvm, android]`) en gebruikt Android/JVM-API's (`Context`, DataStore, `android.util.Log`, `java.net`/`java.io`-exceptions) – voor onze `shared`-module dus niet letterlijk overnemen. De README noemt de Android-app nog "coming soon", terwijl de code er wel staat.
 
@@ -125,6 +131,8 @@ https://github.com/pjfmast/ktor-android-incident-demo — bekeken @ `4c7a26d` (2
 | `android/src/incident/android/data/store/TokenPreferences.kt` | JWT-token opslaan in DataStore Preferences (Android-only) |
 | `android/src/incident/android/navigation/NavKey.kt` + `AppNavigation.kt` | nav3 met `@Serializable object …Key : NavKey`, `rememberNavBackStack(LoginKey)` (zonder config), decorators, uitloggen = `removeAll { true }` + `add(LoginKey)`; argument `IncidentDetailKey(incidentId)` gaat naar het scherm, dat het met `LaunchedEffect(incidentId)` in de ViewModel laadt |
 | `android/src/incident/android/viewmodel/*` | ViewModels met `_uiState`/`asStateFlow()`, `BaseViewModel` met `withLoading { }` |
+| `android/src/incident/android/ui/components/IncidentMap.kt` (@ `b33e3cf`) | kaart met incidenten (MapLibre Compose 0.21.0): `CircleLayer` met `onClick` → infokaart, locatie kiezen door op de kaart te tikken, permissiekaart. Waarschijnlijk de "Incidenten-app" uit les 13 (de slides geven geen link). De kaart zat er al in @ `4c7a26d` (0.20.0) |
+| `android/src/incident/android/ui/screens/incidents/ReportIncidentScreen.kt` (@ `b33e3cf`) | knop "gebruik huidige locatie" → ViewModel, met permissie en foutmeldingen (zie [Kaart en locatie](#kaart-en-locatie-maplibre-compose)) |
 | `server/src/Dependencies.kt` | server zonder DI-library: services via constructors in één `dependencies(...)`-functie (vergelijkbaar met onze server) |
 | `server/test/http-requests/*.http` | HTTP-requestflows per rol (anonymous, admin, …) |
 | `dashboard/src/LiveDashboard.kt` | SSE-client met Ktor (`io.ktor.client.plugins.sse`) |
@@ -170,6 +178,70 @@ https://github.com/terrakok/nav3-recipes — bekeken @ `3348056` (2026-05-31)
 | `…/dialog/`, `…/bottomsheet/`, `…/multiplestacks/`, `…/conditional/` | dezelfde recepten als bij Google, in common code |
 | `…/sharedviewmodel/` | ViewModel delen tussen entries met een eigen `NavEntryDecorator` |
 | `gradle/libs.versions.toml` | `org.jetbrains.androidx.navigation3` / `lifecycle-viewmodel-navigation3`-artifacts |
+
+### demo-maplibre-compose
+https://github.com/pjfmast/demo-maplibre-compose — bekeken @ `18e061b` (2026-12-15), branch `master`
+
+**Waarvoor:** de demo van de docent bij les 13; de code op de AIP-dia's komt hieruit. De slides noemen de repo zonder link. KMP (Android, iOS, desktop, web) met de Kotlin Toolchain en alles in common code, dus de eerste keus voor onze kaart. Let op: de teksten staan hard in de code (bij ons `stringResource`), alles staat in één scherm zonder ViewModel, en `DynamicColorScheme` gebruikt `expect`/`actual` (niet nodig voor de kaart, niet overnemen). De demo draait op nieuwere versies dan wij, zie [stap 1](#kaart-en-locatie-maplibre-compose).
+
+| Bestand | Wat zie je er |
+|---|---|
+| `shared/src/MapScreen.kt` | alles van de kaart: `rememberLocationState`, `LocationTrackingEffect`, permissie- en statuskaart, `SymbolLayer` met icoon, `FillLayer`, stationsclusters |
+| `shared/src/ui/icons/Marker.kt`, `LocationOn.kt` | marker en locatie-icoon als `ImageVector` in code |
+| `shared/module.yaml`, `androidApp/module.yaml`, `libs.versions.toml` | dependencies, Vulkan-runtime (alleen in `androidApp`), `compileSdk` 37.2 |
+| `androidApp/src/AndroidManifest.xml`, `iosApp/src/Info.plist` | permissies Android en iOS |
+| `iosApp/module.xcodeproj/project.pbxproj` | `OTHER_LDFLAGS` voor de kaart op iOS |
+
+Niet gebruiken: `pjfmast/DemoMapLibre` (`3610943`, 2025-12-18) is de oudere Android/Gradle-versie met MapLibre Compose 0.12.1.
+
+### maplibre-compose
+https://github.com/maplibre/maplibre-compose — bekeken @ `2c939ef` (2026-12-02), tag `v0.21.0` (de versie uit de slides)
+
+**Waarvoor:** de library zelf. Raadplegen als de docentdemo iets niet laat zien: KDoc in `lib/`, uitleg in `docs/`, losse voorbeelden in `docsnippets/`. Let op: Gradle-project; de demo-app zelf is ingewikkelder dan wij nodig hebben. `ClusteredPointsDemo` (AIP dia 18) bestaat niet op deze tag en ook niet op `main` (gecontroleerd 2026-12-15); gebruik `docsnippets/Clustering.kt`.
+
+| Bestand | Wat zie je er |
+|---|---|
+| `demo-app/common/src/commonMain/kotlin/org/maplibre/compose/docsnippets/Location.kt` | alle locatievoorbeelden uit de docs: stip, permissie, instellingen openen, fouten, `LocationRequest` |
+| `…/docsnippets/Clustering.kt`, `Images.kt`, `Camera.kt`, `Interaction.kt` | zelfde, per onderwerp |
+| `…/demoapp/DemoLocation.kt` | volgknop met drie standen (uit, locatie, locatie + richting) |
+| `…/demoapp/MockLocationEngine.kt` | eigen `LocationProvider` met nepwaarden |
+| `…/demoapp/demos/LiveTrackingDemo.kt` | voertuig over een route, `LineLayer` voor de resterende route |
+| `lib/location/src/commonMain/kotlin/org/maplibre/compose/location/` | `LocationProvider`, `LocationEvent`, `LocationMeasurement`, `LocationPermission`, `LocationRequest` (zonder Compose-UI) |
+| `lib/maplibre-compose/src/commonMain/kotlin/org/maplibre/compose/location/` | `LocationState`, `rememberLocationState`, `LocationTrackingEffect`, `rememberDefaultLocationProvider` |
+| `docs/src/content/docs/location.mdx`, `platform-setup.mdx`, `getting-started.mdx` | permissies, fouten en eisen per platform |
+
+### streetcomplete
+https://github.com/streetcomplete/StreetComplete — bekeken @ `e011606` (2026-12-15), branch `master`
+
+**Waarvoor:** echte app met MapLibre Compose 0.21.0 in common code (AIP dia 3 en 28). Interessant omdat een gewone klasse de locatie leest via `LocationProvider`, zonder Compose. Let op: Gradle, groot en complex; kaartlagen zijn veel uitgebreider dan wij nodig hebben. Koin-modules per platform passen niet bij onze opzet (`koin.md`).
+
+| Bestand | Wat zie je er |
+|---|---|
+| `app/src/commonMain/kotlin/de/westnordost/streetcomplete/data/location/SurveyChecker.kt` | `locationProvider.updates().collect { }` in een gewone klasse |
+| `app/src/androidMain/kotlin/de/westnordost/streetcomplete/AndroidModule.kt`, `app/src/iosMain/kotlin/de/westnordost/streetcomplete/IosModule.kt` | `AndroidLocationProvider` / `AppleLocationProvider` in Koin |
+| `app/src/commonMain/kotlin/de/westnordost/streetcomplete/screens/main/map/layers/CurrentLocationLayers.kt` | eigen locatiestip met `SymbolLayer` en `painterResource` |
+
+### joreilly GalwayBus en BikeShare
+https://github.com/joreilly/GalwayBus — bekeken @ `ee07de3` (2026-12-12); https://github.com/joreilly/BikeShare — bekeken @ `c53b3f0` (2026-12-12)
+
+**Waarvoor:** de slides verwijzen naar "github.com/joreilly" (AIP dia 28) en BikeShare (FSA dia 30). Beide hebben een kaart, maar in geen van beide zit MapLibre:
+- **GalwayBus**: `expect fun BusMapView` met Google Maps op Android en MapKit op iOS, en `expect class LocationProvider`. Past niet bij ons (geen `expect`/`actual` in `shared`). Wel bruikbaar: `distanceMeters` in `shared/src/commonMain/kotlin/dev/johnoreilly/galwaybus/location/Geo.kt`.
+- **BikeShare**: `common/src/commonMain/kotlin/dev/johnoreilly/common/ui/map/StationMap.kt` gebruikt MapCompose (`ovh.plrapps:mapcompose-mp` 1.1.7) met OpenStreetMap-tiles in common code. Andere library dan in de les, dus niet gebruiken.
+
+### fsa-inventory-location-and-map
+https://github.com/pjfmast/fsa-inventory-location-and-map — bekeken @ `3e618b7` (2025-12-09), branch `add-location-and-map`
+
+**Waarvoor:** de demo bij de FSA-dia's van les 13, alleen ter vergelijking. Android-only, Gradle, Google Maps met API key, accompanist en Play Services: niets daarvan past in `shared`. Het patroon *repository-`Flow` → ViewModel → markers* staat al in `slides-p2.md` (FSA dia 14–15).
+
+| Bestand | Wat zie je er |
+|---|---|
+| `app/src/main/java/com/example/inventory/ui/map/MapScreen.kt`, `MapViewModel.kt` | markers uit Room op een `GoogleMap` |
+| `app/src/main/java/com/example/inventory/ui/item/ItemEntryScreen.kt` | `rememberMultiplePermissionsState` (accompanist) + `FusedLocationProviderClient` |
+
+### android-maps-compose
+https://github.com/googlemaps/android-maps-compose — bekeken @ `737e3f6` (2026-12-14), branch `main`
+
+**Waarvoor:** de Google-library uit de FSA-dia's, alleen ter vergelijking. Android-only en API key verplicht, dus niet voor `shared`. Voorbeelden staan in `maps-app/src/main/java/com/google/maps/android/compose/demo/` (`BasicMapActivity.kt`, `LocationTrackingActivity.kt`, `markerexamples/MarkerClusteringActivity.kt`).
 
 ### tip-calculator
 https://github.com/google-developer-training/basic-android-kotlin-compose-training-tip-calculator — bekeken via GitHub API @ `b029b3d` (2025-01-10), branch `main`
@@ -602,6 +674,226 @@ class ListViewModel(museumRepository: MuseumRepository) : ViewModel() {
 - Opstap naar les 12 (data persistence): alleen `InMemoryMuseumStorage` vervangen door echte opslag; repository en ViewModel blijven gelijk. Bij ons is `api/Session.kt` de eerste kandidaat (token staat nu alleen in het geheugen).
 - [Let op: bronnen verschillen] `koin.md` zegt "Repository: geen interface" en state via `MutableStateFlow` + `viewModelScope.launch`; slides les 9 dia 31 noemen een interface juist geschikt voor een database en fakes. De app krijgt geen tests (`.claude/testing.md`), dus fakes zijn geen reden voor een interface. Tot de les 12-slides of akkoord blijft `koin.md` de lijn.
 - Kanttekening: de template heeft geen loading- of error-state en slikt fouten in (`MuseumApi.kt`: `catch (e: Exception)` → `printStackTrace()` + `emptyList()`), dus een fout ziet eruit als een lege lijst. Onze sealed `UiState` + `Loader.load()`/`errorMessage()` (`.claude/api.md`) blijft de lijn.
+
+### Kaart en locatie (MapLibre Compose)
+Bron: `demo-maplibre-compose` @ 18e061b, tenzij anders vermeld. Vult `slides-p2.md` → Les 13 aan; kaart, camera, ornaments, GeoJSON, `FillLayer` en clustering staan daar al. Alles in `shared` is common code; teksten in de voorbeelden staan hard, bij ons via `stringResource`.
+
+**1. Dependencies** (alleen de kaartregels). `libs.versions.toml`:
+```toml
+maplibre-compose = "0.21.0"
+maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.ref = "maplibre-compose" }
+maplibre-compose-material3 = { module = "org.maplibre.compose:maplibre-compose-material3", version.ref = "maplibre-compose" }
+maplibre-compose-runtime-vulkan-android = { module = "org.maplibre.compose:maplibre-compose-runtime-vulkan-android", version.ref = "maplibre-compose" }
+```
+`shared/module.yaml`:
+```yaml
+dependencies:
+  - $libs.maplibre.compose: exported
+  - $libs.maplibre.compose.material3: exported
+  - $kotlin.serialization.json
+
+settings@android:
+  android:
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
+```
+`androidApp/module.yaml` (de kaart-engine; staat niet op de dia's, maar Android heeft er precies één nodig):
+```yaml
+dependencies:
+  - $libs.maplibre.compose.runtime.vulkan.android: runtime-only
+
+settings:
+  android:
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
+```
+- Vulkan is de aanbeveling; voor toestellen zonder Vulkan-driver is er `maplibre-compose-runtime-opengl-android`. Geen van beide werkt op een 32-bits x86-emulator. (`maplibre-compose` @ 2c939ef, `docs/src/content/docs/platform-setup.mdx`)
+- iOS heeft geen runtime-dependency nodig, wel linker flags (stap 2).
+
+Onze versies tegenover 0.21.0 (gecontroleerd 2026-12-15 in de docs, de gepubliceerde artifacts op Maven Central en onze laatste buildlog; **niet gebouwd of gedraaid**):
+
+| | Wij | MapLibre Compose 0.21.0 | Uitkomst |
+|---|---|---|---|
+| Android `minSdk` | 26 (`androidApp`), 24 (`shared`, standaard) | 24 of hoger | voldoet |
+| Android `compileSdk` | 37.0 (standaard van Kotlin Toolchain 0.14.1) | 37.2 of hoger | **voldoet niet**: instellen zoals hierboven; toolchain 0.14.1 kent `minorApiLevel` |
+| Compose Multiplatform | 1.12.1 (standaard van de toolchain) | gebouwd met en afhankelijk van 1.13.0 | **lager**: niet getest |
+| Kotlin | 2.4.20 (standaard van de toolchain; `kotlin = "2.4.0"` in onze toml wordt nergens gebruikt) | gebouwd met 2.4.21, vraagt stdlib 2.4.21; klib-ABI 2.4.0 | iets lager: niet getest |
+| `lifecycle-runtime-compose` | 2.11.0 | 2.11.0 | gelijk |
+| iOS | geen versie ingesteld | iOS 15.5 of hoger, geen Intel-simulator | nog controleren op een Mac |
+
+De docentdemo gebruikt Kotlin Toolchain 0.15.0, Kotlin 2.5.0 en Compose 1.13.0 (`common.module-template.yaml`). Upgraden of eerst met onze versies proberen is een teamkeuze.
+
+**2. Permissies.** Android: de twee `uses-permission`-regels uit `slides-p2.md` (AIP dia 27) in `androidApp/src/AndroidManifest.xml`. iOS: in `iosApp/src/Info.plist`:
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Toont je huidige positie op de kaart.</string>
+```
+iOS heeft daarnaast deze *Other Linker Flags* nodig (`maplibre-compose` @ 2c939ef, `docs/src/content/docs/getting-started.mdx`; in de demo `OTHER_LDFLAGS` in `project.pbxproj`):
+```text
+-l"c++"
+-lz
+-framework CoreFoundation
+-framework CoreGraphics
+-framework CoreText
+-framework Foundation
+-framework ImageIO
+-framework Metal
+-framework QuartzCore
+```
+In onze repo staan nu geen `Info.plist` en geen Xcode-project; hoe die er komen moet op een Mac worden uitgezocht.
+
+**3. `locationState` maken, tonen en volgen** (`shared/src/MapScreen.kt`, ingekort). Dit stuk ontbreekt op de dia's: de state maak je buiten `rememberMapState`, zodat kaartlaag, knop en volgen dezelfde delen.
+```kotlin
+val locationState = rememberLocationState(
+    provider = rememberDefaultLocationProvider(),
+    headingProvider = rememberDefaultHeadingProvider(),
+)
+var trackingLocation by remember { mutableStateOf(false) }
+// …
+val mapState = rememberMapState(
+    // …
+) {
+    // …
+    LocationIndicatorLayer(id = "user-location", locationState = locationState)
+}
+
+MaplibreMap(
+    modifier = modifier,
+    state = mapState,
+    interactions = MapInteractions {
+        camera {
+            pan { onStart { trackingLocation = false } }
+            zoom { onStart { trackingLocation = false } }
+            rotate { onStart { trackingLocation = false } }
+            pitch { onStart { trackingLocation = false } }
+        }
+    },
+    uiOptions = MapUiOptions.Standard,
+) {
+// …
+LocationTrackingEffect(locationState = locationState, enabled = trackingLocation) {
+    if (previousLocation == null) {
+        mapState.animateCamera(CameraUpdate(center = currentLocation.position, zoom = 17.0))
+    } else {
+        updateCamera(mapState)
+    }
+}
+```
+- `LocationIndicatorLayer` tekent de stip, de nauwkeurigheidscirkel en (met `headingProvider`) de kijkrichting; zonder locatie tekent hij niets. Importeer hem uit `org.maplibre.compose.layers`; `org.maplibre.compose.material3` heeft er ook een, in de themakleuren.
+- `updateCamera` draait de kaart standaard mee; met `updateBearing = BearingUpdate.Ignore` niet.
+- `rememberLocationState` vraagt nooit zelf permissie en leest alleen locaties zolang het scherm zichtbaar is.
+
+**4. Permissie aanvragen** (`maplibre-compose` @ 2c939ef, `demo-app/common/src/commonMain/kotlin/org/maplibre/compose/docsnippets/Location.kt`). Pas na een tik van de gebruiker, met uitleg en een uitweg als het systeem niet meer vraagt:
+```kotlin
+val settings = rememberSystemSettingsLauncher()
+val permission = locationState.permission
+if (permission is LocationPermission.NotGranted) {
+  when {
+    permission.shouldShowRationale -> {
+      Text("Your location helps you find places nearby.")
+      Button(onClick = locationState::requestPermission) { Text("Continue") }
+    }
+    permission.canRequest != false ->
+      Button(onClick = locationState::requestPermission) { Text("Show my location") }
+    settings.canOpenApplicationSettings ->
+      Button(onClick = { settings.openApplicationSettings() }) { Text("Open settings") }
+  }
+}
+```
+- `LocationPermission` is `NotDetermined`, `Granted` of `NotGranted`. Dit blok toont niets bij `NotDetermined`; wil je daar ook een knop, controleer dan op `!is LocationPermission.Granted` (zoals in hetzelfde bestand en in de FAB van de docentdemo).
+- Wel toestemming maar geen locatie: `locationState.status is LocationTrackingStatus.Unavailable`, met `reason` (bv. `ServicesDisabled` = GPS staat uit) en `locationState.retry()`. Compleet uitgewerkt in `LocationStatusCard` in de docentdemo.
+
+**5. Locatie één keer naar de ViewModel** (voor `HomeViewModel`/`EditCarViewModel`). Bron: `ktor-android-incident-demo` @ b33e3cf, `android/src/incident/android/ui/screens/incidents/ReportIncidentScreen.kt` en `viewmodel/ReportIncidentViewModel.kt`. Het scherm leest de locatie en geeft alleen getallen door; de ViewModel kent MapLibre niet:
+```kotlin
+LocationTrackingEffect(locationState = locationState, enabled = isAwaitingLocation) {
+    onLocationSelected(currentLocation.position.latitude, currentLocation.position.longitude)
+    isAwaitingLocation = false
+}
+// …
+onLocationSelected = { lat, lon -> viewModel.updateLocation(lat, lon) },
+```
+```kotlin
+fun updateLocation(latitude: Double, longitude: Double) =
+    updateState {
+        it.copy(latitude = latitude, longitude = longitude, errorMessage = null)
+    }
+```
+De knop zet `isAwaitingLocation` op `true`. De laatste meting staat ook in `locationState.lastLocation` (`null` zolang er geen is).
+
+**6. Locatie blijven lezen zonder scherm** (voor `RideTracker`). Bron: `StreetComplete` @ e011606, `app/src/commonMain/kotlin/de/westnordost/streetcomplete/data/location/SurveyChecker.kt`. `LocationProvider` is een interface in common code; de klasse krijgt hem via de constructor:
+```kotlin
+class SurveyChecker(
+    private val locationProvider: LocationProvider,
+) {
+    private val coroutineScope = CoroutineScope(SupervisorJob() + CoroutineName("SurveyChecker"))
+    // …
+    init {
+        coroutineScope.launch {
+            locationProvider.updates().collect { locationEvent ->
+                if (locationEvent is LocationEvent.Update) {
+                    recentLocations.add(locationEvent.measurement.toLocation())
+                }
+            }
+        }
+    }
+```
+De provider komt per platform (`AndroidModule.kt`, `IosModule.kt`):
+```kotlin
+factory<LocationProvider> { AndroidLocationProvider(get()) }
+single<LocationProvider> { AppleLocationProvider() } onClose { it?.close() }
+```
+Wat er in een meting zit (`maplibre-compose` @ 2c939ef, `lib/location/src/commonMain/kotlin/org/maplibre/compose/location/LocationMeasurement.kt`):
+```kotlin
+public data class LocationMeasurement(
+  val position: Position,
+  val horizontalAccuracy: Length? = null,
+  val altitudeAccuracy: Length? = null,
+  val distancePerSecond: Length? = null,
+  val distancePerSecondAccuracy: Length? = null,
+  val course: Bearing? = null,
+  val courseAccuracy: Rotation? = null,
+  val measuredAt: Instant,
+) {
+```
+- Snelheid = `distancePerSecond`, de afstand per seconde; met `.inMeters` (`org.maplibre.spatialk.units.extensions`) is dat m/s, en × 3,6 km/u. `null` als het toestel geen snelheid meldt.
+- Voor ons: geen platform-Koin-module en geen `expect`/`actual`. De provider kan net als de Room-builder uit `androidApp`/`iosApp` via `App()` komen. Dat, of de waarden vanuit het scherm doorgeven (stap 5), is nog een teamkeuze.
+- `SurveyChecker` start al in `init` en stopt nooit. Voor een rit wil je starten en stoppen met de rit: het annuleren van de `collect` stopt ook de GPS (KDoc `LocationProvider.updates`).
+- MapLibre levert alleen locaties op de voorgrond. Doorlopen met het scherm uit vraagt op Android extra werk (zie `slides-p2.md`, FSA dia 18) en zit niet in deze voorbeelden.
+
+**7. Afstand tussen twee metingen** (voor `distanceM`). Bron: `GalwayBus` @ ee07de3, `shared/src/commonMain/kotlin/dev/johnoreilly/galwaybus/location/Geo.kt`; alleen `kotlin.math`:
+```kotlin
+fun distanceMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    val earthRadius = 6_371_000.0
+    val dLat = (lat2 - lat1).toRadians()
+    val dLon = (lon2 - lon1).toRadians()
+    val a = sin(dLat / 2).pow(2) +
+        cos(lat1.toRadians()) * cos(lat2.toRadians()) * sin(dLon / 2).pow(2)
+    return 2 * earthRadius * asin(min(1.0, sqrt(a)))
+}
+
+private fun Double.toRadians() = this / 180.0 * PI
+```
+
+**8. Markers met icoon en label** (`shared/src/MapScreen.kt`). Op AIP dia 12 is `image(…)` weggelaten; dit is de volledige laag (`buildingsSource` staat in `slides-p2.md`):
+```kotlin
+SymbolLayer(
+    id = "building-symbol-layer",
+    source = buildingsSource,
+    iconImage = image(
+        value = rememberVectorPainter(image = Marker),
+        drawAsSdf = true,
+    ),
+    iconColor = const(Color.hsv(347.27f, 1f, 0.7765f, 0.5f)),
+    iconSize = const(1.5f),
+    textFont = const(listOf("Noto Sans Regular")),
+    textField = feature["shortName"].asString(),
+)
+```
+- `image` komt uit `org.maplibre.compose.expressions.dsl`. `Marker` is een eigen `ImageVector` (`shared/src/ui/icons/Marker.kt`). Een drawable uit `composeResources` kan ook: `image(painterResource(Res.drawable.…))` (`StreetComplete` @ e011606, `CurrentLocationLayers.kt`).
+- `iconColor` hoort bij `drawAsSdf = true`: het icoon wordt dan in één kleur getekend. Laat beide weg om de eigen kleuren te houden.
+- `textFont` moet een lettertype zijn dat de kaartstijl levert (opmerking in `docsnippets/Clustering.kt`).
 
 <!-- Format:
 ### <onderwerp>
