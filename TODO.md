@@ -8,6 +8,10 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
 - Mag het ontwikkeldocument van P2 een **los document** over de app zijn, zonder het P1-deel? De checklist zegt "deel 2 is een uitbreiding van deel 1 (zelfde ontwikkeldocument, aangevuld)". Wij laten P1 weg.
 - Is het goed om te focussen op **toegevoegde waarde** (keuzes en onderbouwing) in plaats van elk checklist-onderdeel apart af te vinken?
 - **Testen (H6):** welk framework is goed voor UI-tests in Compose Multiplatform (de checklist noemt Espresso "of een ander framework")? Moet er een testrapport bij, zoals in P1? Is een verwijzing naar de integratietests van de backend genoeg?
+- **AI-agent:** is de `GeminiClient` (één LLM-call) voldoende als "AI-agent", of wordt een echte agent (Koog) verwacht?
+- **Taal:** mogen foutmeldingen van de API Nederlands zijn, of moet alles in de code Engels zijn (met vertaling in de app)? Testnamen en logberichten zijn nu ook Nederlands.
+- **Logging:** is logging zonder request-logging (`CallLogging`) voldoende?
+- **Design patterns (H5):** telt een ontwerpprincipe (bv. SOLID) mee als een van de 2 design patterns?
 
 **Bespreken met het team (di 15-12-2026):**
 - **H1 Eisen:** de MoSCoW-tabellen (F1 t/m F23) heb ik zelf afgeleid uit de casus, de wireframes en de app; er bestonden nog geen eisentabellen voor de app. Vergelijken met de GitHub-issues, issuenummers als ID gebruiken, prioriteiten vaststellen en per eis de status invullen. User stories en use cases staan er alleen voor reserveren en ritten (uit `.claude/usecases.md`); de rest aanvullen en het use case diagram uitbreiden.
@@ -42,3 +46,7 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
   - De invoer staat niet in `SavedStateHandle` en gaat verloren als het OS de app afsluit.
 - **Voorbeelddata verplaatsen**: `sampleAccountState` (`AccountScreen.kt`) en `sampleRentalTermsState` (`RentalTermsScreen.kt`) naar `shared/src/sample/` (`components.md`).
 - **Documentatie bijwerken**: `diagrams/usecases/Account.puml` noemt nog "Donkere modus instellen" in plaats van de themakeuze, en de endpointtabel in `.claude/api.md` mist `saveRentalTerms`.
+- **Buildwaarschuwingen (11, sinds Compose 1.13.0)**, de build slaagt gewoon:
+  - Verouderde tekstveld-API (9x): `VisualTransformation` en `BasicTextField(value, ...)` in `CompactTextField.kt` (3), `PasswordField.kt` (2) en `RentalTermsScreen.kt` (4). Overstappen op `TextFieldState` (`OutputTransformation`, `BasicSecureTextField`) raakt de state van alle formulieren: eerst een voorstel.
+  - `expect`/`actual` in Beta (2x, `AppDatabase.kt` en de door Room gegenereerde code): bewust, zie `.claude/room.md`; niets aan doen.
+- **Testen op een toestel na de update naar Toolchain 0.15.0**: tijdkiezer (`DateTimeField.kt`), tekstvelden en de taalkeuze op het accountscherm (`LocalLocale` in `App.kt`). iOS bouwen op een Mac.
