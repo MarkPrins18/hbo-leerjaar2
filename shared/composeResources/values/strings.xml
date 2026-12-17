@@ -41,7 +41,7 @@
     <string name="home_location_continue">Doorgaan</string>
     <string name="home_my_location">Mijn locatie</string>
     <string name="home_location_unavailable">Locatie niet beschikbaar</string>
-    <string name="home_location_off_title">Locatie staat uit</string>
+    <string name="home_location_off_title">Geen toegang tot locatie</string>
     <string name="home_location_off_text">De app heeft geen toegang tot je locatie. Zet locatie aan bij de app in de instellingen van je telefoon om auto's bij jou in de buurt te zien.</string>
     <string name="home_location_settings">Instellingen</string>
     <string name="price_amount">€ %1$s</string>

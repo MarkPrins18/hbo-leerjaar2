@@ -16,7 +16,6 @@ import nl.carsharing.app.db.LastSearchRepository
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.CarListItem
 import nl.carsharing.app.ui.models.FieldError
-import nl.carsharing.app.ui.models.LocationPermissionFlags
 import nl.carsharing.app.ui.models.SearchFilters
 import nl.carsharing.app.ui.models.matchesQuery
 import nl.carsharing.app.ui.models.toCarListItem
@@ -34,7 +33,7 @@ data class HomeUiState(
     val lastSearch: SearchFilters? = null,
     val searchedFilters: SearchFilters = SearchFilters(),
     val cars: LoadState<List<CarListItem>> = LoadState.Loading,
-    val locationFlags: LocationPermissionFlags = LocationPermissionFlags()
+    val locationRationaleHandled: Boolean = false
 ) {
     // Same rules as CarFilter.validate() on the server, so its 400 is never the feedback.
     val maxPriceError: FieldError? get() = filters.maxPrice.notNegativeError()
@@ -78,10 +77,7 @@ class HomeViewModel(
                 query = savedStateHandle[QUERY] ?: "",
                 filters = savedStateHandle.getJson(FILTERS) ?: SearchFilters(),
                 searchedFilters = savedStateHandle.getJson(SEARCHED_FILTERS) ?: SearchFilters(),
-                locationFlags = LocationPermissionFlags(
-                    rationaleHandled = settingsRepository.locationRationaleHandled,
-                    permissionRequested = settingsRepository.locationPermissionRequested
-                )
+                locationRationaleHandled = settingsRepository.locationRationaleHandled
             )
         )
 
@@ -137,12 +133,9 @@ class HomeViewModel(
     }
 
     // The screen asks the system itself (MapLibre); this only remembers the answer across app starts.
-    fun onLocationRationaleAnswered(requestPermission: Boolean) {
+    fun onLocationRationaleAnswered() {
         settingsRepository.locationRationaleHandled = true
-        if (requestPermission) settingsRepository.locationPermissionRequested = true
-        uiState.update {
-            it.copy(locationFlags = LocationPermissionFlags(true, it.locationFlags.permissionRequested || requestPermission))
-        }
+        uiState.update { it.copy(locationRationaleHandled = true) }
     }
 
     fun onRestoreLastSearch() {

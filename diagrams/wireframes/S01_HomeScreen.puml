@@ -1,6 +1,6 @@
 @startsalt S01_HomeScreen
 !include _phone.iuml
-title S01 – Wireframe: auto's zoeken (HomeScreen) als lijst en kaart, met S01a locatie gebruiken en S01b locatie staat uit
+title S01 – Wireframe: auto's zoeken (HomeScreen) als lijst en kaart, met S01a locatie gebruiken en S01b geen toegang tot locatie
 
 ' Four phones side by side (same layout as $phones_begin3, as in S08).
 !procedure $phones_begin4($caption1, $caption2, $caption3, $caption4)
@@ -9,7 +9,7 @@ title S01 – Wireframe: auto's zoeken (HomeScreen) als lijst en kaart, met S01a
 !endprocedure
 
 {
-$phones_begin4("S01 – variant A: lijst", "S01 – variant B: kaart", "S01a – locatie gebruiken (dialog)", "S01b – locatie staat uit (dialog)")
+$phones_begin4("S01 – variant A: lijst", "S01 – variant B: kaart", "S01a – locatie gebruiken (dialog)", "S01b – geen toegang tot locatie (dialog)")
 $phone_top("Rent my car", %false())
   { "<&magnifying-glass> $pad("Merk of model", 25)" | [<&excerpt>] | [<&map> Kaart] }
   $section("Filters")
@@ -79,7 +79,7 @@ $phone_bottom("Zoeken")
 $phones_next()
 $phone_top("Rent my car", %false())
   $scrim(176, "overlay op variant B na [<&target>] zonder toestemming")
-  $dialog_begin("Locatie staat uit")
+  $dialog_begin("Geen toegang tot locatie")
     De app heeft geen toegang tot je locatie.
     Zet locatie aan bij de app in de instellingen
     van je telefoon om auto's bij jou in de buurt
@@ -104,6 +104,7 @@ legend bottom
   kaart en locatie: MapLibre Compose (common code), eigen locatie via GPS
   S01a [Doorgaan]: systeemvraag locatietoestemming; [Niet nu] of geweigerd: vaste locatie (Breda), geen locatiestip
   S01a opent vanzelf maar één keer (onthouden in de app-instellingen, ook na herstart); daarna alleen via [<&target>]
-  S01b: na een eerdere weigering vraagt het systeem niet meer; [Instellingen] opent de app-instellingen van het toestel
+  [<&target>] zonder toestemming: eerst de systeemvraag (zo nodig na S01a); meldt het systeem daarna dat het niet meer vraagt: S01b
+  S01b: [Instellingen] opent de app-instellingen van het toestel; terug met toestemming: stip en opnieuw zoeken
 endlegend
 @endsalt

@@ -47,6 +47,7 @@ fun HomeScreen(
     var showMap by rememberSaveable { mutableStateOf(false) }
     var showRationale by rememberSaveable { mutableStateOf(false) }
     var showLocationOff by rememberSaveable { mutableStateOf(false) }
+    var awaitingPermission by rememberSaveable { mutableStateOf(false) }
 
     // Collects only with permission (and only while the screen is started); never asks by itself. MapLibre
     // re-reads the permission on resume, so a grant in the system settings shows up without extra code.
@@ -61,9 +62,34 @@ fun HomeScreen(
         userPosition?.let { viewModel.onLocationChange(it.latitude, it.longitude) }
     }
 
+    // Request first, then read the answer: whether the system will still ask is only known after a request
+    // (Android reports "never asked" and "don't ask again" the same way until then).
+    fun requestPermission() {
+        awaitingPermission = true
+        locationState.requestPermission()
+    }
+    LaunchedEffect(permission) {
+        when (permission) {
+            LocationPermissionState.Granted -> {
+                showRationale = false
+                showLocationOff = false
+                awaitingPermission = false
+            }
+            LocationPermissionState.Blocked -> if (awaitingPermission) {
+                awaitingPermission = false
+                showLocationOff = true
+            }
+            // Denied once (Android now advises a rationale): no extra dialog right after the user said no.
+            LocationPermissionState.ShouldShowRationale -> awaitingPermission = false
+            // Unchanged, e.g. the system dialog was dismissed: wait for the next change.
+            LocationPermissionState.CanAsk -> Unit
+        }
+    }
+
     fun handle(action: LocationAction) {
         when (action) {
             LocationAction.Explain -> showRationale = true
+            LocationAction.Request -> requestPermission()
             LocationAction.OpenSettings -> showLocationOff = true
             // Only reached without a position: GPS off or not measured yet.
             LocationAction.CenterOnUser -> locationState.retry()
@@ -79,11 +105,11 @@ fun HomeScreen(
         showMap = showMap,
         onToggleMap = {
             showMap = !showMap
-            if (showMap) handle(decideLocationAction(LocationTrigger.OpenMap, permission, uiState.locationFlags))
+            if (showMap) handle(decideLocationAction(LocationTrigger.OpenMap, permission, uiState.locationRationaleHandled))
         },
         userPosition = userPosition,
         locationUnavailable = locationUnavailable,
-        onMyLocationClick = { handle(decideLocationAction(LocationTrigger.MyLocation, permission, uiState.locationFlags)) },
+        onMyLocationClick = { handle(decideLocationAction(LocationTrigger.MyLocation, permission, uiState.locationRationaleHandled)) },
         onFiltersChange = viewModel::onFiltersChange,
         onSearch = {
             viewModel.onSearch()
@@ -101,8 +127,8 @@ fun HomeScreen(
         // Every answer is remembered, so the explanation never opens by itself again; [Mijn locatie] can ask later.
         fun answer(request: Boolean) {
             showRationale = false
-            viewModel.onLocationRationaleAnswered(requestPermission = request)
-            if (request) locationState.requestPermission()
+            viewModel.onLocationRationaleAnswered()
+            if (request) requestPermission()
         }
         AppDialog(onDismissRequest = { answer(request = false) }) {
             LocationRationaleContent(onNotNow = { answer(request = false) }, onContinue = { answer(request = true) })
@@ -122,15 +148,16 @@ fun HomeScreen(
     }
 }
 
-// The system can still ask in NotDetermined (iOS before the first request) and with a rationale (Android).
+// canRequest == false: iOS denied/restricted, or Android denied without rationale in this process.
+// canRequest == null (no activity): treated as "can ask"; a request then simply does nothing.
 private fun LocationPermission.toPermissionState(): LocationPermissionState = when (this) {
     is LocationPermission.Granted -> LocationPermissionState.Granted
     is LocationPermission.NotGranted -> when {
         canRequest == false -> LocationPermissionState.Blocked
         shouldShowRationale -> LocationPermissionState.ShouldShowRationale
-        else -> LocationPermissionState.NotGranted
+        else -> LocationPermissionState.CanAsk
     }
-    else -> LocationPermissionState.ShouldShowRationale
+    else -> LocationPermissionState.CanAsk
 }
 
 @Composable
