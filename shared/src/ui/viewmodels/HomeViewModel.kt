@@ -61,8 +61,10 @@ private fun String.notNegativeError(): FieldError? {
 private const val FALLBACK_LATITUDE = 51.5890
 private const val FALLBACK_LONGITUDE = 4.7760
 
-// Smaller moves keep the same results (only shown distances shift); with maxDistanceKm every move re-queries, as the server filters on the sent position.
+// Smaller moves keep the same results; with maxDistanceKm the server filters on the sent position, so a smaller step,
+// but not every GPS update (about one per second, and each new search cancels the previous one).
 private const val RESEARCH_DISTANCE_KM = 0.2
+private const val FILTERED_RESEARCH_DISTANCE_KM = 0.05
 
 class HomeViewModel(
     private val carRepository: CarRepository,
@@ -124,7 +126,8 @@ class HomeViewModel(
 
     fun onLocationChange(latitude: Double, longitude: Double) {
         val hasDistanceFilter = uiState.value.searchedFilters.maxDistanceKm.toDecimalOrNull() != null
-        if (hasGpsLocation && !hasDistanceFilter && distanceKm(this.latitude, this.longitude, latitude, longitude) < RESEARCH_DISTANCE_KM) return
+        val threshold = if (hasDistanceFilter) FILTERED_RESEARCH_DISTANCE_KM else RESEARCH_DISTANCE_KM
+        if (hasGpsLocation && distanceKm(this.latitude, this.longitude, latitude, longitude) < threshold) return
         hasGpsLocation = true
         this.latitude = latitude
         this.longitude = longitude
