@@ -7,7 +7,7 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
 **Navragen bij de docent (di 15-12-2026):**
 - Mag het ontwikkeldocument van P2 een **los document** over de app zijn, zonder het P1-deel? De checklist zegt "deel 2 is een uitbreiding van deel 1 (zelfde ontwikkeldocument, aangevuld)". Wij laten P1 weg.
 - Is het goed om te focussen op **toegevoegde waarde** (keuzes en onderbouwing) in plaats van elk checklist-onderdeel apart af te vinken?
-- **Testen (H6):** welk framework is goed voor UI-tests in Compose Multiplatform (de checklist noemt Espresso "of een ander framework")? Moet er een testrapport bij, zoals in P1? Is een verwijzing naar de integratietests van de backend genoeg?
+- **Testen (H6):** welk framework is goed voor UI-tests in Compose Multiplatform (de checklist noemt Espresso "of een ander framework")? *Beantwoord: `compose.ui.test` op de JVM, voorbeeld van Paul (`pjfmast/inventory-kmp-ktc`, `.claude/testing.md`).* Moet er een testrapport bij, zoals in P1? Is een verwijzing naar de integratietests van de backend genoeg?
 - **AI-agent:** is de `GeminiClient` (één LLM-call) voldoende als "AI-agent", of wordt een echte agent (Koog) verwacht?
 - **Taal:** mogen foutmeldingen van de API Nederlands zijn, of moet alles in de code Engels zijn (met vertaling in de app)? Testnamen en logberichten zijn nu ook Nederlands.
 - **Logging:** is logging zonder request-logging (`CallLogging`) voldoende?
@@ -33,7 +33,7 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
 
 ## App
 
-- **Geen app-tests**: er zijn nog geen unit tests (≥ 3) en UI-tests (≥ 3) voor de app; nodig voor H6 en de demo.
+- **App-tests**: Compose UI-tests (≥ 3) komen in `shared/test@jvm/ui/screens/` (`.claude/testing.md`); nog toevoegen voor S01, S02, S10, S11, S13. Unit tests voor de app schrijven we niet (besluit 2026-12-07); nodig voor H6 en de demo.
 - **Sensoren werken nog niet**: GPS gebruikt een vaste locatie (`HomeViewModel`, `EditCarViewModel`), `RideTracker` geeft overal 0 (afstand, rijgedrag) en de camera voor foto's ontbreekt. Minimaal 2 sensoren zijn verplicht; nodig voor H4.2 en de demo.
 - **Route openen werkt niet** (S06, S07): staat als must have (F14) in H1.
 

@@ -22,6 +22,7 @@ Voorbeelden uit de demo-repo's van de docent (pjfmast) en de andere repo's uit d
 | [maplibre/maplibre-compose](#maplibre-compose) | Broncode, docs en demo-app van de kaartlibrary | 13 | API opzoeken: `LocationState`, `LocationProvider`, clustering, platformeisen |
 | [streetcomplete/StreetComplete](#streetcomplete) | Grote KMP-app met MapLibre Compose | 13 | Locatie uitlezen buiten Compose (voor `RideTracker`) |
 | [joreilly/GalwayBus en BikeShare](#joreilly-galwaybus-en-bikeshare) | KMP-apps met een kaart, zonder MapLibre | 13 | Alleen de afstandsfunctie in common code |
+| [pjfmast/inventory-kmp-ktc](#inventory-kmp-ktc) | **Compose UI-tests** in KMP (`runComposeUiTest` op de JVM), Room 3 | – (navraag docent) | Opzet en vorm van onze UI-tests (`.claude/testing.md`) |
 | [pjfmast/fsa-inventory-location-and-map](#fsa-inventory-location-and-map) | Google Maps + `FusedLocationProviderClient` (Android-only) | 13 (FSA) | Alleen ter vergelijking |
 | [googlemaps/android-maps-compose](#android-maps-compose) | Google Maps Compose (Android-only) | 13 (FSA) | Alleen ter vergelijking |
 | [google-developer-training/…-tip-calculator](#tip-calculator) | Codelab Tip Time: state hoisting, `TextField` | 8 | Referentie voor het codelab; let op `java.text` |
@@ -69,7 +70,7 @@ Platform-specifieke code staat in `src@<platform>`-mappen (Kotlin Toolchain-conv
 ### Unscramble
 https://github.com/pjfmast/Unscramble — bekeken @ `064ed50` (2025-11-27)
 
-**Waarvoor:** oplossing van het codelab *Unscramble* (Unit 4 pathway 1, Architecture components), gebruikt in les 10 voor "ViewModel exposes StateFlow". Een **UiState** is één data class met alles wat het scherm toont; de ViewModel houdt die in een private `MutableStateFlow` en geeft alleen een read-only `StateFlow` naar buiten. Raadplegen voor het basispatroon ViewModel ↔ scherm (de app krijgt geen tests, `.claude/testing.md`). Let op: Android-only met Gradle (`java`-mappen, `R.string`); voor onze KMP-app is [unscramble-ktc](#unscramble-ktc) beter.
+**Waarvoor:** oplossing van het codelab *Unscramble* (Unit 4 pathway 1, Architecture components), gebruikt in les 10 voor "ViewModel exposes StateFlow". Een **UiState** is één data class met alles wat het scherm toont; de ViewModel houdt die in een private `MutableStateFlow` en geeft alleen een read-only `StateFlow` naar buiten. Raadplegen voor het basispatroon ViewModel ↔ scherm (de app krijgt geen ViewModel-tests, `.claude/testing.md`). Let op: Android-only met Gradle (`java`-mappen, `R.string`); voor onze KMP-app is [unscramble-ktc](#unscramble-ktc) beter.
 
 | Bestand | Wat zie je er |
 |---|---|
@@ -109,6 +110,7 @@ https://github.com/pjfmast/HouseHelper-KTC — bekeken @ `4003e3c` (2026-11-24),
 | `shared/src/…/di/AppModule.kt` | Koin-setup met annotations (`@Module`, `@Configuration`, `@ComponentScan`, `@KoinApplication`) + `initApp()` met `startKoin` |
 | `androidApp/…/MyApplication.kt`, `desktopApp/src/…/main.kt`, `webApp/src/…/main.kt`, `iosApp/src/ViewController.kt` | per platform `initApp()` aanroepen vóór `App()` (Android met `androidContext`) |
 | `shared/test@jvm/…/navigation/DeepLinkTest.kt` | tests dat een deep link de juiste back stack oplevert |
+| `shared/test@jvm/…/dashboard/RoomSectionTest.kt` | UI-test van een stateless composable: state in de test met `var expanded by mutableStateOf(false)`, klik via `onNode(hasText(…)).performClick()`, daarna `assertTrue(expanded)` en `assertExists`/`assertDoesNotExist` |
 | `documentation/navigation3_architectuur.md` | Nederlandse uitleg van de nav3-kernbegrippen + diagram (zelfde tekst als de sprekersnotities van les 10) |
 | `documentation/migratie_en_verschillen.md` | wat er veranderd is t.o.v. de originele workshop (Gradle → KTC, Metro → Koin, versies) |
 | `TASKS.md` | alle workshop-taken (1–18 + bonus) met oplossing |
@@ -227,6 +229,16 @@ https://github.com/joreilly/GalwayBus — bekeken @ `ee07de3` (2026-12-12); http
 **Waarvoor:** de slides verwijzen naar "github.com/joreilly" (AIP dia 28) en BikeShare (FSA dia 30). Beide hebben een kaart, maar in geen van beide zit MapLibre:
 - **GalwayBus**: `expect fun BusMapView` met Google Maps op Android en MapKit op iOS, en `expect class LocationProvider`. Past niet bij ons (geen `expect`/`actual` in `shared`). Wel bruikbaar: `distanceMeters` in `shared/src/commonMain/kotlin/dev/johnoreilly/galwaybus/location/Geo.kt`.
 - **BikeShare**: `common/src/commonMain/kotlin/dev/johnoreilly/common/ui/map/StationMap.kt` gebruikt MapCompose (`ovh.plrapps:mapcompose-mp` 1.1.7) met OpenStreetMap-tiles in common code. Andere library dan in de les, dus niet gebruiken.
+
+### inventory-kmp-ktc
+https://github.com/pjfmast/inventory-kmp-ktc — bekeken @ `b97cd92` (2026-12-14), branch `master`
+
+**Waarvoor:** het voorbeeld van docent Paul voor **UI-tests** (navraag 2026-12-16): de Inventory-app uit het Room-codelab, gemigreerd naar KMP, Room 3 en de Kotlin Toolchain. Staat niet in de slides. De tests draaien op de desktop-JVM met `compose.ui.test`, dus zonder emulator. Wij nemen de opzet over (platform `jvm`, test-dependencies, `runComposeUiTest`), maar testen het stateless `...Content`-composable met sample data in plaats van het scherm met ViewModel en fake repository, en halen teksten op met `getString(Res.string.x)` in plaats van Engelse strings (`.claude/testing.md`).
+
+| Bestand | Wat zie je er |
+|---|---|
+| `shared/module.yaml` + `libs.versions.toml` | `platforms: [ jvm, android, … ]`; `test-dependencies@jvm: - $compose.uiTest - $libs.kotlinx.coroutines.swing` |
+| `shared/test@jvm/ui/ItemCrudUiTest.kt` | `androidx.compose.ui.test.v2.runComposeUiTest { setContent { … } }`, `onNodeWithText(…).performTextInput/performClick/assertIsDisplayed/assertIsEnabled/assertIsNotEnabled`, `waitUntil { navigatedBack }`, callbacks vastleggen in een lokale `var`; `FakeItemsRepository` in het testbestand (doen wij niet) |
 
 ### fsa-inventory-location-and-map
 https://github.com/pjfmast/fsa-inventory-location-and-map — bekeken @ `3e618b7` (2025-12-09), branch `add-location-and-map`
@@ -672,7 +684,7 @@ class ListViewModel(museumRepository: MuseumRepository) : ViewModel() {
 (`DetailViewModel` geeft alleen `museumRepository.getObjectById(objectId)` door; het scherm doet `collectAsStateWithLifecycle(initialValue = null)`.)
 
 - Opstap naar les 12 (data persistence): alleen `InMemoryMuseumStorage` vervangen door echte opslag; repository en ViewModel blijven gelijk. Bij ons is `api/Session.kt` de eerste kandidaat (token staat nu alleen in het geheugen).
-- [Let op: bronnen verschillen] `koin.md` zegt "Repository: geen interface" en state via `MutableStateFlow` + `viewModelScope.launch`; slides les 9 dia 31 noemen een interface juist geschikt voor een database en fakes. De app krijgt geen tests (`.claude/testing.md`), dus fakes zijn geen reden voor een interface. Tot de les 12-slides of akkoord blijft `koin.md` de lijn.
+- [Let op: bronnen verschillen] `koin.md` zegt "Repository: geen interface" en state via `MutableStateFlow` + `viewModelScope.launch`; slides les 9 dia 31 noemen een interface juist geschikt voor een database en fakes. De app krijgt alleen UI-tests op stateless composables, zonder fakes (`.claude/testing.md`), dus fakes zijn geen reden voor een interface. Tot de les 12-slides of akkoord blijft `koin.md` de lijn.
 - Kanttekening: de template heeft geen loading- of error-state en slikt fouten in (`MuseumApi.kt`: `catch (e: Exception)` → `printStackTrace()` + `emptyList()`), dus een fout ziet eruit als een lege lijst. Onze sealed `UiState` + `Loader.load()`/`errorMessage()` (`.claude/api.md`) blijft de lijn.
 
 ### Kaart en locatie (MapLibre Compose)
