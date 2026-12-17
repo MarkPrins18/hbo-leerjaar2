@@ -1,7 +1,5 @@
 package nl.carsharing.app.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,6 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleAuth
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.viewmodels.*
@@ -79,6 +78,7 @@ fun LoginContent(
         CompactTextField(
             value = uiState.email,
             onValueChange = onEmailChange,
+            placeholder = stringResource(Res.string.auth_email_placeholder),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth()
         )
@@ -114,10 +114,8 @@ fun LoginContent(
     }
 }
 
-private val sampleLoginState = LoginUiState(email = "eigenaar1@carshare.nl", password = "Geheim123!")
-
 @Composable
-private fun LoginPreviewPhone(uiState: LoginUiState) {
+private fun LoginPreviewSingle(uiState: LoginUiState, modifier: Modifier = Modifier) {
     LoginContent(
         uiState = uiState,
         onEmailChange = { },
@@ -125,24 +123,19 @@ private fun LoginPreviewPhone(uiState: LoginUiState) {
         onTogglePasswordVisible = { },
         onLogin = { },
         onRegisterClick = { },
-        modifier = Modifier
-            .width(360.dp)
-            .fillMaxHeight()
-            .border(BorderRegular, MaterialTheme.colorScheme.outline)
+        modifier = modifier
     )
 }
 
-@Preview(widthDp = 1152, heightDp = 824)
+@Preview(widthDp = 384 * 3, heightDp = 824)
 @Composable
 private fun LoginScreenPreview() {
+    val filled = LoginUiState(email = SampleAuth.email, password = SampleAuth.password)
     CarSharingTheme {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
-        ) {
-            LoginPreviewPhone(LoginUiState())
-            LoginPreviewPhone(sampleLoginState.copy(status = SubmitStatus.Error(Res.string.auth_error_invalid_credentials)))
-            LoginPreviewPhone(sampleLoginState.copy(status = SubmitStatus.Loading))
+        PhonePreviewRow { phone ->
+            LoginPreviewSingle(LoginUiState(), phone)
+            LoginPreviewSingle(filled.copy(status = SubmitStatus.Error(Res.string.auth_error_invalid_credentials)), phone)
+            LoginPreviewSingle(filled.copy(status = SubmitStatus.Loading), phone)
         }
     }
 }
