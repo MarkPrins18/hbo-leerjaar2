@@ -38,6 +38,7 @@ class HomeScreenTest {
         onQueryChange: (String) -> Unit = { },
         filtersExpanded: Boolean = false,
         onToggleFilters: () -> Unit = { },
+        onToggleMap: () -> Unit = { },
         onSearch: () -> Unit = { },
         onRestoreLastSearch: () -> Unit = { },
         onRetry: () -> Unit = { },
@@ -49,6 +50,11 @@ class HomeScreenTest {
                 onQueryChange = onQueryChange,
                 filtersExpanded = filtersExpanded,
                 onToggleFilters = onToggleFilters,
+                showMap = false,
+                onToggleMap = onToggleMap,
+                userPosition = null,
+                locationUnavailable = false,
+                onMyLocationClick = { },
                 onFiltersChange = { },
                 onSearch = onSearch,
                 onRestoreLastSearch = onRestoreLastSearch,
@@ -118,6 +124,11 @@ class HomeScreenTest {
                 onQueryChange = { query = it },
                 filtersExpanded = false,
                 onToggleFilters = { },
+                showMap = false,
+                onToggleMap = { },
+                userPosition = null,
+                locationUnavailable = false,
+                onMyLocationClick = { },
                 onFiltersChange = { },
                 onSearch = { },
                 onRestoreLastSearch = { },
@@ -143,6 +154,11 @@ class HomeScreenTest {
                 onQueryChange = { },
                 filtersExpanded = filtersExpanded,
                 onToggleFilters = { filtersExpanded = !filtersExpanded },
+                showMap = false,
+                onToggleMap = { },
+                userPosition = null,
+                locationUnavailable = false,
+                onMyLocationClick = { },
                 onFiltersChange = { },
                 onSearch = { searched = true },
                 onRestoreLastSearch = { },
@@ -183,5 +199,16 @@ class HomeScreenTest {
         onNodeWithText(getString(Res.string.home_last_search)).performClick()
 
         assertTrue(restored)
+    }
+
+    @Test
+    fun `kaartknop toont Kaart en roept onToggleMap aan`() = runComposeUiTest {
+        var mapToggled = false
+        setHome(HomeUiState(cars = LoadState.Empty), onToggleMap = { mapToggled = true })
+
+        onNodeWithText(getString(Res.string.home_show_map)).performClick()
+
+        onNodeWithText(getString(Res.string.home_show_list)).assertDoesNotExist()
+        assertTrue(mapToggled)
     }
 }
