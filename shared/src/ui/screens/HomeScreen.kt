@@ -68,7 +68,11 @@ fun HomeScreen(
         },
         userPosition = userPosition,
         onFiltersChange = viewModel::onFiltersChange,
-        onSearch = viewModel::onSearch,
+        onSearch = {
+            viewModel.onSearch()
+            // On the map the filters cover the results, so they close after a search.
+            if (showMap) filtersExpanded = false
+        },
         onRestoreLastSearch = viewModel::onRestoreLastSearch,
         onRetry = viewModel::refresh,
         onCarClick = onCarClick,
@@ -122,8 +126,8 @@ fun HomeContent(
                 onToggleMap = onToggleMap
             )
         }
-        val filters = @Composable {
-            AnimatedVisibility(visible = filtersExpanded) {
+        val filters = @Composable { filtersModifier: Modifier ->
+            AnimatedVisibility(visible = filtersExpanded, modifier = filtersModifier) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterFields(uiState, onFiltersChange)
                     PrimaryButton(stringResource(Res.string.home_search), onSearch, Modifier.fillMaxWidth(), enabled = uiState.canSearch)
@@ -137,16 +141,9 @@ fun HomeContent(
                 modifier = bodyModifier.padding(ScreenContentPadding)
             ) {
                 searchRow()
-                filters()
-                when (val cars = uiState.cars) {
-                    LoadState.Loading -> LoadingIndicator()
-                    is LoadState.Error -> LoadError(cars.message, onRetry)
-                    LoadState.Empty -> EmptyText(stringResource(Res.string.home_no_cars))
-                    is LoadState.Success -> {
-                        SectionHeader(stringResource(Res.string.home_available_cars, cars.value.size))
-                        CarMap(cars.value, userPosition, onCarClick, Modifier.weight(1f).fillMaxWidth())
-                    }
-                }
+                // At most half of the height (scrollable), so the map stays visible in landscape.
+                filters(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()))
+                MapResults(uiState.cars, userPosition, onRetry, onCarClick, Modifier.weight(1f))
             }
         } else LazyColumn(
             contentPadding = ScreenContentPadding,
@@ -154,7 +151,7 @@ fun HomeContent(
             modifier = bodyModifier
         ) {
             item { searchRow() }
-            item { filters() }
+            item { filters(Modifier) }
             uiState.lastSearch?.let { lastSearch ->
                 item { LastSearchRow(lastSearch, onRestoreLastSearch) }
             }
@@ -169,6 +166,45 @@ fun HomeContent(
                         CarRow(car, onClick = { onCarClick(car.id) })
                     }
                 }
+            }
+        }
+    }
+}
+
+// The map stays while searching again or when nothing is found: rebuilding it reloads the tiles and resets the camera.
+@Composable
+private fun MapResults(
+    cars: LoadState<List<CarListItem>>,
+    userPosition: Position?,
+    onRetry: () -> Unit,
+    onCarClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (cars is LoadState.Error) {
+        LoadError(cars.message, onRetry, modifier)
+        return
+    }
+    var shownCars by remember { mutableStateOf((cars as? LoadState.Success)?.value.orEmpty()) }
+    LaunchedEffect(cars) {
+        when (cars) {
+            is LoadState.Success -> shownCars = cars.value
+            LoadState.Empty -> shownCars = emptyList()
+            else -> Unit
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        if (cars == LoadState.Empty) {
+            EmptyText(stringResource(Res.string.home_no_cars))
+        } else {
+            SectionHeader(stringResource(Res.string.home_available_cars, shownCars.size))
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            CarMap(shownCars, userPosition, onCarClick, Modifier.fillMaxSize())
+            if (cars == LoadState.Loading) {
+                CircularProgressIndicator(
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(24.dp)
+                )
             }
         }
     }

@@ -265,6 +265,7 @@ Bron: slides-p2 les 13 (AIP dia 6–20, 24–27) en `informatie/voorbeelden.md` 
 - `HomeViewModel` zoekt met een vaste terugvallocatie (Breda) tot de eerste GPS-positie; daarna opnieuw zoeken zonder `Loading` (lijst/kaart blijft staan), en alleen na > 200 m verplaatsing.
 - Toestemming (AIP dia 25): pas na een tik op [Kaart], eerst de uitleg S01a (`AppDialog`), dan `locationState.requestPermission()`. [Niet nu] of weigeren: kaart zonder eigen stip. De uitleg één keer per schermsessie (`rememberSaveable`). Al eerder toegestaan: GPS ook in de lijst, zonder dialoog.
 - Lijst en kaart tonen hetzelfde `uiState.cars` (geen extra request); [Kaart]/[Lijst] is visuele state (`rememberSaveable`).
+- Op de kaart blijft `CarMap` staan tijdens opnieuw zoeken (kleine spinner erover) en bij geen resultaten (tekst erboven, kaart leeg); alleen bij een fout wijkt hij voor `LoadError`. Zo laden de tegels niet opnieuw en springt de camera niet terug. De filters nemen op de kaart hoogstens de helft van de hoogte in (scrollbaar, voor landscape) en klappen dicht na [Zoeken].
 - `CarMap` is stateless (auto's, eigen positie, `onCarClick`); in een `@Preview` tekent hij een grijs vlak (MapLibre heeft geen preview-renderer). Camera past zich alleen aan bij andere auto's of de eerste eigen positie, niet bij elke recompositie.
 
 ## 7. Don'ts

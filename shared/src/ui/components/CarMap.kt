@@ -58,6 +58,7 @@ import org.maplibre.compose.overlay.include
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.StyleHandleException
 import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
@@ -70,6 +71,8 @@ private const val MAX_FIT_ZOOM = 15.0
 // Euro per day; the legend shows the same boundaries.
 private const val PRICE_MEDIUM_FROM = 50
 private const val PRICE_HIGH_FROM = 75
+// Start view when the map opens without cars (nothing found).
+private val NetherlandsCamera = CameraPosition(center = Position(longitude = 5.3, latitude = 52.1), zoom = 6.5)
 private val PriceLowColor = Color(0xFF2E7D32)
 private val PriceMediumColor = Color(0xFFEF6C00)
 private val PriceHighColor = Color(0xFFC62828)
@@ -107,7 +110,7 @@ private fun CarMapView(
 ) {
     val mapState = rememberMapState(
         baseStyle = BaseStyle.Uri(MAP_STYLE_URI),
-        initialCameraPosition = cars.firstOrNull()?.let { CameraPosition(center = it.position, zoom = 11.0) } ?: CameraPosition()
+        initialCameraPosition = cars.firstOrNull()?.let { CameraPosition(center = it.position, zoom = 11.0) } ?: NetherlandsCamera
     ) {
         CarLayers(cars, onCarClick)
         LocationIndicatorLayer(id = "user-location", location = userPosition)
@@ -175,7 +178,12 @@ private fun CarLayers(cars: List<CarListItem>, onCarClick: (Int) -> Unit) {
         onClick = { features ->
             features.firstOrNull()?.let { cluster ->
                 scope.launch {
-                    val zoom = mapState.style.sources[source]?.getClusterExpansionZoom(cluster) ?: return@launch
+                    // The engine can fail the query (e.g. while the style reloads); then just don't zoom.
+                    val zoom = try {
+                        mapState.style.sources[source]?.getClusterExpansionZoom(cluster)
+                    } catch (e: StyleHandleException) {
+                        null
+                    } ?: return@launch
                     val center = (cluster.geometry as? Point)?.coordinates ?: return@launch
                     mapState.animateCamera(CameraUpdate(center = center, zoom = zoom))
                 }
