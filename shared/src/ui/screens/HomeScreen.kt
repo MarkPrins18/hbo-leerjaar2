@@ -28,8 +28,11 @@ import nl.carsharing.app.ui.viewmodels.HomeViewModel
 import nl.carsharing.app.ui.viewmodels.LoadState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.maplibre.compose.location.LocationBackendAvailability
 import org.maplibre.compose.location.LocationPermission
+import org.maplibre.compose.location.LocationTrackingStatus
 import org.maplibre.compose.location.rememberLocationState
+import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import org.maplibre.spatialk.geojson.Position
 
 @Composable
@@ -43,14 +46,29 @@ fun HomeScreen(
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
     var showMap by rememberSaveable { mutableStateOf(false) }
     var showRationale by rememberSaveable { mutableStateOf(false) }
-    var rationaleShown by rememberSaveable { mutableStateOf(false) }
+    var showLocationOff by rememberSaveable { mutableStateOf(false) }
 
-    // Collects only with permission (and only while the screen is started); never asks by itself.
+    // Collects only with permission (and only while the screen is started); never asks by itself. MapLibre
+    // re-reads the permission on resume, so a grant in the system settings shows up without extra code.
     val locationState = rememberLocationState()
-    val userPosition = locationState.lastLocation?.position
-        ?.takeIf { locationState.permission is LocationPermission.Granted }
+    val settingsLauncher = rememberSystemSettingsLauncher()
+    val permission = locationState.permission.toPermissionState()
+    val userPosition = locationState.lastLocation?.position?.takeIf { permission == LocationPermissionState.Granted }
+    val locationUnavailable = permission == LocationPermissionState.Granted &&
+        (locationState.status is LocationTrackingStatus.Unavailable ||
+            locationState.availability != LocationBackendAvailability.Available)
     LaunchedEffect(userPosition) {
         userPosition?.let { viewModel.onLocationChange(it.latitude, it.longitude) }
+    }
+
+    fun handle(action: LocationAction) {
+        when (action) {
+            LocationAction.Explain -> showRationale = true
+            LocationAction.OpenSettings -> showLocationOff = true
+            // Only reached without a position: GPS off or not measured yet.
+            LocationAction.CenterOnUser -> locationState.retry()
+            LocationAction.None -> Unit
+        }
     }
 
     HomeContent(
@@ -60,13 +78,12 @@ fun HomeScreen(
         onToggleFilters = { filtersExpanded = !filtersExpanded },
         showMap = showMap,
         onToggleMap = {
-            if (!showMap && !rationaleShown && locationState.permission.canAsk) {
-                showRationale = true
-            } else {
-                showMap = !showMap
-            }
+            showMap = !showMap
+            if (showMap) handle(decideLocationAction(LocationTrigger.OpenMap, permission, uiState.locationFlags))
         },
         userPosition = userPosition,
+        locationUnavailable = locationUnavailable,
+        onMyLocationClick = { handle(decideLocationAction(LocationTrigger.MyLocation, permission, uiState.locationFlags)) },
         onFiltersChange = viewModel::onFiltersChange,
         onSearch = {
             viewModel.onSearch()
@@ -81,21 +98,40 @@ fun HomeScreen(
     )
 
     if (showRationale) {
-        // Both answers open the map; without permission it uses the fallback location and shows no own dot.
-        fun close(request: Boolean) {
+        // Every answer is remembered, so the explanation never opens by itself again; [Mijn locatie] can ask later.
+        fun answer(request: Boolean) {
             showRationale = false
-            rationaleShown = true
-            showMap = true
+            viewModel.onLocationRationaleAnswered(requestPermission = request)
             if (request) locationState.requestPermission()
         }
-        AppDialog(onDismissRequest = { close(request = false) }) {
-            LocationRationaleContent(onNotNow = { close(request = false) }, onContinue = { close(request = true) })
+        AppDialog(onDismissRequest = { answer(request = false) }) {
+            LocationRationaleContent(onNotNow = { answer(request = false) }, onContinue = { answer(request = true) })
+        }
+    }
+    if (showLocationOff) {
+        AppDialog(onDismissRequest = { showLocationOff = false }) {
+            LocationOffContent(
+                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
+                onClose = { showLocationOff = false },
+                onOpenSettings = {
+                    showLocationOff = false
+                    settingsLauncher.openApplicationSettings()
+                }
+            )
         }
     }
 }
 
-private val LocationPermission.canAsk: Boolean
-    get() = this is LocationPermission.NotDetermined || (this is LocationPermission.NotGranted && canRequest != false)
+// The system can still ask in NotDetermined (iOS before the first request) and with a rationale (Android).
+private fun LocationPermission.toPermissionState(): LocationPermissionState = when (this) {
+    is LocationPermission.Granted -> LocationPermissionState.Granted
+    is LocationPermission.NotGranted -> when {
+        canRequest == false -> LocationPermissionState.Blocked
+        shouldShowRationale -> LocationPermissionState.ShouldShowRationale
+        else -> LocationPermissionState.NotGranted
+    }
+    else -> LocationPermissionState.ShouldShowRationale
+}
 
 @Composable
 fun HomeContent(
@@ -106,6 +142,8 @@ fun HomeContent(
     showMap: Boolean,
     onToggleMap: () -> Unit,
     userPosition: Position?,
+    locationUnavailable: Boolean,
+    onMyLocationClick: () -> Unit,
     onFiltersChange: (SearchFilters) -> Unit,
     onSearch: () -> Unit,
     onRestoreLastSearch: () -> Unit,
@@ -143,7 +181,7 @@ fun HomeContent(
                 searchRow()
                 // At most half of the height (scrollable), so the map stays visible in landscape.
                 filters(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()))
-                MapResults(uiState.cars, userPosition, onRetry, onCarClick, Modifier.weight(1f))
+                MapResults(uiState.cars, userPosition, locationUnavailable, onRetry, onCarClick, onMyLocationClick, Modifier.weight(1f))
             }
         } else LazyColumn(
             contentPadding = ScreenContentPadding,
@@ -176,8 +214,10 @@ fun HomeContent(
 private fun MapResults(
     cars: LoadState<List<CarListItem>>,
     userPosition: Position?,
+    locationUnavailable: Boolean,
     onRetry: () -> Unit,
     onCarClick: (Int) -> Unit,
+    onMyLocationClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (cars is LoadState.Error) {
@@ -199,13 +239,30 @@ private fun MapResults(
             SectionHeader(stringResource(Res.string.home_available_cars, shownCars.size))
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            CarMap(shownCars, userPosition, onCarClick, Modifier.fillMaxSize())
+            CarMap(shownCars, userPosition, locationUnavailable, onCarClick, onMyLocationClick, Modifier.fillMaxSize())
             if (cars == LoadState.Loading) {
                 CircularProgressIndicator(
                     strokeWidth = 2.dp,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(24.dp)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.LocationOffContent(canOpenSettings: Boolean, onClose: () -> Unit, onOpenSettings: () -> Unit) {
+    DialogTitle(stringResource(Res.string.home_location_off_title))
+    Text(
+        text = stringResource(Res.string.home_location_off_text),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        if (canOpenSettings) {
+            SecondaryButton(stringResource(Res.string.dialog_cancel), onClose, Modifier.weight(1f))
+            PrimaryButton(stringResource(Res.string.home_location_settings), onOpenSettings, Modifier.weight(1f))
+        } else {
+            PrimaryButton(stringResource(Res.string.dialog_ok), onClose, Modifier.weight(1f))
         }
     }
 }
@@ -437,6 +494,8 @@ private fun HomePreview(
         showMap = showMap,
         onToggleMap = { },
         userPosition = null,
+        locationUnavailable = false,
+        onMyLocationClick = { },
         onFiltersChange = { },
         onSearch = { },
         onRestoreLastSearch = { },
@@ -489,6 +548,17 @@ private fun HomeScreenLocationRationalePreview() {
         Box {
             HomePreview(previewState)
             DialogPreviewFrame { LocationRationaleContent(onNotNow = { }, onContinue = { }) }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun HomeScreenLocationOffPreview() {
+    CarSharingTheme {
+        Box {
+            HomePreview(previewState, showMap = true)
+            DialogPreviewFrame { LocationOffContent(canOpenSettings = true, onClose = { }, onOpenSettings = { }) }
         }
     }
 }

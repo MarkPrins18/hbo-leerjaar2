@@ -39,6 +39,11 @@
     <string name="home_location_text">We gebruiken je locatie om auto's bij jou in de buurt en de afstand te tonen.</string>
     <string name="home_location_not_now">Niet nu</string>
     <string name="home_location_continue">Doorgaan</string>
+    <string name="home_my_location">Mijn locatie</string>
+    <string name="home_location_unavailable">Locatie niet beschikbaar</string>
+    <string name="home_location_off_title">Locatie staat uit</string>
+    <string name="home_location_off_text">De app heeft geen toegang tot je locatie. Zet locatie aan bij de app in de instellingen van je telefoon om auto's bij jou in de buurt te zien.</string>
+    <string name="home_location_settings">Instellingen</string>
     <string name="price_amount">€ %1$s</string>
     <string name="price_per_day">per dag</string>
     <string name="distance_km">%1$s km</string>

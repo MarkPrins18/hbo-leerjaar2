@@ -1,6 +1,7 @@
 package nl.carsharing.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
@@ -31,7 +34,10 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.ui.icons.AppIcons
+import nl.carsharing.app.ui.icons.MyLocation
 import nl.carsharing.app.ui.models.CarListItem
+import nl.carsharing.app.ui.theme.BorderField
 import nl.carsharing.app.ui.theme.BorderThin
 import nl.carsharing.app.ui.theme.block
 import org.jetbrains.compose.resources.stringResource
@@ -67,6 +73,7 @@ import org.maplibre.spatialk.geojson.Position
 
 private const val MAP_STYLE_URI = "https://tiles.openfreemap.org/styles/liberty"
 private const val MAX_FIT_ZOOM = 15.0
+private const val MY_LOCATION_ZOOM = 14.0
 
 // Euro per day; the legend shows the same boundaries.
 private const val PRICE_MEDIUM_FROM = 50
@@ -80,12 +87,15 @@ private val PriceHighColor = Color(0xFFC62828)
 /**
  * Map of [cars] with a coloured dot per price range and clusters of nearby cars; [userPosition] shows the
  * own location dot (null: no dot). The camera fits all cars (and the own location) when the cars change.
+ * [Mijn locatie] centres on [userPosition], or calls [onMyLocationClick] when there is none (permission, GPS off).
  */
 @Composable
 fun CarMap(
     cars: List<CarListItem>,
     userPosition: Position?,
+    locationUnavailable: Boolean,
     onCarClick: (Int) -> Unit,
+    onMyLocationClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val shape = MaterialTheme.shapes.extraSmall
@@ -94,7 +104,7 @@ fun CarMap(
         if (LocalInspectionMode.current) {
             Box(Modifier.weight(1f).fillMaxWidth().background(Color.Gray))
         } else {
-            CarMapView(cars, userPosition, onCarClick, Modifier.weight(1f).fillMaxWidth())
+            CarMapView(cars, userPosition, locationUnavailable, onCarClick, onMyLocationClick, Modifier.weight(1f).fillMaxWidth())
         }
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         PriceLegend(Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
@@ -105,9 +115,12 @@ fun CarMap(
 private fun CarMapView(
     cars: List<CarListItem>,
     userPosition: Position?,
+    locationUnavailable: Boolean,
     onCarClick: (Int) -> Unit,
+    onMyLocationClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scope = rememberCoroutineScope()
     val mapState = rememberMapState(
         baseStyle = BaseStyle.Uri(MAP_STYLE_URI),
         initialCameraPosition = cars.firstOrNull()?.let { CameraPosition(center = it.position, zoom = 11.0) } ?: NetherlandsCamera
@@ -124,6 +137,30 @@ private fun CarMapView(
                 modifier = Modifier.align(Alignment.TopStart)
             )
             DisappearingCompassButton(Modifier.align(Alignment.TopEnd))
+            if (locationUnavailable) {
+                Text(
+                    text = stringResource(Res.string.home_location_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+            MyLocationButton(
+                onClick = {
+                    if (userPosition == null) {
+                        onMyLocationClick()
+                    } else {
+                        scope.launch {
+                            val zoom = maxOf(mapState.cameraPosition.zoom, MY_LOCATION_ZOOM)
+                            mapState.animateCamera(CameraUpdate(center = userPosition, zoom = zoom))
+                        }
+                    }
+                },
+                // Above the attribution button in the bottom-end corner.
+                modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 40.dp)
+            )
         }
     }
 
@@ -137,6 +174,25 @@ private fun CarMapView(
             fit = CameraFit(fitPadding = DpPadding(48.dp, 48.dp, 48.dp, 48.dp))
         ) ?: return@LaunchedEffect
         mapState.animateCamera(camera.copy(zoom = minOf(camera.zoom, MAX_FIT_ZOOM)).toCameraUpdate())
+    }
+}
+
+@Composable
+private fun MyLocationButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = MaterialTheme.shapes.extraSmall
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(36.dp)
+            .block(fill = MaterialTheme.colorScheme.surface, borderWidth = BorderField, shape = shape)
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Icon(
+            imageVector = AppIcons.MyLocation,
+            contentDescription = stringResource(Res.string.home_my_location),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 

@@ -24,6 +24,8 @@ enum class AppLanguage(val code: String, val label: StringResource) {
 
 private const val KEY_THEME_MODE = "THEME_MODE"
 private const val KEY_LANGUAGE = "LANGUAGE"
+private const val KEY_LOCATION_RATIONALE_HANDLED = "LOCATION_RATIONALE_HANDLED"
+private const val KEY_LOCATION_PERMISSION_REQUESTED = "LOCATION_PERMISSION_REQUESTED"
 
 class AppSettingsRepository {
     private val settings: Settings = Settings()
@@ -46,4 +48,14 @@ class AppSettingsRepository {
         this.language.value = language
         settings.putString(KEY_LANGUAGE, language.name)
     }
+
+    // The user answered the location explanation (S01a), so it no longer opens by itself.
+    var locationRationaleHandled: Boolean
+        get() = settings.getBoolean(KEY_LOCATION_RATIONALE_HANDLED, false)
+        set(value) = settings.putBoolean(KEY_LOCATION_RATIONALE_HANDLED, value)
+
+    // Android reports "never asked" and "permanently denied" the same way; only this flag tells them apart.
+    var locationPermissionRequested: Boolean
+        get() = settings.getBoolean(KEY_LOCATION_PERMISSION_REQUESTED, false)
+        set(value) = settings.putBoolean(KEY_LOCATION_PERMISSION_REQUESTED, value)
 }

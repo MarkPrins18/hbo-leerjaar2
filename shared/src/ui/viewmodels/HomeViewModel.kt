@@ -11,10 +11,12 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.data.AppSettingsRepository
 import nl.carsharing.app.db.LastSearchRepository
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.CarListItem
 import nl.carsharing.app.ui.models.FieldError
+import nl.carsharing.app.ui.models.LocationPermissionFlags
 import nl.carsharing.app.ui.models.SearchFilters
 import nl.carsharing.app.ui.models.matchesQuery
 import nl.carsharing.app.ui.models.toCarListItem
@@ -31,7 +33,8 @@ data class HomeUiState(
     val filters: SearchFilters = SearchFilters(),
     val lastSearch: SearchFilters? = null,
     val searchedFilters: SearchFilters = SearchFilters(),
-    val cars: LoadState<List<CarListItem>> = LoadState.Loading
+    val cars: LoadState<List<CarListItem>> = LoadState.Loading,
+    val locationFlags: LocationPermissionFlags = LocationPermissionFlags()
 ) {
     // Same rules as CarFilter.validate() on the server, so its 400 is never the feedback.
     val maxPriceError: FieldError? get() = filters.maxPrice.notNegativeError()
@@ -65,6 +68,7 @@ private const val RESEARCH_DISTANCE_KM = 0.2
 class HomeViewModel(
     private val carRepository: CarRepository,
     private val lastSearchRepository: LastSearchRepository,
+    private val settingsRepository: AppSettingsRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -73,7 +77,11 @@ class HomeViewModel(
             HomeUiState(
                 query = savedStateHandle[QUERY] ?: "",
                 filters = savedStateHandle.getJson(FILTERS) ?: SearchFilters(),
-                searchedFilters = savedStateHandle.getJson(SEARCHED_FILTERS) ?: SearchFilters()
+                searchedFilters = savedStateHandle.getJson(SEARCHED_FILTERS) ?: SearchFilters(),
+                locationFlags = LocationPermissionFlags(
+                    rationaleHandled = settingsRepository.locationRationaleHandled,
+                    permissionRequested = settingsRepository.locationPermissionRequested
+                )
             )
         )
 
@@ -126,6 +134,15 @@ class HomeViewModel(
         // Before the first search (init still reads Room) that search picks up this location itself.
         // Without Loading: the list or map stays until the new distances arrive.
         if (searchStarted) search(uiState.value.searchedFilters, showLoading = false)
+    }
+
+    // The screen asks the system itself (MapLibre); this only remembers the answer across app starts.
+    fun onLocationRationaleAnswered(requestPermission: Boolean) {
+        settingsRepository.locationRationaleHandled = true
+        if (requestPermission) settingsRepository.locationPermissionRequested = true
+        uiState.update {
+            it.copy(locationFlags = LocationPermissionFlags(true, it.locationFlags.permissionRequested || requestPermission))
+        }
     }
 
     fun onRestoreLastSearch() {
