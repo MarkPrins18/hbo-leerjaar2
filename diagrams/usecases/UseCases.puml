@@ -1,47 +1,114 @@
 @startuml UseCases
-title Use case diagram: reserveren en ritten (S03, S06, S07, S09)
-
-left to right direction
+title Use case diagram – onderdeel Reserveren en ritten (Rent my car-app)
+top to bottom direction
 skinparam linetype polyline
 skinparam shadowing false
-skinparam roundCorner 10
-skinparam defaultFontName Segoe UI
-skinparam defaultFontSize 12
-skinparam ArrowColor #5B6573
-skinparam ArrowThickness 1.1
-skinparam packageBorderColor #8A94A6
-skinparam packageFontSize 15
-skinparam usecaseBorderColor #8A94A6
-skinparam usecaseBackgroundColor #FFFFFF
-skinparam actorBorderColor #8A94A6
-skinparam legendBackgroundColor #FFFFFF
-skinparam legendBorderColor #8A94A6
+skinparam packageStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 60
+skinparam actor {
+  BackgroundColor White
+  BorderColor #444444
+  FontSize 12
+}
+skinparam usecase {
+  BackgroundColor White
+  BorderColor #444444
+  FontSize 12
+}
+skinparam rectangle {
+  BackgroundColor White
+  BorderColor #444444
+  FontSize 12
+}
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #AAAAAA
+  FontSize 11
+}
+skinparam note {
+  BackgroundColor #F2F2F2
+  BorderColor #888888
+  FontSize 11
+}
+skinparam ArrowColor #444444
 
-actor Huurder as huurder
-
-rectangle "Car Sharing-app" {
-    usecase "Auto reserveren" as reserve
-    usecase "Reserveringen bekijken" as viewReservations
-    usecase "Reservering annuleren" as cancel
-    usecase "Rit starten" as start
-    usecase "Lopende rit bekijken" as viewRide
-    usecase "Rit afronden" as finish
-    usecase "Rittenhistorie bekijken" as history
+together {
+  actor "Gebruiker\n(ingelogd)" as Gebruiker
+  actor "Huurder" as Huurder
+  actor "Eigenaar" as Eigenaar
 }
 
-huurder -- reserve
-huurder -- viewReservations
-huurder -- cancel
-huurder -- start
-huurder -- viewRide
-huurder -- finish
-huurder -- history
+rectangle "Rent my car – Reserveren en ritten" {
+  package "Reserveren" {
+    usecase "Auto reserveren\n(S03, #9)" as UC_Reserveren
+    usecase "Bevestiging bekijken\n(S03a)" as UC_Bevestiging
+  }
+  package "Reserveringen" {
+    usecase "Reserveringen bekijken\n(S06)" as UC_Reserveringen
+    usecase "Reservering annuleren\n(S06)" as UC_Annuleren
+    usecase "Rit starten\n(S06 → S07, #11)" as UC_Starten
+  }
+  package "Ritten" {
+    usecase "Lopende rit bekijken\n(S07)" as UC_Lopend
+    usecase "Rit afronden\n(S07, S07a, S07b, #12)" as UC_Afronden
+    note as N_Bonus
+      Bonuspunten (Rit afronden) alleen bij een rustige rit
+      (gem. acceleratie < 2,78 en vertraging < 3,43 m/s²)
+    end note
+  }
+  package "Rittenhistorie" {
+    usecase "Rittenhistorie bekijken\n(S09)" as UC_Historie
+    usecase "Ritdetails bekijken\n(S09a)" as UC_Ritdetails
+  }
+}
+
+Huurder --> UC_Reserveren
+Huurder --> UC_Reserveringen
+Huurder --> UC_Afronden
+Huurder --> UC_Historie
+
+UC_Reserveren ..> UC_Bevestiging : <<include>>
+UC_Annuleren .up.> UC_Reserveringen : <<extend>>
+UC_Starten .up.> UC_Reserveringen : <<extend>>
+UC_Lopend .left.> UC_Reserveringen : <<extend>>
+UC_Afronden .left.> UC_Lopend : <<include>>
+UC_Ritdetails .up.> UC_Historie : <<extend>>
+
+Gebruiker -[hidden]right-> Huurder
+Huurder -[hidden]right-> Eigenaar
+UC_Reserveringen -[hidden]left-> UC_Reserveren
+UC_Reserveringen -[hidden]right-> UC_Lopend
+UC_Afronden -[hidden]right-> UC_Historie
+UC_Afronden -[hidden]down-> N_Bonus
+
+note top of Gebruiker
+  Preconditie: ingelogd
+  (#2, S04 LoginScreen)
+end note
+
+note top of Huurder
+  Rit starten alleen bij CONFIRMED
+  binnen de reserveringsperiode.
+  Zonder afgeronde ritten (#11)
+  is de rittenhistorie leeg
+end note
+
+note top of Eigenaar
+  Eigenaar kan ook huren, maar niet
+  zijn eigen auto reserveren (403)
+
+  Huurder en Eigenaar zijn ingelogde
+  gebruikers: de use cases van
+  Gebruiker gelden ook voor hen
+end note
+
 
 legend bottom
-  Inloggen is een voorwaarde voor alle use cases.
-  De reserverings- en ritcalls vereisen een Bearer-token (401 zonder token);
-  de auto-calls van het reserveerscherm (GET /cars/{id}, GET /cars/{id}/rental-terms) zijn openbaar.
-  Bevestiging (S03a) en ritdetails (S09a) zijn onderdeel van "Auto reserveren" en "Rittenhistorie bekijken".
-  Beschrijvingen en request-flow: .claude/usecases.md
+  Reserverings- en ritcalls vereisen een Bearer-token (401 zonder token)
+  GET /cars/{id} en GET /cars/{id}/rental-terms zijn openbaar
+  Gepland, nog niet werkend: Route openen (S06, S07, F14)
+  Backend: POST /reservations, GET /reservations, PATCH /reservations/{id}/cancel (#9),
+  POST /reservations/{id}/rides, GET /rides/active, PATCH /rides/{id}/finish (#11, #12), GET /rides
 endlegend
 @enduml
