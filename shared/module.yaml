@@ -1,6 +1,6 @@
 product:
   type: kmp/lib
-  platforms: [android, iosArm64, iosSimulatorArm64]
+  platforms: [jvm, android, iosArm64, iosSimulatorArm64]
 
 dependencies:
   - ../contracts: exported
@@ -31,6 +31,13 @@ dependencies@android:
 
 dependencies@ios:
   - $libs.ktor.client.darwin
+
+dependencies@jvm:
+  - $libs.ktor.client.okhttp
+
+test-dependencies@jvm:
+  - $compose.uiTest
+  - $libs.kotlinx.coroutines.swing
 
 settings:
   kotlin:
