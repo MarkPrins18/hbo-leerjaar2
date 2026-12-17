@@ -3,11 +3,11 @@
 Hoe we in dit project testen. Basis voor nieuwe tests en voor de e2e-testskill.
 Voorbeeld van alle drie de lagen: `server/test/PhotoUploadTest.kt`.
 
-**Alleen de backend (`server`) heeft tests.** De app (`shared`, `androidApp`, `iosApp`) krijgt er geen: geen UI-tests (geen Compose UI-tests of screenshot-tests van schermen/composables), geen ViewModel-tests, geen unit tests van pure functies en geen fakes of test-interfaces (besluit gebruiker, 2026-12-07, afgesproken met de docent; wijkt bewust af van de unit- en UI-tests voor de app in `requirements.md` / `requirements-kort.md`). Schrijf ze ook niet als een voorbeeldrepo (`voorbeelden.md`) of de slides ze wel hebben; de app controleer je met `.\kotlin.bat build` en op een toestel (`device-testing.md`).
+**De backend (`server`) heeft de drie lagen hieronder; de app (`shared`) heeft alleen Compose UI-tests** (sectie *UI-tests (app)*; besluit gebruiker, 2026-12-17, na navraag bij docent Paul; dekt de eis van minimaal 3 UI-tests in `requirements.md`). Verder krijgt de app geen tests: geen ViewModel-tests, geen unit tests van app-functies, geen screenshot-tests en geen fakes of test-interfaces. Schrijf ze ook niet als een voorbeeldrepo (`voorbeelden.md`) of de slides ze wel hebben; de rest van de app controleer je met `.\kotlin.bat build` en op een toestel (`device-testing.md`).
 
 ## Draaien
 - `.\kotlin.bat test` (Linux/macOS: `./kotlin test`). Geen Gradle.
-- Tests staan in `server/test/`, zonder package.
+- Servertests staan in `server/test/`, zonder package.
 - Eén class: `.\kotlin.bat test -m server --include-classes=PhotoUploadTest`.
 - Test-dependencies in `server/module.yaml`: alleen `ktor.server.testHost`. Gebruik `kotlin.test`; geen mock-library, geen `kotlinx-coroutines-test`.
 
@@ -50,6 +50,25 @@ Begin bij de laagste laag waar het gedrag zit. Test een regel niet opnieuw in ee
   }))
   ```
 - Controleer per route: de statuscode, de JSON-body of headers bij succes, en dat fouten via `StatusPages.kt` de juiste code geven (400, 401, 403, 404, 413, 415).
+
+## UI-tests (app)
+Bron: docent Paul, `pjfmast/inventory-kmp-ktc` (`shared/test@jvm/ui/ItemCrudUiTest.kt`) en `pjfmast/HouseHelper-KTC` (`RoomSectionTest.kt`), zie `informatie/voorbeelden.md`. Afwijkend van Paul: geen fake repository en geen ViewModel, maar het stateless `...Content`-composable.
+- Draaien op de desktop-JVM: `shared` heeft daarvoor het platform `jvm` en in `shared/module.yaml` `test-dependencies@jvm: $compose.uiTest, $libs.kotlinx.coroutines.swing` (zoals Paul). De app zelf draait niet op desktop; `jvm` is er alleen voor de tests.
+- Eén bestand per scherm: `shared/test@jvm/ui/screens/<Naam>ScreenTest.kt`, package `nl.carsharing.app.ui.screens`. Voorbeeld: `CarDetailScreenTest.kt`.
+- Test het `...Content(uiState, callbacks)`-composable met voorbeelddata uit `shared/src/sample/` (`SampleCars`, …), via `runComposeUiTest { setContent { ... } }` uit `androidx.compose.ui.test.v2`.
+- Teksten niet hard in de test: `getString(Res.string.x)` (`org.jetbrains.compose.resources`, suspend; mag direct in het `runComposeUiTest`-blok). Die gebruikt dezelfde systeemtaal als `stringResource` in het scherm, dus de test werkt in elke JVM-taal. Data uit de sample (namen, kentekens) mag direct.
+- Callbacks vang je in een lokale `var` (`var rentClicked = false` → `onRentClick = { rentClicked = true }` → `assertTrue(rentClicked)`). Moet het scherm op een actie reageren (invoer, uitklappen), houd de state dan in de test met `var x by mutableStateOf(...)` (zoals HouseHelper `RoomSectionTest`).
+- Per scherm: elke `UiState`-variant toont het juiste (Loading, Error met opnieuw proberen, Success, leeg); knoppen enabled/disabled; klikken en invoer roepen de juiste callback aan met de juiste waarde.
+- Home: test niet met `showMap = true` (MapLibre-kaart rendert niet in de JVM-test).
+- Valkuilen:
+  - `runComposeUiTest` komt uit `androidx.compose.ui.test.v2`, maar `ComposeUiTest` (voor een kleine `setX`-helper) uit `androidx.compose.ui.test`.
+  - `SectionHeader` toont tekst in hoofdletters: zoek met `ignoreCase = true`.
+  - Dezelfde tekst op een knop en een tab van de bottom-nav (bv. "Zoeken"): combineer met `SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)`.
+  - Laadindicator: `SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)`.
+  - Invoervelden zonder testTag: `hasSetTextAction()` (+ `hasText(waarde)`), of op volgorde `onAllNodes(hasSetTextAction())[i]`. De placeholder is een aparte Text-node.
+  - Scrollende inhoud: `performScrollTo()`; in een `LazyColumn`: `performScrollToNode(...)`.
+- Draaien: `.\kotlin.bat test -m shared`; één class: `.\kotlin.bat test -m shared --include-classes=nl.carsharing.app.ui.screens.CarDetailScreenTest`.
+- Testnamen in het Nederlands tussen backticks; arrange / act / assert gescheiden door een witregel. De bloklayout van *Conventies* (fakes, lagen) geldt hier niet.
 
 ## Conventies
 - Testnamen in het Nederlands tussen backticks; ze beschrijven gedrag: `` `upload door niet-eigenaar geeft ForbiddenException` ``.

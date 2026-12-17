@@ -474,7 +474,7 @@ Bron: `AIP Les 10.pptx` (40 dia's + sprekersnotities), gecontroleerd 2026-11-26.
 - [Let op: bronnen verschillen] Type van de back stack: dia 17 `NavBackStack<NavKey>` (met config), dia 22 `NavBackStack<LunchTrayRoute>` (zonder config). Wij volgen dia 17, omdat we config gebruiken.
 - [Projectregel] Ids zijn `Int` (`CLAUDE.md`); dat sluit aan op dia 17 (`objectId: Int`), niet op de `String`-id van de basisdia's 13–16.
 - [Projectregel] Teksten via `stringResource(Res.string.x, …)` in `composeResources` (NL + EN), nooit hard (`CLAUDE.md`).
-- [Projectkeuze] De app krijgt geen tests, ook niet in `shared/test` zoals de Lunch Tray-notities (dia 37); alleen de server heeft tests (`.claude/testing.md`).
+- [Projectkeuze] De app krijgt alleen Compose UI-tests in `shared/test@jvm/ui/screens/` (na navraag bij de docent, voorbeeld `pjfmast/inventory-kmp-ktc`), geen unit- of ViewModel-tests in `shared/test` zoals de Lunch Tray-notities (dia 37); zie `.claude/testing.md`.
 - [Projectkeuze] Dia 7 (ViewModel vrij van Compose) geldt bij ons ook voor teksten: geen `getString` in de ViewModel; een taalafhankelijke waarde (decimaalteken) komt van het scherm via `parametersOf` (`.claude/uistate.md` sectie 3).
 
 ## Les 11 – Ktor Client, data layer, Coil, coroutines
