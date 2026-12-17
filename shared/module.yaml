@@ -46,6 +46,10 @@ settings:
     ksp:
       processors:
         - $libs.androidx.room3.compiler
+  jvm:
+    test:
+      freeJvmArgs:
+        - -Xmx1g
   compose:
     enabled: true
     resources:
