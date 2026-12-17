@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.data.AppSettingsRepository
 import nl.carsharing.app.db.LastSearchRepository
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.CarListItem
@@ -18,6 +19,7 @@ import nl.carsharing.app.ui.models.FieldError
 import nl.carsharing.app.ui.models.SearchFilters
 import nl.carsharing.app.ui.models.matchesQuery
 import nl.carsharing.app.ui.models.toCarListItem
+import nl.carsharing.app.ui.util.distanceKm
 import nl.carsharing.app.ui.util.toDecimalOrNull
 import org.jetbrains.compose.resources.StringResource
 
@@ -30,7 +32,8 @@ data class HomeUiState(
     val filters: SearchFilters = SearchFilters(),
     val lastSearch: SearchFilters? = null,
     val searchedFilters: SearchFilters = SearchFilters(),
-    val cars: LoadState<List<CarListItem>> = LoadState.Loading
+    val cars: LoadState<List<CarListItem>> = LoadState.Loading,
+    val locationRationaleHandled: Boolean = false
 ) {
     // Same rules as CarFilter.validate() on the server, so its 400 is never the feedback.
     val maxPriceError: FieldError? get() = filters.maxPrice.notNegativeError()
@@ -54,13 +57,17 @@ private fun String.notNegativeError(): FieldError? {
     return if (number < 0) FieldError.Negative else null
 }
 
-// TODO: replace fixed location with GPS (MapLibre Compose location API, read in the screen)
-private const val FIXED_LATITUDE = 51.5890
-private const val FIXED_LONGITUDE = 4.7760
+// Used until the screen reports a GPS position (no permission, GPS off, or not measured yet).
+private const val FALLBACK_LATITUDE = 51.5890
+private const val FALLBACK_LONGITUDE = 4.7760
+
+// Smaller moves keep the same results (only shown distances shift); with maxDistanceKm every move re-queries, as the server filters on the sent position.
+private const val RESEARCH_DISTANCE_KM = 0.2
 
 class HomeViewModel(
     private val carRepository: CarRepository,
     private val lastSearchRepository: LastSearchRepository,
+    private val settingsRepository: AppSettingsRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -69,13 +76,18 @@ class HomeViewModel(
             HomeUiState(
                 query = savedStateHandle[QUERY] ?: "",
                 filters = savedStateHandle.getJson(FILTERS) ?: SearchFilters(),
-                searchedFilters = savedStateHandle.getJson(SEARCHED_FILTERS) ?: SearchFilters()
+                searchedFilters = savedStateHandle.getJson(SEARCHED_FILTERS) ?: SearchFilters(),
+                locationRationaleHandled = settingsRepository.locationRationaleHandled
             )
         )
 
     // The server has no text search, so the query filters this result in the app.
     private var foundCars: LoadState<List<CarListItem>> = LoadState.Loading
     private val searchLoader = Loader(viewModelScope)
+    private var latitude = FALLBACK_LATITUDE
+    private var longitude = FALLBACK_LONGITUDE
+    private var hasGpsLocation = false
+    private var searchStarted = false
 
     init {
         viewModelScope.launch {
@@ -110,22 +122,42 @@ class HomeViewModel(
         search(filters)
     }
 
+    fun onLocationChange(latitude: Double, longitude: Double) {
+        val hasDistanceFilter = uiState.value.searchedFilters.maxDistanceKm.toDecimalOrNull() != null
+        if (hasGpsLocation && !hasDistanceFilter && distanceKm(this.latitude, this.longitude, latitude, longitude) < RESEARCH_DISTANCE_KM) return
+        hasGpsLocation = true
+        this.latitude = latitude
+        this.longitude = longitude
+        // Before the first search (init still reads Room) that search picks up this location itself.
+        // Without Loading: the list or map stays until the new distances arrive.
+        if (searchStarted) search(uiState.value.searchedFilters, showLoading = false)
+    }
+
+    // The screen asks the system itself (MapLibre); this only remembers the answer across app starts.
+    fun onLocationRationaleAnswered() {
+        settingsRepository.locationRationaleHandled = true
+        uiState.update { it.copy(locationRationaleHandled = true) }
+    }
+
     fun onRestoreLastSearch() {
         uiState.value.lastSearch?.let { onFiltersChange(it) }
     }
 
-    private fun search(filters: SearchFilters) {
-        showFoundCars(LoadState.Loading)
-        searchLoader.load({ message -> showFoundCars(LoadState.Error(message)) }) {
+    private fun search(filters: SearchFilters, showLoading: Boolean = true) {
+        searchStarted = true
+        if (showLoading) showFoundCars(LoadState.Loading)
+        searchLoader.load({ message -> if (showLoading || foundCars !is LoadState.Success) showFoundCars(LoadState.Error(message)) }) {
             val timeZone = TimeZone.currentSystemDefault()
+            val latitude = latitude
+            val longitude = longitude
             val cars = carRepository.searchCars(
-                latitude = FIXED_LATITUDE,
-                longitude = FIXED_LONGITUDE,
+                latitude = latitude,
+                longitude = longitude,
                 maxPrice = filters.maxPrice.toDecimalOrNull(),
                 maxDistanceKm = filters.maxDistanceKm.toDecimalOrNull(),
                 startTime = filters.startTime?.toInstant(timeZone),
                 endTime = filters.endTime?.toInstant(timeZone)
-            ).mapNotNull { it.toCarListItem(FIXED_LATITUDE, FIXED_LONGITUDE) }
+            ).mapNotNull { it.toCarListItem(latitude, longitude) }
             showFoundCars(LoadState.Success(cars))
         }
     }

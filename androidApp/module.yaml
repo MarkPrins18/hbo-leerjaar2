@@ -3,6 +3,7 @@ product: android/app
 dependencies:
   - ../shared
   - $libs.androidx.activity.compose
+  - $libs.maplibre.compose.runtime.vulkan.android: runtime-only
 
 settings:
   compose: enabled

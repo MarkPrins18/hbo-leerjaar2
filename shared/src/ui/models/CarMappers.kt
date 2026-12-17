@@ -79,7 +79,7 @@ fun CarMapResponse.toCarListItem(fromLatitude: Double, fromLongitude: Double): C
     val price = pricePerDay ?: return null
     val latitude = latitude ?: return null
     val longitude = longitude ?: return null
-    return CarListItem(car.id, car.name, price, distanceKm(fromLatitude, fromLongitude, latitude, longitude))
+    return CarListItem(car.id, car.name, price, distanceKm(fromLatitude, fromLongitude, latitude, longitude), latitude, longitude)
 }
 
 // The app only requests a TCO for more than 0 km (CarCostUiState.canCalculateTco), so annualKm is never 0.

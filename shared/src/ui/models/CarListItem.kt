@@ -34,7 +34,9 @@ data class CarListItem(
     val id: Int,
     val name: String,
     val pricePerDay: Double,
-    val distanceKm: Double
+    val distanceKm: Double,
+    val latitude: Double,
+    val longitude: Double
 )
 
 //check: prices are compared without thousands separator, while formatMoney shows "€ 1.250,00" (search "1.250" fails)
