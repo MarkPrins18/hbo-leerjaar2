@@ -60,6 +60,13 @@ Bron: docent Paul, `pjfmast/inventory-kmp-ktc` (`shared/test@jvm/ui/ItemCrudUiTe
 - Callbacks vang je in een lokale `var` (`var rentClicked = false` → `onRentClick = { rentClicked = true }` → `assertTrue(rentClicked)`). Moet het scherm op een actie reageren (invoer, uitklappen), houd de state dan in de test met `var x by mutableStateOf(...)` (zoals HouseHelper `RoomSectionTest`).
 - Per scherm: elke `UiState`-variant toont het juiste (Loading, Error met opnieuw proberen, Success, leeg); knoppen enabled/disabled; klikken en invoer roepen de juiste callback aan met de juiste waarde.
 - Home: test niet met `showMap = true` (MapLibre-kaart rendert niet in de JVM-test).
+- Valkuilen:
+  - `runComposeUiTest` komt uit `androidx.compose.ui.test.v2`, maar `ComposeUiTest` (voor een kleine `setX`-helper) uit `androidx.compose.ui.test`.
+  - `SectionHeader` toont tekst in hoofdletters: zoek met `ignoreCase = true`.
+  - Dezelfde tekst op een knop en een tab van de bottom-nav (bv. "Zoeken"): combineer met `SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)`.
+  - Laadindicator: `SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)`.
+  - Invoervelden zonder testTag: `hasSetTextAction()` (+ `hasText(waarde)`), of op volgorde `onAllNodes(hasSetTextAction())[i]`. De placeholder is een aparte Text-node.
+  - Scrollende inhoud: `performScrollTo()`; in een `LazyColumn`: `performScrollToNode(...)`.
 - Draaien: `.\kotlin.bat test -m shared`; één class: `.\kotlin.bat test -m shared --include-classes=nl.carsharing.app.ui.screens.CarDetailScreenTest`.
 - Testnamen in het Nederlands tussen backticks; arrange / act / assert gescheiden door een witregel. De bloklayout van *Conventies* (fakes, lagen) geldt hier niet.
 
