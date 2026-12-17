@@ -128,6 +128,8 @@ class HomeViewModel(
         val hasDistanceFilter = uiState.value.searchedFilters.maxDistanceKm.toDecimalOrNull() != null
         val threshold = if (hasDistanceFilter) FILTERED_RESEARCH_DISTANCE_KM else RESEARCH_DISTANCE_KM
         if (hasGpsLocation && distanceKm(this.latitude, this.longitude, latitude, longitude) < threshold) return
+        // Let the running search finish (slow network, GPS jitter); the next position compares against the old one again.
+        if (hasGpsLocation && searchLoader.isActive) return
         hasGpsLocation = true
         this.latitude = latitude
         this.longitude = longitude

@@ -24,6 +24,9 @@ import org.jetbrains.compose.resources.StringResource
 class Loader(private val scope: CoroutineScope) {
     private var job: Job? = null
 
+    /** True while the last [load] is still running. */
+    val isActive: Boolean get() = job?.isActive == true
+
     /** Runs [request]; when it fails, [onError] gets the text from [errorMessage] with [messages]. */
     fun load(
         onError: (StringResource) -> Unit,
