@@ -179,6 +179,7 @@
     <string name="login_button">Inloggen</string>
     <string name="login_no_account">Nog geen account?</string>
     <string name="auth_email">E-mailadres</string>
+    <string name="auth_email_placeholder">eigenaar1@carshare.nl</string>
     <string name="auth_password">Wachtwoord</string>
     <string name="auth_show_password">Wachtwoord tonen</string>
     <string name="auth_hide_password">Wachtwoord verbergen</string>

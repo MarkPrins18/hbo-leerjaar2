@@ -1,5 +1,6 @@
 package nl.carsharing.app.ui.viewmodels
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,16 +32,18 @@ data class RegisterUiState(
 /** State and events of the register screen (S05). After registering it logs in with the same details. */
 class RegisterViewModel(
     private val authRepository: AuthRepository,
-    private val session: Session
+    private val session: Session,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     val uiState: StateFlow<RegisterUiState>
-        field = MutableStateFlow(RegisterUiState())
+        field = MutableStateFlow(RegisterUiState(email = savedStateHandle[EMAIL] ?: ""))
 
     // Set once registering succeeds, so a retry after a failed login does not register again and get a 409
     private var registeredEmail: String? = null
 
     fun onEmailChange(email: String) {
+        savedStateHandle[EMAIL] = email
         uiState.update { it.copy(email = email, status = it.status.clearedError()) }
     }
 
@@ -85,5 +88,9 @@ class RegisterViewModel(
     /** Called after navigating away on [SubmitStatus.Success], so the navigation does not fire again. */
     fun onNavigated() {
         uiState.update { it.copy(status = SubmitStatus.Idle) }
+    }
+
+    private companion object {
+        const val EMAIL = "email"
     }
 }

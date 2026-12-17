@@ -1,7 +1,5 @@
 package nl.carsharing.app.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +13,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleAuth
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.viewmodels.*
@@ -67,6 +66,7 @@ fun RegisterContent(
         CompactTextField(
             value = uiState.email,
             onValueChange = onEmailChange,
+            placeholder = stringResource(Res.string.auth_email_placeholder),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth()
         )
@@ -112,17 +112,8 @@ private fun PasswordCard(uiState: RegisterUiState) {
     }
 }
 
-private val sampleRegisterState = RegisterUiState(
-    email = "jan@voorbeeld.nl",
-    password = "Geheim123",
-    repeatPassword = "",
-    passwordVisible = true
-)
-
-private val sampleCompleteRegisterState = sampleRegisterState.copy(password = "Geheim123!", repeatPassword = "Geheim123!")
-
 @Composable
-private fun RegisterPreviewPhone(uiState: RegisterUiState) {
+private fun RegisterPreviewSingle(uiState: RegisterUiState, modifier: Modifier = Modifier) {
     RegisterContent(
         uiState = uiState,
         onEmailChange = { },
@@ -132,24 +123,19 @@ private fun RegisterPreviewPhone(uiState: RegisterUiState) {
         onToggleRepeatPasswordVisible = { },
         onRegister = { },
         onBack = { },
-        modifier = Modifier
-            .width(360.dp)
-            .fillMaxHeight()
-            .border(BorderRegular, MaterialTheme.colorScheme.outline)
+        modifier = modifier
     )
 }
 
-@Preview(widthDp = 1152, heightDp = 824)
+@Preview(widthDp = 384 * 3, heightDp = 824)
 @Composable
 private fun RegisterScreenPreview() {
+    val complete = RegisterUiState(email = SampleAuth.email, password = SampleAuth.password, repeatPassword = SampleAuth.password)
     CarSharingTheme {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
-        ) {
-            RegisterPreviewPhone(sampleRegisterState)
-            RegisterPreviewPhone(sampleCompleteRegisterState.copy(status = SubmitStatus.Error(Res.string.auth_error_email_taken)))
-            RegisterPreviewPhone(sampleCompleteRegisterState.copy(status = SubmitStatus.Loading))
+        PhonePreviewRow { phone ->
+            RegisterPreviewSingle(complete.copy(password = SampleAuth.password.dropLast(1), repeatPassword = "", passwordVisible = true), phone)
+            RegisterPreviewSingle(complete.copy(status = SubmitStatus.Error(Res.string.auth_error_email_taken)), phone)
+            RegisterPreviewSingle(complete.copy(status = SubmitStatus.Loading), phone)
         }
     }
 }

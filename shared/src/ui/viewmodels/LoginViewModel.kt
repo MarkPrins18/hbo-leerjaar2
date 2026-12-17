@@ -1,5 +1,6 @@
 package nl.carsharing.app.ui.viewmodels
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,13 +24,15 @@ data class LoginUiState(
 /** State and events of the login screen (S04). A successful login keeps the token in [Session]. */
 class LoginViewModel(
     private val authRepository: AuthRepository,
-    private val session: Session
+    private val session: Session,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     val uiState: StateFlow<LoginUiState>
-        field = MutableStateFlow(LoginUiState())
+        field = MutableStateFlow(LoginUiState(email = savedStateHandle[EMAIL] ?: ""))
 
     fun onEmailChange(email: String) {
+        savedStateHandle[EMAIL] = email
         uiState.update { it.copy(email = email, status = it.status.clearedError()) }
     }
 
@@ -60,5 +63,9 @@ class LoginViewModel(
     /** Called after navigating away on [SubmitStatus.Success], so the navigation does not fire again. */
     fun onNavigated() {
         uiState.update { it.copy(status = SubmitStatus.Idle) }
+    }
+
+    private companion object {
+        const val EMAIL = "email"
     }
 }
