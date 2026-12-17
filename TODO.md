@@ -33,7 +33,7 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
 
 ## App
 
-- **App-tests**: Compose UI-tests (≥ 3) komen in `shared/test@jvm/ui/screens/` (`.claude/testing.md`); nog toevoegen voor S01, S02, S10, S11, S13. Unit tests voor de app schrijven we niet (besluit 2026-12-07); nodig voor H6 en de demo.
+- **App-tests**: Compose UI-tests (≥ 3) komen in `shared/test@jvm/ui/screens/` (`.claude/testing.md`); nog toevoegen voor S01, S02, S10, S11, S13. *Gedaan: 40 UI-tests voor S01, S02, S10, S11 en S13 (branch `feature/ui-tests`).* Unit tests voor de app schrijven we niet (besluit 2026-12-07); nodig voor H6 en de demo.
 - **Sensoren werken nog niet**: GPS gebruikt een vaste locatie (`HomeViewModel`, `EditCarViewModel`), `RideTracker` geeft overal 0 (afstand, rijgedrag) en de camera voor foto's ontbreekt. Minimaal 2 sensoren zijn verplicht; nodig voor H4.2 en de demo.
 - **Route openen werkt niet** (S06, S07): staat als must have (F14) in H1.
 
