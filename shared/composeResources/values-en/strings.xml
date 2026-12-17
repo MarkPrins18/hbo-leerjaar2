@@ -27,6 +27,12 @@
     <string name="home_available_cars">Available cars (%1$d)</string>
     <string name="home_no_cars">No cars found</string>
     <string name="home_car_photo">Photo of the car</string>
+    <string name="home_show_map">Map</string>
+    <string name="home_show_list">List</string>
+    <string name="home_location_title">Use your location</string>
+    <string name="home_location_text">We use your location to show cars near you and how far away they are.</string>
+    <string name="home_location_not_now">Not now</string>
+    <string name="home_location_continue">Continue</string>
     <string name="price_amount">€%1$s</string>
     <string name="price_per_day">per day</string>
 

@@ -30,6 +30,15 @@
     <string name="home_available_cars">Beschikbare auto's (%1$d)</string>
     <string name="home_no_cars">Geen auto's gevonden</string>
     <string name="home_car_photo">Foto van de auto</string>
+    <string name="home_show_map">Kaart</string>
+    <string name="home_show_list">Lijst</string>
+    <string name="home_map_legend_below">&lt; %1$s</string>
+    <string name="home_map_legend_range">%1$s–%2$s</string>
+    <string name="home_map_legend_above">≥ %1$s</string>
+    <string name="home_location_title">Locatie gebruiken</string>
+    <string name="home_location_text">We gebruiken je locatie om auto's bij jou in de buurt en de afstand te tonen.</string>
+    <string name="home_location_not_now">Niet nu</string>
+    <string name="home_location_continue">Doorgaan</string>
     <string name="price_amount">€ %1$s</string>
     <string name="price_per_day">per dag</string>
     <string name="distance_km">%1$s km</string>

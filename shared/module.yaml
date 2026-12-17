@@ -22,6 +22,7 @@ dependencies:
   - $libs.multiplatform.settings.no.arg
   - $libs.androidx.room3.runtime: exported
   - $libs.androidx.sqlite.bundled
+  - $libs.maplibre.compose
 
 dependencies@android:
   - $compose.uiTooling

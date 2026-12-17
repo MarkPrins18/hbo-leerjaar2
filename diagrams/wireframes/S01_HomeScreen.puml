@@ -1,8 +1,10 @@
 @startsalt S01_HomeScreen
 !include _phone.iuml
-title S01 – Wireframe: auto's zoeken (HomeScreen)
-{+
+title S01 – Wireframe: auto's zoeken (HomeScreen) als lijst en kaart, met S01a locatie gebruiken
+{
+$phones_begin3("S01 – variant A: lijst", "S01 – variant B: kaart", "S01a – locatie gebruiken (dialog)")
 $phone_top("Rent my car", %false())
+  { "<&magnifying-glass> $pad("Merk of model", 25)" | [<&excerpt>] | [<&map> Kaart] }
   $section("Filters")
   {
     Max prijs per dag (€)$hs(34) | "                       "
@@ -29,16 +31,55 @@ $phone_top("Rent my car", %false())
     <b>€ 65,00</b> per dag
     $muted_text("<&map-marker> 8,7 km")
   $card_photo_end()
-  $note("tik op een auto: S02 CarDetailScreen")
+  $note("filterknop klapt de filters in/uit; [Kaart]: variant B")
+  $note("(eerste keer: eerst S01a); tik op een auto: S02")
 $phone_bottom("Zoeken")
+$phones_next()
+$phone_top("Rent my car", %false())
+  { "<&magnifying-glass> $pad("Merk of model", 25)" | [<&excerpt>] | [<&list> Lijst] }
+  $section("Beschikbare auto's (5)")
+  {+
+    { <size:11>├────┤</size> | $hs(222) | <size:16><&compass></size> }
+    { <size:10>500 m</size> }
+    <size:40><U+200B></size>
+    { $hs(60)<size:20><color:#A0A0A0>●</color></size> | $hs(110)<size:20><color:#222222>●</color></size> }
+    <size:40><U+200B></size>
+    { $hs(140)<size:18><color:#555555>◉</color></size> | $hs(20)<back:#444444><color:#FFFFFF><size:14><U+2002>3<U+2002></size></color></back> }
+    <size:40><U+200B></size>
+    { $hs(30)<size:20><color:#666666>●</color></size> | $hs(170)<size:20><color:#A0A0A0>●</color></size> }
+    <size:140><U+200B></size>
+    <size:11><color:#A0A0A0>●</color> groen < € 50  <color:#666666>●</color> oranje € 50–75  <color:#222222>●</color> rood ≥ € 75</size>
+    $hs($card_width)
+  }
+  $note("linksboven schaal, rechtsboven kompas (bij draaien)")
+  $note("● kleur = prijs per dag; donker vak met getal = cluster")
+  $note("tik op cluster: inzoomen; tik op stip: S02")
+  $note("◉ blauw = eigen locatie (alleen met toestemming)")
+$phone_bottom("Zoeken")
+$phones_next()
+$phone_top("Rent my car", %false())
+  $scrim(186, "overlay op S01 na eerste tik op [Kaart]")
+  $dialog_begin("Locatie gebruiken")
+    We gebruiken je locatie om auto's bij jou
+    in de buurt en de afstand te tonen.
+    .
+    { $hs(130) | [ Niet nu ] | [ Doorgaan ] }
+  $dialog_end()
+  $scrim(188, "")
+$phone_bottom("Zoeken")
+$phones_end()
 }
 legend bottom
   Backendfuncties:
   * carService.getCarMap — GET /cars/map?maxPrice&maxDistanceKm&latitude&longitude&startTime&endTime (#8)
+    lijst en kaart gebruiken dezelfde filters en hetzelfde resultaat; backend ongewijzigd
   * photoService.getPhotos — GET /cars/{id}/photos (#4) — eerste foto als thumbnail
   * photoService.getPhotoData — GET /photos/{id} (#4)
   let op: endpoint vereist nu nog login, moet openbaar worden
   afstand: berekend in de app uit latitude/longitude van CarMapResponse en de eigen locatie
   Laatste zoekopdracht: alleen in de app (vorige filters lokaal bewaard en opnieuw ingevuld)
+  [Kaart]/[Lijst]: wisselt de resultaten tussen lijst (variant A) en kaart (variant B)
+  kaart en locatie: MapLibre Compose (common code), eigen locatie via GPS
+  S01a [Doorgaan]: systeemvraag locatietoestemming; [Niet nu] of geweigerd: vaste locatie (Breda), geen locatiestip
 endlegend
 @endsalt

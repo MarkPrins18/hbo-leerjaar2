@@ -87,9 +87,9 @@ internal object SampleCars {
     )
 
     val all = listOf(
-        CarListItem(yaris.id, yaris.name, terms.pricePerDay, 2.4),
-        CarListItem(tesla.id, tesla.name, teslaTerms.pricePerDay, 5.1),
-        CarListItem(nexo.id, nexo.name, 65.0, 8.7)
+        CarListItem(yaris.id, yaris.name, terms.pricePerDay, 2.4, 51.5713, 4.7530),
+        CarListItem(tesla.id, tesla.name, teslaTerms.pricePerDay, 5.1, 51.5950, 4.7800),
+        CarListItem(nexo.id, nexo.name, 65.0, 8.7, 51.6110, 4.6930)
     )
 
     val myCars = listOf(

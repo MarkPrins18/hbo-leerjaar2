@@ -259,6 +259,14 @@ Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt n
   ```
 - Types: String, Int, Boolean, … direct; een `@Serializable` formulier als JSON-string met `getJson`/`setJson` uit `ui/viewmodels/SavedStateJson.kt`.
 
+### Kaart en GPS (Home)
+Bron: slides-p2 les 13 (AIP dia 6–20, 24–27) en `informatie/voorbeelden.md` → *Kaart en locatie* (stap 3–5); toegepast in `HomeScreen` + `ui/components/CarMap.kt`.
+- De ViewModel kent MapLibre niet. Het scherm maakt `rememberLocationState()` en geeft alleen getallen door: `LaunchedEffect(position) { viewModel.onLocationChange(lat, lon) }`. `rememberLocationState` vraagt nooit zelf toestemming, leest alleen met toestemming en alleen zolang het scherm zichtbaar is.
+- `HomeViewModel` zoekt met een vaste terugvallocatie (Breda) tot de eerste GPS-positie; daarna opnieuw zoeken zonder `Loading` (lijst/kaart blijft staan), en alleen na > 200 m verplaatsing.
+- Toestemming (AIP dia 25): pas na een tik op [Kaart], eerst de uitleg S01a (`AppDialog`), dan `locationState.requestPermission()`. [Niet nu] of weigeren: kaart zonder eigen stip. De uitleg één keer per schermsessie (`rememberSaveable`). Al eerder toegestaan: GPS ook in de lijst, zonder dialoog.
+- Lijst en kaart tonen hetzelfde `uiState.cars` (geen extra request); [Kaart]/[Lijst] is visuele state (`rememberSaveable`).
+- `CarMap` is stateless (auto's, eigen positie, `onCarClick`); in een `@Preview` tekent hij een grijs vlak (MapLibre heeft geen preview-renderer). Camera past zich alleen aan bij andere auto's of de eerste eigen positie, niet bij elke recompositie.
+
 ## 7. Don'ts
 1. Geen `MutableStateFlow` publiek; geen `_uiState` + `asStateFlow()`.
 2. Geen `field = MutableStateFlow(Loading)` zonder type-argument bij een sealed UiState.
