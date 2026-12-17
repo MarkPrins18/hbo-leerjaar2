@@ -91,7 +91,7 @@ fun HomeScreen(
             LocationAction.Explain -> showRationale = true
             LocationAction.Request -> requestPermission()
             LocationAction.OpenSettings -> showLocationOff = true
-            // Only reached without a position: GPS off or not measured yet.
+            // Only reached without a position or with a stale one while tracking is unavailable (GPS off).
             LocationAction.CenterOnUser -> locationState.retry()
             LocationAction.None -> Unit
         }

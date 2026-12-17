@@ -87,7 +87,7 @@ private val PriceHighColor = Color(0xFFC62828)
 /**
  * Map of [cars] with a coloured dot per price range and clusters of nearby cars; [userPosition] shows the
  * own location dot (null: no dot). The camera fits all cars (and the own location) when the cars change.
- * [Mijn locatie] centres on [userPosition], or calls [onMyLocationClick] when there is none (permission, GPS off).
+ * [Mijn locatie] centres on [userPosition], or calls [onMyLocationClick] when there is none or [locationUnavailable] (permission, GPS off).
  */
 @Composable
 fun CarMap(
@@ -149,7 +149,7 @@ private fun CarMapView(
             }
             MyLocationButton(
                 onClick = {
-                    if (userPosition == null) {
+                    if (userPosition == null || locationUnavailable) {
                         onMyLocationClick()
                     } else {
                         scope.launch {
