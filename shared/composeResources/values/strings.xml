@@ -5,9 +5,11 @@
     <string name="tab_search">Zoeken</string>
     <string name="tab_account">Account</string>
 
-    <string name="dialog_ok">OK</string>
-    <string name="dialog_cancel">Annuleren</string>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Annuleren</string>
     <string name="decimal_separator">,</string>
+    <string name="range">%1$s – %2$s</string>
+    <string name="coordinates">%1$s, %2$s</string>
     <string name="date_time_placeholder">dd-mm-jjjj uu:mm</string>
     <string name="select_date_time">Kies datum en tijd</string>
     <string name="clear_date_time">Datum en tijd wissen</string>
@@ -26,7 +28,6 @@
     <string name="home_search">Zoeken</string>
     <string name="home_last_search">Laatste zoekopdracht</string>
     <string name="home_last_search_max_price">max € %1$s</string>
-    <string name="home_last_search_period">%1$s – %2$s</string>
     <string name="home_last_search_no_filters">zonder filters</string>
     <string name="home_error_period_incomplete">Kies een start- én eindtijd</string>
     <string name="home_error_period_order">Eind moet na de start liggen</string>
@@ -36,7 +37,6 @@
     <string name="home_show_map">Kaart</string>
     <string name="home_show_list">Lijst</string>
     <string name="home_map_legend_below">&lt; %1$s</string>
-    <string name="home_map_legend_range">%1$s–%2$s</string>
     <string name="home_map_legend_above">≥ %1$s</string>
     <string name="home_location_title">Locatie gebruiken</string>
     <string name="home_location_text">We gebruiken je locatie om auto's bij jou in de buurt en de afstand te tonen.</string>
@@ -71,7 +71,6 @@
     <string name="detail_rental_terms">Huurvoorwaarden</string>
     <string name="detail_pickup">Ophalen</string>
     <string name="detail_return">Inleveren</string>
-    <string name="detail_opening_hours">%1$s - %2$s</string>
     <string name="detail_rent">Huren</string>
     <string name="detail_not_for_rent">Deze auto is nu niet te huur</string>
     <string name="car_detail_error_not_found">Deze auto bestaat niet meer</string>
@@ -127,7 +126,6 @@
     <string name="form_add_photo">Foto toevoegen</string>
     <string name="form_add_photo_plus">+</string>
     <string name="form_location_here">Auto staat hier</string>
-    <string name="form_coordinates">%1$s, %2$s</string>
     <string name="form_brand">Merk</string>
     <string name="form_brand_placeholder">Toyota</string>
     <string name="form_model">Model</string>
@@ -147,7 +145,6 @@
     <string name="form_co2_placeholder">86</string>
     <string name="form_road_tax">Wegenbelasting (€/kwartaal)</string>
     <string name="form_road_tax_placeholder">98</string>
-    <string name="form_save">Opslaan</string>
     <string name="form_error_required">Verplicht</string>
     <string name="form_error_not_a_number">Geen geldig getal</string>
     <string name="form_error_license_plate">Geen Nederlands kenteken (bijv. AB-123-C)</string>
@@ -214,29 +211,28 @@
     <string name="reservation_from">Van</string>
     <string name="reservation_to">Tot</string>
     <string name="reservation_status">Status</string>
-    <string name="reservation_status_confirmed">Bevestigd</string>
     <string name="reservation_total">Totaalprijs</string>
     <string name="reservation_to_rides">Naar mijn ritten</string>
     <string name="reservation_car_name">%1$s (%2$s)</string>
     <string name="reservation_error_period">De eindtijd moet na de starttijd liggen.</string>
 
     <string name="my_reservations_active_ride">Lopende rit</string>
-    <string name="my_reservations_status_active">Bezig</string>
+    <string name="status_active">Bezig</string>
     <string name="my_reservations_started_at">Gestart om %1$s</string>
     <string name="my_reservations_view">Bekijken</string>
     <string name="my_reservations_list">Mijn reserveringen (%1$d)</string>
-    <string name="my_reservations_status_pending">In afwachting</string>
-    <string name="my_reservations_status_confirmed">Bevestigd</string>
-    <string name="my_reservations_status_cancelled">Geannuleerd</string>
-    <string name="my_reservations_status_completed">Afgerond</string>
+    <string name="status_pending">In afwachting</string>
+    <string name="status_confirmed">Bevestigd</string>
+    <string name="status_cancelled">Geannuleerd</string>
+    <string name="status_completed">Afgerond</string>
     <string name="my_reservations_total">totaal</string>
     <string name="my_reservations_route">Route</string>
     <string name="my_reservations_from">Van %1$s</string>
     <string name="my_reservations_until">Tot %1$s</string>
     <string name="my_reservations_start_ride">Start rit</string>
     <string name="my_reservations_cancel">Annuleren</string>
-    <string name="my_reservations_date_time">%1$s %2$d %3$s  %4$s</string>
-    <string-array name="my_reservations_weekdays">
+    <string name="date_weekday_time">%1$s %2$d %3$s  %4$s</string>
+    <string-array name="weekdays">
         <item>ma</item>
         <item>di</item>
         <item>wo</item>
@@ -245,7 +241,7 @@
         <item>za</item>
         <item>zo</item>
     </string-array>
-    <string-array name="my_reservations_months">
+    <string-array name="months">
         <item>jan</item>
         <item>feb</item>
         <item>mrt</item>
@@ -276,7 +272,6 @@
     <string name="active_ride_acceleration_value">%1$s m/s²</string>
     <string name="active_ride_parking_spot">Parkeerplek</string>
     <string name="active_ride_location_unknown">Nog niet bekend</string>
-    <string name="active_ride_coordinates">%1$s, %2$s</string>
     <string name="active_ride_finish_confirm">Rit afronden bevestigen</string>
     <string name="active_ride_finished">Rit afgerond</string>
     <string name="active_ride_ended_at">Beëindigd</string>
@@ -288,8 +283,7 @@
     <string name="ride_history_stat_rides">Ritten</string>
     <string name="ride_history_stat_total_distance">Totale afstand</string>
     <string name="ride_history_empty">Je hebt nog geen ritten gereden</string>
-    <string name="ride_history_date">%1$s %2$d %3$s %4$d</string>
-    <string name="ride_history_time_range">%1$s – %2$s</string>
+    <string name="date_weekday">%1$s %2$d %3$s %4$d</string>
     <string name="ride_history_distance_duration">%1$s  ·  %2$s</string>
     <string name="ride_history_duration_minutes">%1$d min</string>
     <string name="ride_history_duration_hours">%1$d u %2$d min</string>

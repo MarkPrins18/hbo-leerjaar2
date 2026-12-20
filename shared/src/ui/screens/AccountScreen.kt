@@ -376,7 +376,7 @@ private fun ChangeEmailDialog(
         confirmButton = {
             PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm, enabled = canSave)
         },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
+        dismissButton = { SecondaryButton(stringResource(Res.string.common_cancel), onDismiss) },
         modifier = modifier
     ) {
         Text(
@@ -420,7 +420,7 @@ private fun ChangePasswordDialog(
         confirmButton = {
             PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm, enabled = canSave)
         },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
+        dismissButton = { SecondaryButton(stringResource(Res.string.common_cancel), onDismiss) },
         modifier = modifier
     ) {
         Text(stringResource(Res.string.account_current_password), style = MaterialTheme.typography.bodyMedium)
@@ -449,7 +449,7 @@ private fun DeleteAccountDialog(
         confirmButton = {
             PrimaryButton(stringResource(Res.string.account_delete), onClick = onConfirm, enabled = canDelete)
         },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
+        dismissButton = { SecondaryButton(stringResource(Res.string.common_cancel), onDismiss) },
         modifier = modifier
     ) {
         Text(stringResource(Res.string.account_delete_warning), style = MaterialTheme.typography.bodyMedium)
@@ -479,7 +479,7 @@ private fun ReportProblemDialog(
         confirmButton = {
             PrimaryButton(stringResource(Res.string.report_send), onClick = onConfirm, enabled = canSend)
         },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
+        dismissButton = { SecondaryButton(stringResource(Res.string.common_cancel), onDismiss) },
         modifier = modifier
     ) {
         Text(
@@ -530,7 +530,7 @@ private fun <T : Enum<T>> ChoiceDialog(
         title = title,
         onDismiss = onDismiss,
         confirmButton = { PrimaryButton(stringResource(Res.string.common_save), onClick = { onConfirm(choice) }) },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
+        dismissButton = { SecondaryButton(stringResource(Res.string.common_cancel), onDismiss) },
         modifier = modifier
     ) {
         Text(

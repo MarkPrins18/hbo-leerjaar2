@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalTime
 import nl.carsharing.app.resources.Res
-import nl.carsharing.app.resources.detail_opening_hours
+import nl.carsharing.app.resources.range
 import nl.carsharing.app.ui.theme.BorderRegular
 import nl.carsharing.app.ui.theme.BorderThick
 import nl.carsharing.app.ui.theme.BorderThin
@@ -112,7 +112,7 @@ fun OpeningHoursRow(
     if (open == null || close == null) return
     DetailRow(
         label = "",
-        value = stringResource(Res.string.detail_opening_hours, formatTime(open), formatTime(close)),
+        value = stringResource(Res.string.range, formatTime(open), formatTime(close)),
         modifier = modifier,
         labelWidth = labelWidth,
         muted = true

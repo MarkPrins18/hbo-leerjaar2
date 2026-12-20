@@ -110,8 +110,8 @@ fun formatDurationText(value: Duration): String {
 // The weekday and month arrays start on Monday and January, matching the ordinals of the enums.
 @Composable
 fun formatWeekdayDate(value: LocalDate): String = stringResource(
-    Res.string.ride_history_date,
-    stringArrayResource(Res.array.my_reservations_weekdays)[value.dayOfWeek.ordinal],
+    Res.string.date_weekday,
+    stringArrayResource(Res.array.weekdays)[value.dayOfWeek.ordinal],
     value.day,
     monthName(value),
     value.year
@@ -119,12 +119,12 @@ fun formatWeekdayDate(value: LocalDate): String = stringResource(
 
 @Composable
 fun formatWeekdayDateTime(value: LocalDateTime): String = stringResource(
-    Res.string.my_reservations_date_time,
-    stringArrayResource(Res.array.my_reservations_weekdays)[value.date.dayOfWeek.ordinal],
+    Res.string.date_weekday_time,
+    stringArrayResource(Res.array.weekdays)[value.date.dayOfWeek.ordinal],
     value.date.day,
     monthName(value.date),
     formatTime(value.time)
 )
 
 @Composable
-fun monthName(value: LocalDate): String = stringArrayResource(Res.array.my_reservations_months)[value.month.ordinal]
+fun monthName(value: LocalDate): String = stringArrayResource(Res.array.months)[value.month.ordinal]

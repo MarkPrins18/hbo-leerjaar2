@@ -315,14 +315,14 @@ private fun ColumnScope.FinishDialogContent(
     DetailRow(
         label = stringResource(Res.string.active_ride_parking_spot),
         value = parkingSpot?.let {
-            stringResource(Res.string.active_ride_coordinates, formatDecimal(it.latitude, 4, "."), formatDecimal(it.longitude, 4, "."))
+            stringResource(Res.string.coordinates, formatDecimal(it.latitude, 4, "."), formatDecimal(it.longitude, 4, "."))
         } ?: stringResource(Res.string.active_ride_location_unknown)
     )
     SubmitFeedback(status)
     val idle = status != SubmitStatus.Loading
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         SecondaryButton(
-            text = stringResource(Res.string.dialog_cancel),
+            text = stringResource(Res.string.common_cancel),
             onClick = onDismiss,
             enabled = idle,
             modifier = Modifier.weight(1f)
@@ -352,7 +352,7 @@ private fun ColumnScope.ResultDialogContent(result: FinishedRideResult, onDismis
     DetailRow(stringResource(Res.string.reservation_car), result.carName, labelWidth = DialogLabelWidth)
     DetailRow(stringResource(Res.string.active_ride_ended_at), formatWeekdayDateTime(result.endTime), labelWidth = DialogLabelWidth)
     DetailRow(label = stringResource(Res.string.reservation_status), labelWidth = DialogLabelWidth) {
-        Chip(stringResource(Res.string.my_reservations_status_completed), emphasized = true)
+        Chip(stringResource(Res.string.status_completed), emphasized = true)
     }
     DetailRow(
         label = stringResource(Res.string.active_ride_stat_distance),

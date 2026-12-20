@@ -120,7 +120,7 @@ private fun EditCarForm(
         DriveSection(uiState.form, uiState.errors, onFormChange)
         OtherSection(uiState.form, uiState.errors, onFormChange)
         PrimaryButton(
-            text = stringResource(Res.string.form_save),
+            text = stringResource(Res.string.common_save),
             onClick = onSaveClick,
             enabled = uiState.canSave,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
@@ -300,7 +300,7 @@ private fun LocationRow(
             Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(
-                    Res.string.form_coordinates,
+                    Res.string.coordinates,
                     formatDecimal(location.latitude, 4, "."),
                     formatDecimal(location.longitude, 4, ".")
                 ),

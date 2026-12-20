@@ -120,7 +120,7 @@ private fun RideHistoryCard(ride: RideHistoryItem, onClick: () -> Unit, modifier
         RideInfoLine(AppIcons.DateRange, formatWeekdayDate(ride.start.date))
         RideInfoLine(
             AppIcons.Schedule,
-            stringResource(Res.string.ride_history_time_range, formatTime(ride.start.time), formatTime(ride.end.time))
+            stringResource(Res.string.range, formatTime(ride.start.time), formatTime(ride.end.time))
         )
         RideInfoLine(
             AppIcons.LocationOn,
@@ -169,7 +169,7 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onDismis
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Chip(stringResource(Res.string.my_reservations_status_completed), emphasized = true)
+        Chip(stringResource(Res.string.status_completed), emphasized = true)
     }
     HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
     DetailRow(
@@ -179,7 +179,7 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onDismis
     )
     DetailRow(
         label = stringResource(Res.string.ride_history_time_label),
-        value = stringResource(Res.string.ride_history_time_range, formatTime(ride.start.time), formatTime(ride.end.time)),
+        value = stringResource(Res.string.range, formatTime(ride.start.time), formatTime(ride.end.time)),
         labelWidth = DialogLabelWidth
     )
     DetailRow(

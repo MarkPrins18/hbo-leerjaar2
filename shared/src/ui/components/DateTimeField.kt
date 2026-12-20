@@ -37,8 +37,8 @@ import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.clear_date_time
 import nl.carsharing.app.resources.clear_time
 import nl.carsharing.app.resources.date_time_placeholder
-import nl.carsharing.app.resources.dialog_cancel
-import nl.carsharing.app.resources.dialog_ok
+import nl.carsharing.app.resources.common_cancel
+import nl.carsharing.app.resources.common_ok
 import nl.carsharing.app.resources.select_date_time
 import nl.carsharing.app.resources.select_time
 import nl.carsharing.app.resources.time_placeholder
@@ -224,10 +224,10 @@ private fun DatePickerPopup(
                     }
                 },
                 enabled = state.selectedDateMillis != null
-            ) { Text(stringResource(Res.string.dialog_ok)) }
+            ) { Text(stringResource(Res.string.common_ok)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         }
     ) {
         DatePicker(state = state, colors = pickerColors)
@@ -250,11 +250,11 @@ private fun TimePickerPopup(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = { onConfirm(LocalTime(state.hour, state.minute)) }) {
-                Text(stringResource(Res.string.dialog_ok))
+                Text(stringResource(Res.string.common_ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dialog_cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
         text = {
             TimePicker(

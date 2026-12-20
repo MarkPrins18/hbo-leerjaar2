@@ -40,7 +40,7 @@ class EditCarScreenTest {
         onNode(hasSetTextAction() and hasText(SampleCars.detailsForm.licensePlate)).assertIsDisplayed()
         onNode(hasSetTextAction() and hasText(SampleCars.detailsForm.brand)).assertIsDisplayed()
         onNode(hasSetTextAction() and hasText(SampleCars.detailsForm.model)).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.form_save)).performScrollTo().assertIsNotEnabled()
+        onNodeWithText(getString(Res.string.common_save)).performScrollTo().assertIsNotEnabled()
     }
 
     @Test
@@ -52,7 +52,7 @@ class EditCarScreenTest {
         }
 
         onNode(hasSetTextAction() and hasText(SampleCars.detailsForm.brand)).performTextReplacement("Lexus")
-        onNodeWithText(getString(Res.string.form_save)).performScrollTo().performClick()
+        onNodeWithText(getString(Res.string.common_save)).performScrollTo().performClick()
 
         assertEquals("Lexus", form.brand)
         assertTrue(saved)
@@ -68,7 +68,7 @@ class EditCarScreenTest {
         onNode(hasSetTextAction() and hasText(SampleCars.detailsForm.brand)).performTextClearance()
 
         onNodeWithText(getString(Res.string.form_error_required)).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.form_save)).performScrollTo().assertIsNotEnabled()
+        onNodeWithText(getString(Res.string.common_save)).performScrollTo().assertIsNotEnabled()
     }
 
     @Test

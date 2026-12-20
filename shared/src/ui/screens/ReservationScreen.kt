@@ -173,7 +173,7 @@ private fun ColumnScope.ConfirmationDialogContent(
     DetailRow(stringResource(Res.string.reservation_to), DateTimeFormat.format(confirmation.end), labelWidth = DialogLabelWidth)
     DetailRow(label = stringResource(Res.string.reservation_status), labelWidth = DialogLabelWidth) {
         Chip(
-            text = stringResource(Res.string.reservation_status_confirmed),
+            text = stringResource(Res.string.status_confirmed),
             containerColor = appColors.success,
             contentColor = appColors.onSuccess
         )

@@ -179,7 +179,7 @@ private fun ActiveRideCard(ride: MyActiveRide, onViewClick: () -> Unit, modifier
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
-            Chip(stringResource(Res.string.my_reservations_status_active), emphasized = true)
+            Chip(stringResource(Res.string.status_active), emphasized = true)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -281,10 +281,10 @@ private fun ReservationStatusChip(status: MyReservationStatus, modifier: Modifie
     val colors = LocalAppColors.current
     val text = stringResource(
         when (status) {
-            MyReservationStatus.Pending -> Res.string.my_reservations_status_pending
-            MyReservationStatus.Confirmed -> Res.string.my_reservations_status_confirmed
-            MyReservationStatus.Cancelled -> Res.string.my_reservations_status_cancelled
-            MyReservationStatus.Completed -> Res.string.my_reservations_status_completed
+            MyReservationStatus.Pending -> Res.string.status_pending
+            MyReservationStatus.Confirmed -> Res.string.status_confirmed
+            MyReservationStatus.Cancelled -> Res.string.status_cancelled
+            MyReservationStatus.Completed -> Res.string.status_completed
         }
     )
 

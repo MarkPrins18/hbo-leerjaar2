@@ -319,7 +319,7 @@ private fun ColumnScope.DeleteCarDialogContent(
     SubmitFeedback(status)
     val idle = status != SubmitStatus.Loading
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss, Modifier.weight(1f), enabled = idle)
+        SecondaryButton(stringResource(Res.string.common_cancel), onDismiss, Modifier.weight(1f), enabled = idle)
         SecondaryButton(stringResource(Res.string.my_cars_delete), onConfirm, Modifier.weight(1f), icon = AppIcons.Delete, enabled = idle)
     }
 }

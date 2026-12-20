@@ -286,10 +286,10 @@ private fun ColumnScope.LocationOffContent(canOpenSettings: Boolean, onDismiss: 
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         if (canOpenSettings) {
-            SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss, Modifier.weight(1f))
+            SecondaryButton(stringResource(Res.string.common_cancel), onDismiss, Modifier.weight(1f))
             PrimaryButton(stringResource(Res.string.home_location_settings), onOpenSettingsClick, Modifier.weight(1f))
         } else {
-            PrimaryButton(stringResource(Res.string.dialog_ok), onDismiss, Modifier.weight(1f))
+            PrimaryButton(stringResource(Res.string.common_ok), onDismiss, Modifier.weight(1f))
         }
     }
 }
@@ -453,7 +453,7 @@ private fun LastSearchRow(
             ?.let { stringResource(Res.string.distance_km, it) },
         lastSearch.startTime?.let { start ->
             lastSearch.endTime?.let { end ->
-                stringResource(Res.string.home_last_search_period, ShortDateTimeFormat.format(start), ShortDateTimeFormat.format(end))
+                stringResource(Res.string.range, ShortDateTimeFormat.format(start), ShortDateTimeFormat.format(end))
             }
         }
     ).joinToString(", ").ifEmpty { stringResource(Res.string.home_last_search_no_filters) }
