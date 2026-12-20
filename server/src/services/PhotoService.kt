@@ -35,4 +35,10 @@ class PhotoService(
     suspend fun getPhotoData(photoId: Int): ByteArray =
         photoRepository.getFileName(photoId)?.let(photoStorage::read)
             ?: throw ResourceNotFoundException("Foto", photoId)
+
+    suspend fun getCoverPhotoData(carId: Int): ByteArray {
+        val cover = photoRepository.getPhotosByCarId(carId).firstOrNull()
+            ?: throw ResourceNotFoundException("Deze auto heeft geen foto's")
+        return getPhotoData(cover.id)
+    }
 }
