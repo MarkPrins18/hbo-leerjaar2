@@ -56,7 +56,7 @@ fun EditCarScreen(
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
         // TODO backend: pick a photo and upload it with POST /cars/{id}/photos
-        onAddPhoto = { },
+        onAddPhotoClick = { },
         onSetLocationClick = {
             deviceLocation.requestPermission()
             viewModel.onSetLocation(deviceLocation.position)
@@ -75,7 +75,7 @@ fun EditCarContent(
     onFormChange: (CarDetailsForm) -> Unit,
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
-    onAddPhoto: () -> Unit,
+    onAddPhotoClick: () -> Unit,
     onSetLocationClick: () -> Unit,
     onSaveClick: () -> Unit,
     onRetry: () -> Unit,
@@ -89,7 +89,7 @@ fun EditCarContent(
             EditCarUiState.Loading -> LoadingIndicator(bodyModifier)
             is EditCarUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             is EditCarUiState.Success ->
-                EditCarForm(uiState, onFormChange, currentPhoto, onPhotoChange, onAddPhoto, onSetLocationClick, onSaveClick, bodyModifier)
+                EditCarForm(uiState, onFormChange, currentPhoto, onPhotoChange, onAddPhotoClick, onSetLocationClick, onSaveClick, bodyModifier)
         }
     }
 }
@@ -100,7 +100,7 @@ private fun EditCarForm(
     onFormChange: (CarDetailsForm) -> Unit,
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
-    onAddPhoto: () -> Unit,
+    onAddPhotoClick: () -> Unit,
     onSetLocationClick: () -> Unit,
     onSaveClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -113,7 +113,7 @@ private fun EditCarForm(
     ) {
         val photoModifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
         PhotoCarousel(uiState.photoCount, currentPhoto, onPhotoChange, photoModifier)
-        AddPhotoTile(onAddPhoto, photoModifier.fillMaxWidth())
+        AddPhotoTile(onAddPhotoClick, photoModifier.fillMaxWidth())
         LocationRow(uiState.location, uiState.locationStatus, onSetLocationClick)
         SubmitFeedback(uiState.locationStatus)
         CarSection(uiState.form, uiState.errors, onFormChange)
@@ -325,7 +325,7 @@ internal fun EditCarPreviewSingle(uiState: EditCarUiState = previewSuccess(), mo
         onFormChange = { },
         currentPhoto = 0,
         onPhotoChange = { },
-        onAddPhoto = { },
+        onAddPhotoClick = { },
         onSetLocationClick = { },
         onSaveClick = { },
         onRetry = { },
