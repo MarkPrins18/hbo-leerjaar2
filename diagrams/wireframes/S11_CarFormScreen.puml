@@ -106,12 +106,12 @@ $phones_end()
 legend bottom
   Backendfuncties:
   * carImportService.importCar — POST /cars/import (#3) — [Controleren bij RDW]: haalt de auto op bij de RDW en maakt hem direct aan
-    CarDto: kenteken + verplicht per aandrijving tankCapacityL en automaticTransmission (brandstof), batteryCapacityKWh (elektrisch)
+    CarImportRequest: kenteken + verplicht per aandrijving tankCapacityL en automaticTransmission (brandstof), batteryCapacityKWh (elektrisch)
     of tankCapacityKgH2 (waterstof); optioneel trim, consumptionCombined, roadTaxPerQuarter
     afgekeurd: kenteken al geregistreerd (409), niet gevonden of niet-ondersteunde brandstof bij de RDW (422), ongeldig kenteken (400)
   * carService.getCarByLicensePlate — GET /cars/license-plate/{licensePlate} (#3) — zoekt in de eigen database, niet bij de RDW;
     optionele voorcontrole "al geregistreerd"
-  * carService.updateCar — PATCH /cars/{id} (#3) — [Opslaan] met CarChangeDto, alleen gewijzigde velden; daarna S10
+  * carService.updateCar — PATCH /cars/{id} (#3) — [Opslaan] met CarChangeRequest, alleen gewijzigde velden; daarna S10
   * locationService.setLocation — PUT /cars/{id}/location (#3) — [Auto staat hier]: latitude/longitude van de GPS van de telefoon
   * photoService.uploadPhoto — POST /cars/{id}/photos (#4) — "+" tegel, multipart veld "photo", max 5 MB
   * photoService.getPhotos — GET /cars/{id}/photos (#4) en photoService.getPhotoData — GET /photos/{id} (#4)

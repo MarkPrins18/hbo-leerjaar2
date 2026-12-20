@@ -43,7 +43,7 @@ legend bottom
   * rideService.getActiveRide — GET /rides/active (#13)
   * carService.getCarById — GET /cars/{id} (#4) — merk en model per reservering (Reservation heeft alleen carId)
   * photoService.getPhotos — GET /cars/{id}/photos (#4) — eerste foto als thumbnail
-  * locationService.getMapsUrl — GET /cars/{carId}/maps (#10)
+  * locationService.getMapsUrl — GET /cars/{id}/maps (#10)
   * reservationService.cancelReservation — PATCH /reservations/{id}/cancel (#9) — alleen vóór de starttijd
   * rideService.startRide — POST /reservations/{id}/rides (#11) — alleen bij CONFIRMED en binnen de periode, daarna S07
   status-chip: ReservationStatus (PENDING, CONFIRMED, CANCELLED, COMPLETED)

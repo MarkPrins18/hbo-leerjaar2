@@ -17,7 +17,7 @@ end note
 
 app -> rt : GET /users/me
 rt -> svc : UserService.getUserResponse(userId)
-svc -> repo : UserRepository.findById(userId)
+svc -> repo : UserRepository.getUserById(userId)
 repo -> db : SELECT FROM users WHERE id
 db --> repo : 0 of 1 rij
 repo --> svc : User?
@@ -70,12 +70,12 @@ repo -> db : SELECT ride JOIN reservation\nWHERE user_id AND status = IN_PROGRES
 db --> repo : 0 of 1 rij
 repo --> svc : Ride?
 
-svc --> rt : Ride?
-
 alt lopende rit
+    svc --> rt : Ride
     rt --> app : 200 OK + Ride
 else flow 4a [geen lopende rit]
-    rt --> app : 204 No Content (geen body)
+    svc --> rt : ResourceNotFoundException
+    rt --> app : 404 Not Found (app: null)
 end
 app --> g : toont profiel met saldo, auto's,\nreserveringen, ritten en lopende rit
 

@@ -328,7 +328,7 @@ Status backend op basis van een snelle blik in de code (19-11-2026).
 | 4 | Verbruikskosten per km | ✅ `GET /cars/{id}/fuel-cost` (`FuelCost`) | scherm eigenaar |
 | 5 | Filteren op afstand/tarief | ✅ `CarFilter` (afstand + prijs) | lijst + **kaart** |
 | 5 | Tijdsblok reserveren | ✅ `ReservationRouting` met vrije `startTime`/`endTime` (`Instant`) + annuleren. ❓ Casus zegt "dagdeel" en "beschikbaar tijdsblok": wij gebruiken vrije tijden i.p.v. vaste dagdelen, en een endpoint dat beschikbare blokken teruggeeft heb ik niet gezien. Bewuste keuze? → motiveren in het ontwikkeldocument. | tijdsblok kiezen |
-| 6 | (Loop)route naar de auto | ✅ `GET /cars/{carId}/maps` geeft een maps-URL terug (`LocationService`) | **sensor: GPS** (huidige locatie) |
+| 6 | (Loop)route naar de auto | ✅ `GET /cars/{id}/maps` geeft een maps-URL terug (`LocationService`) | **sensor: GPS** (huidige locatie) |
 | 7 | Rit + rijgedrag + bonuspunten | ✅ `POST /reservations/{id}/rides`, `PATCH /rides/{id}/finish` met `distanceM`, `avgAcceleration`, `avgDeceleration`; `BonusPoints` | **sensor: accelerometer** (+ GPS voor afstand) |
 
 **Conclusie:** de backend dekt de casus vrijwel volledig. De app heeft met camera, GPS en accelerometer ruim de vereiste 2 sensoren. Enige afwijking om te verantwoorden: reserveren met vrije tijden in plaats van dagdelen, en zonder overzicht van beschikbare tijdsblokken.

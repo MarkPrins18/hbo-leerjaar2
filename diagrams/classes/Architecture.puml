@@ -34,7 +34,7 @@ package "contracts" #E8E0F5 {
     class SharedRequests <<file>> {
         contracts.requests
         --
-        CarDto, CarChangeDto
+        CarImportRequest, CarChangeRequest
         RentalTermsRequest, RideFinishRequest
         LoginRequest, RegisterRequest
         ReservationRequest, LocationRequest
@@ -87,10 +87,10 @@ package "routes" #DCEBFA {
         GET /cars/{id}/rental-terms
         <&lock-locked> PUT /cars/{id}/rental-terms
     }
-    class MapRouting <<file>> {
-        +mapRoutes(locationService)
+    class LocationRouting <<file>> {
+        +locationRoutes(locationService)
         --
-        <&lock-locked> GET /cars/{carId}/maps
+        <&lock-locked> GET /cars/{id}/maps
         <&lock-locked> PUT /cars/{id}/location
     }
     class ReservationRouting <<file>> {
@@ -111,7 +111,6 @@ package "routes" #DCEBFA {
     class UserRouting <<file>> {
         +userRoutes(userService, authService)
         --
-        GET /users
         POST /users/register
         POST /users/login
         <&lock-locked> GET /users/me
@@ -134,7 +133,7 @@ package "services" #DDF2DD {
         +deleteCar(carId, userId)
     }
     class CarImportService <<service>> {
-        +importCar(request, userId): Car
+        +importCar(userId, request): Car
     }
     class CarCostService <<service>> {
         +fillMissingCostData(carId, userId): Car
@@ -152,18 +151,17 @@ package "services" #DDF2DD {
     class ReservationService <<service>> {
         +createReservation(userId, request): Reservation
         +getReservationsForUser(userId): List<Reservation>
-        +cancelReservation(id, userId): Reservation
+        +cancelReservation(reservationId, userId): Reservation
     }
     class RideService <<service>> {
         +startRide(reservationId, userId): Ride
-        +getActiveRide(userId): Ride?
+        +getActiveRide(userId): Ride
         +getRides(userId): List<Ride>
         +finishRide(rideId, userId, request): Ride
     }
     class UserService <<service>> {
         +register(request): UserResponse
         +getUserResponse(userId): UserResponse
-        +getAllUserResponses(): List<UserResponse>
     }
     together {
         class AuthService <<service>> {
@@ -250,14 +248,13 @@ package "repositories" #FFF1D6 {
         +getRidesByUserId(userId): List<Ride>
         +getTotalBonusPointsByUserId(userId): Int
 
-        +finishRide(id, endTime, request, bonusPoints): Ride?
+        +finishRide(rideId, endTime, request, bonusPoints): Ride?
     }
     interface UserRepository {
-        +findByEmail(email): User?
-        +findById(userId): User?
-        +findAll(): List<User>
+        +getUserByEmail(email): User?
+        +getUserById(userId): User?
         +userExists(userId): Boolean
-        +create(email, passwordHash): User
+        +createUser(email, passwordHash): User
     }
 
     note "Elke interface wordt geïmplementeerd door\n<b>Exposed<Naam>Repository</b> (Exposed + H2)" as ExposedNote
@@ -268,7 +265,7 @@ CarRouting --> CarImportService
 CarRouting --> CarCostService
 PhotoRouting --> PhotoService
 RentalTermsRouting --> RentalTermsService
-MapRouting --> LocationService
+LocationRouting --> LocationService
 ReservationRouting --> ReservationService
 RideRouting --> RideService
 UserRouting --> UserService
@@ -324,7 +321,7 @@ RentalTermsService ..> SharedRequests
 LocationService ..> SharedModels
 LocationService ..> SharedRequests
 LocationService ..> SharedResponses
-MapRouting ..> SharedRequests
+LocationRouting ..> SharedRequests
 
 ReservationService ..> SharedModels
 ReservationService ..> SharedRequests

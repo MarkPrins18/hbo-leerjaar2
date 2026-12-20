@@ -27,8 +27,8 @@ Begin bij de laagste laag waar het gedrag zit. Test een regel niet opnieuw in ee
 - Controleer het type exception uit `services/Exception.kt`, niet de foutmelding.
 
 ## Laag 2: services met fakes
-- Repositories zijn interfaces: schrijf een `Fake...Repository` in het testbestand die data in het geheugen houdt.
-- Implementeer alleen de methodes die de test gebruikt; de rest is `TODO()`, zodat onverwacht gebruik direct faalt.
+- Repositories zijn interfaces. Voor `CarRepository` en `UserRepository` is er één gedeelde fake in `server/test/InMemoryRepositories.kt`: `InMemoryCarRepository(vararg cars, inUseCarIds)` en `InMemoryUserRepository(vararg users)`, volledig in het geheugen (slides-p1 les 3: repository-interface + `InMemoryRepository`). Gebruik die; schrijf er geen eigen fake voor. Mist er gedrag (bv. een veld in `updateCar`), breid de gedeelde fake uit.
+- Andere repositories: een `Fake...Repository` in het testbestand die data in het geheugen houdt. Implementeer alleen de methodes die de test gebruikt; de rest is `TODO()`, zodat onverwacht gebruik direct faalt.
 - Foutpaden simuleer je met een vlag in de fake, bijvoorbeeld `FakePhotoRepository(failOnCreate = true)`.
 - `PhotoStorage` is een class: geef hem een unieke tijdelijke map (`Path(SystemTemporaryDirectory, "...-${Uuid.random()}")`) en ruim op in `@AfterTest`.
 - `suspend`-functies: test-body in `runBlocking { }`. Eindigt de body op `assertFailsWith`, sluit dan af met `Unit` (JUnit verwacht een `void`-methode).

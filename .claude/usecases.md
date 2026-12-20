@@ -146,7 +146,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
   1. De app laadt de lopende rit, de reservering en de auto.
   2. Het scherm toont snelheid, rijtijd, totale tijd, afstand en gem. snelheid.
   3. Het scherm toont de auto, de starttijd en het einde van de reservering.
-- **Foutscenario:** er is geen lopende rit (204): "Je hebt geen lopende rit".
+- **Foutscenario:** er is geen lopende rit (404): "Je hebt geen lopende rit".
 - **Nacondities:** geen wijziging.
 
 ## Rit afronden
@@ -262,13 +262,13 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Alternatief en fout:**
   - Geen reserveringen en geen rit: Empty, "Nog geen reserveringen".
   - Wel een rit, geen reserveringen: gewoon Success.
-  - 204 op `/rides/active`: geen lopende rit (geen fout).
+  - 404 op `/rides/active`: geen lopende rit (geen fout).
   - Laadfout: Error met "Opnieuw proberen" (standaardmeldingen).
   - Een auto die niet laadt geeft een lege naam (scherm toont "Onbekende auto"), geen Error voor het hele scherm.
 - **Post:** geen wijziging.
-- **API:** `GET /reservations` → `List<Reservation>`; `GET /rides/active` → 200 `Ride` of 204; `GET /cars/{id}` → `Car`. De eerste twee vereisen een token. Sequentiediagram: `diagrams/sequence/MyOverview.puml`.
+- **API:** `GET /reservations` → `List<Reservation>`; `GET /rides/active` → 200 `Ride` of 404; `GET /cars/{id}` → `Car`. De eerste twee vereisen een token. Sequentiediagram: `diagrams/sequence/MyOverview.puml`.
 - **Businessregels:** alleen eigen reserveringen; statussen PENDING, CONFIRMED, CANCELLED, COMPLETED; de server sorteert op starttijd.
-- **Tests:** `MyReservationsViewModelTest`, `MapperTest`; server `ReservationTest` (eigen lijst, lege lijst, 401), `RideTest` (actieve rit 200/204/401).
+- **Tests:** `MyReservationsViewModelTest`, `MapperTest`; server `ReservationTest` (eigen lijst, lege lijst, 401), `RideTest` (actieve rit 200/404/401).
 
 ## Bijlage: Reservering annuleren
 
@@ -323,13 +323,13 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
   1. De app laadt `GET /rides/active`, daarna `GET /reservations` (reservering van de rit) en `GET /cars/{carId}`.
   2. Het scherm toont snelheidsmeter, rijtijd, totale tijd, afstand, gem. snelheid (uit `RideTracker.stats`), een kaart met auto, kenteken, starttijd en einde van de reservering, en "Rit afronden".
 - **Alternatief en fout:**
-  - 204: `NoActiveRide`, "Je hebt geen lopende rit".
+  - 404: `NoActiveRide`, "Je hebt geen lopende rit".
   - Reservering niet gevonden: "De reservering van deze rit is niet gevonden."
   - Andere laadfouten: standaardmeldingen met "Opnieuw proberen".
 - **Post:** geen.
-- **API:** `GET /rides/active` (token; 200 `Ride` of 204), `GET /reservations` (token), `GET /cars/{id}`. Sequentiediagram: `diagrams/sequence/MyOverview.puml`.
+- **API:** `GET /rides/active` (token; 200 `Ride` of 404), `GET /reservations` (token), `GET /cars/{id}`. Sequentiediagram: `diagrams/sequence/MyOverview.puml`.
 - **Businessregels:** de server levert alleen de IN_PROGRESS-rit van de ingelogde gebruiker.
-- **Tests:** `ActiveRideViewModelTest`; server `RideTest` (200/204/401).
+- **Tests:** `ActiveRideViewModelTest`; server `RideTest` (200/404/401).
 
 ## Bijlage: Rit afronden
 
@@ -353,7 +353,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 | Ongeldige waarden of coördinaten, andere gebruiker, onbekende rit | 400, 403, 404 | "Rit afronden is mislukt, probeer het opnieuw." |
 | 401, netwerkfout | 401 | Standaardmeldingen |
 
-- **Post:** rit COMPLETED met `bonusPoints`; reservering COMPLETED (niet meer te starten of annuleren); auto op de parkeerlocatie; `GET /rides/active` geeft 204.
+- **Post:** rit COMPLETED met `bonusPoints`; reservering COMPLETED (niet meer te starten of annuleren); auto op de parkeerlocatie; `GET /rides/active` geeft 404.
 - **API:** `PATCH /rides/{id}/finish` (token), body `RideFinishRequest` → 200 `Ride` (endTime, status, distanceM, bonusPoints). Sequentiediagram: `diagrams/sequence/FinishRide.puml`.
 - **Businessregels:**
   - Bonuspunten = volle kilometers, alleen bij een rustige rit (gem. acceleratie < 2,78 m/s² én gem. vertraging < 3,43 m/s²); anders 0.
@@ -397,7 +397,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 
 - **Scherm:** S06 en S07 (knop "Route" in het wireframe).
 - **Doel:** navigatie naar de auto in Google Maps.
-- **Status:** niet werkend. `onRoute` is `null` in `shared/src/App.kt` (TODO), dus de knop wordt niet getoond. De app roept `GET /cars/{carId}/maps` niet aan, hoewel de backend dat endpoint heeft. Niet in het filmpje opnemen.
+- **Status:** niet werkend. `onRoute` is `null` in `shared/src/App.kt` (TODO), dus de knop wordt niet getoond. De app roept `GET /cars/{id}/maps` niet aan, hoewel de backend dat endpoint heeft. Niet in het filmpje opnemen.
 - **Tests:** geen.
 
 ---

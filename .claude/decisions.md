@@ -20,7 +20,7 @@ Bewuste keuzes. Alleen wijzigen op basis van instructies.
 **Bonuspunten:** Het saldo staat in `users.bonus_points` en gaat omhoog in de transactie die de rit afrondt (`finishRide`); het wordt niet live opgeteld uit de ritten. Zo blijft het saldo van de huurder staan als de auto met zijn afgeronde ritten wordt verwijderd. De seeddata in `users.sql` moet daarom gelijk blijven aan de som van de afgeronde ritten in `ride.sql`.
 
 ## Auto's en posities openbaar, routelink alleen na inloggen
-**Keuze:** `GET /cars`, `GET /cars/{id}` en `GET /cars/map` (alle auto's met positie en prijs) werken zonder inloggen. `GET /cars/{carId}/maps` (Google Maps-routelink naar de auto) vereist inloggen, maar controleert niet op eigenaar of reservering.
+**Keuze:** `GET /cars`, `GET /cars/{id}` en `GET /cars/map` (alle auto's met positie en prijs) werken zonder inloggen. `GET /cars/{id}/maps` (Google Maps-routelink naar de auto) vereist inloggen, maar controleert niet op eigenaar of reservering.
 **Waarom:** Teambesluit: een bezoeker moet zonder account kunnen zien welke auto's er zijn en waar ze staan. De routelink is pas nodig als je gaat huren, dus daarvoor log je in. Een eigenaar- of reserveringscheck op de routelink beschermt niets, want de positie is via `GET /cars/map` toch al openbaar.
 
 ## API-contract in een aparte `contracts`-module

@@ -20,7 +20,7 @@ group flow 4a [ongeldig e-mailadres of zwak wachtwoord]
 end
 
 svc -> svc : email.trim().lowercase()
-svc -> repo : findByEmail(email)
+svc -> repo : getUserByEmail(email)
 repo -> db : SELECT FROM users WHERE email
 db --> repo : 0 of 1 rij
 repo --> svc : User?
@@ -32,7 +32,7 @@ group flow 5a [e-mailadres bestaat al]
 end
 
 svc -> svc : BCrypt.hashpw(password, gensalt())
-svc -> repo : create(email, passwordHash)
+svc -> repo : createUser(email, passwordHash)
 repo -> db : INSERT INTO users
 db --> repo : id
 repo --> svc : User
