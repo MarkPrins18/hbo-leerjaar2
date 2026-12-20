@@ -597,7 +597,7 @@ startKoin {
 De demo is Android-only; hoe deze stijl in KMP (iOS) gestart wordt, staat er niet in.
 
 ### Coil 3 – afbeeldingen laden
-Bron: `KMP-App-Template` @ 738b102 (branch `kotlin-toolchain`). **Projectkeuze: Coil nu nog niet toevoegen, komt later.**
+Bron: `KMP-App-Template` @ 738b102 (branch `kotlin-toolchain`). **Projectkeuze: toegevoegd op 2026-12-20 (versie 3.7.0, Kotlin 2.5.0); gebruik: `slides-p2.md` → Les 11 *Aanvulling*.**
 
 **Dependencies** (`libs.versions.toml`, alleen de Coil-regels):
 ```toml

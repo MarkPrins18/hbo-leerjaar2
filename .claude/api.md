@@ -14,9 +14,10 @@ Bronnen: slides-p2 les 11 (dia 4, 6, 9, 14); Ktor-docs *Response validation* (`e
 | `ui/models/` | Mapping DTO (`contracts`) ↔ UI-model (slides-p2 les 11 *Aanvulling*). |
 
 - **Base URL:** `DEFAULT_BASE_URL` in `ApiClient.kt` (nu `localhost:8080` via `adb reverse`, zie `device-testing.md`). Paden in repositories zonder `/` vooraan: `client.get("cars/mine")`.
+- **Foto's (Coil):** `AsyncImage`/`SubcomposeAsyncImage` laden met een eigen `HttpClient` van Coil (`coil-network-ktor3`), dus zonder token en zonder onze timeouts. Daarom zijn de foto-URL's publiek: `serverUrl(Photo.url)` en `coverUrl(carId)` (`GET /cars/{id}/cover`, eerste foto; 404 = placeholder) in `ApiClient.kt`. Lijsten tonen de cover (`PhotoListRow(carId, …)`, geen request per item in de ViewModel), de carrousel de lijst uit `GET /cars/{id}/photos`.
 - **Token:** `defaultRequest` zet bij elke request het actuele token uit `Session` als `Authorization: Bearer`. Een repository doet niets met tokens en krijgt geen `Session`.
 - **Verlopen token (401):** het JWT verloopt na 60 min (`server/resources/application.yaml`). Geeft de server 401 op een request dat het *huidige* token meestuurde, dan wist de client `Session` (`HttpResponseValidator { handleResponseExceptionWithRequest { … } }` in `createApiClient`; de exception wordt daarna gewoon gegooid). `App.kt` reageert al op `token == null` (`LaunchedEffect(loggedIn)`): de ingelogde stacks gaan leeg en de gebruiker staat op Zoeken; het scherm toont kort `error_unauthorized`. Waarom alleen bij het huidige token: login stuurt geen token (401 = verkeerd wachtwoord, blijft gewoon een fout op het loginscherm) en een oud request mag een nieuwe sessie niet beëindigen. Een ViewModel of repository doet niets met 401.
-- **Timeouts:** `HttpTimeout` met vaste waarden, omdat de engines verschillen (OkHttp leest standaard 10 s, Darwin wacht 60 s). Standaard: verbinden 10 s, socket en hele request 20 s. Endpoints waarbij de server eerst een externe dienst aanroept (RDW, Gemini) krijgen `externalServiceTimeout()` (90 s, socket én request): de server wacht tot 60 s per aanroep en antwoordt dan zelf 502; dat antwoord moet nog aankomen. Waarden staan als constanten in `ApiClient.kt`. Nieuw traag endpoint (bv. foto-upload): eigen `timeout { }` in die repository-functie, niet de standaard verhogen.
+- **Timeouts:** `HttpTimeout` met vaste waarden, omdat de engines verschillen (OkHttp leest standaard 10 s, Darwin wacht 60 s). Standaard: verbinden 10 s, socket en hele request 20 s. Endpoints waarbij de server eerst een externe dienst aanroept (RDW, Gemini) krijgen `externalServiceTimeout()` (90 s, socket én request): de server wacht tot 60 s per aanroep en antwoordt dan zelf 502; dat antwoord moet nog aankomen. Waarden staan als constanten in `ApiClient.kt`. Nieuw traag endpoint: eigen `timeout { }` in die repository-functie, niet de standaard verhogen. Foto-upload: `uploadTimeout()` (60 s, socket én request).
 
 ## 2. Repository
 ```kotlin
@@ -48,7 +49,7 @@ class CarRepository(private val client: HttpClient) {
 - Car-mappers staan samen in `ui/models/CarMappers.kt` (één plek, gedeelde private helpers als `Car.energyType`; `Car.name` (merk + model) is publiek, ook voor schermtitels):
   | Mapper | Bijzonder |
   |---|---|
-  | `Car.toCarDetail()` | `photoCount = 0` tot de foto-endpoints gebruikt worden (TODO) |
+  | `Car.toCarDetail(photos)` | `photoUrls` = absolute URL's van `GET /cars/{id}/photos` (`Photo.toPhotoUrl()`); zonder `photos` leeg (bv. `/cars/mine`: daar laadt `MyCarsViewModel.onCarOpened` ze pas als het venster opent) |
   | `RentalTerms.toRentalTermsDetail()` | geen `returnLocation` = inleveren op het ophaaladres |
   | `MyCarResponse.toMyCarItem()` | auto + voorwaarden (of `null`) |
   | `CarMapResponse.toCarListItem(fromLatitude, fromLongitude)` | `null` zonder prijs (geen voorwaarden) of zonder locatie; afstand met `distanceKm()` (`ui/util/Distance.kt`). Gebruik `mapNotNull` |
@@ -118,6 +119,8 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 | `importCar(CarDto)` | `POST /cars/import` | ja | `externalServiceTimeout()` (RDW). 400 = geen Nederlands kenteken of een veld buiten de grenzen (`CarDto.validate()`; app: `car_import_error_invalid`), 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
 | `updateCar(id, CarChangeDto)` | `PATCH /cars/{id}` | eigenaar | 409 = kenteken bestaat al |
 | `updateLocation(id, lat, lon)` | `PUT /cars/{id}/location` | eigenaar | |
+| `photos(id)` | `GET /cars/{id}/photos` | nee | `List<Photo>`; `url` is een serverpad (`/photos/{id}`) |
+| `uploadPhoto(id, jpeg)` | `POST /cars/{id}/photos` | eigenaar | `submitFormWithBinaryData`, veld `photo`, `image/jpeg`; `uploadTimeout()`. 413 = groter dan 5 MB (`car_photo_error_too_large`), 415 = geen JPEG (`car_photo_error_type`). De JPEG komt van `PlatformSettings.rememberTakePhoto` |
 | `tco(id, annualKm)` | `GET /cars/{id}/tco` | eigenaar | `externalServiceTimeout()` (Gemini); zonder `annualKm` de serverdefault; 502 = Gemini faalt, 422 = verbruik/wegenbelasting nog onbekend (`cost_error_estimate_failed`) |
 | `fuelCost(id, distanceKm)` | `GET /cars/{id}/fuel-cost` | eigenaar | als bij `tco` |
 
