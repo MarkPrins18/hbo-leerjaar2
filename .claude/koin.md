@@ -102,8 +102,8 @@ val coreModule = module {
 **Repository** (`api/AuthRepository.kt`): gewone klasse, krijgt de `HttpClient` via de constructor.
 ```kotlin
 class AuthRepository(private val client: HttpClient) {
-    suspend fun login(email: String, password: String): String   // JWT
-    suspend fun register(email: String, password: String): UserResponse
+    suspend fun login(request: LoginRequest): String   // JWT
+    suspend fun register(request: RegisterRequest): UserResponse
 }
 ```
 Niet-2xx → Ktor-`ResponseException` (`expectSuccess` in de client); de ViewModel krijgt de fouttekst via `submit()`/`Loader.load()` (`api.md`).
@@ -147,7 +147,7 @@ fun LoginScreen(
             viewModel.onNavigated()
         }
     }
-    LoginContent(uiState = uiState, onLogin = viewModel::onLogin, /* … */ modifier = modifier)
+    LoginContent(uiState = uiState, onLoginClick = viewModel::onLogin, /* … */ modifier = modifier)
 }
 ```
 - `App.kt` roept alleen `LoginScreen(onLoggedIn = …, onRegisterClick = …)` aan; `RegisterScreen` werkt hetzelfde (`onRegistered`).

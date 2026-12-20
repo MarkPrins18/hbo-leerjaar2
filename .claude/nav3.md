@@ -45,6 +45,7 @@ Login bovenop de stack met een doel-route (`Login(redirect)`, na inloggen Login 
 
 ## Schermen
 - Schermen kennen de back stack niet: ze krijgen callbacks (`onBack`, `onTabClick`, `onCarClick`, …) die `App.kt` invult.
+- **Namen van callbacks** (projectkeuze; slides les 9 dia 18 geven geen vaste regel): een tik op een bepaalde knop, rij of icoon = `on<X>Click` (`onAddCarClick`, `onSaveClick`, `onRouteClick`), ook in `Content` en componenten. Vaste namen zoals Material: `onClick` (component met één actie), `onBack`, `onRetry` (`LoadError`), en in dialogen `onConfirm` + `onDismiss` (sluiten, annuleren, buiten tikken). Invoer = `on<X>Change`; gevolg na succes (navigeren) in de verleden tijd: `onSaved`, `onLoggedIn`, `onCarCreated`, `onRideStarted`. ViewModel-functies houden een werkwoord zonder `Click` (`onSaveClick = viewModel::onSave`).
 - Bottom bar en titelbalk via `ScreenScaffold(title, selectedTab, onTabClick, onBack = …)` uit `ui/components/ScreenScaffold.kt`; het scherm geeft zelf zijn `selectedTab` op.
 - Route-argumenten (bv. `carId`) gaan als parameter naar het scherm.
 - Terug na opslaan (`onSaved = goBack`) laadt het vorige scherm niet opnieuw: zijn ViewModel leeft door. Verversen gaat via `CarRepository.carChanges` (`uistate.md` sectie 4), niet via navigatie-callbacks of resultaten tussen schermen.

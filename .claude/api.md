@@ -33,11 +33,14 @@ class CarRepository(private val client: HttpClient) {
     }
 }
 ```
+- **Naamgeving:** werkwoord + zelfstandig naamwoord, zoals de server-services: `get<X>` (lezen: `getCar`, `getMyCars`, `getAccount`, `getMyReservations`, `getActiveRide`), `search<X>`, `create<X>`/`import<X>`, `update<X>`/`save<X>`, `delete<X>`/`cancel<X>`, `start<X>`/`finish<X>`. Uitzondering: `login`/`register` (`AuthRepository`).
+- **Body = request-DTO uit `contracts`:** de functie krijgt het request (`importCar(request: CarImportRequest)`, `updateLocation(carId, request: LocationRequest)`, `login(request: LoginRequest)`); de ViewModel of een mapper in `ui/models/` maakt het, de repository bouwt geen DTO uit losse velden. Alleen query-parameters gaan als losse argumenten (`searchCars`, `getTco`).
+- **`contentType(ContentType.Application.Json)` per request met een body**, zoals slides-p2 les 11 dia 6 (`TaskApi`: `defaultRequest` alleen voor host/poort, `contentType` + `setBody` in `put`/`post`). Niet naar `defaultRequest` verplaatsen.
 - Gewone klasse, alleen `HttpClient` in de constructor, geen interface; registreren met `singleOf(::XRepository)` in de feature-module (`koin.md`).
 - Alleen `suspend`-functies, één per endpoint. Uitzondering: `CarRepository.carChanges`, het signaal na een schrijfactie op een auto, zodat schermen verderop in een stack opnieuw laden (`uistate.md` sectie 4, *Verversen na een wijziging*). Elke nieuwe schrijffunctie op auto-data roept `carChanges.emit(carId)` aan na de gelukte request. Geeft **`contracts`-DTO's** terug (`Car`, `TcoResponse`, …), geen UI-modellen en geen `Result`/`ApiOperation`.
-- Fout = exception (niet afvangen in de repository). Uitzondering: "geen data" geeft de server altijd als 404 (slides-p1 les 2, REST-tabel: GET item 200/404), en de repository maakt daar `null` van (`rentalTerms`, `RideRepository.getActiveRide`):
+- Fout = exception (niet afvangen in de repository). Uitzondering: "geen data" geeft de server altijd als 404 (slides-p1 les 2, REST-tabel: GET item 200/404), en de repository maakt daar `null` van (`getRentalTerms`, `RideRepository.getActiveRide`):
   ```kotlin
-  suspend fun rentalTerms(carId: Int): RentalTerms? = try {
+  suspend fun getRentalTerms(carId: Int): RentalTerms? = try {
       client.get("cars/$carId/rental-terms").body()
   } catch (e: ClientRequestException) {
       if (e.response.status == HttpStatusCode.NotFound) null else throw e
@@ -97,7 +100,7 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 }
 ```
 - Tekst toevoegen: nieuwe key `<feature>_error_<wat>` in `values/strings.xml` én `values-en/strings.xml`. Dezelfde betekenis in meer schermen = één key (`car_error_plate_exists` bij importeren én bewerken).
-- Geen eigen `when (status)` of try/catch in de ViewModel; geen generieke tekst (401/403/404/netwerk/timeout) opnieuw definiëren.
+- Geen eigen `when (status)` of try/catch in de ViewModel; geen generieke tekst (400/401/403/404/5xx/netwerk/timeout) opnieuw definiëren en geen eigen key met dezelfde betekenis als een `error_*`-key. Alleen een status die op dít scherm iets eigens betekent krijgt een eigen tekst: 401 bij inloggen (`auth_error_invalid_credentials`), 409 bij reserveren, afronden of verwijderen, 400/422/502 bij importeren. Werkt de generieke tekst al, dan geen override.
 - Welke status een endpoint geeft: zie de `throw` in de service op de server (`server/src/services/`) en `server/src/StatusPages.kt`.
 
 ## 4. Nieuw endpoint toevoegen (stappenplan)
@@ -112,14 +115,14 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 |---|---|---|---|
 | `searchCars(lat, lon, maxPrice, maxDistanceKm, startTime, endTime)` | `GET /cars/map` | nee | Locatie gaat alleen mee samen met `maxDistanceKm` (server eist alle drie samen); `startTime`/`endTime` samen, eind na start (anders 400). Afstand tot de auto rekent de app zelf uit. |
 | `getCar(id)` | `GET /cars/{id}` | nee | |
-| `myCars()` | `GET /cars/mine` | ja | `MyCarResponse`: auto + voorwaarden (`null` = nog geen voorwaarden), in één request. |
-| `rentalTerms(id)` | `GET /cars/{id}/rental-terms` | nee | 404 → `null` (zelfde afspraak als `RideRepository.getActiveRide()`) |
+| `getMyCars()` | `GET /cars/mine` | ja | `MyCarResponse`: auto + voorwaarden (`null` = nog geen voorwaarden), in één request. |
+| `getRentalTerms(id)` | `GET /cars/{id}/rental-terms` | nee | 404 → `null` (zelfde afspraak als `RideRepository.getActiveRide()`) |
 | `deleteCar(id)` | `DELETE /cars/{id}` | eigenaar | 409 = actieve reservering of lopende rit |
 | `importCar(CarImportRequest)` | `POST /cars/import` | ja | `externalServiceTimeout()` (RDW). 400 = geen Nederlands kenteken of een veld buiten de grenzen (`CarImportRequest.validate()`; app: `car_import_error_invalid`), 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
 | `updateCar(id, CarChangeRequest)` | `PATCH /cars/{id}` | eigenaar | 409 = kenteken bestaat al |
-| `updateLocation(id, lat, lon)` | `PUT /cars/{id}/location` | eigenaar | |
-| `tco(id, annualKm)` | `GET /cars/{id}/tco` | eigenaar | `externalServiceTimeout()` (Gemini); zonder `annualKm` de serverdefault; 502 = Gemini faalt, 422 = verbruik/wegenbelasting nog onbekend (`cost_error_estimate_failed`) |
-| `fuelCost(id, distanceKm)` | `GET /cars/{id}/fuel-cost` | eigenaar | als bij `tco` |
+| `updateLocation(id, LocationRequest)` | `PUT /cars/{id}/location` | eigenaar | |
+| `getTco(id, annualKm)` | `GET /cars/{id}/tco` | eigenaar | `externalServiceTimeout()` (Gemini); zonder `annualKm` de serverdefault; 502 = Gemini faalt, 422 = verbruik/wegenbelasting nog onbekend (`cost_error_estimate_failed`) |
+| `getFuelCost(id, distanceKm)` | `GET /cars/{id}/fuel-cost` | eigenaar | als bij `getTco` |
 
 "eigenaar" = ingelogd én eigenaar, anders 403.
 

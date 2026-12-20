@@ -15,6 +15,7 @@
 - Meer telefoons naast elkaar in één preview: `PhonePreviewRow { phone -> XPreviewSingle(modifier = phone) … }` uit `ui/theme/PhonePreviewRow.kt`, met `@Preview(widthDp = 384 * aantal, heightDp = 824)`. Geen eigen `Row` of `.width(360.dp)`-kader per scherm; ook één telefoon gaat via `PhonePreviewRow` (`@Preview(widthDp = 384, …)`).
 - Dialoog of sheet (`AppDialog`): het stateful Screen toont hem naast de `<Naam>Content`, niet via de Content (`MyCarsScreen`). Een dialoog is een eigen venster, dus de plek in de compositie maakt niet uit; de Content houdt zo alleen de parameters van de pagina zelf. Een preview tekent de inhoud (`…Content(…)` in `ColumnScope`) in `DialogPreviewFrame`, omdat een Dialog-venster niet in een preview verschijnt.
 - Nederlandse domeinwaarden zoals kleur (`"Wit"`) of adres zijn **data** (zoals de server ze levert), geen UI-teksten: niet naar `strings.xml`.
+- **String-keys:** `<scherm>_<wat>` voor tekst van één scherm; een tekst of formaat dat meer schermen delen krijgt een key zonder schermprefix en bestaat één keer: knoppen `common_ok`/`common_cancel`/`common_close`/`common_save`, statussen `status_*`, foutteksten `error_*` (`api.md` sectie 3), formaten `range` (`%1$s – %2$s`, het enige bereikteken), `coordinates`, `price_amount`, datums `weekdays`/`months`/`date_weekday`/`date_weekday_time` (`ui/util/Formatting.kt`). Eerst zoeken of de tekst al bestaat. Dezelfde tekst met een andere rol (tabnaam vs. schermtitel) mag een eigen key houden.
 
 ## 2. Invoervelden
 

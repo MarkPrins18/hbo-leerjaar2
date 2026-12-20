@@ -28,7 +28,7 @@ sealed interface MyCarsUiState {
   when (uiState) {
       MyCarsUiState.Loading -> LoadingIndicator(bodyModifier)
       is MyCarsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
-      MyCarsUiState.Empty -> NoCars(onAddCar, bodyModifier)      // EmptyText + [Auto toevoegen]
+      MyCarsUiState.Empty -> NoCars(onAddCarClick, bodyModifier)      // EmptyText + [Auto toevoegen]
       is MyCarsUiState.Success -> MyCarsList(uiState.cars, …)
   }
   ```
@@ -63,6 +63,8 @@ fun onSave() {
     }
 }
 ```
+- **Naam van het statusveld:** `status` voor de ene verzendactie van een formulier (inloggen, opslaan, reserveren; ook in `Success` van een laad-dan-formulier-scherm). Elke andere actie krijgt `<actie>Status`, genoemd naar de actie: `deleteStatus` (MyCars), `finishStatus` en `routeStatus` (ActiveRide), `locationStatus` (EditCar, locatie instellen). Delen meer acties één status en één foutdialoog (MyReservations: annuleren, rit starten, route), dan `actionStatus` met `busyReservationId` (projectkeuze).
+- **Lege staat heet altijd `Empty`** (ook `ActiveRideUiState.Empty`: geen lopende rit); UI-modellen voor één ding heten `<X>Detail` (enkelvoud: `CarDetail`, `RentalTermsDetail`, `ActiveRideDetail`).
 - `submit(vararg status to tekst) { }` geeft `Success`, of `Error(errorMessage(e, …))`: dezelfde fouttekst als `Loader.load()` (één fouttype: `StringResource`; generiek + featurespecifiek, zie `api.md` sectie 3).
 - Veld wijzigen → `status = it.status.clearedError()` (oude foutmelding weg). Tonen: `SubmitFeedback(status)` (spinner of fouttekst).
 
@@ -111,7 +113,7 @@ sealed interface EditCarUiState {
 }
 ```
 - Wanneer: het formulier kan pas getoond worden na een request (bestaande gegevens bewerken). Begint het formulier leeg, dan de `data class` hierboven. Toegepast in `EditCarViewModel`.
-- Velden wijzigen alleen in `Success`: `uiState.update { if (it is EditCarUiState.Success) it.copy(form = …) else it }`.
+- Velden wijzigen alleen in `Success`, **één schrijfwijze in alle ViewModels**: `uiState.update { if (it is EditCarUiState.Success) it.copy(form = …) else it }`. Geen eigen helper (`updateSuccess`) per ViewModel: het patroon is kort, zichtbaar en hetzelfde overal (projectkeuze).
 - Knop alleen aan als het formulier te versturen is (`canSave`/`canSubmit` als property op de UiState, zoals `LoginUiState.canSubmit`); de ViewModel controleert hem ook vóór `submit`. Bij bewerken ook: minstens één wijziging (`hasChanges`), anders stuurt [Opslaan] een PATCH met alleen `null` en navigeert hij weg alsof er iets is opgeslagen. Het scherm navigeert op `(uiState as? Success)?.status == SubmitStatus.Success`.
 - `Error` is de laadfout; een fout bij opslaan zit in `status`.
 
@@ -213,7 +215,7 @@ Meerdere requests voor één scherm (auto + voorwaarden): tegelijk met `coroutin
 ### Verversen na een wijziging op een ander scherm
 Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt niet vanzelf opnieuw: na auto toevoegen/bewerken/verwijderen toonde MyCars oude data. Daarom (projectkeuze):
 - `CarRepository.carChanges` (`SharedFlow<Int>`, het auto-id) gaat af na elke gelukte schrijfactie op een auto (`importCar`, `updateCar`, `updateLocation`, `deleteCar`). Nieuwe schrijffunctie op auto-data (bv. voorwaarden opslaan, foto's) → ook `carChanges.emit(carId)`.
-- Zo ook `ReservationRepository.reservationChanges` (na `create`/`cancel`) en `RideRepository.rideChanges` (na `start` en na `finish`; `finish` ook als hij mislukt, want een 409 of verloren antwoord kan de rit toch hebben afgerond).
+- Zo ook `ReservationRepository.reservationChanges` (na `createReservation`/`cancelReservation`) en `RideRepository.rideChanges` (na `startRide` en na `finishRide`; `finishRide` ook als hij mislukt, want een 409 of verloren antwoord kan de rit toch hebben afgerond).
 - Elke ViewModel die auto-data toont, luistert in `init`, ná `refresh()`:
   ```kotlin
   init {
