@@ -47,6 +47,10 @@ fun ActiveRideScreen(
     // The parking spot sent when finishing (the server parks the car there)
     val deviceLocation = rememberDeviceLocation()
     val uriHandler = LocalUriHandler.current
+    val locationKnown = deviceLocation.position != null
+    LaunchedEffect(locationKnown) {
+        if (locationKnown) viewModel.onLocationKnown()
+    }
 
     val routeUrl = (uiState as? ActiveRideUiState.Success)?.routeUrl
     LaunchedEffect(routeUrl) {

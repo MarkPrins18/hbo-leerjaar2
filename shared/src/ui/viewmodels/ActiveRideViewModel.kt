@@ -95,7 +95,14 @@ class ActiveRideViewModel(
     /** A failed finish can still have finished the ride (lost answer, 409). Without Loading: on failure the ride stays. */
     fun onFinishDialogClosed() {
         val state = uiState.value
-        if (state is ActiveRideUiState.Success && state.finishStatus is SubmitStatus.Error) loader.load({ }) { uiState.value = fetch() }
+        if (state is ActiveRideUiState.Success && state.finishStatus is SubmitStatus.Error && state.finishStatus != LocationUnknown) {
+            loader.load({ }) { uiState.value = fetch() }
+        }
+    }
+
+    /** The location error was only local: it goes away once the device has a position. */
+    fun onLocationKnown() {
+        uiState.update { if (it is ActiveRideUiState.Success && it.finishStatus == LocationUnknown) it.copy(finishStatus = SubmitStatus.Idle) else it }
     }
 
     /** [parkingSpot] is where the car is left; `null` when the device has no position (yet), which is shown instead of sent. */
@@ -103,7 +110,7 @@ class ActiveRideViewModel(
         val state = uiState.value
         if (state !is ActiveRideUiState.Success || state.finishStatus == SubmitStatus.Loading || state.result != null) return
         if (parkingSpot == null) {
-            uiState.value = state.copy(finishStatus = SubmitStatus.Error(Res.string.error_location_unknown))
+            uiState.value = state.copy(finishStatus = LocationUnknown)
             return
         }
         loader.cancel()
@@ -151,3 +158,6 @@ class ActiveRideViewModel(
         uiState.update { if (it is ActiveRideUiState.Success && it.result != null) ActiveRideUiState.Empty else it }
     }
 }
+
+// Set before sending, so nothing reached the server
+private val LocationUnknown = SubmitStatus.Error(Res.string.error_location_unknown)
