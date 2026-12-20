@@ -39,8 +39,6 @@ private class FakeUserRepository(vararg users: User) : UserRepository {
 
     override suspend fun findById(userId: Int): User? = users[userId]
 
-    override suspend fun findAll(): List<User> = users.values.toList()
-
     override suspend fun findByEmail(email: String): User? = TODO()
     override suspend fun userExists(userId: Int): Boolean = TODO()
     override suspend fun create(email: String, passwordHash: String): User = TODO()
@@ -64,14 +62,6 @@ class UserServiceTest {
         Unit
     }
 
-    // ---------- getAllUserResponses ----------
-
-    @Test
-    fun `alle gebruikers komen terug met hun eigen saldo`() = runBlocking {
-        val responses = service.getAllUserResponses()
-
-        assertEquals(listOf(USER_ID to 48, OTHER_USER_ID to 0), responses.map { it.id to it.bonusPoints })
-    }
 }
 
 // ==================== 3. E2E: user routes ====================

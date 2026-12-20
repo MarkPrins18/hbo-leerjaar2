@@ -99,7 +99,6 @@ private class FakeImportUserRepository(private vararg val userIds: Int) : UserRe
 
     override suspend fun findByEmail(email: String): User? = TODO()
     override suspend fun findById(userId: Int): User? = TODO()
-    override suspend fun findAll(): List<User> = TODO()
     override suspend fun create(email: String, passwordHash: String): User = TODO()
 }
 

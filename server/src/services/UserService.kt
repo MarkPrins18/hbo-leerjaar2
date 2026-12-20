@@ -24,6 +24,4 @@ class UserService(private val userRepository: UserRepository) {
         val user = userRepository.findById(userId) ?: throw ResourceNotFoundException("Gebruiker", userId)
         return user.toResponse()
     }
-
-    suspend fun getAllUserResponses(): List<UserResponse> = userRepository.findAll().map { it.toResponse() }
 }

@@ -69,7 +69,6 @@ private class FakeAuthUserRepository(vararg users: User) : UserRepository {
     fun count(): Int = users.size
 
     override suspend fun findById(userId: Int): User? = TODO()
-    override suspend fun findAll(): List<User> = TODO()
     override suspend fun userExists(userId: Int): Boolean = TODO()
 }
 

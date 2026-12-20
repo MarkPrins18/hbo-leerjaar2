@@ -14,10 +14,6 @@ import services.UserService
 
 fun Route.userRoutes(userService: UserService, authService: AuthService) {
     route("/users") {
-        // TODO: temporary endpoint for testing, remove before release
-        get {
-            call.respond(HttpStatusCode.OK, userService.getAllUserResponses())
-        }
         post("/register") {
             val request = call.receive<RegisterRequest>()
             call.respond(HttpStatusCode.Created, userService.register(request))

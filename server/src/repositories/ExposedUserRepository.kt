@@ -18,10 +18,6 @@ class ExposedUserRepository : UserRepository {
         UserTable.selectAll().where { UserTable.id eq userId }.singleOrNull()?.toUser()
     }
 
-    override suspend fun findAll(): List<User> = suspendTransaction {
-        UserTable.selectAll().orderBy(UserTable.id).map { it.toUser() }
-    }
-
     override suspend fun userExists(userId: Int): Boolean = suspendTransaction {
         !UserTable.selectAll().where { UserTable.id eq userId }.empty()
     }
