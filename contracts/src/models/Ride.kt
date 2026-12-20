@@ -13,7 +13,7 @@ data class Ride(
     val distanceM: Double?,
     val avgAcceleration: Double?,
     val avgDeceleration: Double?,
-    val bonusPoints: Int?,
+    val bonusPoints: Int?
 )
 
 @Serializable

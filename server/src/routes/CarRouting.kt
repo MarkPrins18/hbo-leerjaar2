@@ -59,7 +59,7 @@ fun Route.carRoutes(
             patch("/{id}"){ //is put needed?
                 val carId = call.parameters.getOrFail<Int>("id")
                 val userId = call.authenticatedUserId()
-                val change = call.receive<CarChangeDto>()
+                val change = call.receive<CarChangeRequest>()
 
                 call.respond(carService.updateCar(carId, userId, change))
             }
@@ -85,7 +85,7 @@ fun Route.carRoutes(
             }
             post("/import") {
                 val userId = call.authenticatedUserId()
-                val request = call.receive<CarDto>()
+                val request = call.receive<CarImportRequest>()
 
                 val car = carImportService.importCar(request, userId)
 

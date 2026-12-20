@@ -6,8 +6,8 @@ import contracts.models.FCEVCar
 import contracts.models.FuelType
 import contracts.models.ICECar
 import contracts.models.RentalTerms
-import contracts.requests.CarChangeDto
-import contracts.requests.CarDto
+import contracts.requests.CarChangeRequest
+import contracts.requests.CarImportRequest
 import contracts.responses.CarMapResponse
 import contracts.responses.FuelCostResponse
 import contracts.responses.MyCarResponse
@@ -94,9 +94,9 @@ fun TcoResponse.toTcoDetail(): TcoDetail = TcoDetail(
 // The unit of the price follows from the car's EnergyType (DriveType.priceLabel), not from the unit text.
 fun FuelCostResponse.toFuelCostDetail(): FuelCostDetail = FuelCostDetail(estimatedCost, pricePerUnit)
 
-fun CarImportForm.toCarDto(): CarDto {
+fun CarImportForm.toCarDto(): CarImportRequest {
     val capacity = capacity.toDecimalOrNull()
-    return CarDto(
+    return CarImportRequest(
         licensePlate = licensePlate.trim(),
         tankCapacityL = capacity.takeIf { driveType == DriveType.Fuel },
         automaticTransmission = automaticTransmission.takeIf { driveType == DriveType.Fuel },
@@ -129,11 +129,11 @@ fun Car.toCarDetailsForm(decimalSeparator: String): CarDetailsForm {
 }
 
 /** Only the fields that differ from [original]; `null` means "unchanged" for the server. Check [errors] first. */
-fun CarDetailsForm.toCarChangeDto(original: Car): CarChangeDto {
+fun CarDetailsForm.toCarChangeDto(original: Car): CarChangeRequest {
     fun <T> changed(new: T?, old: T?): T? = new.takeIf { it != old }
     val ice = original as? ICECar
     val capacity = capacity.toDecimalOrNull()
-    return CarChangeDto(
+    return CarChangeRequest(
         licensePlate = changed(licensePlate.trim(), original.licensePlate),
         brand = changed(brand.trim(), original.brand),
         model = changed(model.trim(), original.model),
@@ -155,5 +155,5 @@ fun CarDetailsForm.toCarChangeDto(original: Car): CarChangeDto {
     )
 }
 
-/** An empty [CarChangeDto] would change nothing on the server. Check [errors] first. */
-fun CarDetailsForm.hasChanges(original: Car): Boolean = toCarChangeDto(original) != CarChangeDto()
+/** An empty [CarChangeRequest] would change nothing on the server. Check [errors] first. */
+fun CarDetailsForm.hasChanges(original: Car): Boolean = toCarChangeDto(original) != CarChangeRequest()

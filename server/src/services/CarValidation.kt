@@ -41,7 +41,7 @@ private const val PASSWORD_MAX_BYTES = 72
 private val EMAIL_PATTERN = Regex("""^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$""")
 
 /** The RDW only knows Dutch license plates, so check the format before calling it. */
-fun CarDto.validate() {
+fun CarImportRequest.validate() {
     checkLicensePlate(licensePlate)
     trim?.let { checkText("trim", it, NAME_MAX_LENGTH) }
     tankCapacityL?.let { checkRange("tankCapacityL", it, TANK_CAPACITY_L) }
@@ -51,7 +51,7 @@ fun CarDto.validate() {
     roadTaxPerQuarter?.let { checkRange("roadTaxPerQuarter", it, ROAD_TAX_PER_QUARTER) }
 }
 
-fun CarChangeDto.validate(car: Car) {
+fun CarChangeRequest.validate(car: Car) {
     checkFieldsMatchSubtype(car)
 
     licensePlate?.let { checkLicensePlate(it) }
@@ -81,7 +81,7 @@ private fun checkLicensePlate(licensePlate: String) {
 }
 
 /** The car type is only known after the RDW lookup, so this runs on the mapped [car]. */
-fun CarDto.validateFieldsMatchSubtype(car: Car) {
+fun CarImportRequest.validateFieldsMatchSubtype(car: Car) {
     val invalid = car.hasFieldsOfOtherSubtype(
         iceFields = tankCapacityL != null || automaticTransmission != null,
         bevFields = batteryCapacityKWh != null,
@@ -92,7 +92,7 @@ fun CarDto.validateFieldsMatchSubtype(car: Car) {
     }
 }
 
-private fun CarChangeDto.checkFieldsMatchSubtype(car: Car) {
+private fun CarChangeRequest.checkFieldsMatchSubtype(car: Car) {
     val invalid = car.hasFieldsOfOtherSubtype(
         iceFields = fuelType != null || tankCapacityL != null || automaticTransmission != null,
         bevFields = batteryCapacityKWh != null,

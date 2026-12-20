@@ -35,7 +35,7 @@ import contracts.models.RentalTerms
 import contracts.models.Reservation
 import contracts.models.ReservationStatus
 import contracts.models.VehicleType
-import contracts.requests.CarChangeDto
+import contracts.requests.CarChangeRequest
 import contracts.requests.RentalTermsRequest
 import contracts.responses.CarMapResponse
 import io.ktor.client.request.bearerAuth
@@ -97,7 +97,7 @@ private class FakeSearchCarRepository(vararg cars: Car) : CarRepository {
     override suspend fun getCarById(carId: Int): Car? = TODO()
     override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
     override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
+    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? = TODO()
     override suspend fun deleteCar(carId: Int): Boolean = TODO()
 }
 

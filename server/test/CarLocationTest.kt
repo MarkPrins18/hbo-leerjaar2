@@ -20,7 +20,7 @@ import services.ValidationException
 import contracts.models.BEVCar
 import contracts.models.Car
 import contracts.models.VehicleType
-import contracts.requests.CarChangeDto
+import contracts.requests.CarChangeRequest
 import contracts.requests.LocationRequest
 import contracts.responses.LocationResponse
 import kotlin.test.Test
@@ -67,7 +67,7 @@ private class FakeLocationCarRepository(vararg cars: Car) : CarRepository {
     override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
     override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
     override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
+    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? = TODO()
     override suspend fun deleteCar(carId: Int): Boolean = TODO()
 }
 

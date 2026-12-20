@@ -1,5 +1,5 @@
 import clients.CostEstimator
-import contracts.requests.CarChangeDto
+import contracts.requests.CarChangeRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
@@ -91,7 +91,7 @@ private class FakeFuelCostCarRepository(vararg cars: Car) : CarRepository {
     override suspend fun getCarById(carId: Int): Car? = cars[carId]
     override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
 
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? {
+    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? {
         val car = cars[carId] as? BEVCar ?: return null
         return car.copy(consumptionCombined = change.consumptionCombined ?: car.consumptionCombined)
             .also { cars[carId] = it }

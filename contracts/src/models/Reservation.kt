@@ -13,6 +13,7 @@ data class Reservation(
     val status: ReservationStatus,
     val totalPrice: Double
 )
+
 @Serializable
 enum class ReservationStatus {
     PENDING, CONFIRMED, CANCELLED, COMPLETED

@@ -1,7 +1,7 @@
 package services
 
 import clients.VehicleRegistry
-import contracts.requests.CarDto
+import contracts.requests.CarImportRequest
 import mappers.toCar
 import contracts.models.Car
 import repositories.CarRepository
@@ -12,7 +12,7 @@ class CarImportService(
     private val carRepository: CarRepository,
     private val userRepository: UserRepository
 ) {
-    suspend fun importCar(request: CarDto, userId: Int): Car {
+    suspend fun importCar(request: CarImportRequest, userId: Int): Car {
         request.validate()
         carRepository.checkLicensePlateAvailable(request.licensePlate)
         checkUserExists(userId)

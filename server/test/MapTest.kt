@@ -1,4 +1,4 @@
-import contracts.requests.CarChangeDto
+import contracts.requests.CarChangeRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -69,7 +69,7 @@ private class FakeMapCarRepository(vararg cars: Car) : CarRepository {
     override suspend fun getAllCars(): List<Car> = TODO()
     override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
     override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
+    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? = TODO()
     override suspend fun deleteCar(carId: Int): Boolean = TODO()
 }
 

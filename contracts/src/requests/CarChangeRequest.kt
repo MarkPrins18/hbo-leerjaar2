@@ -5,19 +5,7 @@ import contracts.models.FuelType
 import contracts.models.VehicleType
 
 @Serializable
-data class CarDto(
-    val licensePlate: String,
-    val trim: String? = null,
-    val tankCapacityL: Double? = null,
-    val automaticTransmission: Boolean? = null,
-    val batteryCapacityKWh: Double? = null,
-    val tankCapacityKgH2: Double? = null,
-    val consumptionCombined: Double? = null,
-    val roadTaxPerQuarter: Double? = null
-)
-
-@Serializable
-data class CarChangeDto(
+data class CarChangeRequest(
     val licensePlate: String? = null,
     val brand: String? = null,
     val model: String? = null,

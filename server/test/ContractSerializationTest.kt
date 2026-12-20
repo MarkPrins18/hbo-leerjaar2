@@ -1,4 +1,4 @@
-import contracts.requests.CarChangeDto
+import contracts.requests.CarChangeRequest
 import io.ktor.serialization.kotlinx.json.DefaultJson
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.JsonObject
@@ -266,10 +266,10 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `CarChangeDto leest enums uit de JSON`() {
+    fun `CarChangeRequest leest enums uit de JSON`() {
         val json = """{"fuelType":"DIESEL","vehicleType":"PASSENGER_CAR"}"""
 
-        val dto = DefaultJson.decodeFromString<CarChangeDto>(json)
+        val dto = DefaultJson.decodeFromString<CarChangeRequest>(json)
 
         assertEquals(FuelType.DIESEL, dto.fuelType)
         assertEquals(VehicleType.PASSENGER_CAR, dto.vehicleType)

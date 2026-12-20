@@ -1,6 +1,6 @@
 import clients.VehicleRegistry
-import contracts.requests.CarChangeDto
-import contracts.requests.CarDto
+import contracts.requests.CarChangeRequest
+import contracts.requests.CarImportRequest
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import mappers.normalizeLicensePlate
@@ -56,7 +56,7 @@ private fun rdwFuel(): RdwFuelDto = RdwFuelDto(
 )
 
 private fun importRequest(licensePlate: String = LICENSE_PLATE) =
-    CarDto(licensePlate = licensePlate, batteryCapacityKWh = 75.0)
+    CarImportRequest(licensePlate = licensePlate, batteryCapacityKWh = 75.0)
 
 private fun existingCar(): Car = BEVCar(
     id = 1,
@@ -90,7 +90,7 @@ private class FakeImportCarRepository(vararg cars: Car) : CarRepository {
     override suspend fun getAllCars(): List<Car> = TODO()
     override suspend fun getCarById(carId: Int): Car? = TODO()
     override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
+    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? = TODO()
     override suspend fun deleteCar(carId: Int): Boolean = TODO()
 }
 
@@ -121,7 +121,7 @@ private class FakeVehicleRegistry(
     }
 }
 
-// ==================== 1. Validation: CarDto.validate() ====================
+// ==================== 1. Validation: CarImportRequest.validate() ====================
 
 class CarDtoValidationTest {
     @Test
@@ -262,7 +262,7 @@ class CarImportServiceTest {
     fun `benzineauto met accucapaciteit geeft ValidationException`() = runBlocking {
         val petrol = RdwFuelDto(LICENSE_PLATE, "1", "Benzine", "6.5")
         val service = service(FakeVehicleRegistry(fuels = listOf(petrol)))
-        val request = CarDto(licensePlate = LICENSE_PLATE, tankCapacityL = 50.0, automaticTransmission = false, batteryCapacityKWh = 75.0)
+        val request = CarImportRequest(licensePlate = LICENSE_PLATE, tankCapacityL = 50.0, automaticTransmission = false, batteryCapacityKWh = 75.0)
 
         assertFailsWith<ValidationException> { service.importCar(request, USER_ID) }
         assertEquals(1, carRepository.cars.size)

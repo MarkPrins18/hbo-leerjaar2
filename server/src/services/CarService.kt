@@ -20,7 +20,7 @@ class CarService(
     private val rentalTermsRepository: RentalTermsRepository,
     private val reservationRepository: ReservationRepository
 ) {
-    suspend fun updateCar(carId: Int, userId: Int, change: CarChangeDto): Car {
+    suspend fun updateCar(carId: Int, userId: Int, change: CarChangeRequest): Car {
         val car = carRepository.getOwnedCar(carId, userId)
 
         change.validate(car)

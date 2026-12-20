@@ -2,8 +2,8 @@ package nl.carsharing.app.api
 
 import contracts.models.Car
 import contracts.models.RentalTerms
-import contracts.requests.CarChangeDto
-import contracts.requests.CarDto
+import contracts.requests.CarChangeRequest
+import contracts.requests.CarImportRequest
 import contracts.requests.LocationRequest
 import contracts.requests.RentalTermsRequest
 import contracts.responses.CarMapResponse
@@ -82,13 +82,13 @@ class CarRepository(private val client: HttpClient) {
     }
 
     /** Fetches the car's data from the RDW and saves it for the logged-in user. */
-    suspend fun importCar(request: CarDto): Car = client.post("cars/import") {
+    suspend fun importCar(request: CarImportRequest): Car = client.post("cars/import") {
         externalServiceTimeout()
         contentType(ContentType.Application.Json)
         setBody(request)
     }.body<Car>().also { carChanges.emit(it.id) }
 
-    suspend fun updateCar(carId: Int, change: CarChangeDto): Car = client.patch("cars/$carId") {
+    suspend fun updateCar(carId: Int, change: CarChangeRequest): Car = client.patch("cars/$carId") {
         contentType(ContentType.Application.Json)
         setBody(change)
     }.body<Car>().also { carChanges.emit(carId) }

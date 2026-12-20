@@ -1,7 +1,7 @@
 package services
 
 import clients.CostEstimator
-import contracts.requests.CarChangeDto
+import contracts.requests.CarChangeRequest
 import contracts.models.Car
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -50,7 +50,7 @@ class CarCostService(
         estimate.validate()
         askedCarsMutex.withLock { askedCars.add(car) }
 
-        val change = CarChangeDto(
+        val change = CarChangeRequest(
             roadTaxPerQuarter = estimate.roadTaxPerQuarter.takeIf { car.roadTaxPerQuarter == null },
             consumptionCombined = estimate.consumptionCombined.takeIf { car.consumptionCombined == null }
         )
