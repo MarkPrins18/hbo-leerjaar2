@@ -30,12 +30,10 @@ internal object SampleRides {
 
     val summary = ActiveRideSummary(
         avgAcceleration = 1.4,
-        avgDeceleration = 1.9,
-        latitude = 51.5890,
-        longitude = 4.7760
+        avgDeceleration = 1.9
     )
 
-    val parkingSpot = GeoPoint(summary.latitude, summary.longitude)
+    val parkingSpot = GeoPoint(51.5890, 4.7760)
 
     val result = FinishedRideResult(
         carName = SampleCars.yaris.name,

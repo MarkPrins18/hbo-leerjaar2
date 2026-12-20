@@ -23,9 +23,7 @@ data class ActiveRideStats(
 // Sent with the finish request (S07a)
 data class ActiveRideSummary(
     val avgAcceleration: Double,
-    val avgDeceleration: Double,
-    val latitude: Double,
-    val longitude: Double
+    val avgDeceleration: Double
 )
 
 data class FinishedRideResult(
