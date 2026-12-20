@@ -71,7 +71,9 @@ fun EditCarScreen(
     // Gracefully degrade (AIP dia 25): the form keeps working without photos; same dialog as S01b for location.
     if (showCameraOff) {
         AppDialog(onDismissRequest = { showCameraOff = false }) {
-            CameraOffContent(
+            PermissionOffContent(
+                title = stringResource(Res.string.form_camera_off_title),
+                text = stringResource(Res.string.form_camera_off_text),
                 canOpenSettings = settingsLauncher.canOpenApplicationSettings,
                 onClose = { showCameraOff = false },
                 onOpenSettings = {
@@ -79,23 +81,6 @@ fun EditCarScreen(
                     settingsLauncher.openApplicationSettings()
                 }
             )
-        }
-    }
-}
-
-@Composable
-private fun ColumnScope.CameraOffContent(canOpenSettings: Boolean, onClose: () -> Unit, onOpenSettings: () -> Unit) {
-    DialogTitle(stringResource(Res.string.form_camera_off_title))
-    Text(
-        text = stringResource(Res.string.form_camera_off_text),
-        style = MaterialTheme.typography.bodyMedium
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        if (canOpenSettings) {
-            SecondaryButton(stringResource(Res.string.dialog_cancel), onClose, Modifier.weight(1f))
-            PrimaryButton(stringResource(Res.string.form_camera_settings), onOpenSettings, Modifier.weight(1f))
-        } else {
-            PrimaryButton(stringResource(Res.string.dialog_ok), onClose, Modifier.weight(1f))
         }
     }
 }
@@ -383,7 +368,15 @@ private fun EditCarScreenCameraOffPreview() {
     CarSharingTheme {
         Box {
             EditCarPreviewSingle()
-            DialogPreviewFrame { CameraOffContent(canOpenSettings = true, onClose = { }, onOpenSettings = { }) }
+            DialogPreviewFrame {
+                PermissionOffContent(
+                    title = stringResource(Res.string.form_camera_off_title),
+                    text = stringResource(Res.string.form_camera_off_text),
+                    canOpenSettings = true,
+                    onClose = { },
+                    onOpenSettings = { }
+                )
+            }
         }
     }
 }
