@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +44,6 @@ fun MyReservationsScreen(
     modifier: Modifier = Modifier,
     onViewRide: (Int) -> Unit = { },
     onRideStarted: () -> Unit = { },
-    onRoute: ((Int) -> Unit)? = null,
     onTabClick: (NavigationTab) -> Unit = { },
     viewModel: MyReservationsViewModel = koinViewModel()
 ) {
@@ -53,6 +53,15 @@ fun MyReservationsScreen(
         while (true) {
             delay(NowTickInterval)
             value = Clock.System.now()
+        }
+    }
+
+    val uriHandler = LocalUriHandler.current
+    val routeUrl = (uiState as? MyReservationsUiState.Success)?.routeUrl
+    LaunchedEffect(routeUrl) {
+        if (routeUrl != null) {
+            uriHandler.openUri(routeUrl)
+            viewModel.onRouteOpened()
         }
     }
 
@@ -68,7 +77,7 @@ fun MyReservationsScreen(
         uiState = uiState,
         now = now,
         onViewRide = onViewRide,
-        onRoute = onRoute,
+        onRoute = viewModel::onRoute,
         onStartRide = viewModel::onStartRide,
         onCancel = viewModel::onCancelReservation,
         onRetry = viewModel::refresh,
@@ -84,7 +93,7 @@ fun MyReservationsContent(
     uiState: MyReservationsUiState,
     now: Instant,
     onViewRide: (Int) -> Unit,
-    onRoute: ((Int) -> Unit)?,
+    onRoute: (Int) -> Unit,
     onStartRide: (Int) -> Unit,
     onCancel: (Int) -> Unit,
     onRetry: () -> Unit,
@@ -107,7 +116,7 @@ private fun MyReservationsList(
     uiState: MyReservationsUiState.Success,
     now: Instant,
     onViewRide: (Int) -> Unit,
-    onRoute: ((Int) -> Unit)?,
+    onRoute: (Int) -> Unit,
     onStartRide: (Int) -> Unit,
     onCancel: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -131,7 +140,7 @@ private fun MyReservationsList(
                 riding = uiState.activeRide != null,
                 busy = uiState.busyReservationId == reservation.id,
                 actionsEnabled = uiState.busyReservationId == null,
-                onRoute = onRoute?.let { route -> { route(reservation.id) } },
+                onRoute = { onRoute(reservation.carId) },
                 onStartRide = { onStartRide(reservation.id) },
                 onCancel = { onCancel(reservation.id) }
             )
@@ -191,7 +200,7 @@ private fun ReservationCard(
     riding: Boolean,
     busy: Boolean,
     actionsEnabled: Boolean,
-    onRoute: (() -> Unit)?,
+    onRoute: () -> Unit,
     onStartRide: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
@@ -204,7 +213,7 @@ private fun ReservationCard(
     PhotoListRow(
         onClick = null,
         modifier = modifier,
-        footer = if (reservation.isOpen && (onRoute != null || canStart || canCancel)) {
+        footer = if (reservation.isOpen) {
             { ReservationActions(canStart, canCancel, actionsEnabled, onRoute, onStartRide, onCancel) }
         } else null
     ) {
@@ -248,16 +257,12 @@ private fun ColumnScope.ReservationActions(
     canStart: Boolean,
     canCancel: Boolean,
     enabled: Boolean,
-    onRoute: (() -> Unit)?,
+    onRoute: () -> Unit,
     onStartRide: () -> Unit,
     onCancel: () -> Unit
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (onRoute != null) {
-            SecondaryButton(stringResource(Res.string.my_reservations_route), onRoute, Modifier.weight(1f), enabled = enabled)
-        } else {
-            Spacer(Modifier.weight(1f))
-        }
+        SecondaryButton(stringResource(Res.string.my_reservations_route), onRoute, Modifier.weight(1f), enabled = enabled)
         if (canStart) {
             SecondaryButton(stringResource(Res.string.my_reservations_start_ride), onStartRide, Modifier.weight(1f), enabled = enabled)
         } else {

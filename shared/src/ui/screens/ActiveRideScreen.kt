@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -13,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.ceil
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.sample.SampleRides
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
@@ -35,7 +37,6 @@ private const val SPEED_SEGMENTS = 12
 fun ActiveRideScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
-    onRoute: (() -> Unit)? = null,
     onFinished: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { },
     viewModel: ActiveRideViewModel = koinViewModel()
@@ -43,11 +44,23 @@ fun ActiveRideScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Only the visual state of S07a; the status of the request is in the ViewModel
     var confirming by rememberSaveable { mutableStateOf(false) }
+    // The parking spot sent when finishing (the server parks the car there)
+    val deviceLocation = rememberDeviceLocation()
+    val uriHandler = LocalUriHandler.current
+
+    val routeUrl = (uiState as? ActiveRideUiState.Success)?.routeUrl
+    LaunchedEffect(routeUrl) {
+        if (routeUrl != null) {
+            uriHandler.openUri(routeUrl)
+            viewModel.onRouteOpened()
+        }
+    }
 
     ActiveRideContent(
         uiState = uiState,
-        onRoute = onRoute,
+        onRoute = viewModel::onRoute,
         onFinishClick = {
+            deviceLocation.requestPermission()
             viewModel.onFinishDialogOpened()
             confirming = true
         },
@@ -71,8 +84,9 @@ fun ActiveRideScreen(
         FinishDialog(
             distanceM = success.stats.distanceM,
             summary = success.summary,
+            parkingSpot = deviceLocation.position,
             status = success.finishStatus,
-            onConfirm = viewModel::onConfirmFinish,
+            onConfirm = { viewModel.onConfirmFinish(deviceLocation.position) },
             onCancel = {
                 if (success.finishStatus != SubmitStatus.Loading) {
                     confirming = false
@@ -86,7 +100,7 @@ fun ActiveRideScreen(
 @Composable
 fun ActiveRideContent(
     uiState: ActiveRideUiState,
-    onRoute: (() -> Unit)?,
+    onRoute: () -> Unit,
     onFinishClick: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
@@ -106,7 +120,7 @@ fun ActiveRideContent(
 @Composable
 private fun ActiveRideBody(
     uiState: ActiveRideUiState.Success,
-    onRoute: (() -> Unit)?,
+    onRoute: () -> Unit,
     onFinishClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -134,13 +148,13 @@ private fun ActiveRideBody(
         )
         SectionHeader(stringResource(Res.string.active_ride_finish), Modifier.padding(top = 8.dp))
         RideCard(uiState.ride)
-        if (onRoute != null) {
-            SecondaryButton(
-                text = stringResource(Res.string.my_reservations_route),
-                onClick = onRoute,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+        SecondaryButton(
+            text = stringResource(Res.string.my_reservations_route),
+            onClick = onRoute,
+            enabled = uiState.routeStatus != SubmitStatus.Loading,
+            modifier = Modifier.fillMaxWidth()
+        )
+        SubmitFeedback(uiState.routeStatus)
         PrimaryButton(
             text = stringResource(Res.string.active_ride_finish),
             onClick = onFinishClick,
@@ -256,13 +270,14 @@ private fun RideCard(ride: ActiveRideDetails, modifier: Modifier = Modifier) {
 private fun FinishDialog(
     distanceM: Int,
     summary: ActiveRideSummary,
+    parkingSpot: GeoPoint?,
     status: SubmitStatus,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     AppDialog(onDismissRequest = onCancel, modifier = modifier) {
-        FinishDialogContent(distanceM, summary, status, onConfirm, onCancel)
+        FinishDialogContent(distanceM, summary, parkingSpot, status, onConfirm, onCancel)
     }
 }
 
@@ -270,6 +285,7 @@ private fun FinishDialog(
 private fun ColumnScope.FinishDialogContent(
     distanceM: Int,
     summary: ActiveRideSummary,
+    parkingSpot: GeoPoint?,
     status: SubmitStatus,
     onConfirm: () -> Unit,
     onCancel: () -> Unit
@@ -298,11 +314,9 @@ private fun ColumnScope.FinishDialogContent(
     )
     DetailRow(
         label = stringResource(Res.string.active_ride_parking_spot),
-        value = stringResource(
-            Res.string.active_ride_coordinates,
-            formatDecimal(summary.latitude, 4, "."),
-            formatDecimal(summary.longitude, 4, ".")
-        )
+        value = parkingSpot?.let {
+            stringResource(Res.string.active_ride_coordinates, formatDecimal(it.latitude, 4, "."), formatDecimal(it.longitude, 4, "."))
+        } ?: stringResource(Res.string.active_ride_location_unknown)
     )
     SubmitFeedback(status)
     val idle = status != SubmitStatus.Loading
@@ -376,6 +390,7 @@ private fun ActiveRidePreview(uiState: ActiveRideUiState, modifier: Modifier = M
 
 private val previewState = ActiveRideUiState.Success(
     rideId = 1,
+    carId = SampleCars.yaris.id,
     ride = SampleRides.details,
     stats = SampleRides.stats,
     summary = SampleRides.summary
@@ -403,7 +418,14 @@ private fun ActiveRideFinishDialogPreview() {
         PhonePreviewRow { phone ->
             statuses.forEach { status ->
                 DialogPreviewFrame(phone) {
-                    FinishDialogContent(SampleRides.stats.distanceM, SampleRides.summary, status, onConfirm = { }, onCancel = { })
+                    FinishDialogContent(
+                        SampleRides.stats.distanceM,
+                        SampleRides.summary,
+                        SampleRides.parkingSpot,
+                        status,
+                        onConfirm = { },
+                        onCancel = { }
+                    )
                 }
             }
         }

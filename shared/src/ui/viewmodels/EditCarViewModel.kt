@@ -13,6 +13,7 @@ import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.CarDetailsErrors
 import nl.carsharing.app.ui.models.CarDetailsForm
+import nl.carsharing.app.ui.models.GeoPoint
 import nl.carsharing.app.ui.models.errors
 import nl.carsharing.app.ui.models.hasChanges
 import nl.carsharing.app.ui.models.toCarChangeDto
@@ -22,12 +23,14 @@ import org.jetbrains.compose.resources.StringResource
 sealed interface EditCarUiState {
     data object Loading : EditCarUiState
 
-    // The server has no endpoint for one car's location, so location stays null until the user sets it
+    // The server has no endpoint for one car's location, so location stays null until the user sets it.
+    // locationStatus is separate from status: Success of status navigates away, a set location stays on the screen.
     data class Success(
         val form: CarDetailsForm,
         val original: Car,
         val photoCount: Int = 0,
         val location: LocationResponse? = null,
+        val locationStatus: SubmitStatus = SubmitStatus.Idle,
         val status: SubmitStatus = SubmitStatus.Idle
     ) : EditCarUiState {
         val errors: CarDetailsErrors = form.errors(original)
@@ -69,9 +72,24 @@ class EditCarViewModel(
         uiState.update { if (it is EditCarUiState.Success) it.copy(form = form, status = it.status.clearedError()) else it }
     }
 
-    // TODO GPS: read the device location in the screen (MapLibre Compose location API), send it with
-    //  carRepository.updateLocation(carId, latitude, longitude) through submit() and put the response in Success.location
-    fun onSetLocation() { }
+    /** [position] is `null` when the device has no position (yet): that is shown instead of sending a guess. */
+    fun onSetLocation(position: GeoPoint?) {
+        val state = uiState.value
+        if (state !is EditCarUiState.Success || state.locationStatus == SubmitStatus.Loading) return
+        if (position == null) {
+            uiState.value = state.copy(locationStatus = SubmitStatus.Error(Res.string.error_location_unknown))
+            return
+        }
+        uiState.value = state.copy(locationStatus = SubmitStatus.Loading)
+
+        viewModelScope.launch {
+            val status = submit {
+                val location = carRepository.updateLocation(carId, position.latitude, position.longitude)
+                uiState.update { if (it is EditCarUiState.Success) it.copy(location = location) else it }
+            }
+            uiState.update { if (it is EditCarUiState.Success) it.copy(locationStatus = status) else it }
+        }
+    }
 
     fun onSave() {
         val state = uiState.value

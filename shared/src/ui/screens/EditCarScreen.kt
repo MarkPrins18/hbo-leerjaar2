@@ -40,6 +40,7 @@ fun EditCarScreen(
     viewModel: EditCarViewModel = koinViewModel { parametersOf(carId, decimalSeparator) }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val deviceLocation = rememberDeviceLocation()
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
     val status = (uiState as? EditCarUiState.Success)?.status
     LaunchedEffect(status) {
@@ -56,7 +57,10 @@ fun EditCarScreen(
         onPhotoChange = { currentPhoto = it },
         // TODO backend: pick a photo and upload it with POST /cars/{id}/photos
         onAddPhoto = { },
-        onSetLocation = viewModel::onSetLocation,
+        onSetLocation = {
+            deviceLocation.requestPermission()
+            viewModel.onSetLocation(deviceLocation.position)
+        },
         onSave = viewModel::onSave,
         onRetry = viewModel::refresh,
         onBack = onBack,
@@ -110,7 +114,8 @@ private fun EditCarForm(
         val photoModifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
         PhotoCarousel(uiState.photoCount, currentPhoto, onPhotoChange, photoModifier)
         AddPhotoTile(onAddPhoto, photoModifier.fillMaxWidth())
-        LocationRow(uiState.location, onSetLocation)
+        LocationRow(uiState.location, uiState.locationStatus, onSetLocation)
+        SubmitFeedback(uiState.locationStatus)
         CarSection(uiState.form, uiState.errors, onFormChange)
         DriveSection(uiState.form, uiState.errors, onFormChange)
         OtherSection(uiState.form, uiState.errors, onFormChange)
@@ -280,6 +285,7 @@ private fun AddPhotoTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun LocationRow(
     location: LocationResponse?,
+    status: SubmitStatus,
     onSetLocation: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -287,7 +293,8 @@ private fun LocationRow(
         SecondaryButton(
             text = stringResource(Res.string.form_location_here),
             onClick = onSetLocation,
-            icon = AppIcons.LocationOn
+            icon = AppIcons.LocationOn,
+            enabled = status != SubmitStatus.Loading
         )
         if (location != null) {
             Spacer(Modifier.width(8.dp))

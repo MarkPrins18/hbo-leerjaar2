@@ -23,6 +23,7 @@ fun Reservation.toMyReservationItem(
     zone: TimeZone = TimeZone.currentSystemDefault()
 ) = MyReservationItem(
     id = id,
+    carId = carId,
     carName = carName,
     status = status.toMyStatus(),
     start = startTime.toLocal(zone),

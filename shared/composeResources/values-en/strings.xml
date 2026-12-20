@@ -161,6 +161,8 @@
     <string name="error_network">Cannot reach the server, check your connection</string>
     <string name="error_timeout">The server is responding too slowly, please try again</string>
     <string name="error_unknown">Something went wrong, please try again later</string>
+    <string name="error_location_unknown">Your location is not known yet. Allow location access for the app, turn on GPS and try again.</string>
+    <string name="route_error_no_location">No location is known for this car yet.</string>
     <string name="load_retry">Try again</string>
     <string name="register_title">Register</string>
     <string name="register_repeat_password">Repeat password</string>
@@ -232,6 +234,7 @@
     <string name="active_ride_avg_acceleration">Avg. acceleration</string>
     <string name="active_ride_avg_deceleration">Avg. deceleration</string>
     <string name="active_ride_parking_spot">Parking spot</string>
+    <string name="active_ride_location_unknown">Not known yet</string>
     <string name="active_ride_finish_confirm">Confirm finishing ride</string>
     <string name="active_ride_finished">Ride finished</string>
     <string name="active_ride_ended_at">Ended</string>

@@ -8,6 +8,7 @@ import nl.carsharing.app.ui.models.ActiveRideDetails
 import nl.carsharing.app.ui.models.ActiveRideStats
 import nl.carsharing.app.ui.models.ActiveRideSummary
 import nl.carsharing.app.ui.models.FinishedRideResult
+import nl.carsharing.app.ui.models.GeoPoint
 import nl.carsharing.app.ui.models.RideHistoryItem
 
 internal object SampleRides {
@@ -33,6 +34,8 @@ internal object SampleRides {
         latitude = 51.5890,
         longitude = 4.7760
     )
+
+    val parkingSpot = GeoPoint(summary.latitude, summary.longitude)
 
     val result = FinishedRideResult(
         carName = SampleCars.yaris.name,

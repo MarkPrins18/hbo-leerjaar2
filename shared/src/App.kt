@@ -173,7 +173,6 @@ private fun AppNavigation(settings: AppSettingsRepository) {
             )
         }
         entry<Route.Rides> {
-            // TODO: onRoute (Google Maps) is not connected yet
             MyReservationsScreen(
                 onViewRide = { navigate(Route.ActiveRide) },
                 onRideStarted = { navigate(Route.ActiveRide) },
@@ -181,7 +180,6 @@ private fun AppNavigation(settings: AppSettingsRepository) {
             )
         }
         entry<Route.ActiveRide> {
-            // TODO: onRoute (Google Maps) is not connected yet
             ActiveRideScreen(
                 onBack = goBack,
                 onFinished = { showTabRoot(NavigationTab.Rides) },

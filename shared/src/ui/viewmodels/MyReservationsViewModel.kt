@@ -28,7 +28,9 @@ sealed interface MyReservationsUiState {
         val reservations: List<MyReservationItem>,
         val busyReservationId: Int? = null,
         // Success only after starting a ride: the screen then navigates to it
-        val actionStatus: SubmitStatus = SubmitStatus.Idle
+        val actionStatus: SubmitStatus = SubmitStatus.Idle,
+        // Set until the screen has opened it
+        val routeUrl: String? = null
     ) : MyReservationsUiState
 
     // No reservations and no ride in progress
@@ -111,6 +113,24 @@ class MyReservationsViewModel(
 
     fun onStartRide(reservationId: Int) =
         runAction(reservationId, Res.string.my_reservations_error_start) { rideRepository.start(reservationId) }
+
+    /** Fetches the directions to the car; a failure shows in the same dialog as the other actions. */
+    fun onRoute(carId: Int) {
+        viewModelScope.launch {
+            val status = submit(404 to Res.string.route_error_no_location) {
+                val url = carRepository.routeUrl(carId)
+                uiState.update { if (it is MyReservationsUiState.Success) it.copy(routeUrl = url) else it }
+            }
+            if (status is SubmitStatus.Error) {
+                uiState.update { if (it is MyReservationsUiState.Success) it.copy(actionStatus = status) else it }
+            }
+        }
+    }
+
+    /** Called after the screen opened [MyReservationsUiState.Success.routeUrl], so it does not open again. */
+    fun onRouteOpened() {
+        uiState.update { if (it is MyReservationsUiState.Success) it.copy(routeUrl = null) else it }
+    }
 
     fun onActionErrorShown() {
         uiState.update { if (it is MyReservationsUiState.Success) it.copy(actionStatus = it.actionStatus.clearedError()) else it }

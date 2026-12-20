@@ -192,6 +192,8 @@
     <string name="error_network">Server niet bereikbaar, controleer je verbinding</string>
     <string name="error_timeout">De server reageert te traag, probeer het opnieuw</string>
     <string name="error_unknown">Er ging iets mis, probeer het later opnieuw</string>
+    <string name="error_location_unknown">Je locatie is nog niet bekend. Sta locatie toe voor de app, zet GPS aan en probeer het opnieuw.</string>
+    <string name="route_error_no_location">Er is nog geen locatie bekend voor deze auto.</string>
     <string name="load_retry">Opnieuw proberen</string>
     <string name="register_title">Registreren</string>
     <string name="register_repeat_password">Herhaal wachtwoord</string>
@@ -267,6 +269,7 @@
     <string name="active_ride_avg_deceleration">Gem. vertraging</string>
     <string name="active_ride_acceleration_value">%1$s m/s²</string>
     <string name="active_ride_parking_spot">Parkeerplek</string>
+    <string name="active_ride_location_unknown">Nog niet bekend</string>
     <string name="active_ride_coordinates">%1$s, %2$s</string>
     <string name="active_ride_finish_confirm">Rit afronden bevestigen</string>
     <string name="active_ride_finished">Rit afgerond</string>

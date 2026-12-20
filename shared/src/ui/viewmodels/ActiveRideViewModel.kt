@@ -15,6 +15,7 @@ import nl.carsharing.app.ui.models.ActiveRideDetails
 import nl.carsharing.app.ui.models.ActiveRideStats
 import nl.carsharing.app.ui.models.ActiveRideSummary
 import nl.carsharing.app.ui.models.FinishedRideResult
+import nl.carsharing.app.ui.models.GeoPoint
 import nl.carsharing.app.ui.models.toActiveRideDetails
 import nl.carsharing.app.ui.models.toFinishedRideResult
 import org.jetbrains.compose.resources.StringResource
@@ -24,11 +25,15 @@ sealed interface ActiveRideUiState {
 
     data class Success(
         val rideId: Int,
+        val carId: Int,
         val ride: ActiveRideDetails,
         val stats: ActiveRideStats,
         val summary: ActiveRideSummary,
         val finishStatus: SubmitStatus = SubmitStatus.Idle,
-        val result: FinishedRideResult? = null
+        val result: FinishedRideResult? = null,
+        val routeStatus: SubmitStatus = SubmitStatus.Idle,
+        // Set until the screen has opened it
+        val routeUrl: String? = null
     ) : ActiveRideUiState
 
     // The server answered 404: there is no ride in progress
@@ -76,6 +81,7 @@ class ActiveRideViewModel(
         val car = carRepository.getCar(reservation.carId)
         return ActiveRideUiState.Success(
             rideId = ride.id,
+            carId = reservation.carId,
             ride = ride.toActiveRideDetails(reservation, car),
             stats = tracker.stats.value,
             summary = tracker.summary
@@ -92,15 +98,26 @@ class ActiveRideViewModel(
         if (state is ActiveRideUiState.Success && state.finishStatus is SubmitStatus.Error) loader.load({ }) { uiState.value = fetch() }
     }
 
-    fun onConfirmFinish() {
+    /** [parkingSpot] is where the car is left; `null` when the device has no position (yet), which is shown instead of sent. */
+    fun onConfirmFinish(parkingSpot: GeoPoint?) {
         val state = uiState.value
         if (state !is ActiveRideUiState.Success || state.finishStatus == SubmitStatus.Loading || state.result != null) return
+        if (parkingSpot == null) {
+            uiState.value = state.copy(finishStatus = SubmitStatus.Error(Res.string.error_location_unknown))
+            return
+        }
         loader.cancel()
         uiState.value = state.copy(finishStatus = SubmitStatus.Loading)
 
         viewModelScope.launch {
             val request = with(tracker.summary) {
-                RideFinishRequest(tracker.stats.value.distanceM.toDouble(), avgAcceleration, avgDeceleration, latitude, longitude)
+                RideFinishRequest(
+                    tracker.stats.value.distanceM.toDouble(),
+                    avgAcceleration,
+                    avgDeceleration,
+                    parkingSpot.latitude,
+                    parkingSpot.longitude
+                )
             }
             val failed = Res.string.active_ride_error_finish
             val status = submit(
@@ -115,6 +132,25 @@ class ActiveRideViewModel(
             }
             uiState.update { if (it is ActiveRideUiState.Success) it.copy(finishStatus = status) else it }
         }
+    }
+
+    fun onRoute() {
+        val state = uiState.value
+        if (state !is ActiveRideUiState.Success || state.routeStatus == SubmitStatus.Loading) return
+        uiState.value = state.copy(routeStatus = SubmitStatus.Loading)
+
+        viewModelScope.launch {
+            val status = submit(404 to Res.string.route_error_no_location) {
+                val url = carRepository.routeUrl(state.carId)
+                uiState.update { if (it is ActiveRideUiState.Success) it.copy(routeUrl = url) else it }
+            }
+            uiState.update { if (it is ActiveRideUiState.Success) it.copy(routeStatus = status) else it }
+        }
+    }
+
+    /** Called after the screen opened [ActiveRideUiState.Success.routeUrl], so it does not open again. */
+    fun onRouteOpened() {
+        uiState.update { if (it is ActiveRideUiState.Success) it.copy(routeUrl = null) else it }
     }
 
     /** Called after leaving the result dialog (S07b): the ride is over. */

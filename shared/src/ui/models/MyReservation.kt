@@ -10,6 +10,7 @@ enum class MyReservationStatus { Pending, Confirmed, Cancelled, Completed }
 
 data class MyReservationItem(
     val id: Int,
+    val carId: Int,
     val carName: String,
     val status: MyReservationStatus,
     val start: LocalDateTime,

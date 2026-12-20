@@ -26,3 +26,6 @@ fun decideLocationAction(
     !rationaleHandled || permission == LocationPermissionState.ShouldShowRationale -> LocationAction.Explain
     else -> LocationAction.Request
 }
+
+/** A position of the device, without the MapLibre types, for ViewModels that send it to the server. */
+data class GeoPoint(val latitude: Double, val longitude: Double)
