@@ -75,8 +75,8 @@ class ActiveRideViewModel(
     }
 
     private suspend fun fetch(): ActiveRideUiState {
-        val ride = rideRepository.active() ?: return ActiveRideUiState.Empty
-        val reservation = reservationRepository.mine().firstOrNull { it.id == ride.reservationId }
+        val ride = rideRepository.getActiveRide() ?: return ActiveRideUiState.Empty
+        val reservation = reservationRepository.getMyReservations().firstOrNull { it.id == ride.reservationId }
             ?: return ActiveRideUiState.Error(Res.string.active_ride_error_reservation_missing)
         val car = carRepository.getCar(reservation.carId)
         return ActiveRideUiState.Success(
@@ -120,7 +120,7 @@ class ActiveRideViewModel(
                 )
             }
             val status = submit(409 to Res.string.active_ride_error_conflict) {
-                val result = rideRepository.finish(state.rideId, request).toFinishedRideResult(state.ride.carName)
+                val result = rideRepository.finishRide(state.rideId, request).toFinishedRideResult(state.ride.carName)
                 uiState.update { if (it is ActiveRideUiState.Success) it.copy(result = result) else it }
             }
             uiState.update { if (it is ActiveRideUiState.Success) it.copy(finishStatus = status) else it }
@@ -134,7 +134,7 @@ class ActiveRideViewModel(
 
         viewModelScope.launch {
             val status = submit(404 to Res.string.route_error_no_location) {
-                val url = carRepository.routeUrl(state.carId)
+                val url = carRepository.getRouteUrl(state.carId)
                 uiState.update { if (it is ActiveRideUiState.Success) it.copy(routeUrl = url) else it }
             }
             uiState.update { if (it is ActiveRideUiState.Success) it.copy(routeStatus = status) else it }

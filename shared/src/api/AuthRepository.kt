@@ -14,15 +14,15 @@ import io.ktor.http.contentType
 class AuthRepository(private val client: HttpClient) {
 
     /** Returns the JWT of the account. */
-    suspend fun login(email: String, password: String): String =
+    suspend fun login(request: LoginRequest): String =
         client.post("users/login") {
             contentType(ContentType.Application.Json)
-            setBody(LoginRequest(email, password))
+            setBody(request)
         }.body<LoginResponse>().token
 
-    suspend fun register(email: String, password: String): UserResponse =
+    suspend fun register(request: RegisterRequest): UserResponse =
         client.post("users/register") {
             contentType(ContentType.Application.Json)
-            setBody(RegisterRequest(email, password))
+            setBody(request)
         }.body()
 }

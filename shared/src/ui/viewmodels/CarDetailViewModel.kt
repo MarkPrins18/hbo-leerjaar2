@@ -43,7 +43,7 @@ class CarDetailViewModel(
         uiState.value = CarDetailUiState.Loading
         loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
             uiState.value = coroutineScope {
-                val terms = async { carRepository.rentalTerms(carId) }
+                val terms = async { carRepository.getRentalTerms(carId) }
                 CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail(), terms.await()?.toRentalTermsDetail())
             }
         }

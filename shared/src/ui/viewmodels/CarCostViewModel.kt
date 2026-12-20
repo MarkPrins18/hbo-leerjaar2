@@ -82,7 +82,7 @@ class CarCostViewModel(
         val annualKm = uiState.value.annualKm.toKmOrNull() ?: return
         uiState.update { it.copy(tco = LoadState.Loading) }
         tcoLoader.load({ message -> uiState.update { it.copy(tco = LoadState.Error(message)) } }, *ESTIMATE_ERRORS) {
-            val tco = carRepository.tco(carId, annualKm).toTcoDetail()
+            val tco = carRepository.getTco(carId, annualKm).toTcoDetail()
             uiState.update { it.copy(tco = LoadState.Success(tco)) }
         }
     }
@@ -91,7 +91,7 @@ class CarCostViewModel(
         val distanceKm = uiState.value.distanceKm.toKmOrNull() ?: return
         uiState.update { it.copy(fuelCost = LoadState.Loading) }
         fuelCostLoader.load({ message -> uiState.update { it.copy(fuelCost = LoadState.Error(message)) } }, *ESTIMATE_ERRORS) {
-            val fuelCost = carRepository.fuelCost(carId, distanceKm).toFuelCostDetail()
+            val fuelCost = carRepository.getFuelCost(carId, distanceKm).toFuelCostDetail()
             uiState.update { it.copy(fuelCost = LoadState.Success(fuelCost)) }
         }
     }

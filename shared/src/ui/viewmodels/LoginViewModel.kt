@@ -2,6 +2,7 @@ package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import contracts.requests.LoginRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -40,7 +41,7 @@ class LoginViewModel(
 
         viewModelScope.launch {
             val status = submit(401 to Res.string.auth_error_invalid_credentials) {
-                session.save(authRepository.login(state.form.email.trim(), state.form.password))
+                session.save(authRepository.login(LoginRequest(state.form.email.trim(), state.form.password)))
             }
             uiState.update { it.copy(status = status) }
         }

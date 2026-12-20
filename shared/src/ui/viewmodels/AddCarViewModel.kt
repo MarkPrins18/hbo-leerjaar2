@@ -13,7 +13,7 @@ import nl.carsharing.app.ui.models.CarImportErrors
 import nl.carsharing.app.ui.models.CarImportForm
 import nl.carsharing.app.ui.models.errors
 import nl.carsharing.app.ui.models.isComplete
-import nl.carsharing.app.ui.models.toCarDto
+import nl.carsharing.app.ui.models.toCarImportRequest
 
 data class AddCarUiState(
     val form: CarImportForm = CarImportForm(),
@@ -51,7 +51,7 @@ class AddCarViewModel(
                 422 to Res.string.car_import_error_rdw_rejected,
                 502 to Res.string.car_import_error_rdw_unavailable
             ) {
-                val car = carRepository.importCar(state.form.toCarDto())
+                val car = carRepository.importCar(state.form.toCarImportRequest())
                 uiState.update { it.copy(createdCarId = car.id) }
             }
             uiState.update { it.copy(status = status) }

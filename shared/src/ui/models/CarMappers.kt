@@ -96,7 +96,7 @@ fun TcoResponse.toTcoDetail(): TcoDetail = TcoDetail(
 // The unit of the price follows from the car's EnergyType (DriveType.priceLabel), not from the unit text.
 fun FuelCostResponse.toFuelCostDetail(): FuelCostDetail = FuelCostDetail(estimatedCost, pricePerUnit)
 
-fun CarImportForm.toCarDto(): CarImportRequest {
+fun CarImportForm.toCarImportRequest(): CarImportRequest {
     val capacity = capacity.toDecimalOrNull()
     return CarImportRequest(
         licensePlate = licensePlate.trim(),
@@ -131,7 +131,7 @@ fun Car.toCarDetailsForm(decimalSeparator: String): CarDetailsForm {
 }
 
 /** Only the fields that differ from [original]; `null` means "unchanged" for the server. Check [errors] first. */
-fun CarDetailsForm.toCarChangeDto(original: Car): CarChangeRequest {
+fun CarDetailsForm.toCarChangeRequest(original: Car): CarChangeRequest {
     fun <T> changed(new: T?, old: T?): T? = new.takeIf { it != old }
     val ice = original as? ICECar
     val capacity = capacity.toDecimalOrNull()
@@ -158,7 +158,7 @@ fun CarDetailsForm.toCarChangeDto(original: Car): CarChangeRequest {
 }
 
 /** An empty [CarChangeRequest] would change nothing on the server. Check [errors] first. */
-fun CarDetailsForm.hasChanges(original: Car): Boolean = toCarChangeDto(original) != CarChangeRequest()
+fun CarDetailsForm.hasChanges(original: Car): Boolean = toCarChangeRequest(original) != CarChangeRequest()
 
 /** [decimalSeparator] from `Res.string.decimal_separator`, like [toCarDetailsForm]. */
 fun RentalTerms.toRentalTermsForm(decimalSeparator: String): RentalTermsForm = RentalTermsForm(

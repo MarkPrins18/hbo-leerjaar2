@@ -7,5 +7,5 @@ import io.ktor.client.request.get
 
 class AccountRepository(private val client: HttpClient) {
 
-    suspend fun me(): UserResponse = client.get("users/me").body()
+    suspend fun getAccount(): UserResponse = client.get("users/me").body()
 }

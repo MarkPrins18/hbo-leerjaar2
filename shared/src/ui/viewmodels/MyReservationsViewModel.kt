@@ -82,8 +82,8 @@ class MyReservationsViewModel(
     }
 
     private suspend fun fetch(): MyReservationsUiState = coroutineScope {
-        val reservationsRequest = async { reservationRepository.mine() }
-        val rideRequest = async { rideRepository.active() }
+        val reservationsRequest = async { reservationRepository.getMyReservations() }
+        val rideRequest = async { rideRepository.getActiveRide() }
         val reservations = reservationsRequest.await()
         val ride = rideRequest.await()
         val cars = carRepository.carsById(reservations.map { it.carId })
@@ -101,7 +101,7 @@ class MyReservationsViewModel(
     // Success would navigate to the ride, so a successful cancel ends on Idle
     fun onCancelReservation(reservationId: Int) =
         runAction(reservationId, Res.string.my_reservations_error_cancel, onSuccess = SubmitStatus.Idle) {
-            val cancelled = reservationRepository.cancel(reservationId)
+            val cancelled = reservationRepository.cancelReservation(reservationId)
             uiState.update { state ->
                 if (state !is MyReservationsUiState.Success) return@update state
                 val reservations = state.reservations
@@ -112,13 +112,13 @@ class MyReservationsViewModel(
         }
 
     fun onStartRide(reservationId: Int) =
-        runAction(reservationId, Res.string.my_reservations_error_start) { rideRepository.start(reservationId) }
+        runAction(reservationId, Res.string.my_reservations_error_start) { rideRepository.startRide(reservationId) }
 
     /** Fetches the directions to the car; a failure shows in the same dialog as the other actions. */
     fun onRoute(carId: Int) {
         viewModelScope.launch {
             val status = submit(404 to Res.string.route_error_no_location) {
-                val url = carRepository.routeUrl(carId)
+                val url = carRepository.getRouteUrl(carId)
                 uiState.update { if (it is MyReservationsUiState.Success) it.copy(routeUrl = url) else it }
             }
             if (status is SubmitStatus.Error) {

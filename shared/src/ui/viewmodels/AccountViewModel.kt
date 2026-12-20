@@ -59,9 +59,9 @@ class AccountViewModel(
     private fun reload() {
         loader.load({ message -> uiState.update { it as? AccountUiState.Success ?: AccountUiState.Error(message) } }) {
             val account = coroutineScope {
-                val user = async { accountRepository.me() }
-                val cars = async { carRepository.myCars() }
-                val rides = async { rideRepository.all() }
+                val user = async { accountRepository.getAccount() }
+                val cars = async { carRepository.getMyCars() }
+                val rides = async { rideRepository.getMyRides() }
                 AccountSummary(
                     email = user.await().email,
                     bonusPoints = user.await().bonusPoints,

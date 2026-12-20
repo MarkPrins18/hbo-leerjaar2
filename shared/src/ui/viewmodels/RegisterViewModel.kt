@@ -2,6 +2,8 @@ package nl.carsharing.app.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import contracts.requests.LoginRequest
+import contracts.requests.RegisterRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -52,10 +54,10 @@ class RegisterViewModel(
                 409 to Res.string.auth_error_email_taken
             ) {
                 if (email != registeredEmail) {
-                    authRepository.register(email, password)
+                    authRepository.register(RegisterRequest(email, password))
                     registeredEmail = email
                 }
-                session.save(authRepository.login(email, password))
+                session.save(authRepository.login(LoginRequest(email, password)))
             }
             uiState.update { it.copy(status = status) }
         }

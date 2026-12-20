@@ -43,7 +43,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
         loader.load({ message ->
             uiState.update { if (it is MyCarsUiState.Success || it == MyCarsUiState.Empty) it else MyCarsUiState.Error(message) }
         }) {
-            val cars = carRepository.myCars().map { it.toMyCarItem() }
+            val cars = carRepository.getMyCars().map { it.toMyCarItem() }
             uiState.update { it.withCars(cars) }
         }
     }

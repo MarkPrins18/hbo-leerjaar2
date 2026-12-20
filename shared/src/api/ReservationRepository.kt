@@ -19,14 +19,14 @@ class ReservationRepository(private val client: HttpClient) {
     val reservationChanges: SharedFlow<Int>
         field = MutableSharedFlow<Int>()
 
-    suspend fun mine(): List<Reservation> = client.get("reservations").body()
+    suspend fun getMyReservations(): List<Reservation> = client.get("reservations").body()
 
-    suspend fun create(request: ReservationRequest): Reservation =
+    suspend fun createReservation(request: ReservationRequest): Reservation =
         client.post("reservations") {
             contentType(ContentType.Application.Json)
             setBody(request)
         }.body<Reservation>().also { reservationChanges.emit(it.id) }
 
-    suspend fun cancel(id: Int): Reservation =
+    suspend fun cancelReservation(id: Int): Reservation =
         client.patch("reservations/$id/cancel").body<Reservation>().also { reservationChanges.emit(id) }
 }

@@ -61,10 +61,10 @@ class CarRepository(private val client: HttpClient) {
 
     suspend fun getCar(carId: Int): Car = client.get("cars/$carId").body()
 
-    suspend fun myCars(): List<MyCarResponse> = client.get("cars/mine").body()
+    suspend fun getMyCars(): List<MyCarResponse> = client.get("cars/mine").body()
 
     /** `null` when the owner has not set rental terms yet. */
-    suspend fun rentalTerms(carId: Int): RentalTerms? = try {
+    suspend fun getRentalTerms(carId: Int): RentalTerms? = try {
         client.get("cars/$carId/rental-terms").body()
     } catch (e: ClientRequestException) {
         if (e.response.status == HttpStatusCode.NotFound) null else throw e
@@ -88,27 +88,27 @@ class CarRepository(private val client: HttpClient) {
         setBody(request)
     }.body<Car>().also { carChanges.emit(it.id) }
 
-    suspend fun updateCar(carId: Int, change: CarChangeRequest): Car = client.patch("cars/$carId") {
+    suspend fun updateCar(carId: Int, request: CarChangeRequest): Car = client.patch("cars/$carId") {
         contentType(ContentType.Application.Json)
-        setBody(change)
+        setBody(request)
     }.body<Car>().also { carChanges.emit(carId) }
 
-    suspend fun updateLocation(carId: Int, latitude: Double, longitude: Double): LocationResponse =
+    suspend fun updateLocation(carId: Int, request: LocationRequest): LocationResponse =
         client.put("cars/$carId/location") {
             contentType(ContentType.Application.Json)
-            setBody(LocationRequest(latitude, longitude))
+            setBody(request)
         }.body<LocationResponse>().also { carChanges.emit(carId) }
 
     /** A Google Maps link with directions to the car's last known location; Maps starts from the device's own location. */
-    suspend fun routeUrl(carId: Int): String = client.get("cars/$carId/maps").body()
+    suspend fun getRouteUrl(carId: Int): String = client.get("cars/$carId/maps").body()
 
     /** Without [annualKm] the server uses its default. */
-    suspend fun tco(carId: Int, annualKm: Double? = null): TcoResponse = client.get("cars/$carId/tco") {
+    suspend fun getTco(carId: Int, annualKm: Double? = null): TcoResponse = client.get("cars/$carId/tco") {
         externalServiceTimeout()
         parameter("annualKm", annualKm)
     }.body()
 
-    suspend fun fuelCost(carId: Int, distanceKm: Double): FuelCostResponse = client.get("cars/$carId/fuel-cost") {
+    suspend fun getFuelCost(carId: Int, distanceKm: Double): FuelCostResponse = client.get("cars/$carId/fuel-cost") {
         externalServiceTimeout()
         parameter("distanceKm", distanceKm)
     }.body()

@@ -57,7 +57,7 @@ fun onSave() {
     uiState.update { it.copy(status = SubmitStatus.Loading) }
     viewModelScope.launch {
         val status = submit(409 to Res.string.car_error_plate_exists) {
-            carRepository.updateCar(carId, form.toCarChangeDto())
+            carRepository.updateCar(carId, form.toCarChangeRequest())
         }
         uiState.update { it.copy(status = status) }
     }
@@ -72,7 +72,7 @@ fun onSave() {
 ```kotlin
 // ViewModel
 val status = submit(409 to Res.string.car_error_plate_exists) {
-    val car = carRepository.importCar(form.toCarDto())
+    val car = carRepository.importCar(form.toCarImportRequest())
     uiState.update { it.copy(createdCarId = car.id) }
 }
 fun onNavigated() { uiState.update { it.copy(createdCarId = null, status = SubmitStatus.Idle) } }
@@ -99,7 +99,7 @@ sealed interface EditCarUiState {
     data object Loading : EditCarUiState
     data class Success(
         val form: CarDetailsForm,          // alleen invoer van de gebruiker
-        val original: Car,                 // zoals geladen: voor toCarChangeDto en canSave
+        val original: Car,                 // zoals geladen: voor toCarChangeRequest en canSave
         val photoCount: Int = 0,           // serverdata naast het formulier
         val location: LocationResponse? = null,
         val status: SubmitStatus = SubmitStatus.Idle
@@ -132,7 +132,7 @@ fun onCalculateTco() {
     val annualKm = uiState.value.annualKm.toKmOrNull() ?: return
     uiState.update { it.copy(tco = LoadState.Loading) }
     tcoLoader.load({ message -> uiState.update { it.copy(tco = LoadState.Error(message)) } }, *ESTIMATE_ERRORS) {   // 422 en 502
-        val tco = carRepository.tco(carId, annualKm).toTcoDetail()
+        val tco = carRepository.getTco(carId, annualKm).toTcoDetail()
         uiState.update { it.copy(tco = LoadState.Success(tco)) }
     }
 }
@@ -188,7 +188,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
     fun refresh() {
         uiState.value = MyCarsUiState.Loading
         loader.load({ message -> uiState.value = MyCarsUiState.Error(message) }) {
-            val cars = carRepository.myCars().map { it.toMyCarItem() }
+            val cars = carRepository.getMyCars().map { it.toMyCarItem() }
             uiState.value = MyCarsUiState.Success(cars)
         }
     }

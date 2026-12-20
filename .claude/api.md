@@ -35,7 +35,7 @@ class CarRepository(private val client: HttpClient) {
 ```
 - Gewone klasse, alleen `HttpClient` in de constructor, geen interface; registreren met `singleOf(::XRepository)` in de feature-module (`koin.md`).
 - Alleen `suspend`-functies, één per endpoint. Uitzondering: `CarRepository.carChanges`, het signaal na een schrijfactie op een auto, zodat schermen verderop in een stack opnieuw laden (`uistate.md` sectie 4, *Verversen na een wijziging*). Elke nieuwe schrijffunctie op auto-data roept `carChanges.emit(carId)` aan na de gelukte request. Geeft **`contracts`-DTO's** terug (`Car`, `TcoResponse`, …), geen UI-modellen en geen `Result`/`ApiOperation`.
-- Fout = exception (niet afvangen in de repository). Uitzondering: "geen data" geeft de server altijd als 404 (slides-p1 les 2, REST-tabel: GET item 200/404), en de repository maakt daar `null` van (`rentalTerms`, `RideRepository.active`):
+- Fout = exception (niet afvangen in de repository). Uitzondering: "geen data" geeft de server altijd als 404 (slides-p1 les 2, REST-tabel: GET item 200/404), en de repository maakt daar `null` van (`rentalTerms`, `RideRepository.getActiveRide`):
   ```kotlin
   suspend fun rentalTerms(carId: Int): RentalTerms? = try {
       client.get("cars/$carId/rental-terms").body()
@@ -54,10 +54,10 @@ class CarRepository(private val client: HttpClient) {
   | `CarMapResponse.toCarListItem(fromLatitude, fromLongitude)` | `null` zonder prijs (geen voorwaarden) of zonder locatie; afstand met `distanceKm()` (`ui/util/Distance.kt`). Gebruik `mapNotNull` |
   | `TcoResponse.toTcoDetail()` | `perKm = annualTotal / annualKm` (de app vraagt alleen > 0 km) |
   | `FuelCostResponse.toFuelCostDetail()` | alleen bedragen; het label van de prijs komt van `energyType.drive.priceLabel` |
-  | `CarImportForm.toCarDto()` | capaciteit in het veld van de gekozen aandrijving |
+  | `CarImportForm.toCarImportRequest()` | capaciteit in het veld van de gekozen aandrijving |
   | `Car.toCarDetailsForm(decimalSeparator)` | separator komt van het scherm (`stringResource(Res.string.decimal_separator)` → `parametersOf`, zie `uistate.md` sectie 3), nooit `getString` in de ViewModel; alleen invoervelden (geen locatie/foto's, zie `uistate.md` sectie 6) |
-  | `CarDetailsForm.toCarChangeDto(original: Car)` | alleen gewijzigde velden (`null` = ongewijzigd); eerst `errors(original).none`, anders wordt een onleesbaar getal stil `null` |
-  | `CarDetailsForm.hasChanges(original: Car)` | `toCarChangeDto` is niet leeg; zonder wijziging geen PATCH |
+  | `CarDetailsForm.toCarChangeRequest(original: Car)` | alleen gewijzigde velden (`null` = ongewijzigd); eerst `errors(original).none`, anders wordt een onleesbaar getal stil `null` |
+  | `CarDetailsForm.hasChanges(original: Car)` | `toCarChangeRequest` is niet leeg; zonder wijziging geen PATCH |
 - Getallen uit een invoerveld lezen: `String.toDecimalOrNull()` (`ui/util/Formatting.kt`, komma of punt), niet zelf `toDouble()`.
 
 ## 3. Fouten: één route
@@ -93,7 +93,7 @@ val status = submit(
 }
 
 loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
-    uiState.value = CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail(), carRepository.rentalTerms(carId)?.toRentalTermsDetail())
+    uiState.value = CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail(), carRepository.getRentalTerms(carId)?.toRentalTermsDetail())
 }
 ```
 - Tekst toevoegen: nieuwe key `<feature>_error_<wat>` in `values/strings.xml` én `values-en/strings.xml`. Dezelfde betekenis in meer schermen = één key (`car_error_plate_exists` bij importeren én bewerken).
@@ -113,7 +113,7 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 | `searchCars(lat, lon, maxPrice, maxDistanceKm, startTime, endTime)` | `GET /cars/map` | nee | Locatie gaat alleen mee samen met `maxDistanceKm` (server eist alle drie samen); `startTime`/`endTime` samen, eind na start (anders 400). Afstand tot de auto rekent de app zelf uit. |
 | `getCar(id)` | `GET /cars/{id}` | nee | |
 | `myCars()` | `GET /cars/mine` | ja | `MyCarResponse`: auto + voorwaarden (`null` = nog geen voorwaarden), in één request. |
-| `rentalTerms(id)` | `GET /cars/{id}/rental-terms` | nee | 404 → `null` (zelfde afspraak als `RideRepository.active()`) |
+| `rentalTerms(id)` | `GET /cars/{id}/rental-terms` | nee | 404 → `null` (zelfde afspraak als `RideRepository.getActiveRide()`) |
 | `deleteCar(id)` | `DELETE /cars/{id}` | eigenaar | 409 = actieve reservering of lopende rit |
 | `importCar(CarImportRequest)` | `POST /cars/import` | ja | `externalServiceTimeout()` (RDW). 400 = geen Nederlands kenteken of een veld buiten de grenzen (`CarImportRequest.validate()`; app: `car_import_error_invalid`), 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
 | `updateCar(id, CarChangeRequest)` | `PATCH /cars/{id}` | eigenaar | 409 = kenteken bestaat al |

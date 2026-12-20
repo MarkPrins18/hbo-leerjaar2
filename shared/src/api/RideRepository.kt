@@ -21,20 +21,20 @@ class RideRepository(private val client: HttpClient) {
     val rideChanges: SharedFlow<Int>
         field = MutableSharedFlow<Int>()
 
-    suspend fun all(): List<Ride> = client.get("rides").body()
+    suspend fun getMyRides(): List<Ride> = client.get("rides").body()
 
     /** `null` when there is no ride in progress. */
-    suspend fun active(): Ride? = try {
+    suspend fun getActiveRide(): Ride? = try {
         client.get("rides/active").body()
     } catch (e: ClientRequestException) {
         if (e.response.status == HttpStatusCode.NotFound) null else throw e
     }
 
-    suspend fun start(reservationId: Int): Ride =
+    suspend fun startRide(reservationId: Int): Ride =
         client.post("reservations/$reservationId/rides").body<Ride>().also { rideChanges.emit(it.id) }
 
     // Also on failure: a 409 or a lost answer can still mean the ride is finished
-    suspend fun finish(rideId: Int, request: RideFinishRequest): Ride = try {
+    suspend fun finishRide(rideId: Int, request: RideFinishRequest): Ride = try {
         client.patch("rides/$rideId/finish") {
             contentType(ContentType.Application.Json)
             setBody(request)

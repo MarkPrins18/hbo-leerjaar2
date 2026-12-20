@@ -46,8 +46,8 @@ class RideHistoryViewModel(
         uiState.value = RideHistoryUiState.Loading
         loader.load({ message -> uiState.value = RideHistoryUiState.Error(message) }) {
             uiState.value = coroutineScope {
-                val ridesRequest = async { rideRepository.all() }
-                val reservationsRequest = async { reservationRepository.mine() }
+                val ridesRequest = async { rideRepository.getMyRides() }
+                val reservationsRequest = async { reservationRepository.getMyReservations() }
                 val completed = ridesRequest.await().filter { it.status == RideStatus.COMPLETED }
                 val carIds = reservationsRequest.await().associate { it.id to it.carId }
                 if (completed.isEmpty()) return@coroutineScope RideHistoryUiState.Empty

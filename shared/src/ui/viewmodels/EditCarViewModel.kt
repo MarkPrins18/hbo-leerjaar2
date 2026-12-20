@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import contracts.models.Car
+import contracts.requests.LocationRequest
 import contracts.responses.LocationResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +17,7 @@ import nl.carsharing.app.ui.models.CarDetailsForm
 import nl.carsharing.app.ui.models.GeoPoint
 import nl.carsharing.app.ui.models.errors
 import nl.carsharing.app.ui.models.hasChanges
-import nl.carsharing.app.ui.models.toCarChangeDto
+import nl.carsharing.app.ui.models.toCarChangeRequest
 import nl.carsharing.app.ui.models.toCarDetailsForm
 import org.jetbrains.compose.resources.StringResource
 
@@ -84,7 +85,7 @@ class EditCarViewModel(
 
         viewModelScope.launch {
             val status = submit {
-                val location = carRepository.updateLocation(carId, position.latitude, position.longitude)
+                val location = carRepository.updateLocation(carId, LocationRequest(position.latitude, position.longitude))
                 uiState.update { if (it is EditCarUiState.Success) it.copy(location = location) else it }
             }
             uiState.update { if (it is EditCarUiState.Success) it.copy(locationStatus = status) else it }
@@ -98,7 +99,7 @@ class EditCarViewModel(
 
         viewModelScope.launch {
             val status = submit(409 to Res.string.car_error_plate_exists) {
-                carRepository.updateCar(carId, state.form.toCarChangeDto(state.original))
+                carRepository.updateCar(carId, state.form.toCarChangeRequest(state.original))
             }
             uiState.update { if (it is EditCarUiState.Success) it.copy(status = status) else it }
         }

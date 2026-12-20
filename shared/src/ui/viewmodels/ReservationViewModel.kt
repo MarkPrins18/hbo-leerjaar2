@@ -18,7 +18,7 @@ import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.ReservationCar
 import nl.carsharing.app.ui.models.ReservationConfirmation
-import nl.carsharing.app.ui.models.toConfirmation
+import nl.carsharing.app.ui.models.toReservationConfirmation
 import nl.carsharing.app.ui.models.toReservationCar
 import org.jetbrains.compose.resources.StringResource
 
@@ -60,7 +60,7 @@ class ReservationViewModel(
         loader.load({ message -> uiState.value = ReservationUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
             uiState.value = coroutineScope {
                 val car = async { carRepository.getCar(carId) }
-                val terms = async { carRepository.rentalTerms(carId) }
+                val terms = async { carRepository.getRentalTerms(carId) }
                 val pricePerDay = terms.await()?.pricePerDay ?: return@coroutineScope ReservationUiState.Error(Res.string.error_not_found)
                 ReservationUiState.Success(
                     car = car.await().toReservationCar(pricePerDay),
@@ -95,7 +95,7 @@ class ReservationViewModel(
                 409 to Res.string.reservation_error_overlap
             ) {
                 val request = ReservationRequest(carId, start.toInstant(timeZone), end.toInstant(timeZone))
-                val confirmation = reservationRepository.create(request).toConfirmation(timeZone)
+                val confirmation = reservationRepository.createReservation(request).toReservationConfirmation(timeZone)
                 uiState.update { if (it is ReservationUiState.Success) it.copy(confirmation = confirmation) else it }
             }
             uiState.update { if (it is ReservationUiState.Success) it.copy(status = status) else it }
