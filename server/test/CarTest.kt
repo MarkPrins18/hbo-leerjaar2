@@ -133,7 +133,7 @@ private class FakeOwnedCarRentalTermsRepository(vararg rentalTerms: RentalTerms)
 
 // ==================== 1. Validation: CarChangeRequest.validate() ====================
 
-class CarChangeDtoValidationTest {
+class CarChangeRequestValidationTest {
 
     // ---------- licensePlate ----------
 

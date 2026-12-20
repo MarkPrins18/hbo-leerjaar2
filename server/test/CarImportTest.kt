@@ -102,7 +102,7 @@ private class FakeVehicleRegistry(
 
 // ==================== 1. Validation: CarImportRequest.validate() ====================
 
-class CarDtoValidationTest {
+class CarImportRequestValidationTest {
     @Test
     fun `kenteken van 6 letters en cijfers is geldig`() {
         importRequest("AB123C").validate()

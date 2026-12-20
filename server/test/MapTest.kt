@@ -99,7 +99,7 @@ class LocationServiceTest {
 
 // ==================== 3. E2E: map routes ====================
 
-class MapRoutesTest {
+class LocationRoutesTest {
     private val seedCarId = 1
     private val seedOwnerId = 1
     private val seedMapsUrl = "https://www.google.com/maps/dir/?api=1&destination=51.64361,4.86044"
@@ -107,7 +107,7 @@ class MapRoutesTest {
     private suspend fun HttpClient.getMaps(carId: Any, token: String? = null): HttpResponse =
         get("/cars/$carId/maps") { token?.let { bearerAuth(it) } }
 
-    // ---------- GET /cars/{carId}/maps ----------
+    // ---------- GET /cars/{id}/maps ----------
 
     @Test
     fun `eigenaar krijgt de maps-url van de laatste seedlocatie`() = e2eTest { client ->
