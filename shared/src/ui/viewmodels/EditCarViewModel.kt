@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import contracts.models.Car
 import contracts.responses.LocationResponse
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -17,6 +19,7 @@ import nl.carsharing.app.ui.models.errors
 import nl.carsharing.app.ui.models.hasChanges
 import nl.carsharing.app.ui.models.toCarChangeDto
 import nl.carsharing.app.ui.models.toCarDetailsForm
+import nl.carsharing.app.ui.models.toPhotoUrl
 import org.jetbrains.compose.resources.StringResource
 
 sealed interface EditCarUiState {
@@ -26,9 +29,11 @@ sealed interface EditCarUiState {
     data class Success(
         val form: CarDetailsForm,
         val original: Car,
-        val photoCount: Int = 0,
+        val photoUrls: List<String> = emptyList(),
         val location: LocationResponse? = null,
-        val status: SubmitStatus = SubmitStatus.Idle
+        val status: SubmitStatus = SubmitStatus.Idle,
+        // Separate from status: a successful save closes the screen, a successful upload does not
+        val photoStatus: SubmitStatus = SubmitStatus.Idle
     ) : EditCarUiState {
         val errors: CarDetailsErrors = form.errors(original)
         val canSave: Boolean
@@ -56,10 +61,12 @@ class EditCarViewModel(
     fun refresh() {
         uiState.value = EditCarUiState.Loading
         loader.load({ message -> uiState.value = EditCarUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
-            val car = carRepository.getCar(carId)
-            val form = savedStateHandle.getJson(FORM) ?: car.toCarDetailsForm(decimalSeparator)
-            // TODO backend: photoCount from GET /cars/{id}/photos
-            uiState.value = EditCarUiState.Success(form, car)
+            uiState.value = coroutineScope {
+                val photos = async { carRepository.photos(carId) }
+                val car = carRepository.getCar(carId)
+                val form = savedStateHandle.getJson(FORM) ?: car.toCarDetailsForm(decimalSeparator)
+                EditCarUiState.Success(form, car, photos.await().map { it.toPhotoUrl() })
+            }
         }
     }
 
@@ -83,6 +90,23 @@ class EditCarViewModel(
                 carRepository.updateCar(carId, state.form.toCarChangeDto(state.original))
             }
             uiState.update { if (it is EditCarUiState.Success) it.copy(status = status) else it }
+        }
+    }
+
+    /** [jpeg] comes from `PlatformSettings.rememberTakePhoto`. */
+    fun onPhotoTaken(jpeg: ByteArray) {
+        val state = uiState.value
+        if (state !is EditCarUiState.Success || state.photoStatus == SubmitStatus.Loading) return
+        uiState.value = state.copy(photoStatus = SubmitStatus.Loading)
+
+        viewModelScope.launch {
+            var url: String? = null
+            val status = submit(413 to Res.string.car_photo_error_too_large, 415 to Res.string.car_photo_error_type) {
+                url = carRepository.uploadPhoto(carId, jpeg).toPhotoUrl()
+            }
+            uiState.update {
+                if (it is EditCarUiState.Success) it.copy(photoUrls = it.photoUrls + listOfNotNull(url), photoStatus = status) else it
+            }
         }
     }
 

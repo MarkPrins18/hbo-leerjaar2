@@ -22,6 +22,7 @@ import org.koin.core.parameter.parametersOf
 
 // TODO: move to sample/SampleRentalTerms.kt (components.md)
 private val sampleRentalTermsState = RentalTermsUiState.Success(
+    carId = 1,
     carName = "Toyota Yaris",
     licensePlate = "AB-123-C",
     forRent = true,
@@ -99,7 +100,7 @@ private fun RentalTermsFields(
             .verticalScroll(rememberScrollState())
             .padding(ScreenContentPadding)
     ) {
-        PhotoListRow(onClick = null) {
+        PhotoListRow(uiState.carId, onClick = null) {
             Text(uiState.carName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
             Text(uiState.licensePlate, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Chip(

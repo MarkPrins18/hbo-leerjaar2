@@ -7,6 +7,7 @@
 
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Annuleren</string>
+    <string name="dialog_settings">Instellingen</string>
     <string name="decimal_separator">,</string>
     <string name="date_time_placeholder">dd-mm-jjjj uu:mm</string>
     <string name="select_date_time">Kies datum en tijd</string>
@@ -43,7 +44,6 @@
     <string name="home_location_unavailable">Locatie niet beschikbaar</string>
     <string name="home_location_off_title">Geen toegang tot locatie</string>
     <string name="home_location_off_text">De app heeft geen toegang tot je locatie. Zet locatie aan bij de app in de instellingen van je telefoon om auto's bij jou in de buurt te zien.</string>
-    <string name="home_location_settings">Instellingen</string>
     <string name="price_amount">€ %1$s</string>
     <string name="price_per_day">per dag</string>
     <string name="distance_km">%1$s km</string>
@@ -123,6 +123,8 @@
     <string name="form_check_rdw">Controleren bij RDW</string>
     <string name="form_add_photo">Foto toevoegen</string>
     <string name="form_add_photo_plus">+</string>
+    <string name="form_camera_off_title">Geen toegang tot de camera</string>
+    <string name="form_camera_off_text">Zonder toegang tot de camera kun je geen foto van je auto maken. Geef de app toestemming voor de camera in de instellingen van je telefoon.</string>
     <string name="form_location_here">Auto staat hier</string>
     <string name="form_coordinates">%1$s, %2$s</string>
     <string name="form_brand">Merk</string>
@@ -152,6 +154,8 @@
     <string name="form_error_range">Tussen %1$s en %2$s</string>
     <string name="form_error_negative">Mag niet negatief zijn</string>
     <string name="car_error_plate_exists">Dit kenteken is al geregistreerd</string>
+    <string name="car_photo_error_too_large">De foto is te groot (max. 5 MB)</string>
+    <string name="car_photo_error_type">Alleen JPEG-foto's zijn toegestaan</string>
     <string name="car_import_error_invalid">Controleer het kenteken (bijv. AB-123-C) en de capaciteit</string>
     <string name="car_import_error_rdw_rejected">Geen voertuig gevonden bij de RDW, of de gekozen aandrijving klopt niet</string>
     <string name="car_import_error_rdw_unavailable">De RDW is nu niet bereikbaar, probeer het later opnieuw</string>

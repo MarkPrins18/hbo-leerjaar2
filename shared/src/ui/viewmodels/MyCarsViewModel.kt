@@ -11,11 +11,17 @@ import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.my_cars_delete_in_use
 import nl.carsharing.app.ui.models.MyCarItem
 import nl.carsharing.app.ui.models.toMyCarItem
+import nl.carsharing.app.ui.models.toPhotoUrl
 import org.jetbrains.compose.resources.StringResource
 
 sealed interface MyCarsUiState {
     data object Loading : MyCarsUiState
-    data class Success(val cars: List<MyCarItem>, val deleteStatus: SubmitStatus = SubmitStatus.Idle) : MyCarsUiState
+    // photoUrls per car id, only for cars whose sheet was opened: /cars/mine has no photos and the list shows the cover
+    data class Success(
+        val cars: List<MyCarItem>,
+        val deleteStatus: SubmitStatus = SubmitStatus.Idle,
+        val photoUrls: Map<Int, List<String>> = emptyMap()
+    ) : MyCarsUiState
     data object Empty : MyCarsUiState
     data class Error(val message: StringResource) : MyCarsUiState
 }
@@ -26,6 +32,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
         field = MutableStateFlow<MyCarsUiState>(MyCarsUiState.Loading)
 
     private val loader = Loader(viewModelScope)
+    private val photoLoader = Loader(viewModelScope)
 
     init {
         refresh()
@@ -53,6 +60,14 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
         cars.isEmpty() -> MyCarsUiState.Empty
         this is MyCarsUiState.Success -> copy(cars = cars)
         else -> MyCarsUiState.Success(cars)
+    }
+
+    /** A failure keeps the placeholder: the sheet is still usable without photos. */
+    fun onCarOpened(carId: Int) {
+        photoLoader.load({ }) {
+            val urls = carRepository.photos(carId).map { it.toPhotoUrl() }
+            uiState.update { if (it is MyCarsUiState.Success) it.copy(photoUrls = it.photoUrls + (carId to urls)) else it }
+        }
     }
 
     /** A delete that failed after the dialog was cancelled must not show its error when the dialog opens again. */

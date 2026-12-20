@@ -5,6 +5,7 @@ import contracts.models.Car
 import contracts.models.FCEVCar
 import contracts.models.FuelType
 import contracts.models.ICECar
+import contracts.models.Photo
 import contracts.models.RentalTerms
 import contracts.requests.CarChangeDto
 import contracts.requests.CarDto
@@ -12,6 +13,7 @@ import contracts.responses.CarMapResponse
 import contracts.responses.FuelCostResponse
 import contracts.responses.MyCarResponse
 import contracts.responses.TcoResponse
+import nl.carsharing.app.api.serverUrl
 import nl.carsharing.app.ui.util.distanceKm
 import nl.carsharing.app.ui.util.formatTrimmed
 import nl.carsharing.app.ui.util.toDecimalOrNull
@@ -44,7 +46,7 @@ private val EnergyType.fuelType: FuelType?
         EnergyType.Electric, EnergyType.Hydrogen -> null
     }
 
-fun Car.toCarDetail(): CarDetail = CarDetail(
+fun Car.toCarDetail(photos: List<Photo> = emptyList()): CarDetail = CarDetail(
     id = id,
     name = name,
     productionYear = productionYear,
@@ -57,9 +59,11 @@ fun Car.toCarDetail(): CarDetail = CarDetail(
     color = color,
     consumption = consumptionCombined,
     capacity = capacity,
-    // TODO backend: number of photos from GET /cars/{id}/photos; 0 shows the placeholder
-    photoCount = 0
+    photoUrls = photos.map { it.toPhotoUrl() }
 )
+
+/** `Photo.url` is a server path; Coil needs the absolute URL. */
+fun Photo.toPhotoUrl(): String = serverUrl(url)
 
 // No return location means returning at the pickup location.
 fun RentalTerms.toRentalTermsDetail(): RentalTermsDetail = RentalTermsDetail(

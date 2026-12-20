@@ -100,7 +100,7 @@ sealed interface EditCarUiState {
     data class Success(
         val form: CarDetailsForm,          // alleen invoer van de gebruiker
         val original: Car,                 // zoals geladen: voor toCarChangeDto en canSave
-        val photoCount: Int = 0,           // serverdata naast het formulier
+        val photoUrls: List<String> = emptyList(), // serverdata naast het formulier
         val location: LocationResponse? = null,
         val status: SubmitStatus = SubmitStatus.Idle
     ) : EditCarUiState {

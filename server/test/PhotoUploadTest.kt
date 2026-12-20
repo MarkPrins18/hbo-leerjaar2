@@ -244,6 +244,24 @@ class PhotoServiceTest {
         assertFailsWith<ResourceNotFoundException> { service.getPhotoData(uploaded.id) }
         Unit
     }
+
+    // ---------- getCoverPhotoData ----------
+
+    @Test
+    fun `getCoverPhotoData geeft de bytes van de eerste foto`() = runBlocking {
+        val service = service()
+        val first = jpegOfSize(100)
+        service.uploadPhoto(CAR_ID, OWNER_ID, first)
+        service.uploadPhoto(CAR_ID, OWNER_ID, jpegOfSize(200))
+
+        assertContentEquals(first, service.getCoverPhotoData(CAR_ID))
+    }
+
+    @Test
+    fun `getCoverPhotoData zonder foto's geeft ResourceNotFoundException`() = runBlocking {
+        assertFailsWith<ResourceNotFoundException> { service().getCoverPhotoData(CAR_ID) }
+        Unit
+    }
 }
 
 // ==================== 3. E2E: photo routes ====================
@@ -350,6 +368,22 @@ class PhotoRoutesTest {
     @Test
     fun `foto's van onbekende auto geeft 404`() = e2eTest { client ->
         assertEquals(HttpStatusCode.NotFound, client.get("/cars/999/photos").status)
+    }
+
+    // ---------- GET /cars/{id}/cover ----------
+
+    @Test
+    fun `coverfoto ophalen kan zonder token`() = e2eTest { client ->
+        val response = client.get("/cars/$seedCarId/cover")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals(ContentType.Image.JPEG, response.contentType())
+        assertContentEquals(client.get("/photos/1").readRawBytes(), response.readRawBytes())
+    }
+
+    @Test
+    fun `coverfoto van onbekende auto geeft 404`() = e2eTest { client ->
+        assertEquals(HttpStatusCode.NotFound, client.get("/cars/999/cover").status)
     }
 
     // ---------- GET /photos/{id} ----------

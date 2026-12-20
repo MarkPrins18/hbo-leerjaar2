@@ -486,6 +486,32 @@ paths:
           $ref: "#/components/responses/InvalidCarId"
         "404":
           $ref: "#/components/responses/CarNotFound"
+  /cars/{id}/cover:
+    get:
+      summary: Haal de eerste foto van een auto op
+      description: Bedoeld als thumbnail in lijsten.
+      operationId: getCarCoverPhoto
+      security: []
+      tags:
+        - Photos
+      parameters:
+        - $ref: "#/components/parameters/CarId"
+      responses:
+        "200":
+          description: De eerste foto van de auto
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/InvalidCarId"
+        "404":
+          description: De auto heeft geen foto's
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /photos/{id}:
     get:
       summary: Haal een foto op

@@ -136,7 +136,9 @@ fun HomeScreen(
     }
     if (showLocationOff) {
         AppDialog(onDismissRequest = { showLocationOff = false }) {
-            LocationOffContent(
+            PermissionOffContent(
+                title = stringResource(Res.string.home_location_off_title),
+                text = stringResource(Res.string.home_location_off_text),
                 canOpenSettings = settingsLauncher.canOpenApplicationSettings,
                 onClose = { showLocationOff = false },
                 onOpenSettings = {
@@ -273,23 +275,6 @@ private fun MapResults(
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(24.dp)
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun ColumnScope.LocationOffContent(canOpenSettings: Boolean, onClose: () -> Unit, onOpenSettings: () -> Unit) {
-    DialogTitle(stringResource(Res.string.home_location_off_title))
-    Text(
-        text = stringResource(Res.string.home_location_off_text),
-        style = MaterialTheme.typography.bodyMedium
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        if (canOpenSettings) {
-            SecondaryButton(stringResource(Res.string.dialog_cancel), onClose, Modifier.weight(1f))
-            PrimaryButton(stringResource(Res.string.home_location_settings), onOpenSettings, Modifier.weight(1f))
-        } else {
-            PrimaryButton(stringResource(Res.string.dialog_ok), onClose, Modifier.weight(1f))
         }
     }
 }
@@ -482,7 +467,7 @@ private fun LastSearchRow(
 private fun CarRow(car: CarListItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val separator = stringResource(Res.string.decimal_separator)
 
-    PhotoListRow(onClick = onClick, modifier = modifier) {
+    PhotoListRow(car.id, onClick = onClick, modifier = modifier) {
         Text(
             text = car.name,
             style = MaterialTheme.typography.bodyLarge,
@@ -585,7 +570,15 @@ private fun HomeScreenLocationOffPreview() {
     CarSharingTheme {
         Box {
             HomePreview(previewState, showMap = true)
-            DialogPreviewFrame { LocationOffContent(canOpenSettings = true, onClose = { }, onOpenSettings = { }) }
+            DialogPreviewFrame {
+                PermissionOffContent(
+                    title = stringResource(Res.string.home_location_off_title),
+                    text = stringResource(Res.string.home_location_off_text),
+                    canOpenSettings = true,
+                    onClose = { },
+                    onOpenSettings = { }
+                )
+            }
         }
     }
 }
