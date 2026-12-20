@@ -1,3 +1,4 @@
+// TODO: toevoegen aan het ontwikkeldocument en daarna verwijderen.
 package nl.carsharing.app.ui.theme
 
 import androidx.compose.material3.darkColorScheme

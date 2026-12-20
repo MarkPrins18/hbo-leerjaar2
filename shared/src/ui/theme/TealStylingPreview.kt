@@ -1,3 +1,4 @@
+// TODO: toevoegen aan het ontwikkeldocument en daarna verwijderen.
 // Design exploration kept for the assessment, not used by the app; variant 4 became CarSharingPalette (Theme.kt).
 package nl.carsharing.app.ui.theme
 

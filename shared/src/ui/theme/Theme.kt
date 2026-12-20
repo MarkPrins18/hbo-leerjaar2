@@ -36,6 +36,7 @@ data class AppColors(
     val photoPlaceholder: Color,
     val button: Color,
     val onButton: Color,
+    // TODO: blockBorders toevoegen aan het ontwikkeldocument en daarna verwijderen (ontwerpverkenning).
     val blockBorders: Boolean = true,
     val blockFill: Color = Color.Transparent,
     val fieldFill: Color = Color.Transparent
@@ -113,6 +114,7 @@ private val DarkColorScheme = darkColorScheme(
     outline = Color(0xFF5F676E), outlineVariant = Color(0xFF2C3136)
 )
 
+// TODO: Palette toevoegen aan het ontwikkeldocument en daarna verwijderen (ontwerpverkenning).
 data class Palette(
     val name: String,
     val light: ColorScheme,
