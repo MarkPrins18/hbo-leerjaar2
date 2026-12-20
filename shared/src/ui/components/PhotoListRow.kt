@@ -22,6 +22,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
 import nl.carsharing.app.api.coverUrl
 import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.home_car_photo
@@ -70,8 +73,13 @@ fun PhotoListRow(
                 )
                 // AsyncImage, not SubcomposeAsyncImage as in the carousel: subcomposition is slow in lazy lists (Coil docs)
                 if (carId != null) {
+                    // No disk cache: Coil's default CacheStrategy also stores the 404 "no photo yet", so a car's
+                    // first photo would never show (NetworkFetcher.kt). /photos/{id} never changes and keeps it.
                     AsyncImage(
-                        model = coverUrl(carId),
+                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                            .data(coverUrl(carId))
+                            .diskCachePolicy(CachePolicy.DISABLED)
+                            .build(),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
