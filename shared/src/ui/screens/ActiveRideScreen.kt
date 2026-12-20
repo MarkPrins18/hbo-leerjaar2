@@ -55,7 +55,11 @@ fun ActiveRideScreen(
     val routeUrl = (uiState as? ActiveRideUiState.Success)?.routeUrl
     LaunchedEffect(routeUrl) {
         if (routeUrl != null) {
-            uriHandler.openUri(routeUrl)
+            try {
+                uriHandler.openUri(routeUrl)
+            } catch (e: Exception) {
+                // No app can open the link; the button stays usable
+            }
             viewModel.onRouteOpened()
         }
     }

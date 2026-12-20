@@ -60,7 +60,11 @@ fun MyReservationsScreen(
     val routeUrl = (uiState as? MyReservationsUiState.Success)?.routeUrl
     LaunchedEffect(routeUrl) {
         if (routeUrl != null) {
-            uriHandler.openUri(routeUrl)
+            try {
+                uriHandler.openUri(routeUrl)
+            } catch (e: Exception) {
+                // No app can open the link; the button stays usable
+            }
             viewModel.onRouteOpened()
         }
     }
