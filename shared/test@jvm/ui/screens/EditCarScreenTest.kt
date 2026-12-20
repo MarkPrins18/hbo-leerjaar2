@@ -33,7 +33,7 @@ class EditCarScreenTest {
     @Test
     fun `toont de gegevens van de auto en opslaan staat uit zonder wijziging`() = runComposeUiTest {
         setContent {
-            EditCarContent(success(), { }, 0, { }, { }, { }, onSave = { }, onRetry = { }, onBack = { }, onTabClick = { })
+            EditCarContent(success(), { }, 0, { }, { }, { }, onSaveClick = { }, onRetry = { }, onBack = { }, onTabClick = { })
         }
 
         onNodeWithText(SampleCars.yaris.name).assertIsDisplayed()
@@ -44,11 +44,11 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `merk wijzigen werkt het formulier bij en opslaan roept onSave aan`() = runComposeUiTest {
+    fun `merk wijzigen werkt het formulier bij en opslaan roept onSaveClick aan`() = runComposeUiTest {
         var form by mutableStateOf(SampleCars.detailsForm)
         var saved = false
         setContent {
-            EditCarContent(success(form), { form = it }, 0, { }, { }, { }, onSave = { saved = true }, onRetry = { }, onBack = { }, onTabClick = { })
+            EditCarContent(success(form), { form = it }, 0, { }, { }, { }, onSaveClick = { saved = true }, onRetry = { }, onBack = { }, onTabClick = { })
         }
 
         onNode(hasSetTextAction() and hasText(SampleCars.detailsForm.brand)).performTextReplacement("Lexus")
@@ -62,7 +62,7 @@ class EditCarScreenTest {
     fun `leeg merk toont verplicht en zet opslaan uit`() = runComposeUiTest {
         var form by mutableStateOf(SampleCars.detailsForm)
         setContent {
-            EditCarContent(success(form), { form = it }, 0, { }, { }, { }, onSave = { }, onRetry = { }, onBack = { }, onTabClick = { })
+            EditCarContent(success(form), { form = it }, 0, { }, { }, { }, onSaveClick = { }, onRetry = { }, onBack = { }, onTabClick = { })
         }
 
         onNode(hasSetTextAction() and hasText(SampleCars.detailsForm.brand)).performTextClearance()
@@ -77,7 +77,7 @@ class EditCarScreenTest {
         setContent {
             EditCarContent(
                 success(changed, SubmitStatus.Error(Res.string.car_error_plate_exists)),
-                { }, 0, { }, { }, { }, onSave = { }, onRetry = { }, onBack = { }, onTabClick = { }
+                { }, 0, { }, { }, { }, onSaveClick = { }, onRetry = { }, onBack = { }, onTabClick = { }
             )
         }
 
@@ -87,7 +87,7 @@ class EditCarScreenTest {
     @Test
     fun `tijdens laden staat er een laadindicator`() = runComposeUiTest {
         setContent {
-            EditCarContent(EditCarUiState.Loading, { }, 0, { }, { }, { }, onSave = { }, onRetry = { }, onBack = { }, onTabClick = { })
+            EditCarContent(EditCarUiState.Loading, { }, 0, { }, { }, { }, onSaveClick = { }, onRetry = { }, onBack = { }, onTabClick = { })
         }
 
         onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertIsDisplayed()
@@ -99,7 +99,7 @@ class EditCarScreenTest {
         setContent {
             EditCarContent(
                 EditCarUiState.Error(Res.string.car_detail_error_not_found),
-                { }, 0, { }, { }, { }, onSave = { }, onRetry = { retried = true }, onBack = { }, onTabClick = { }
+                { }, 0, { }, { }, { }, onSaveClick = { }, onRetry = { retried = true }, onBack = { }, onTabClick = { }
             )
         }
 

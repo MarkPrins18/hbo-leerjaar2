@@ -44,7 +44,7 @@ fun RentalTermsScreen(
     RentalTermsContent(
         uiState = uiState,
         onFormChange = viewModel::onFormChange,
-        onSave = viewModel::onSave,
+        onSaveClick = viewModel::onSave,
         onRetry = viewModel::refresh,
         onBack = onBack,
         onTabClick = onTabClick,
@@ -56,7 +56,7 @@ fun RentalTermsScreen(
 fun RentalTermsContent(
     uiState: RentalTermsUiState,
     onFormChange: (RentalTermsForm) -> Unit,
-    onSave: () -> Unit,
+    onSaveClick: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
@@ -66,7 +66,7 @@ fun RentalTermsContent(
         when (uiState) {
             RentalTermsUiState.Loading -> LoadingIndicator(bodyModifier)
             is RentalTermsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
-            is RentalTermsUiState.Success -> RentalTermsFields(uiState, onFormChange, onSave, bodyModifier)
+            is RentalTermsUiState.Success -> RentalTermsFields(uiState, onFormChange, onSaveClick, bodyModifier)
         }
     }
 }
@@ -75,7 +75,7 @@ fun RentalTermsContent(
 private fun RentalTermsFields(
     uiState: RentalTermsUiState.Success,
     onFormChange: (RentalTermsForm) -> Unit,
-    onSave: () -> Unit,
+    onSaveClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val form = uiState.form
@@ -139,7 +139,7 @@ private fun RentalTermsFields(
 
         PrimaryButton(
             text = stringResource(Res.string.common_save),
-            onClick = onSave,
+            onClick = onSaveClick,
             enabled = uiState.canSave,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
         )
@@ -169,10 +169,10 @@ private fun LocationCard(
             onValueChange = onLocationChange
         )
         FormRow(stringResource(Res.string.rental_terms_from)) { fieldModifier ->
-            TimeField(start, onStartChange, fieldModifier, isError = timeError != null, onClear = { onStartChange(null) })
+            TimeField(start, onStartChange, fieldModifier, isError = timeError != null, onClearClick = { onStartChange(null) })
         }
         FormRow(stringResource(Res.string.rental_terms_until), error = timeError?.text()) { fieldModifier ->
-            TimeField(end, onEndChange, fieldModifier, isError = timeError != null, onClear = { onEndChange(null) })
+            TimeField(end, onEndChange, fieldModifier, isError = timeError != null, onClearClick = { onEndChange(null) })
         }
     }
 }
@@ -191,7 +191,7 @@ private fun RentalTermsPreviewSingle(uiState: RentalTermsUiState, modifier: Modi
     RentalTermsContent(
         uiState = uiState,
         onFormChange = { },
-        onSave = { },
+        onSaveClick = { },
         onRetry = { },
         onBack = { },
         onTabClick = { },

@@ -30,7 +30,7 @@ class AddCarScreenTest {
     fun `kenteken typen werkt het formulier bij`() = runComposeUiTest {
         var form by mutableStateOf(SampleCars.importForm)
         setContent {
-            AddCarContent(AddCarUiState(form), onFormChange = { form = it }, onCheck = { }, onBack = { }, onTabClick = { })
+            AddCarContent(AddCarUiState(form), onFormChange = { form = it }, onCheckClick = { }, onBack = { }, onTabClick = { })
         }
 
         onNode(hasSetTextAction() and hasText(SampleCars.importForm.licensePlate)).performTextReplacement("XY-456-Z")
@@ -43,7 +43,7 @@ class AddCarScreenTest {
     fun `ongeldig kenteken toont fout en zet de controleerknop uit`() = runComposeUiTest {
         var form by mutableStateOf(SampleCars.importForm)
         setContent {
-            AddCarContent(AddCarUiState(form), onFormChange = { form = it }, onCheck = { }, onBack = { }, onTabClick = { })
+            AddCarContent(AddCarUiState(form), onFormChange = { form = it }, onCheckClick = { }, onBack = { }, onTabClick = { })
         }
 
         onNode(hasSetTextAction() and hasText(SampleCars.importForm.licensePlate)).performTextReplacement("AB-12")
@@ -55,17 +55,17 @@ class AddCarScreenTest {
     @Test
     fun `leeg formulier heeft de controleerknop uit`() = runComposeUiTest {
         setContent {
-            AddCarContent(AddCarUiState(CarImportForm()), onFormChange = { }, onCheck = { }, onBack = { }, onTabClick = { })
+            AddCarContent(AddCarUiState(CarImportForm()), onFormChange = { }, onCheckClick = { }, onBack = { }, onTabClick = { })
         }
 
         onNodeWithText(getString(Res.string.form_check_rdw)).assertIsNotEnabled()
     }
 
     @Test
-    fun `volledig formulier controleren roept onCheck aan`() = runComposeUiTest {
+    fun `volledig formulier controleren roept onCheckClick aan`() = runComposeUiTest {
         var checked = false
         setContent {
-            AddCarContent(AddCarUiState(SampleCars.importForm), onFormChange = { }, onCheck = { checked = true }, onBack = { }, onTabClick = { })
+            AddCarContent(AddCarUiState(SampleCars.importForm), onFormChange = { }, onCheckClick = { checked = true }, onBack = { }, onTabClick = { })
         }
 
         onNodeWithText(getString(Res.string.form_check_rdw)).assertIsEnabled().performClick()
@@ -76,7 +76,7 @@ class AddCarScreenTest {
     @Test
     fun `tijdens controleren is de knop uit en staat er een laadindicator`() = runComposeUiTest {
         setContent {
-            AddCarContent(AddCarUiState(SampleCars.importForm, status = SubmitStatus.Loading), onFormChange = { }, onCheck = { }, onBack = { }, onTabClick = { })
+            AddCarContent(AddCarUiState(SampleCars.importForm, status = SubmitStatus.Loading), onFormChange = { }, onCheckClick = { }, onBack = { }, onTabClick = { })
         }
 
         onNodeWithText(getString(Res.string.form_check_rdw)).assertIsNotEnabled()
@@ -88,7 +88,7 @@ class AddCarScreenTest {
         setContent {
             AddCarContent(
                 AddCarUiState(SampleCars.importForm, status = SubmitStatus.Error(Res.string.car_error_plate_exists)),
-                onFormChange = { }, onCheck = { }, onBack = { }, onTabClick = { }
+                onFormChange = { }, onCheckClick = { }, onBack = { }, onTabClick = { }
             )
         }
 

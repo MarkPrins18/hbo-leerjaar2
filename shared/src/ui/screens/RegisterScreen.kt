@@ -41,7 +41,7 @@ fun RegisterScreen(
     RegisterContent(
         uiState = uiState,
         onFormChange = viewModel::onFormChange,
-        onRegister = viewModel::onRegister,
+        onRegisterClick = viewModel::onRegister,
         onBack = onBack,
         modifier = modifier
     )
@@ -51,7 +51,7 @@ fun RegisterScreen(
 fun RegisterContent(
     uiState: RegisterUiState,
     onFormChange: (RegisterForm) -> Unit,
-    onRegister: () -> Unit,
+    onRegisterClick: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -75,7 +75,7 @@ fun RegisterContent(
         PasswordCard(form)
         PrimaryButton(
             text = stringResource(Res.string.register_title),
-            onClick = onRegister,
+            onClick = onRegisterClick,
             enabled = uiState.canSubmit,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
         )
@@ -95,7 +95,7 @@ private fun RegisterPreviewSingle(uiState: RegisterUiState, modifier: Modifier =
     RegisterContent(
         uiState = uiState,
         onFormChange = { },
-        onRegister = { },
+        onRegisterClick = { },
         onBack = { },
         modifier = modifier
     )

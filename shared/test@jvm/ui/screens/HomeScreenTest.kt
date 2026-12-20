@@ -37,10 +37,10 @@ class HomeScreenTest {
         uiState: HomeUiState,
         onQueryChange: (String) -> Unit = { },
         filtersExpanded: Boolean = false,
-        onToggleFilters: () -> Unit = { },
-        onToggleMap: () -> Unit = { },
-        onSearch: () -> Unit = { },
-        onRestoreLastSearch: () -> Unit = { },
+        onToggleFiltersClick: () -> Unit = { },
+        onToggleMapClick: () -> Unit = { },
+        onSearchClick: () -> Unit = { },
+        onRestoreLastSearchClick: () -> Unit = { },
         onRetry: () -> Unit = { },
         onCarClick: (Int) -> Unit = { }
     ) {
@@ -49,15 +49,15 @@ class HomeScreenTest {
                 uiState = uiState,
                 onQueryChange = onQueryChange,
                 filtersExpanded = filtersExpanded,
-                onToggleFilters = onToggleFilters,
+                onToggleFiltersClick = onToggleFiltersClick,
                 showMap = false,
-                onToggleMap = onToggleMap,
+                onToggleMapClick = onToggleMapClick,
                 userPosition = null,
                 locationUnavailable = false,
                 onMyLocationClick = { },
                 onFiltersChange = { },
-                onSearch = onSearch,
-                onRestoreLastSearch = onRestoreLastSearch,
+                onSearchClick = onSearchClick,
+                onRestoreLastSearchClick = onRestoreLastSearchClick,
                 onRetry = onRetry,
                 onCarClick = onCarClick,
                 onTabClick = { }
@@ -123,15 +123,15 @@ class HomeScreenTest {
                 uiState = HomeUiState(query = query, cars = LoadState.Empty),
                 onQueryChange = { query = it },
                 filtersExpanded = false,
-                onToggleFilters = { },
+                onToggleFiltersClick = { },
                 showMap = false,
-                onToggleMap = { },
+                onToggleMapClick = { },
                 userPosition = null,
                 locationUnavailable = false,
                 onMyLocationClick = { },
                 onFiltersChange = { },
-                onSearch = { },
-                onRestoreLastSearch = { },
+                onSearchClick = { },
+                onRestoreLastSearchClick = { },
                 onRetry = { },
                 onCarClick = { },
                 onTabClick = { }
@@ -145,7 +145,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `filterknop klapt de filters uit en zoeken roept onSearch aan`() = runComposeUiTest {
+    fun `filterknop klapt de filters uit en zoeken roept onSearchClick aan`() = runComposeUiTest {
         var filtersExpanded by mutableStateOf(false)
         var searched = false
         setContent {
@@ -153,15 +153,15 @@ class HomeScreenTest {
                 uiState = HomeUiState(cars = LoadState.Empty),
                 onQueryChange = { },
                 filtersExpanded = filtersExpanded,
-                onToggleFilters = { filtersExpanded = !filtersExpanded },
+                onToggleFiltersClick = { filtersExpanded = !filtersExpanded },
                 showMap = false,
-                onToggleMap = { },
+                onToggleMapClick = { },
                 userPosition = null,
                 locationUnavailable = false,
                 onMyLocationClick = { },
                 onFiltersChange = { },
-                onSearch = { searched = true },
-                onRestoreLastSearch = { },
+                onSearchClick = { searched = true },
+                onRestoreLastSearchClick = { },
                 onRetry = { },
                 onCarClick = { },
                 onTabClick = { }
@@ -189,11 +189,11 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `laatste zoekopdracht herstellen roept onRestoreLastSearch aan`() = runComposeUiTest {
+    fun `laatste zoekopdracht herstellen roept onRestoreLastSearchClick aan`() = runComposeUiTest {
         var restored = false
         setHome(
             HomeUiState(lastSearch = SampleSearch.lastSearch, cars = LoadState.Empty),
-            onRestoreLastSearch = { restored = true }
+            onRestoreLastSearchClick = { restored = true }
         )
 
         onNodeWithText(getString(Res.string.home_last_search)).performClick()
@@ -202,9 +202,9 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `kaartknop toont Kaart en roept onToggleMap aan`() = runComposeUiTest {
+    fun `kaartknop toont Kaart en roept onToggleMapClick aan`() = runComposeUiTest {
         var mapToggled = false
-        setHome(HomeUiState(cars = LoadState.Empty), onToggleMap = { mapToggled = true })
+        setHome(HomeUiState(cars = LoadState.Empty), onToggleMapClick = { mapToggled = true })
 
         onNodeWithText(getString(Res.string.home_show_map)).performClick()
 

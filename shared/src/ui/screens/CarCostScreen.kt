@@ -39,9 +39,9 @@ fun CarCostScreen(
     CarCostContent(
         uiState = uiState,
         onAnnualKmChange = viewModel::onAnnualKmChange,
-        onCalculateTco = viewModel::onCalculateTco,
+        onCalculateTcoClick = viewModel::onCalculateTco,
         onDistanceKmChange = viewModel::onDistanceKmChange,
-        onCalculateFuelCost = viewModel::onCalculateFuelCost,
+        onCalculateFuelCostClick = viewModel::onCalculateFuelCost,
         onRetry = viewModel::refresh,
         onBack = onBack,
         onTabClick = onTabClick,
@@ -53,9 +53,9 @@ fun CarCostScreen(
 fun CarCostContent(
     uiState: CarCostUiState,
     onAnnualKmChange: (String) -> Unit,
-    onCalculateTco: () -> Unit,
+    onCalculateTcoClick: () -> Unit,
     onDistanceKmChange: (String) -> Unit,
-    onCalculateFuelCost: () -> Unit,
+    onCalculateFuelCostClick: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
@@ -81,7 +81,7 @@ fun CarCostContent(
                     placeholder = stringResource(Res.string.cost_annual_km_placeholder),
                     onValueChange = onAnnualKmChange,
                     canCalculate = uiState.canCalculateTco,
-                    onCalculate = onCalculateTco
+                    onCalculateClick = onCalculateTcoClick
                 )
                 uiState.tco?.let { LoadStateContent(it) { tco -> TcoResult(tco) } }
                 Spacer(Modifier.height(4.dp))
@@ -93,7 +93,7 @@ fun CarCostContent(
                     placeholder = stringResource(Res.string.cost_distance_placeholder),
                     onValueChange = onDistanceKmChange,
                     canCalculate = uiState.canCalculateFuelCost,
-                    onCalculate = onCalculateFuelCost
+                    onCalculateClick = onCalculateFuelCostClick
                 )
                 uiState.fuelCost?.let {
                     LoadStateContent(it) { fuelCost -> FuelCostResult(fuelCost, car.value.energyType.drive.priceLabel) }
@@ -127,7 +127,7 @@ private fun CostInput(
     placeholder: String,
     onValueChange: (String) -> Unit,
     canCalculate: Boolean,
-    onCalculate: () -> Unit,
+    onCalculateClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     DetailCard(title = null, modifier = modifier) {
@@ -142,7 +142,7 @@ private fun CostInput(
             Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             NumberField(value, onValueChange, Modifier.width(80.dp), placeholder)
             Spacer(Modifier.width(8.dp))
-            SecondaryButton(stringResource(Res.string.cost_calculate), onCalculate, enabled = canCalculate)
+            SecondaryButton(stringResource(Res.string.cost_calculate), onCalculateClick, enabled = canCalculate)
         }
     }
 }
@@ -204,9 +204,9 @@ private fun CarCostPreview(uiState: CarCostUiState, modifier: Modifier = Modifie
     CarCostContent(
         uiState = uiState,
         onAnnualKmChange = { },
-        onCalculateTco = { },
+        onCalculateTcoClick = { },
         onDistanceKmChange = { },
-        onCalculateFuelCost = { },
+        onCalculateFuelCostClick = { },
         onRetry = { },
         onBack = { },
         onTabClick = { },

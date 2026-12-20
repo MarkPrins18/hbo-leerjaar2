@@ -101,9 +101,9 @@ fun HomeScreen(
         uiState = uiState,
         onQueryChange = viewModel::onQueryChange,
         filtersExpanded = filtersExpanded,
-        onToggleFilters = { filtersExpanded = !filtersExpanded },
+        onToggleFiltersClick = { filtersExpanded = !filtersExpanded },
         showMap = showMap,
-        onToggleMap = {
+        onToggleMapClick = {
             showMap = !showMap
             if (showMap) handle(decideLocationAction(LocationTrigger.OpenMap, permission, uiState.locationRationaleHandled))
         },
@@ -111,12 +111,12 @@ fun HomeScreen(
         locationUnavailable = locationUnavailable,
         onMyLocationClick = { handle(decideLocationAction(LocationTrigger.MyLocation, permission, uiState.locationRationaleHandled)) },
         onFiltersChange = viewModel::onFiltersChange,
-        onSearch = {
+        onSearchClick = {
             viewModel.onSearch()
             // On the map the filters cover the results, so they close after a search.
             if (showMap) filtersExpanded = false
         },
-        onRestoreLastSearch = viewModel::onRestoreLastSearch,
+        onRestoreLastSearchClick = viewModel::onRestoreLastSearch,
         onRetry = viewModel::refresh,
         onCarClick = onCarClick,
         onTabClick = onTabClick,
@@ -131,15 +131,15 @@ fun HomeScreen(
             if (request) requestPermission()
         }
         AppDialog(onDismissRequest = { answer(request = false) }) {
-            LocationRationaleContent(onNotNow = { answer(request = false) }, onContinue = { answer(request = true) })
+            LocationRationaleContent(onNotNowClick = { answer(request = false) }, onContinueClick = { answer(request = true) })
         }
     }
     if (showLocationOff) {
         AppDialog(onDismissRequest = { showLocationOff = false }) {
             LocationOffContent(
                 canOpenSettings = settingsLauncher.canOpenApplicationSettings,
-                onClose = { showLocationOff = false },
-                onOpenSettings = {
+                onDismiss = { showLocationOff = false },
+                onOpenSettingsClick = {
                     showLocationOff = false
                     settingsLauncher.openApplicationSettings()
                 }
@@ -165,15 +165,15 @@ fun HomeContent(
     uiState: HomeUiState,
     onQueryChange: (String) -> Unit,
     filtersExpanded: Boolean,
-    onToggleFilters: () -> Unit,
+    onToggleFiltersClick: () -> Unit,
     showMap: Boolean,
-    onToggleMap: () -> Unit,
+    onToggleMapClick: () -> Unit,
     userPosition: Position?,
     locationUnavailable: Boolean,
     onMyLocationClick: () -> Unit,
     onFiltersChange: (SearchFilters) -> Unit,
-    onSearch: () -> Unit,
-    onRestoreLastSearch: () -> Unit,
+    onSearchClick: () -> Unit,
+    onRestoreLastSearchClick: () -> Unit,
     onRetry: () -> Unit,
     onCarClick: (Int) -> Unit,
     onTabClick: (NavigationTab) -> Unit,
@@ -186,16 +186,16 @@ fun HomeContent(
                 onQueryChange = onQueryChange,
                 filtersExpanded = filtersExpanded,
                 hasActiveFilters = uiState.searchedFilters.hasValues,
-                onToggleFilters = onToggleFilters,
+                onToggleFiltersClick = onToggleFiltersClick,
                 showMap = showMap,
-                onToggleMap = onToggleMap
+                onToggleMapClick = onToggleMapClick
             )
         }
         val filters = @Composable { filtersModifier: Modifier ->
             AnimatedVisibility(visible = filtersExpanded, modifier = filtersModifier) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterFields(uiState, onFiltersChange)
-                    PrimaryButton(stringResource(Res.string.home_search), onSearch, Modifier.fillMaxWidth(), enabled = uiState.canSearch)
+                    PrimaryButton(stringResource(Res.string.home_search), onSearchClick, Modifier.fillMaxWidth(), enabled = uiState.canSearch)
                 }
             }
         }
@@ -218,7 +218,7 @@ fun HomeContent(
             item { searchRow() }
             item { filters(Modifier) }
             uiState.lastSearch?.let { lastSearch ->
-                item { LastSearchRow(lastSearch, onRestoreLastSearch) }
+                item { LastSearchRow(lastSearch, onRestoreLastSearchClick) }
             }
             item { HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant) }
             when (val cars = uiState.cars) {
@@ -278,7 +278,7 @@ private fun MapResults(
 }
 
 @Composable
-private fun ColumnScope.LocationOffContent(canOpenSettings: Boolean, onClose: () -> Unit, onOpenSettings: () -> Unit) {
+private fun ColumnScope.LocationOffContent(canOpenSettings: Boolean, onDismiss: () -> Unit, onOpenSettingsClick: () -> Unit) {
     DialogTitle(stringResource(Res.string.home_location_off_title))
     Text(
         text = stringResource(Res.string.home_location_off_text),
@@ -286,24 +286,24 @@ private fun ColumnScope.LocationOffContent(canOpenSettings: Boolean, onClose: ()
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         if (canOpenSettings) {
-            SecondaryButton(stringResource(Res.string.dialog_cancel), onClose, Modifier.weight(1f))
-            PrimaryButton(stringResource(Res.string.home_location_settings), onOpenSettings, Modifier.weight(1f))
+            SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss, Modifier.weight(1f))
+            PrimaryButton(stringResource(Res.string.home_location_settings), onOpenSettingsClick, Modifier.weight(1f))
         } else {
-            PrimaryButton(stringResource(Res.string.dialog_ok), onClose, Modifier.weight(1f))
+            PrimaryButton(stringResource(Res.string.dialog_ok), onDismiss, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun ColumnScope.LocationRationaleContent(onNotNow: () -> Unit, onContinue: () -> Unit) {
+private fun ColumnScope.LocationRationaleContent(onNotNowClick: () -> Unit, onContinueClick: () -> Unit) {
     DialogTitle(stringResource(Res.string.home_location_title))
     Text(
         text = stringResource(Res.string.home_location_text),
         style = MaterialTheme.typography.bodyMedium
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        SecondaryButton(stringResource(Res.string.home_location_not_now), onNotNow, Modifier.weight(1f))
-        PrimaryButton(stringResource(Res.string.home_location_continue), onContinue, Modifier.weight(1f))
+        SecondaryButton(stringResource(Res.string.home_location_not_now), onNotNowClick, Modifier.weight(1f))
+        PrimaryButton(stringResource(Res.string.home_location_continue), onContinueClick, Modifier.weight(1f))
     }
 }
 
@@ -313,9 +313,9 @@ private fun SearchRow(
     onQueryChange: (String) -> Unit,
     filtersExpanded: Boolean,
     hasActiveFilters: Boolean,
-    onToggleFilters: () -> Unit,
+    onToggleFiltersClick: () -> Unit,
     showMap: Boolean,
-    onToggleMap: () -> Unit,
+    onToggleMapClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -351,7 +351,7 @@ private fun SearchRow(
                     shape = shape,
                     bordered = appColors.blockBorders && !filtersExpanded
                 )
-                .clickable(role = Role.Button, onClick = onToggleFilters)
+                .clickable(role = Role.Button, onClick = onToggleFiltersClick)
         ) {
             Icon(
                 imageVector = AppIcons.Tune,
@@ -374,7 +374,7 @@ private fun SearchRow(
             modifier = Modifier
                 .height(36.dp)
                 .block(fill = appColors.fieldFill, borderWidth = BorderField, shape = shape)
-                .clickable(role = Role.Button, onClick = onToggleMap)
+                .clickable(role = Role.Button, onClick = onToggleMapClick)
                 .padding(horizontal = 8.dp)
         ) {
             Icon(
@@ -425,7 +425,7 @@ private fun FilterFields(
                 onValueChange = { onFiltersChange(filters.copy(startTime = it)) },
                 modifier = fieldModifier,
                 isError = periodError != null && filters.startTime == null,
-                onClear = { onFiltersChange(filters.copy(startTime = null)) }
+                onClearClick = { onFiltersChange(filters.copy(startTime = null)) }
             )
         }
         FormRow(stringResource(Res.string.home_period_end), error = periodError?.let { stringResource(it) }) { fieldModifier ->
@@ -434,7 +434,7 @@ private fun FilterFields(
                 onValueChange = { onFiltersChange(filters.copy(endTime = it)) },
                 modifier = fieldModifier,
                 isError = periodError != null && filters.startTime != null,
-                onClear = { onFiltersChange(filters.copy(endTime = null)) }
+                onClearClick = { onFiltersChange(filters.copy(endTime = null)) }
             )
         }
     }
@@ -517,15 +517,15 @@ private fun HomePreview(
         uiState = uiState,
         onQueryChange = { },
         filtersExpanded = filtersExpanded,
-        onToggleFilters = { },
+        onToggleFiltersClick = { },
         showMap = showMap,
-        onToggleMap = { },
+        onToggleMapClick = { },
         userPosition = null,
         locationUnavailable = false,
         onMyLocationClick = { },
         onFiltersChange = { },
-        onSearch = { },
-        onRestoreLastSearch = { },
+        onSearchClick = { },
+        onRestoreLastSearchClick = { },
         onRetry = { },
         onCarClick = { },
         onTabClick = { },
@@ -574,7 +574,7 @@ private fun HomeScreenLocationRationalePreview() {
     CarSharingTheme {
         Box {
             HomePreview(previewState)
-            DialogPreviewFrame { LocationRationaleContent(onNotNow = { }, onContinue = { }) }
+            DialogPreviewFrame { LocationRationaleContent(onNotNowClick = { }, onContinueClick = { }) }
         }
     }
 }
@@ -585,7 +585,7 @@ private fun HomeScreenLocationOffPreview() {
     CarSharingTheme {
         Box {
             HomePreview(previewState, showMap = true)
-            DialogPreviewFrame { LocationOffContent(canOpenSettings = true, onClose = { }, onOpenSettings = { }) }
+            DialogPreviewFrame { LocationOffContent(canOpenSettings = true, onDismiss = { }, onOpenSettingsClick = { }) }
         }
     }
 }

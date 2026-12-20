@@ -56,7 +56,7 @@ class CarCostScreenTest {
             CarCostTestContent(
                 uiState = state,
                 onAnnualKmChange = { state = state.copy(annualKm = it) },
-                onCalculateTco = { calculateClicked = true }
+                onCalculateTcoClick = { calculateClicked = true }
             )
         }
 
@@ -76,7 +76,7 @@ class CarCostScreenTest {
             CarCostTestContent(
                 uiState = state,
                 onDistanceKmChange = { state = state.copy(distanceKm = it) },
-                onCalculateFuelCost = { calculateClicked = true }
+                onCalculateFuelCostClick = { calculateClicked = true }
             )
         }
         val calculateButton = onAllNodesWithText(getString(Res.string.cost_calculate))[1]
@@ -132,18 +132,18 @@ class CarCostScreenTest {
 private fun CarCostTestContent(
     uiState: CarCostUiState,
     onAnnualKmChange: (String) -> Unit = { },
-    onCalculateTco: () -> Unit = { },
+    onCalculateTcoClick: () -> Unit = { },
     onDistanceKmChange: (String) -> Unit = { },
-    onCalculateFuelCost: () -> Unit = { },
+    onCalculateFuelCostClick: () -> Unit = { },
     onRetry: () -> Unit = { },
     onBack: () -> Unit = { }
 ) {
     CarCostContent(
         uiState = uiState,
         onAnnualKmChange = onAnnualKmChange,
-        onCalculateTco = onCalculateTco,
+        onCalculateTcoClick = onCalculateTcoClick,
         onDistanceKmChange = onDistanceKmChange,
-        onCalculateFuelCost = onCalculateFuelCost,
+        onCalculateFuelCostClick = onCalculateFuelCostClick,
         onRetry = onRetry,
         onBack = onBack,
         onTabClick = { }

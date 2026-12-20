@@ -58,7 +58,7 @@ fun ActiveRideScreen(
 
     ActiveRideContent(
         uiState = uiState,
-        onRoute = viewModel::onRoute,
+        onRouteClick = viewModel::onRoute,
         onFinishClick = {
             deviceLocation.requestPermission()
             viewModel.onFinishDialogOpened()
@@ -75,7 +75,7 @@ fun ActiveRideScreen(
     if (result != null) {
         ResultDialog(
             result = result,
-            onClose = {
+            onDismiss = {
                 viewModel.onNavigated()
                 onFinished()
             }
@@ -87,7 +87,7 @@ fun ActiveRideScreen(
             parkingSpot = deviceLocation.position,
             status = success.finishStatus,
             onConfirm = { viewModel.onConfirmFinish(deviceLocation.position) },
-            onCancel = {
+            onDismiss = {
                 if (success.finishStatus != SubmitStatus.Loading) {
                     confirming = false
                     viewModel.onFinishDialogClosed()
@@ -100,7 +100,7 @@ fun ActiveRideScreen(
 @Composable
 fun ActiveRideContent(
     uiState: ActiveRideUiState,
-    onRoute: () -> Unit,
+    onRouteClick: () -> Unit,
     onFinishClick: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
@@ -112,7 +112,7 @@ fun ActiveRideContent(
             ActiveRideUiState.Loading -> LoadingIndicator(bodyModifier)
             is ActiveRideUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             ActiveRideUiState.Empty -> EmptyText(stringResource(Res.string.active_ride_none), bodyModifier)
-            is ActiveRideUiState.Success -> ActiveRideBody(uiState, onRoute, onFinishClick, bodyModifier)
+            is ActiveRideUiState.Success -> ActiveRideBody(uiState, onRouteClick, onFinishClick, bodyModifier)
         }
     }
 }
@@ -120,7 +120,7 @@ fun ActiveRideContent(
 @Composable
 private fun ActiveRideBody(
     uiState: ActiveRideUiState.Success,
-    onRoute: () -> Unit,
+    onRouteClick: () -> Unit,
     onFinishClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -150,7 +150,7 @@ private fun ActiveRideBody(
         RideCard(uiState.ride)
         SecondaryButton(
             text = stringResource(Res.string.my_reservations_route),
-            onClick = onRoute,
+            onClick = onRouteClick,
             enabled = uiState.routeStatus != SubmitStatus.Loading,
             modifier = Modifier.fillMaxWidth()
         )
@@ -273,11 +273,11 @@ private fun FinishDialog(
     parkingSpot: GeoPoint?,
     status: SubmitStatus,
     onConfirm: () -> Unit,
-    onCancel: () -> Unit,
+    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    AppDialog(onDismissRequest = onCancel, modifier = modifier) {
-        FinishDialogContent(distanceM, summary, parkingSpot, status, onConfirm, onCancel)
+    AppDialog(onDismissRequest = onDismiss, modifier = modifier) {
+        FinishDialogContent(distanceM, summary, parkingSpot, status, onConfirm, onDismiss)
     }
 }
 
@@ -288,7 +288,7 @@ private fun ColumnScope.FinishDialogContent(
     parkingSpot: GeoPoint?,
     status: SubmitStatus,
     onConfirm: () -> Unit,
-    onCancel: () -> Unit
+    onDismiss: () -> Unit
 ) {
     val decimal = stringResource(Res.string.decimal_separator)
     val grouping = stringResource(Res.string.grouping_separator)
@@ -323,7 +323,7 @@ private fun ColumnScope.FinishDialogContent(
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         SecondaryButton(
             text = stringResource(Res.string.dialog_cancel),
-            onClick = onCancel,
+            onClick = onDismiss,
             enabled = idle,
             modifier = Modifier.weight(1f)
         )
@@ -337,14 +337,14 @@ private fun ColumnScope.FinishDialogContent(
 }
 
 @Composable
-private fun ResultDialog(result: FinishedRideResult, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    AppDialog(onDismissRequest = onClose, modifier = modifier) {
-        ResultDialogContent(result, onClose)
+private fun ResultDialog(result: FinishedRideResult, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    AppDialog(onDismissRequest = onDismiss, modifier = modifier) {
+        ResultDialogContent(result, onDismiss)
     }
 }
 
 @Composable
-private fun ColumnScope.ResultDialogContent(result: FinishedRideResult, onClose: () -> Unit) {
+private fun ColumnScope.ResultDialogContent(result: FinishedRideResult, onDismiss: () -> Unit) {
     val decimal = stringResource(Res.string.decimal_separator)
 
     DialogTitle(stringResource(Res.string.active_ride_finished))
@@ -369,7 +369,7 @@ private fun ColumnScope.ResultDialogContent(result: FinishedRideResult, onClose:
     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         SecondaryButton(
             text = stringResource(Res.string.common_close),
-            onClick = onClose,
+            onClick = onDismiss,
             modifier = Modifier.fillMaxWidth(0.5f)
         )
     }
@@ -379,7 +379,7 @@ private fun ColumnScope.ResultDialogContent(result: FinishedRideResult, onClose:
 private fun ActiveRidePreview(uiState: ActiveRideUiState, modifier: Modifier = Modifier) {
     ActiveRideContent(
         uiState = uiState,
-        onRoute = { },
+        onRouteClick = { },
         onFinishClick = { },
         onRetry = { },
         onBack = { },
@@ -424,7 +424,7 @@ private fun ActiveRideFinishDialogPreview() {
                         SampleRides.parkingSpot,
                         status,
                         onConfirm = { },
-                        onCancel = { }
+                        onDismiss = { }
                     )
                 }
             }
@@ -436,6 +436,6 @@ private fun ActiveRideFinishDialogPreview() {
 @Composable
 private fun ActiveRideResultDialogPreview() {
     CarSharingTheme {
-        DialogPreviewFrame { ResultDialogContent(SampleRides.result, onClose = { }) }
+        DialogPreviewFrame { ResultDialogContent(SampleRides.result, onDismiss = { }) }
     }
 }

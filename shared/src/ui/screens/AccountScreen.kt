@@ -40,7 +40,7 @@ fun AccountScreen(
     onLanguageChange: (AppLanguage) -> Unit = { },
     onMyCarsClick: () -> Unit = { },
     onRideHistoryClick: () -> Unit = { },
-    onLogout: () -> Unit = { },
+    onLogoutClick: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { },
     viewModel: AccountViewModel = koinViewModel()
 ) {
@@ -60,7 +60,7 @@ fun AccountScreen(
         onLanguageClick = { showDialog(AccountDialog.Language) },
         onMyCarsClick = onMyCarsClick,
         onRideHistoryClick = onRideHistoryClick,
-        onLogout = onLogout,
+        onLogoutClick = onLogoutClick,
         onReportProblemClick = { showDialog(AccountDialog.ReportProblem) },
         onRetry = viewModel::refresh,
         onTabClick = onTabClick,
@@ -106,7 +106,7 @@ fun AccountScreen(
                 onConfirm = {
                     viewModel.onDeleteAccount()
                     showDialog(null)
-                    onLogout()
+                    onLogoutClick()
                 },
                 onDismiss = { showDialog(AccountDialog.Options) }
             )
@@ -159,7 +159,7 @@ fun AccountContent(
     onLanguageClick: () -> Unit,
     onMyCarsClick: () -> Unit,
     onRideHistoryClick: () -> Unit,
-    onLogout: () -> Unit,
+    onLogoutClick: () -> Unit,
     onReportProblemClick: () -> Unit,
     onRetry: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
@@ -173,7 +173,7 @@ fun AccountContent(
                 LoadError(uiState.message, onRetry, Modifier.weight(1f))
                 SecondaryButton(
                     text = stringResource(Res.string.account_logout),
-                    onClick = onLogout,
+                    onClick = onLogoutClick,
                     icon = AppIcons.Logout,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -187,7 +187,7 @@ fun AccountContent(
                 onLanguageClick = onLanguageClick,
                 onMyCarsClick = onMyCarsClick,
                 onRideHistoryClick = onRideHistoryClick,
-                onLogout = onLogout,
+                onLogoutClick = onLogoutClick,
                 onReportProblemClick = onReportProblemClick,
                 modifier = bodyModifier
             )
@@ -205,7 +205,7 @@ private fun AccountDetails(
     onLanguageClick: () -> Unit,
     onMyCarsClick: () -> Unit,
     onRideHistoryClick: () -> Unit,
-    onLogout: () -> Unit,
+    onLogoutClick: () -> Unit,
     onReportProblemClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -250,7 +250,7 @@ private fun AccountDetails(
 
         SecondaryButton(
             text = stringResource(Res.string.account_logout),
-            onClick = onLogout,
+            onClick = onLogoutClick,
             icon = AppIcons.Logout,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
         )
@@ -608,7 +608,7 @@ private fun AccountPreviewSingle(uiState: AccountUiState, modifier: Modifier = M
         onLanguageClick = { },
         onMyCarsClick = { },
         onRideHistoryClick = { },
-        onLogout = { },
+        onLogoutClick = { },
         onReportProblemClick = { },
         onRetry = { },
         onTabClick = { },

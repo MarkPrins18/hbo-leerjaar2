@@ -39,7 +39,7 @@ fun AddCarScreen(
     AddCarContent(
         uiState = uiState,
         onFormChange = viewModel::onFormChange,
-        onCheck = viewModel::onCheck,
+        onCheckClick = viewModel::onCheck,
         onBack = onBack,
         onTabClick = onTabClick,
         modifier = modifier
@@ -50,7 +50,7 @@ fun AddCarScreen(
 fun AddCarContent(
     uiState: AddCarUiState,
     onFormChange: (CarImportForm) -> Unit,
-    onCheck: () -> Unit,
+    onCheckClick: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
@@ -92,7 +92,7 @@ fun AddCarContent(
             }
             PrimaryButton(
                 text = stringResource(Res.string.form_check_rdw),
-                onClick = onCheck,
+                onClick = onCheckClick,
                 enabled = uiState.canSubmit,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
             )
@@ -109,7 +109,7 @@ internal fun AddCarPreviewSingle(
     AddCarContent(
         uiState = uiState,
         onFormChange = { },
-        onCheck = { },
+        onCheckClick = { },
         onBack = { },
         onTabClick = { },
         modifier = modifier

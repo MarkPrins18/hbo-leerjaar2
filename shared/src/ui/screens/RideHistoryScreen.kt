@@ -48,7 +48,7 @@ fun RideHistoryScreen(
 
     val success = uiState as? RideHistoryUiState.Success ?: return
     val selectedRide = success.rides.find { it.id == selectedRideId } ?: return
-    RideDetailsDialog(selectedRide, onClose = { selectedRideId = null })
+    RideDetailsDialog(selectedRide, onDismiss = { selectedRideId = null })
 }
 
 @Composable
@@ -144,14 +144,14 @@ private fun RideInfoLine(icon: ImageVector, text: String, muted: Boolean = false
 }
 
 @Composable
-private fun RideDetailsDialog(ride: RideHistoryItem, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    AppDialog(onDismissRequest = onClose, modifier = modifier) {
-        RideDetailsDialogContent(ride, onClose)
+private fun RideDetailsDialog(ride: RideHistoryItem, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    AppDialog(onDismissRequest = onDismiss, modifier = modifier) {
+        RideDetailsDialogContent(ride, onDismiss)
     }
 }
 
 @Composable
-private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose: () -> Unit) {
+private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onDismiss: () -> Unit) {
     val separator = stringResource(Res.string.decimal_separator)
 
     DialogTitle(stringResource(Res.string.ride_history_details))
@@ -217,7 +217,7 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose:
     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         SecondaryButton(
             text = stringResource(Res.string.common_close),
-            onClick = onClose,
+            onClick = onDismiss,
             modifier = Modifier.fillMaxWidth(0.5f)
         )
     }
@@ -254,6 +254,6 @@ private fun RideHistoryScreenPreview() {
 @Composable
 private fun RideDetailsDialogPreview() {
     CarSharingTheme {
-        DialogPreviewFrame { RideDetailsDialogContent(SampleRides.history.first(), onClose = { }) }
+        DialogPreviewFrame { RideDetailsDialogContent(SampleRides.history.first(), onDismiss = { }) }
     }
 }

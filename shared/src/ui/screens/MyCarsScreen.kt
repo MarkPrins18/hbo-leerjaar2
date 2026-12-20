@@ -31,8 +31,8 @@ private val SheetLabelWidth = 112.dp
 fun MyCarsScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
-    onAddCar: () -> Unit = { },
-    onEditCar: (Int) -> Unit = { },
+    onAddCarClick: () -> Unit = { },
+    onEditCarClick: (Int) -> Unit = { },
     onRentalTermsClick: (Int) -> Unit = { },
     onCostsClick: (Int) -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { },
@@ -60,7 +60,7 @@ fun MyCarsScreen(
             selectedCarId = it
             currentPhoto = 0
         },
-        onAddCar = onAddCar,
+        onAddCarClick = onAddCarClick,
         onBack = onBack,
         onTabClick = onTabClick,
         modifier = modifier
@@ -78,10 +78,10 @@ fun MyCarsScreen(
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
         onDismiss = { selectedCarId = null },
-        onEdit = { closeSheetAnd(onEditCar) },
-        onRentalTerms = { closeSheetAnd(onRentalTermsClick) },
-        onCosts = { closeSheetAnd(onCostsClick) },
-        onDelete = {
+        onEditClick = { closeSheetAnd(onEditCarClick) },
+        onRentalTermsClick = { closeSheetAnd(onRentalTermsClick) },
+        onCostsClick = { closeSheetAnd(onCostsClick) },
+        onDeleteClick = {
             viewModel.onDeleteDialogOpened()
             deleteConfirmOpen = true
         }
@@ -91,7 +91,7 @@ fun MyCarsScreen(
             carName = selectedCar.car.name,
             status = success.deleteStatus,
             onConfirm = { viewModel.onDeleteCar(carId) },
-            onCancel = { deleteConfirmOpen = false }
+            onDismiss = { deleteConfirmOpen = false }
         )
     }
 }
@@ -101,7 +101,7 @@ fun MyCarsContent(
     uiState: MyCarsUiState,
     onRetry: () -> Unit,
     onCarClick: (Int) -> Unit,
-    onAddCar: () -> Unit,
+    onAddCarClick: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
@@ -110,8 +110,8 @@ fun MyCarsContent(
         when (uiState) {
             MyCarsUiState.Loading -> LoadingIndicator(bodyModifier)
             is MyCarsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
-            MyCarsUiState.Empty -> NoCars(onAddCar, bodyModifier)
-            is MyCarsUiState.Success -> MyCarsList(uiState.cars, onCarClick, onAddCar, bodyModifier)
+            MyCarsUiState.Empty -> NoCars(onAddCarClick, bodyModifier)
+            is MyCarsUiState.Success -> MyCarsList(uiState.cars, onCarClick, onAddCarClick, bodyModifier)
         }
     }
 }
@@ -120,7 +120,7 @@ fun MyCarsContent(
 private fun MyCarsList(
     cars: List<MyCarItem>,
     onCarClick: (Int) -> Unit,
-    onAddCar: () -> Unit,
+    onAddCarClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -132,23 +132,23 @@ private fun MyCarsList(
         items(cars, key = { item -> item.car.id }) { item ->
             MyCarRow(item, onClick = { onCarClick(item.car.id) })
         }
-        item { AddCarButton(onAddCar) }
+        item { AddCarButton(onAddCarClick) }
     }
 }
 
 @Composable
-private fun NoCars(onAddCar: () -> Unit, modifier: Modifier = Modifier) {
+private fun NoCars(onAddCarClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(ScreenContentPadding)) {
         EmptyText(stringResource(Res.string.my_cars_no_cars))
-        AddCarButton(onAddCar)
+        AddCarButton(onAddCarClick)
     }
 }
 
 @Composable
-private fun AddCarButton(onAddCar: () -> Unit) {
+private fun AddCarButton(onAddCarClick: () -> Unit) {
     PrimaryButton(
         text = stringResource(Res.string.my_cars_add),
-        onClick = onAddCar,
+        onClick = onAddCarClick,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
     )
 }
@@ -197,14 +197,14 @@ private fun MyCarSheet(
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
     onDismiss: () -> Unit,
-    onEdit: () -> Unit,
-    onRentalTerms: () -> Unit,
-    onCosts: () -> Unit,
-    onDelete: () -> Unit,
+    onEditClick: () -> Unit,
+    onRentalTermsClick: () -> Unit,
+    onCostsClick: () -> Unit,
+    onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     AppDialog(onDismissRequest = onDismiss, modifier = modifier) {
-        MyCarSheetContent(item, currentPhoto, onPhotoChange, onEdit, onRentalTerms, onCosts, onDelete)
+        MyCarSheetContent(item, currentPhoto, onPhotoChange, onEditClick, onRentalTermsClick, onCostsClick, onDeleteClick)
     }
 }
 
@@ -213,10 +213,10 @@ private fun ColumnScope.MyCarSheetContent(
     item: MyCarItem,
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
-    onEdit: () -> Unit,
-    onRentalTerms: () -> Unit,
-    onCosts: () -> Unit,
-    onDelete: () -> Unit
+    onEditClick: () -> Unit,
+    onRentalTermsClick: () -> Unit,
+    onCostsClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     DialogTitle(item.car.name)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -231,7 +231,7 @@ private fun ColumnScope.MyCarSheetContent(
     PhotoCarousel(item.car.photoCount, currentPhoto, onPhotoChange, framed = false)
     CarChips(item.car, lastChip = item.car.color)
     CarSummaryCard(item)
-    SheetActions(onEdit, onRentalTerms, onCosts, onDelete)
+    SheetActions(onEditClick, onRentalTermsClick, onCostsClick, onDeleteClick)
 }
 
 @Composable
@@ -268,20 +268,20 @@ private fun CarSummaryCard(item: MyCarItem, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SheetActions(
-    onEdit: () -> Unit,
-    onRentalTerms: () -> Unit,
-    onCosts: () -> Unit,
-    onDelete: () -> Unit,
+    onEditClick: () -> Unit,
+    onRentalTermsClick: () -> Unit,
+    onCostsClick: () -> Unit,
+    onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.padding(bottom = 4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton(stringResource(Res.string.my_cars_edit), onEdit, Modifier.weight(1f), icon = AppIcons.Edit)
-            SecondaryButton(stringResource(Res.string.my_cars_terms), onRentalTerms, Modifier.weight(1f), icon = AppIcons.Description)
+            SecondaryButton(stringResource(Res.string.my_cars_edit), onEditClick, Modifier.weight(1f), icon = AppIcons.Edit)
+            SecondaryButton(stringResource(Res.string.my_cars_terms), onRentalTermsClick, Modifier.weight(1f), icon = AppIcons.Description)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton(stringResource(Res.string.my_cars_costs), onCosts, Modifier.weight(1f), icon = AppIcons.Euro)
-            SecondaryButton(stringResource(Res.string.my_cars_delete), onDelete, Modifier.weight(1f), icon = AppIcons.Delete)
+            SecondaryButton(stringResource(Res.string.my_cars_costs), onCostsClick, Modifier.weight(1f), icon = AppIcons.Euro)
+            SecondaryButton(stringResource(Res.string.my_cars_delete), onDeleteClick, Modifier.weight(1f), icon = AppIcons.Delete)
         }
     }
 }
@@ -291,11 +291,11 @@ private fun DeleteCarDialog(
     carName: String,
     status: SubmitStatus,
     onConfirm: () -> Unit,
-    onCancel: () -> Unit,
+    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    AppDialog(onDismissRequest = onCancel, modifier = modifier) {
-        DeleteCarDialogContent(carName, status, onConfirm, onCancel)
+    AppDialog(onDismissRequest = onDismiss, modifier = modifier) {
+        DeleteCarDialogContent(carName, status, onConfirm, onDismiss)
     }
 }
 
@@ -304,7 +304,7 @@ private fun ColumnScope.DeleteCarDialogContent(
     carName: String,
     status: SubmitStatus,
     onConfirm: () -> Unit,
-    onCancel: () -> Unit
+    onDismiss: () -> Unit
 ) {
     DialogTitle(stringResource(Res.string.my_cars_delete_title))
     Text(
@@ -319,7 +319,7 @@ private fun ColumnScope.DeleteCarDialogContent(
     SubmitFeedback(status)
     val idle = status != SubmitStatus.Loading
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        SecondaryButton(stringResource(Res.string.dialog_cancel), onCancel, Modifier.weight(1f), enabled = idle)
+        SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss, Modifier.weight(1f), enabled = idle)
         SecondaryButton(stringResource(Res.string.my_cars_delete), onConfirm, Modifier.weight(1f), icon = AppIcons.Delete, enabled = idle)
     }
 }
@@ -333,7 +333,7 @@ private fun MyCarsPreviewPhone(
     deleteStatus: SubmitStatus? = null
 ) {
     Box(modifier) {
-        MyCarsContent(uiState, onRetry = { }, onCarClick = { }, onAddCar = { }, onBack = { }, onTabClick = { })
+        MyCarsContent(uiState, onRetry = { }, onCarClick = { }, onAddCarClick = { }, onBack = { }, onTabClick = { })
         if (selectedCar != null) {
             DialogPreviewFrame { MyCarSheetContent(selectedCar, 0, { }, { }, { }, { }, { }) }
             deleteStatus?.let { DialogPreviewFrame { DeleteCarDialogContent(selectedCar.car.name, it, { }, { }) } }

@@ -57,11 +57,11 @@ fun EditCarScreen(
         onPhotoChange = { currentPhoto = it },
         // TODO backend: pick a photo and upload it with POST /cars/{id}/photos
         onAddPhoto = { },
-        onSetLocation = {
+        onSetLocationClick = {
             deviceLocation.requestPermission()
             viewModel.onSetLocation(deviceLocation.position)
         },
-        onSave = viewModel::onSave,
+        onSaveClick = viewModel::onSave,
         onRetry = viewModel::refresh,
         onBack = onBack,
         onTabClick = onTabClick,
@@ -76,8 +76,8 @@ fun EditCarContent(
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
     onAddPhoto: () -> Unit,
-    onSetLocation: () -> Unit,
-    onSave: () -> Unit,
+    onSetLocationClick: () -> Unit,
+    onSaveClick: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
@@ -89,7 +89,7 @@ fun EditCarContent(
             EditCarUiState.Loading -> LoadingIndicator(bodyModifier)
             is EditCarUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             is EditCarUiState.Success ->
-                EditCarForm(uiState, onFormChange, currentPhoto, onPhotoChange, onAddPhoto, onSetLocation, onSave, bodyModifier)
+                EditCarForm(uiState, onFormChange, currentPhoto, onPhotoChange, onAddPhoto, onSetLocationClick, onSaveClick, bodyModifier)
         }
     }
 }
@@ -101,8 +101,8 @@ private fun EditCarForm(
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
     onAddPhoto: () -> Unit,
-    onSetLocation: () -> Unit,
-    onSave: () -> Unit,
+    onSetLocationClick: () -> Unit,
+    onSaveClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -114,14 +114,14 @@ private fun EditCarForm(
         val photoModifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
         PhotoCarousel(uiState.photoCount, currentPhoto, onPhotoChange, photoModifier)
         AddPhotoTile(onAddPhoto, photoModifier.fillMaxWidth())
-        LocationRow(uiState.location, uiState.locationStatus, onSetLocation)
+        LocationRow(uiState.location, uiState.locationStatus, onSetLocationClick)
         SubmitFeedback(uiState.locationStatus)
         CarSection(uiState.form, uiState.errors, onFormChange)
         DriveSection(uiState.form, uiState.errors, onFormChange)
         OtherSection(uiState.form, uiState.errors, onFormChange)
         PrimaryButton(
             text = stringResource(Res.string.form_save),
-            onClick = onSave,
+            onClick = onSaveClick,
             enabled = uiState.canSave,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         )
@@ -286,13 +286,13 @@ private fun AddPhotoTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
 private fun LocationRow(
     location: LocationResponse?,
     status: SubmitStatus,
-    onSetLocation: () -> Unit,
+    onSetLocationClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         SecondaryButton(
             text = stringResource(Res.string.form_location_here),
-            onClick = onSetLocation,
+            onClick = onSetLocationClick,
             icon = AppIcons.LocationOn,
             enabled = status != SubmitStatus.Loading
         )
@@ -326,8 +326,8 @@ internal fun EditCarPreviewSingle(uiState: EditCarUiState = previewSuccess(), mo
         currentPhoto = 0,
         onPhotoChange = { },
         onAddPhoto = { },
-        onSetLocation = { },
-        onSave = { },
+        onSetLocationClick = { },
+        onSaveClick = { },
         onRetry = { },
         onBack = { },
         onTabClick = { },

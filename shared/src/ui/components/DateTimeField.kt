@@ -60,7 +60,7 @@ fun DateTimeField(
     onValueChange: (LocalDateTime) -> Unit,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
-    onClear: (() -> Unit)? = null
+    onClearClick: (() -> Unit)? = null
 ) {
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var pickedDate by rememberSaveable(stateSaver = jsonSaver<LocalDate?>()) { mutableStateOf(null) }
@@ -72,7 +72,7 @@ fun DateTimeField(
         selectLabel = stringResource(Res.string.select_date_time),
         clearLabel = stringResource(Res.string.clear_date_time),
         onClick = { showDatePicker = true },
-        onClear = onClear.takeIf { value != null },
+        onClearClick = onClearClick.takeIf { value != null },
         isError = isError,
         modifier = modifier
     )
@@ -106,7 +106,7 @@ fun TimeField(
     onValueChange: (LocalTime) -> Unit,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
-    onClear: (() -> Unit)? = null
+    onClearClick: (() -> Unit)? = null
 ) {
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
 
@@ -117,7 +117,7 @@ fun TimeField(
         selectLabel = stringResource(Res.string.select_time),
         clearLabel = stringResource(Res.string.clear_time),
         onClick = { showTimePicker = true },
-        onClear = onClear.takeIf { value != null },
+        onClearClick = onClearClick.takeIf { value != null },
         isError = isError,
         modifier = modifier
     )
@@ -134,7 +134,7 @@ fun TimeField(
     }
 }
 
-/** Read-only field that opens a picker; with [onClear] the icon becomes a clear button. */
+/** Read-only field that opens a picker; with [onClearClick] the icon becomes a clear button. */
 @Composable
 private fun PickerField(
     text: String,
@@ -143,7 +143,7 @@ private fun PickerField(
     selectLabel: String,
     clearLabel: String,
     onClick: () -> Unit,
-    onClear: (() -> Unit)?,
+    onClearClick: (() -> Unit)?,
     isError: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -155,7 +155,7 @@ private fun PickerField(
             placeholder = placeholder,
             isError = isError,
             trailingIcon = {
-                if (onClear != null) {
+                if (onClearClick != null) {
                     Spacer(Modifier.size(18.dp))
                 } else {
                     Icon(
@@ -174,13 +174,13 @@ private fun PickerField(
                 .clickable(onClickLabel = selectLabel, role = Role.Button, onClick = onClick)
         )
         // On top of the overlay above, so a tap on the icon clears instead of opening the picker.
-        if (onClear != null) {
+        if (onClearClick != null) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .size(34.dp)
-                    .clickable(role = Role.Button, onClick = onClear)
+                    .clickable(role = Role.Button, onClick = onClearClick)
             ) {
                 Icon(
                     imageVector = AppIcons.Close,
@@ -275,7 +275,7 @@ private fun TimePickerPopup(
 private fun DateTimeFieldPreview() {
     CarSharingTheme {
         var value by remember { mutableStateOf<LocalDateTime?>(LocalDateTime(2026, 11, 20, 10, 0)) }
-        DateTimeField(value = value, onValueChange = { value = it }, onClear = { value = null })
+        DateTimeField(value = value, onValueChange = { value = it }, onClearClick = { value = null })
     }
 }
 
@@ -284,6 +284,6 @@ private fun DateTimeFieldPreview() {
 private fun TimeFieldPreview() {
     CarSharingTheme {
         var value by remember { mutableStateOf<LocalTime?>(null) }
-        TimeField(value = value, onValueChange = { value = it }, onClear = { value = null })
+        TimeField(value = value, onValueChange = { value = it }, onClearClick = { value = null })
     }
 }

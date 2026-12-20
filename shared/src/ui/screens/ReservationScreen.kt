@@ -30,7 +30,7 @@ fun ReservationScreen(
     carId: Int,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
-    onGoToReservations: () -> Unit = { },
+    onGoToReservationsClick: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { },
     viewModel: ReservationViewModel = koinViewModel { parametersOf(carId) }
 ) {
@@ -40,7 +40,7 @@ fun ReservationScreen(
         uiState = uiState,
         onStartChange = viewModel::onStartChange,
         onEndChange = viewModel::onEndChange,
-        onConfirm = viewModel::onConfirm,
+        onConfirmClick = viewModel::onConfirm,
         onRetry = viewModel::refresh,
         onBack = onBack,
         onTabClick = onTabClick,
@@ -52,13 +52,13 @@ fun ReservationScreen(
     ConfirmationDialog(
         car = success.car,
         confirmation = confirmation,
-        onClose = {
+        onDismiss = {
             viewModel.onNavigated()
             onBack()
         },
-        onGoToReservations = {
+        onGoToReservationsClick = {
             viewModel.onNavigated()
-            onGoToReservations()
+            onGoToReservationsClick()
         }
     )
 }
@@ -68,7 +68,7 @@ fun ReservationContent(
     uiState: ReservationUiState,
     onStartChange: (LocalDateTime) -> Unit,
     onEndChange: (LocalDateTime) -> Unit,
-    onConfirm: () -> Unit,
+    onConfirmClick: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
@@ -79,7 +79,7 @@ fun ReservationContent(
             ReservationUiState.Loading -> LoadingIndicator(bodyModifier)
             is ReservationUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             is ReservationUiState.Success ->
-                ReservationForm(uiState, onStartChange, onEndChange, onConfirm, bodyModifier)
+                ReservationForm(uiState, onStartChange, onEndChange, onConfirmClick, bodyModifier)
         }
     }
 }
@@ -89,7 +89,7 @@ private fun ReservationForm(
     uiState: ReservationUiState.Success,
     onStartChange: (LocalDateTime) -> Unit,
     onEndChange: (LocalDateTime) -> Unit,
-    onConfirm: () -> Unit,
+    onConfirmClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -107,7 +107,7 @@ private fun ReservationForm(
         }
         PrimaryButton(
             text = stringResource(Res.string.reservation_confirm),
-            onClick = onConfirm,
+            onClick = onConfirmClick,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             enabled = uiState.canConfirm
         )
@@ -145,12 +145,12 @@ private fun CarHeader(car: ReservationCar, modifier: Modifier = Modifier) {
 private fun ConfirmationDialog(
     car: ReservationCar,
     confirmation: ReservationConfirmation,
-    onClose: () -> Unit,
-    onGoToReservations: () -> Unit,
+    onDismiss: () -> Unit,
+    onGoToReservationsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    AppDialog(onDismissRequest = onClose, modifier = modifier) {
-        ConfirmationDialogContent(car, confirmation, onClose, onGoToReservations)
+    AppDialog(onDismissRequest = onDismiss, modifier = modifier) {
+        ConfirmationDialogContent(car, confirmation, onDismiss, onGoToReservationsClick)
     }
 }
 
@@ -158,8 +158,8 @@ private fun ConfirmationDialog(
 private fun ColumnScope.ConfirmationDialogContent(
     car: ReservationCar,
     confirmation: ReservationConfirmation,
-    onClose: () -> Unit,
-    onGoToReservations: () -> Unit
+    onDismiss: () -> Unit,
+    onGoToReservationsClick: () -> Unit
 ) {
     val appColors = LocalAppColors.current
 
@@ -187,12 +187,12 @@ private fun ColumnScope.ConfirmationDialogContent(
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         SecondaryButton(
             text = stringResource(Res.string.common_close),
-            onClick = onClose,
+            onClick = onDismiss,
             modifier = Modifier.weight(1f)
         )
         PrimaryButton(
             text = stringResource(Res.string.reservation_to_rides),
-            onClick = onGoToReservations,
+            onClick = onGoToReservationsClick,
             modifier = Modifier.weight(1f)
         )
     }
@@ -204,7 +204,7 @@ private fun ReservationPreview(uiState: ReservationUiState, modifier: Modifier =
         uiState = uiState,
         onStartChange = { },
         onEndChange = { },
-        onConfirm = { },
+        onConfirmClick = { },
         onRetry = { },
         onBack = { },
         onTabClick = { },
@@ -237,7 +237,7 @@ private fun ReservationScreenPreview() {
 private fun ReservationConfirmationPreview() {
     CarSharingTheme {
         DialogPreviewFrame {
-            ConfirmationDialogContent(SampleReservations.car, SampleReservations.confirmation, onClose = { }, onGoToReservations = { })
+            ConfirmationDialogContent(SampleReservations.car, SampleReservations.confirmation, onDismiss = { }, onGoToReservationsClick = { })
         }
     }
 }

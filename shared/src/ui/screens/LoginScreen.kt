@@ -44,7 +44,7 @@ fun LoginScreen(
     LoginContent(
         uiState = uiState,
         onFormChange = viewModel::onFormChange,
-        onLogin = viewModel::onLogin,
+        onLoginClick = viewModel::onLogin,
         onRegisterClick = onRegisterClick,
         modifier = modifier
     )
@@ -54,7 +54,7 @@ fun LoginScreen(
 fun LoginContent(
     uiState: LoginUiState,
     onFormChange: (LoginForm) -> Unit,
-    onLogin: () -> Unit,
+    onLoginClick: () -> Unit,
     onRegisterClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -84,7 +84,7 @@ fun LoginContent(
         PasswordField(form.password, { onFormChange(form.copy(password = it)) }, Modifier.fillMaxWidth())
         PrimaryButton(
             text = stringResource(Res.string.login_button),
-            onClick = onLogin,
+            onClick = onLoginClick,
             enabled = uiState.canSubmit,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
         )
@@ -113,7 +113,7 @@ private fun LoginPreviewSingle(uiState: LoginUiState, modifier: Modifier = Modif
     LoginContent(
         uiState = uiState,
         onFormChange = { },
-        onLogin = { },
+        onLoginClick = { },
         onRegisterClick = { },
         modifier = modifier
     )

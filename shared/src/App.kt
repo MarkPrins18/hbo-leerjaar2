@@ -165,7 +165,7 @@ private fun AppNavigation(settings: AppSettingsRepository) {
             ReservationScreen(
                 carId = route.carId,
                 onBack = goBack,
-                onGoToReservations = {
+                onGoToReservationsClick = {
                     goBack()
                     showTabRoot(NavigationTab.Rides)
                 },
@@ -174,7 +174,7 @@ private fun AppNavigation(settings: AppSettingsRepository) {
         }
         entry<Route.Rides> {
             MyReservationsScreen(
-                onViewRide = { navigate(Route.ActiveRide) },
+                onViewRideClick = { navigate(Route.ActiveRide) },
                 onRideStarted = { navigate(Route.ActiveRide) },
                 onTabClick = onTabClick
             )
@@ -197,7 +197,7 @@ private fun AppNavigation(settings: AppSettingsRepository) {
                 onLanguageChange = settings::setLanguage,
                 onMyCarsClick = { navigate(Route.MyCars) },
                 onRideHistoryClick = { navigate(Route.RideHistory) },
-                onLogout = logout,
+                onLogoutClick = logout,
                 onTabClick = onTabClick
             )
         }
@@ -207,8 +207,8 @@ private fun AppNavigation(settings: AppSettingsRepository) {
         entry<Route.MyCars> {
             MyCarsScreen(
                 onBack = goBack,
-                onAddCar = { navigate(Route.AddCar) },
-                onEditCar = { navigate(Route.EditCar(it)) },
+                onAddCarClick = { navigate(Route.AddCar) },
+                onEditCarClick = { navigate(Route.EditCar(it)) },
                 onRentalTermsClick = { navigate(Route.RentalTerms(it)) },
                 onCostsClick = { navigate(Route.CarCost(it)) },
                 onTabClick = onTabClick

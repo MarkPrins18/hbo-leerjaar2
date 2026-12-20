@@ -24,7 +24,7 @@ class MyCarsScreenTest {
     @Test
     fun `toont alle auto's met aantal en verhuurstatus`() = runComposeUiTest {
         setContent {
-            MyCarsContent(MyCarsUiState.Success(SampleCars.myCars), onRetry = { }, onCarClick = { }, onAddCar = { }, onBack = { }, onTabClick = { })
+            MyCarsContent(MyCarsUiState.Success(SampleCars.myCars), onRetry = { }, onCarClick = { }, onAddCarClick = { }, onBack = { }, onTabClick = { })
         }
 
         onNodeWithText(getString(Res.string.my_cars_your_cars, SampleCars.myCars.size), ignoreCase = true).assertIsDisplayed()
@@ -38,7 +38,7 @@ class MyCarsScreenTest {
     fun `klikken op een auto roept onCarClick aan met zijn id`() = runComposeUiTest {
         var clickedId: Int? = null
         setContent {
-            MyCarsContent(MyCarsUiState.Success(SampleCars.myCars), onRetry = { }, onCarClick = { clickedId = it }, onAddCar = { }, onBack = { }, onTabClick = { })
+            MyCarsContent(MyCarsUiState.Success(SampleCars.myCars), onRetry = { }, onCarClick = { clickedId = it }, onAddCarClick = { }, onBack = { }, onTabClick = { })
         }
 
         onNodeWithText(SampleCars.tesla.name).performClick()
@@ -47,10 +47,10 @@ class MyCarsScreenTest {
     }
 
     @Test
-    fun `knop auto toevoegen onder de lijst roept onAddCar aan`() = runComposeUiTest {
+    fun `knop auto toevoegen onder de lijst roept onAddCarClick aan`() = runComposeUiTest {
         var addClicked = false
         setContent {
-            MyCarsContent(MyCarsUiState.Success(SampleCars.myCars), onRetry = { }, onCarClick = { }, onAddCar = { addClicked = true }, onBack = { }, onTabClick = { })
+            MyCarsContent(MyCarsUiState.Success(SampleCars.myCars), onRetry = { }, onCarClick = { }, onAddCarClick = { addClicked = true }, onBack = { }, onTabClick = { })
         }
         val addText = getString(Res.string.my_cars_add)
 
@@ -64,7 +64,7 @@ class MyCarsScreenTest {
     fun `zonder auto's staat er een melding en kun je een auto toevoegen`() = runComposeUiTest {
         var addClicked = false
         setContent {
-            MyCarsContent(MyCarsUiState.Empty, onRetry = { }, onCarClick = { }, onAddCar = { addClicked = true }, onBack = { }, onTabClick = { })
+            MyCarsContent(MyCarsUiState.Empty, onRetry = { }, onCarClick = { }, onAddCarClick = { addClicked = true }, onBack = { }, onTabClick = { })
         }
 
         onNodeWithText(getString(Res.string.my_cars_add)).performClick()
@@ -76,7 +76,7 @@ class MyCarsScreenTest {
     @Test
     fun `tijdens laden staat er een laadindicator`() = runComposeUiTest {
         setContent {
-            MyCarsContent(MyCarsUiState.Loading, onRetry = { }, onCarClick = { }, onAddCar = { }, onBack = { }, onTabClick = { })
+            MyCarsContent(MyCarsUiState.Loading, onRetry = { }, onCarClick = { }, onAddCarClick = { }, onBack = { }, onTabClick = { })
         }
 
         onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertIsDisplayed()
@@ -86,7 +86,7 @@ class MyCarsScreenTest {
     fun `fout toont melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
         var retried = false
         setContent {
-            MyCarsContent(MyCarsUiState.Error(Res.string.error_network), onRetry = { retried = true }, onCarClick = { }, onAddCar = { }, onBack = { }, onTabClick = { })
+            MyCarsContent(MyCarsUiState.Error(Res.string.error_network), onRetry = { retried = true }, onCarClick = { }, onAddCarClick = { }, onBack = { }, onTabClick = { })
         }
 
         onNodeWithText(getString(Res.string.load_retry)).performClick()
