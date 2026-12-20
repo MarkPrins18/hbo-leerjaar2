@@ -8,14 +8,14 @@ import kotlin.time.Duration
 import kotlinx.datetime.TimeZone
 import nl.carsharing.app.ui.util.toLocal
 
-fun Ride.toMyActiveRide(carName: String, zone: TimeZone = TimeZone.currentSystemDefault()) =
+fun Ride.toMyActiveRide(carName: String, zone: TimeZone = TimeZone.currentSystemDefault()): MyActiveRide =
     MyActiveRide(id, carName, startTime.toLocal(zone).time)
 
 fun Ride.toActiveRideDetail(
     reservation: Reservation,
     car: Car,
     zone: TimeZone = TimeZone.currentSystemDefault()
-) = ActiveRideDetail(
+): ActiveRideDetail = ActiveRideDetail(
     carName = car.name,
     licensePlate = car.licensePlate,
     startedAt = startTime.toLocal(zone).time,
@@ -43,7 +43,7 @@ fun Ride.toRideHistoryItem(
     )
 }
 
-fun Ride.toFinishedRideResult(carName: String, zone: TimeZone = TimeZone.currentSystemDefault()) =
+fun Ride.toFinishedRideResult(carName: String, zone: TimeZone = TimeZone.currentSystemDefault()): FinishedRideResult =
     FinishedRideResult(
         carName = carName,
         endTime = (endTime ?: startTime).toLocal(zone),

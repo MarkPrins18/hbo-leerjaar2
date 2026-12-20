@@ -24,7 +24,7 @@ sealed interface Route : NavKey {
     @Serializable data class Reservation(val carId: Int) : Route
 
     // Screens on the Rides stack
-    // TODO check whether ActiveRide needs a reservationId/rideId instead of loading GET /rides/active
+    //check whether ActiveRide needs a reservationId/rideId instead of loading GET /rides/active
     @Serializable data object ActiveRide : Route
 
     // Screens on the Account stack
