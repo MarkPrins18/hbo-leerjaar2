@@ -286,7 +286,7 @@ private fun PriceLegend(modifier: Modifier = Modifier) {
         modifier = modifier
     ) {
         LegendItem(PriceLowColor, stringResource(Res.string.home_map_legend_below, medium))
-        LegendItem(PriceMediumColor, stringResource(Res.string.range, medium, PRICE_HIGH_FROM.toString()))
+        LegendItem(PriceMediumColor, stringResource(Res.string.range_compact, medium, PRICE_HIGH_FROM.toString()))
         LegendItem(
             PriceHighColor,
             stringResource(Res.string.home_map_legend_above, stringResource(Res.string.price_amount, PRICE_HIGH_FROM.toString()))

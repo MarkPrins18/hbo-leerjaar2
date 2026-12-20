@@ -9,6 +9,7 @@
     <string name="common_cancel">Annuleren</string>
     <string name="decimal_separator">,</string>
     <string name="range">%1$s – %2$s</string>
+    <string name="range_compact">%1$s–%2$s</string>
     <string name="coordinates">%1$s, %2$s</string>
     <string name="date_time_placeholder">dd-mm-jjjj uu:mm</string>
     <string name="select_date_time">Kies datum en tijd</string>
