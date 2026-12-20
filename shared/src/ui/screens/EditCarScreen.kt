@@ -347,3 +347,14 @@ private fun EditCarScreenPreview() {
         }
     }
 }
+
+@Preview(widthDp = 768, heightDp = 824)
+@Composable
+private fun EditCarSavePreview() {
+    CarSharingTheme {
+        PhonePreviewRow { phone ->
+            EditCarPreviewSingle(previewSuccess().copy(status = SubmitStatus.Loading), phone)
+            EditCarPreviewSingle(previewSuccess().copy(status = SubmitStatus.Error(Res.string.car_error_plate_exists)), phone)
+        }
+    }
+}

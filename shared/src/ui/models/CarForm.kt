@@ -1,6 +1,7 @@
 package nl.carsharing.app.ui.models
 
 import contracts.models.VehicleType
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 import nl.carsharing.app.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -66,4 +67,15 @@ data class CarDetailsForm(
     val readyToDriveWeightKg: String,
     val co2Emission: String,
     val roadTaxPerQuarter: String
+)
+
+@Serializable
+data class RentalTermsForm(
+    val pricePerDay: String = "",
+    val pickupLocation: String = "",
+    val pickupTimeStart: LocalTime? = null,
+    val pickupTimeEnd: LocalTime? = null,
+    val returnLocation: String = "",
+    val returnTimeStart: LocalTime? = null,
+    val returnTimeEnd: LocalTime? = null
 )

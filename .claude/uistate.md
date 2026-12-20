@@ -38,12 +38,12 @@ sealed interface MyCarsUiState {
 Login, registreren, auto toevoegen, reserveren: één `data class` met de velden en een `SubmitStatus` (projectkeuze; slides les 10 dia 9 `GameUiState`, dia 20 `OrderUiState`):
 ```kotlin
 data class LoginUiState(
-    val email: String = "",
-    val password: String = "",
-    val passwordVisible: Boolean = false,
+    val form: LoginForm = LoginForm(),          // alleen invoer, ui/models/AccountForm.kt
     val status: SubmitStatus = SubmitStatus.Idle
-)
+) { val canSubmit: Boolean get() = form.isComplete && status != SubmitStatus.Loading }
 ```
+- Het formulier is een eigen `data class` in `ui/models/` (`CarForm.kt`, `AccountForm.kt`), met `errors()`/`isComplete` in `CarFormValidation.kt` en de mapping naar een request in `CarMappers.kt` (`components.md` *Veldfouten*). De ViewModel heeft één `onFormChange(form)`; het scherm roept hem aan met `form.copy(veld = …)`. Meer formulieren op één scherm (dialogen van Account): één `on<Formulier>FormChange` per formulier.
+- Wachtwoord tonen/verbergen is visuele state: `PasswordField` houdt die zelf bij (`rememberSaveable`), niet in de UiState.
 `SubmitStatus` + `submit()` staan in `ui/viewmodels/SubmitStatus.kt`; voor elke actie (inloggen, opslaan, verwijderen, importeren), ook op een laadscherm (bv. `deleteStatus` in `Success`):
 ```kotlin
 sealed interface SubmitStatus {
@@ -168,7 +168,7 @@ val uiState: StateFlow<MyCarsUiState>
 
 ## 3. ViewModel i.p.v. `remember`
 - Data en ingevulde velden staan in de ViewModel, niet in `remember`/`rememberSaveable` van het scherm (Dave Leeds; slides les 11 dia 8: `remember { TaskApi() }` + `mutableStateOf` is "nog niet de juiste architectuur").
-- `rememberSaveable` in het scherm alleen voor puur visuele state: dialoog open, uitgeklapte sectie, gekozen tab, foto-index (projectkeuze).
+- `rememberSaveable` in het scherm alleen voor puur visuele state: dialoog open, uitgeklapte sectie, gekozen tab, foto-index, wachtwoord zichtbaar (in `PasswordField`) (projectkeuze).
 - Geen Compose-state (`mutableStateOf`) in de ViewModel, alleen `StateFlow` (slides les 10 dia 7; `koin.md` don't 8).
 - De ViewModel zet geen tekst om: geen `getString`/`stringResource`. Teksten blijven `StringResource` in de UiState en het scherm zet ze om, zodat ze meewisselen met de taal (slides les 10 dia 7: ViewModel vrij van Compose; projectkeuze). Heeft de ViewModel een taalafhankelijke waarde nodig, dan geeft het scherm die mee via `parametersOf`. Toegepast: het decimaalteken voor het formulier van `EditCarViewModel` (`koin.md` stap 5).
 - ViewModels halen data uit een **repository** (`api/`, `api.md`), nooit uit `sample/`. Voorbeelddata (`shared/src/sample/`, `components.md`) is voor previews; een ViewModel gebruikt hem alleen zolang zijn feature nog niet is omgezet (`// TODO backend`).
@@ -245,7 +245,7 @@ Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt n
 - Bewerken van geladen data (`EditCarViewModel`): de handle wordt pas geschreven bij de eerste wijziging. Bij herstel laadt de ViewModel altijd eerst van de server en neemt dan het opgeslagen formulier in plaats van het geladen formulier (`savedStateHandle.getJson(FORM) ?: car.toCarDetailsForm(…)`): de invoer van de gebruiker wint, het origineel komt vers van de server. Puur visuele state (dialoog open, foto-index, uitgeklapte filters, gekozen auto in de sheet) blijft `rememberSaveable` in het scherm.
 - Geen extra dependency: `koin-compose-viewmodel` 4.2.2 → `koin-core-viewmodel` → `lifecycle-viewmodel-savedstate` (api).
 - Koin levert hem zelf: zet `SavedStateHandle` als constructor-parameter en registreer met `viewModelOf(::X)`, ook samen met een `Int` uit `parametersOf(carId)` (`EditCarViewModel(carId: Int, carRepository: CarRepository, savedStateHandle: SavedStateHandle)`). Alleen via `koinViewModel()` en alleen in de constructor gebruiken.
-- Gekozen schrijfwijze (toegepast in `HomeViewModel`, `AddCarViewModel`, `CarCostViewModel`; `EditCarViewModel` leest hem in het `load`-blok, zie hierboven): `uiState` wordt bij het maken gevuld uit de handle; elk event schrijft eerst de handle en daarna `uiState.update`:
+- Gekozen schrijfwijze (toegepast in `HomeViewModel`, `AddCarViewModel`, `CarCostViewModel`; `EditCarViewModel` en `RentalTermsViewModel` lezen hem in het `load`-blok, zie hierboven): `uiState` wordt bij het maken gevuld uit de handle; elk event schrijft eerst de handle en daarna `uiState.update`:
   ```kotlin
   class CarCostViewModel(carId: Int, carRepository: CarRepository, private val savedStateHandle: SavedStateHandle) : ViewModel() {
       val uiState: StateFlow<CarCostUiState>

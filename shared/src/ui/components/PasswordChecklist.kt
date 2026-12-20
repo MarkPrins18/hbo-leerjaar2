@@ -31,11 +31,11 @@ import nl.carsharing.app.resources.password_strength_weak
 import nl.carsharing.app.ui.icons.AppIcons
 import nl.carsharing.app.ui.icons.Check
 import nl.carsharing.app.ui.icons.Close
-import nl.carsharing.app.ui.viewmodels.PASSWORD_MAX_BYTES
-import nl.carsharing.app.ui.viewmodels.PASSWORD_MIN_LENGTH
-import nl.carsharing.app.ui.viewmodels.PasswordRequirement
-import nl.carsharing.app.ui.viewmodels.isPasswordTooLong
-import nl.carsharing.app.ui.viewmodels.passwordsMatch
+import nl.carsharing.app.ui.models.PasswordMaxBytes
+import nl.carsharing.app.ui.models.PasswordMinLength
+import nl.carsharing.app.ui.models.PasswordRequirement
+import nl.carsharing.app.ui.models.isPasswordTooLong
+import nl.carsharing.app.ui.models.passwordsMatch
 import org.jetbrains.compose.resources.stringResource
 
 /** Strength bar and password rules of S05 (register) and S08a2 (change password). */
@@ -54,14 +54,14 @@ fun PasswordChecklist(
         }
         RequirementRow(stringResource(Res.string.password_rule_match), passwordsMatch(password, repeatedPassword))
         if (isPasswordTooLong(password)) {
-            RequirementRow(stringResource(Res.string.password_rule_max_bytes, PASSWORD_MAX_BYTES), met = false)
+            RequirementRow(stringResource(Res.string.password_rule_max_bytes, PasswordMaxBytes), met = false)
         }
     }
 }
 
 @Composable
 private fun PasswordRequirement.label(): String = when (this) {
-    PasswordRequirement.MinLength -> stringResource(Res.string.password_rule_length, PASSWORD_MIN_LENGTH)
+    PasswordRequirement.MinLength -> stringResource(Res.string.password_rule_length, PasswordMinLength)
     PasswordRequirement.Uppercase -> stringResource(Res.string.password_rule_uppercase)
     PasswordRequirement.Lowercase -> stringResource(Res.string.password_rule_lowercase)
     PasswordRequirement.Digit -> stringResource(Res.string.password_rule_digit)

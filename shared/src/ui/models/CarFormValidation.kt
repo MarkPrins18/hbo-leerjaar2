@@ -2,12 +2,14 @@ package nl.carsharing.app.ui.models
 
 import contracts.models.Car
 import kotlin.time.Clock
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import nl.carsharing.app.ui.util.toDecimalOrNull
 
-// Same limits as server/src/services/CarValidation.kt: change both together. They live here because
-// contracts holds only @Serializable classes; mirrored so the user sees which field is wrong instead of a generic 400.
+// Same limits as server/src/services/CarValidation.kt (cars, rental terms, email and password): change both together.
+// They live here because contracts holds only @Serializable classes; mirrored so the user sees which field is wrong
+// instead of a generic 400.
 private val LicensePlateFormat = Regex("[A-Z0-9]{6}")
 private const val NameMaxLength = 100
 private const val ColorMaxLength = 50
@@ -18,6 +20,14 @@ private val ReadyToDriveWeightKg = 1..10_000
 private val Consumption = 0.0..9999.99
 private val Co2Emission = 0.0..99999.99
 private val RoadTaxPerQuarter = 0.0..99999.99
+private const val LocationMaxLength = 255
+private val PricePerDay = 0.01..999999.99
+private val EmailFormat = Regex("""^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$""")
+private const val EmailMaxLength = 255
+const val PasswordMinLength = 8
+
+/** BCrypt on the server ignores everything after the first 72 bytes, so the server rejects longer passwords. */
+const val PasswordMaxBytes = 72
 
 private val DriveType.capacityRange: ClosedFloatingPointRange<Double>
     get() = when (this) {
@@ -31,6 +41,9 @@ sealed interface FieldError {
     data object NotANumber : FieldError
     data object Negative : FieldError
     data object LicensePlate : FieldError
+    data object Email : FieldError
+    data object TimeIncomplete : FieldError
+    data object TimeOrder : FieldError
     data class TooLong(val maxLength: Int) : FieldError
     data class OutOfRange(val min: Double, val max: Double) : FieldError
 }
@@ -87,6 +100,69 @@ fun CarDetailsForm.errors(original: Car): CarDetailsErrors = CarDetailsErrors(
     roadTaxPerQuarter = decimalError(roadTaxPerQuarter, RoadTaxPerQuarter, required = original.roadTaxPerQuarter != null)
 )
 
+data class RentalTermsErrors(
+    val pricePerDay: FieldError?,
+    val pickupLocation: FieldError?,
+    val pickupTime: FieldError?,
+    val returnLocation: FieldError?,
+    val returnTime: FieldError?
+) {
+    val none: Boolean
+        get() = listOf(pricePerDay, pickupLocation, pickupTime, returnLocation, returnTime).all { it == null }
+}
+
+// The server replaces all terms at once (PUT), so an emptied field is no error either; isComplete keeps the button off.
+fun RentalTermsForm.errors(): RentalTermsErrors = RentalTermsErrors(
+    pricePerDay = decimalError(pricePerDay, PricePerDay, required = false),
+    pickupLocation = textError(pickupLocation, LocationMaxLength, required = false),
+    pickupTime = timeWindowError(pickupTimeStart, pickupTimeEnd),
+    returnLocation = textError(returnLocation, LocationMaxLength, required = false),
+    returnTime = timeWindowError(returnTimeStart, returnTimeEnd)
+)
+
+val RentalTermsForm.isComplete: Boolean get() = pricePerDay.isNotBlank() && pickupLocation.isNotBlank()
+
+data class EmailErrors(val email: FieldError?) {
+    val none: Boolean get() = email == null
+}
+
+fun RegisterForm.errors(): EmailErrors = EmailErrors(emailError(email))
+
+fun ChangeEmailForm.errors(): EmailErrors = EmailErrors(emailError(newEmail))
+
+// The server checks the login itself (401), so only empty fields keep the button off.
+val LoginForm.isComplete: Boolean get() = email.isNotBlank() && password.isNotEmpty()
+
+// The password rules show in PasswordChecklist instead of as a field error.
+val RegisterForm.isComplete: Boolean
+    get() = email.isNotBlank() && isValidPassword(password) && passwordsMatch(password, repeatPassword)
+
+val ChangeEmailForm.isComplete: Boolean get() = newEmail.isNotBlank() && password.isNotEmpty()
+
+val ChangePasswordForm.isComplete: Boolean
+    get() = currentPassword.isNotEmpty() && isValidPassword(newPassword) && passwordsMatch(newPassword, repeatPassword)
+
+val DeleteAccountForm.isComplete: Boolean get() = password.isNotEmpty()
+
+val ProblemReportForm.isComplete: Boolean get() = summary.isNotBlank()
+
+/** The password rules of `validatePassword` on the server. */
+enum class PasswordRequirement(val isMetBy: (String) -> Boolean) {
+    MinLength({ it.length >= PasswordMinLength }),
+    Uppercase({ password -> password.any { it.isUpperCase() } }),
+    Lowercase({ password -> password.any { it.isLowerCase() } }),
+    Digit({ password -> password.any { it.isDigit() } }),
+    SpecialCharacter({ password -> password.any { !it.isLetterOrDigit() } })
+}
+
+fun isPasswordTooLong(password: String): Boolean = password.encodeToByteArray().size > PasswordMaxBytes
+
+fun isValidPassword(password: String): Boolean =
+    PasswordRequirement.entries.all { it.isMetBy(password) } && !isPasswordTooLong(password)
+
+fun passwordsMatch(password: String, repeatedPassword: String): Boolean =
+    password.isNotEmpty() && password == repeatedPassword
+
 private fun requiredError(required: Boolean): FieldError? = if (required) FieldError.Required else null
 
 private fun textError(text: String, maxLength: Int, required: Boolean): FieldError? = when {
@@ -98,6 +174,20 @@ private fun textError(text: String, maxLength: Int, required: Boolean): FieldErr
 private fun licensePlateError(text: String, required: Boolean): FieldError? = when {
     text.isBlank() -> requiredError(required)
     !text.filterNot { it == '-' || it.isWhitespace() }.uppercase().matches(LicensePlateFormat) -> FieldError.LicensePlate
+    else -> null
+}
+
+private fun emailError(text: String): FieldError? = when {
+    text.isBlank() -> null
+    text.trim().length > EmailMaxLength -> FieldError.TooLong(EmailMaxLength)
+    !EmailFormat.matches(text.trim()) -> FieldError.Email
+    else -> null
+}
+
+private fun timeWindowError(start: LocalTime?, end: LocalTime?): FieldError? = when {
+    start == null && end == null -> null
+    start == null || end == null -> FieldError.TimeIncomplete
+    start >= end -> FieldError.TimeOrder
     else -> null
 }
 

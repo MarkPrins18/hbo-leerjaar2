@@ -6,6 +6,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -19,15 +23,17 @@ import nl.carsharing.app.ui.icons.Visibility
 import nl.carsharing.app.ui.icons.VisibilityOff
 import org.jetbrains.compose.resources.stringResource
 
-/** [CompactTextField] that hides its text, with an eye at the end to show it, like `$password_field(..)` in the wireframes. */
+/**
+ * [CompactTextField] that hides its text, with an eye at the end to show it, like `$password_field(..)` in the wireframes.
+ * Showing the text is visual state, so the field keeps it itself (uistate.md section 3).
+ */
 @Composable
 fun PasswordField(
     value: String,
     onValueChange: (String) -> Unit,
-    visible: Boolean,
-    onToggleVisible: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var visible by rememberSaveable { mutableStateOf(false) }
     CompactTextField(
         value = value,
         onValueChange = onValueChange,
@@ -38,7 +44,7 @@ fun PasswordField(
                 imageVector = if (visible) AppIcons.VisibilityOff else AppIcons.Visibility,
                 contentDescription = stringResource(if (visible) Res.string.auth_hide_password else Res.string.auth_show_password),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp).clickable(onClick = onToggleVisible)
+                modifier = Modifier.size(20.dp).clickable { visible = !visible }
             )
         },
         modifier = modifier

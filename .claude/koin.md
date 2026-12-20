@@ -108,7 +108,7 @@ class AuthRepository(private val client: HttpClient) {
 ```
 Niet-2xx → Ktor-`ResponseException` (`expectSuccess` in de client); de ViewModel krijgt de fouttekst via `submit()`/`Loader.load()` (`api.md`).
 
-**ViewModel** (`ui/viewmodels/LoginViewModel.kt`): formulier, dus `data class LoginUiState(email, password, passwordVisible, status: SubmitStatus)`.
+**ViewModel** (`ui/viewmodels/LoginViewModel.kt`): formulier, dus `data class LoginUiState(form: LoginForm, status: SubmitStatus)` (`LoginForm` in `ui/models/AccountForm.kt`).
 ```kotlin
 class LoginViewModel(
     private val authRepository: AuthRepository,

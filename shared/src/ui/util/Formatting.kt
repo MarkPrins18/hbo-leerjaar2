@@ -79,6 +79,9 @@ fun FieldError.text(): String {
         FieldError.NotANumber -> stringResource(Res.string.form_error_not_a_number)
         FieldError.Negative -> stringResource(Res.string.form_error_negative)
         FieldError.LicensePlate -> stringResource(Res.string.form_error_license_plate)
+        FieldError.Email -> stringResource(Res.string.form_error_email)
+        FieldError.TimeIncomplete -> stringResource(Res.string.form_error_time_pair)
+        FieldError.TimeOrder -> stringResource(Res.string.form_error_time_order)
         is FieldError.TooLong -> stringResource(Res.string.form_error_too_long, maxLength)
         is FieldError.OutOfRange ->
             stringResource(Res.string.form_error_range, formatTrimmed(min, 2, separator), formatTrimmed(max, 2, separator))

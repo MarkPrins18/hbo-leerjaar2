@@ -1,7 +1,5 @@
 package nl.carsharing.app.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,7 +17,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleAccount
 import nl.carsharing.app.ui.components.*
+import nl.carsharing.app.ui.models.LoginForm
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.viewmodels.*
 import org.koin.compose.viewmodel.koinViewModel
@@ -43,9 +43,7 @@ fun LoginScreen(
 
     LoginContent(
         uiState = uiState,
-        onEmailChange = viewModel::onEmailChange,
-        onPasswordChange = viewModel::onPasswordChange,
-        onTogglePasswordVisible = viewModel::onTogglePasswordVisible,
+        onFormChange = viewModel::onFormChange,
         onLogin = viewModel::onLogin,
         onRegisterClick = onRegisterClick,
         modifier = modifier
@@ -55,13 +53,12 @@ fun LoginScreen(
 @Composable
 fun LoginContent(
     uiState: LoginUiState,
-    onEmailChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
-    onTogglePasswordVisible: () -> Unit,
+    onFormChange: (LoginForm) -> Unit,
     onLogin: () -> Unit,
     onRegisterClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val form = uiState.form
     AuthFrame(stringResource(Res.string.app_title), modifier) {
         Spacer(Modifier.height(8.dp))
         Text(
@@ -77,19 +74,14 @@ fun LoginContent(
         Spacer(Modifier.height(8.dp))
         Text(stringResource(Res.string.auth_email), style = MaterialTheme.typography.bodyMedium)
         CompactTextField(
-            value = uiState.email,
-            onValueChange = onEmailChange,
+            value = form.email,
+            onValueChange = { onFormChange(form.copy(email = it)) },
+            placeholder = stringResource(Res.string.auth_email_placeholder),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth()
         )
         Text(stringResource(Res.string.auth_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(
-            value = uiState.password,
-            onValueChange = onPasswordChange,
-            visible = uiState.passwordVisible,
-            onToggleVisible = onTogglePasswordVisible,
-            modifier = Modifier.fillMaxWidth()
-        )
+        PasswordField(form.password, { onFormChange(form.copy(password = it)) }, Modifier.fillMaxWidth())
         PrimaryButton(
             text = stringResource(Res.string.login_button),
             onClick = onLogin,
@@ -114,21 +106,16 @@ fun LoginContent(
     }
 }
 
-private val sampleLoginState = LoginUiState(email = "eigenaar1@carshare.nl", password = "Geheim123!")
+private val previewForm = LoginForm(SampleAccount.account.email, SampleAccount.password)
 
 @Composable
-private fun LoginPreviewPhone(uiState: LoginUiState) {
+private fun LoginPreviewSingle(uiState: LoginUiState, modifier: Modifier = Modifier) {
     LoginContent(
         uiState = uiState,
-        onEmailChange = { },
-        onPasswordChange = { },
-        onTogglePasswordVisible = { },
+        onFormChange = { },
         onLogin = { },
         onRegisterClick = { },
-        modifier = Modifier
-            .width(360.dp)
-            .fillMaxHeight()
-            .border(BorderRegular, MaterialTheme.colorScheme.outline)
+        modifier = modifier
     )
 }
 
@@ -136,13 +123,10 @@ private fun LoginPreviewPhone(uiState: LoginUiState) {
 @Composable
 private fun LoginScreenPreview() {
     CarSharingTheme {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
-        ) {
-            LoginPreviewPhone(LoginUiState())
-            LoginPreviewPhone(sampleLoginState.copy(status = SubmitStatus.Error(Res.string.auth_error_invalid_credentials)))
-            LoginPreviewPhone(sampleLoginState.copy(status = SubmitStatus.Loading))
+        PhonePreviewRow { phone ->
+            LoginPreviewSingle(LoginUiState(), phone)
+            LoginPreviewSingle(LoginUiState(previewForm, SubmitStatus.Error(Res.string.auth_error_invalid_credentials)), phone)
+            LoginPreviewSingle(LoginUiState(previewForm, SubmitStatus.Loading), phone)
         }
     }
 }

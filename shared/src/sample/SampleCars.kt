@@ -2,6 +2,7 @@ package nl.carsharing.app.sample
 
 import contracts.models.FuelType
 import contracts.models.ICECar
+import contracts.models.RentalTerms
 import contracts.models.VehicleType
 import contracts.responses.LocationResponse
 import kotlin.time.Instant
@@ -66,15 +67,21 @@ internal object SampleCars {
         photoCount = 1
     )
 
-    val terms = RentalTermsDetail(
+    val yarisTerms = RentalTerms(
+        id = 1,
+        carId = yarisCar.id,
         pricePerDay = 45.0,
-        pickupAddress = "Hoofdstraat 1, Breda",
-        pickupOpen = LocalTime(8, 0),
-        pickupClose = LocalTime(20, 0),
-        returnAddress = "Hoofdstraat 1, Breda",
-        returnOpen = LocalTime(8, 0),
-        returnClose = LocalTime(22, 0)
+        pickupLocation = "Hoofdstraat 1, Breda",
+        pickupTimeStart = LocalTime(8, 0),
+        pickupTimeEnd = LocalTime(20, 0),
+        returnLocation = "Hoofdstraat 1, Breda",
+        returnTimeStart = LocalTime(8, 0),
+        returnTimeEnd = LocalTime(22, 0)
     )
+
+    val terms = yarisTerms.toRentalTermsDetail()
+
+    val termsForm = yarisTerms.toRentalTermsForm(",")
 
     val teslaTerms = RentalTermsDetail(
         pricePerDay = 79.0,

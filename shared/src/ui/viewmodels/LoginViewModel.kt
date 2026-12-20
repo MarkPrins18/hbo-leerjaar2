@@ -9,15 +9,15 @@ import kotlinx.coroutines.launch
 import nl.carsharing.app.api.AuthRepository
 import nl.carsharing.app.api.Session
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.ui.models.LoginForm
+import nl.carsharing.app.ui.models.isComplete
 
 data class LoginUiState(
-    val email: String = "",
-    val password: String = "",
-    val passwordVisible: Boolean = false,
+    val form: LoginForm = LoginForm(),
     val status: SubmitStatus = SubmitStatus.Idle
 ) {
     val canSubmit: Boolean
-        get() = email.isNotBlank() && password.isNotEmpty() && status != SubmitStatus.Loading
+        get() = form.isComplete && status != SubmitStatus.Loading
 }
 
 /** State and events of the login screen (S04). A successful login keeps the token in [Session]. */
@@ -29,21 +29,13 @@ class LoginViewModel(
     val uiState: StateFlow<LoginUiState>
         field = MutableStateFlow(LoginUiState())
 
-    fun onEmailChange(email: String) {
-        uiState.update { it.copy(email = email, status = it.status.clearedError()) }
-    }
-
-    fun onPasswordChange(password: String) {
-        uiState.update { it.copy(password = password, status = it.status.clearedError()) }
-    }
-
-    fun onTogglePasswordVisible() {
-        uiState.update { it.copy(passwordVisible = !it.passwordVisible) }
+    fun onFormChange(form: LoginForm) {
+        uiState.update { it.copy(form = form, status = it.status.clearedError()) }
     }
 
     fun onLogin() {
-        val form = uiState.value
-        if (!form.canSubmit) return
+        val state = uiState.value
+        if (!state.canSubmit) return
         uiState.update { it.copy(status = SubmitStatus.Loading) }
 
         viewModelScope.launch {
@@ -51,7 +43,7 @@ class LoginViewModel(
                 400 to Res.string.auth_error_invalid_input,
                 401 to Res.string.auth_error_invalid_credentials
             ) {
-                session.save(authRepository.login(form.email.trim(), form.password))
+                session.save(authRepository.login(state.form.email.trim(), state.form.password))
             }
             uiState.update { it.copy(status = status) }
         }

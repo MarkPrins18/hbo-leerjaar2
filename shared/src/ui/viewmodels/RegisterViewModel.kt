@@ -9,23 +9,18 @@ import kotlinx.coroutines.launch
 import nl.carsharing.app.api.AuthRepository
 import nl.carsharing.app.api.Session
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.ui.models.EmailErrors
+import nl.carsharing.app.ui.models.RegisterForm
+import nl.carsharing.app.ui.models.errors
+import nl.carsharing.app.ui.models.isComplete
 
 data class RegisterUiState(
-    val email: String = "",
-    val password: String = "",
-    val repeatPassword: String = "",
-    val passwordVisible: Boolean = false,
-    val repeatPasswordVisible: Boolean = false,
+    val form: RegisterForm = RegisterForm(),
     val status: SubmitStatus = SubmitStatus.Idle
 ) {
-    val emailInvalid: Boolean
-        get() = email.isNotBlank() && !isValidEmail(email)
-
+    val errors: EmailErrors = form.errors()
     val canSubmit: Boolean
-        get() = isValidEmail(email) &&
-            isValidPassword(password) &&
-            passwordsMatch(password, repeatPassword) &&
-            status != SubmitStatus.Loading
+        get() = form.isComplete && errors.none && status != SubmitStatus.Loading
 }
 
 /** State and events of the register screen (S05). After registering it logs in with the same details. */
@@ -40,43 +35,28 @@ class RegisterViewModel(
     // Set once registering succeeds, so a retry after a failed login does not register again and get a 409
     private var registeredEmail: String? = null
 
-    fun onEmailChange(email: String) {
-        uiState.update { it.copy(email = email, status = it.status.clearedError()) }
-    }
-
-    fun onPasswordChange(password: String) {
-        uiState.update { it.copy(password = password, status = it.status.clearedError()) }
-    }
-
-    fun onRepeatPasswordChange(repeatPassword: String) {
-        uiState.update { it.copy(repeatPassword = repeatPassword, status = it.status.clearedError()) }
-    }
-
-    fun onTogglePasswordVisible() {
-        uiState.update { it.copy(passwordVisible = !it.passwordVisible) }
-    }
-
-    fun onToggleRepeatPasswordVisible() {
-        uiState.update { it.copy(repeatPasswordVisible = !it.repeatPasswordVisible) }
+    fun onFormChange(form: RegisterForm) {
+        uiState.update { it.copy(form = form, status = it.status.clearedError()) }
     }
 
     fun onRegister() {
-        val form = uiState.value
-        if (!form.canSubmit) return
+        val state = uiState.value
+        if (!state.canSubmit) return
         uiState.update { it.copy(status = SubmitStatus.Loading) }
 
         viewModelScope.launch {
-            val email = form.email.trim()
+            val email = state.form.email.trim()
+            val password = state.form.password
             val status = submit(
                 400 to Res.string.auth_error_invalid_input,
                 401 to Res.string.auth_error_invalid_credentials,
                 409 to Res.string.auth_error_email_taken
             ) {
                 if (email != registeredEmail) {
-                    authRepository.register(email, form.password)
+                    authRepository.register(email, password)
                     registeredEmail = email
                 }
-                session.save(authRepository.login(email, form.password))
+                session.save(authRepository.login(email, password))
             }
             uiState.update { it.copy(status = status) }
         }

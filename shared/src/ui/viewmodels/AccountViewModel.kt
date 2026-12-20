@@ -12,52 +12,8 @@ import kotlinx.coroutines.launch
 import nl.carsharing.app.api.AccountRepository
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.RideRepository
-import nl.carsharing.app.ui.models.AccountSummary
-import nl.carsharing.app.ui.models.ProblemType
+import nl.carsharing.app.ui.models.*
 import org.jetbrains.compose.resources.StringResource
-
-data class ChangeEmailForm(
-    val newEmail: String = "",
-    val password: String = "",
-    val passwordVisible: Boolean = false
-) {
-    val emailInvalid: Boolean
-        get() = newEmail.isNotBlank() && !isValidEmail(newEmail)
-
-    val canSubmit: Boolean
-        get() = isValidEmail(newEmail) && password.isNotEmpty()
-}
-
-data class ChangePasswordForm(
-    val currentPassword: String = "",
-    val newPassword: String = "",
-    val repeatPassword: String = "",
-    val currentPasswordVisible: Boolean = false,
-    val newPasswordVisible: Boolean = false,
-    val repeatPasswordVisible: Boolean = false
-) {
-    val canSubmit: Boolean
-        get() = currentPassword.isNotEmpty() &&
-            isValidPassword(newPassword) &&
-            passwordsMatch(newPassword, repeatPassword)
-}
-
-data class DeleteAccountForm(
-    val password: String = "",
-    val passwordVisible: Boolean = false
-) {
-    val canSubmit: Boolean
-        get() = password.isNotEmpty()
-}
-
-data class ProblemReportForm(
-    val type: ProblemType = ProblemType.Bug,
-    val summary: String = "",
-    val steps: String = ""
-) {
-    val canSubmit: Boolean
-        get() = summary.isNotBlank()
-}
 
 sealed interface AccountUiState {
     data object Loading : AccountUiState
@@ -67,7 +23,13 @@ sealed interface AccountUiState {
         val changePassword: ChangePasswordForm = ChangePasswordForm(),
         val deleteAccount: DeleteAccountForm = DeleteAccountForm(),
         val problemReport: ProblemReportForm = ProblemReportForm()
-    ) : AccountUiState
+    ) : AccountUiState {
+        val changeEmailErrors: EmailErrors = changeEmail.errors()
+        val canChangeEmail: Boolean get() = changeEmail.isComplete && changeEmailErrors.none
+        val canChangePassword: Boolean get() = changePassword.isComplete
+        val canDeleteAccount: Boolean get() = deleteAccount.isComplete
+        val canReportProblem: Boolean get() = problemReport.isComplete
+    }
     data class Error(val message: StringResource) : AccountUiState
 }
 
@@ -122,89 +84,43 @@ class AccountViewModel(
         }
     }
 
-    fun onNewEmailChange(email: String) {
-        updateSuccess { it.copy(changeEmail = it.changeEmail.copy(newEmail = email)) }
-    }
-
-    fun onEmailPasswordChange(password: String) {
-        updateSuccess { it.copy(changeEmail = it.changeEmail.copy(password = password)) }
-    }
-
-    fun onToggleEmailPasswordVisible() {
-        updateSuccess { it.copy(changeEmail = it.changeEmail.copy(passwordVisible = !it.changeEmail.passwordVisible)) }
+    fun onChangeEmailFormChange(form: ChangeEmailForm) {
+        updateSuccess { it.copy(changeEmail = form) }
     }
 
     fun onChangeEmail() {
         val state = uiState.value as? AccountUiState.Success ?: return
-        if (!state.changeEmail.canSubmit) return
+        if (!state.canChangeEmail) return
         // TODO backend: change the email on the server (no endpoint yet)
     }
 
-    fun onCurrentPasswordChange(password: String) {
-        updateSuccess { it.copy(changePassword = it.changePassword.copy(currentPassword = password)) }
-    }
-
-    fun onNewPasswordChange(password: String) {
-        updateSuccess { it.copy(changePassword = it.changePassword.copy(newPassword = password)) }
-    }
-
-    fun onRepeatPasswordChange(password: String) {
-        updateSuccess { it.copy(changePassword = it.changePassword.copy(repeatPassword = password)) }
-    }
-
-    fun onToggleCurrentPasswordVisible() {
-        updateSuccess {
-            it.copy(changePassword = it.changePassword.copy(currentPasswordVisible = !it.changePassword.currentPasswordVisible))
-        }
-    }
-
-    fun onToggleNewPasswordVisible() {
-        updateSuccess {
-            it.copy(changePassword = it.changePassword.copy(newPasswordVisible = !it.changePassword.newPasswordVisible))
-        }
-    }
-
-    fun onToggleRepeatPasswordVisible() {
-        updateSuccess {
-            it.copy(changePassword = it.changePassword.copy(repeatPasswordVisible = !it.changePassword.repeatPasswordVisible))
-        }
+    fun onChangePasswordFormChange(form: ChangePasswordForm) {
+        updateSuccess { it.copy(changePassword = form) }
     }
 
     fun onChangePassword() {
         val state = uiState.value as? AccountUiState.Success ?: return
-        if (!state.changePassword.canSubmit) return
+        if (!state.canChangePassword) return
         // TODO backend: change the password on the server (no endpoint yet)
     }
 
-    fun onDeletePasswordChange(password: String) {
-        updateSuccess { it.copy(deleteAccount = it.deleteAccount.copy(password = password)) }
-    }
-
-    fun onToggleDeletePasswordVisible() {
-        updateSuccess { it.copy(deleteAccount = it.deleteAccount.copy(passwordVisible = !it.deleteAccount.passwordVisible)) }
+    fun onDeleteAccountFormChange(form: DeleteAccountForm) {
+        updateSuccess { it.copy(deleteAccount = form) }
     }
 
     fun onDeleteAccount() {
         val state = uiState.value as? AccountUiState.Success ?: return
-        if (!state.deleteAccount.canSubmit) return
+        if (!state.canDeleteAccount) return
         // TODO backend: delete the account on the server before logging out (no endpoint yet)
     }
 
-    fun onProblemTypeChange(type: ProblemType) {
-        updateSuccess { it.copy(problemReport = it.problemReport.copy(type = type)) }
-    }
-
-    fun onProblemSummaryChange(summary: String) {
-        updateSuccess { it.copy(problemReport = it.problemReport.copy(summary = summary)) }
-    }
-
-    fun onProblemStepsChange(steps: String) {
-        updateSuccess { it.copy(problemReport = it.problemReport.copy(steps = steps)) }
+    fun onProblemReportFormChange(form: ProblemReportForm) {
+        updateSuccess { it.copy(problemReport = form) }
     }
 
     fun onReportProblem() {
         val state = uiState.value as? AccountUiState.Success ?: return
-        if (!state.problemReport.canSubmit) return
+        if (!state.canReportProblem) return
         // TODO backend: send the report to the server (no endpoint yet)
     }
 

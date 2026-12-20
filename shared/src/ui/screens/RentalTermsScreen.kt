@@ -2,39 +2,24 @@ package nl.carsharing.app.ui.screens
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.*
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.datetime.LocalTime
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.components.*
+import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.util.text
 import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-
-// TODO: move to sample/SampleRentalTerms.kt (components.md)
-private val sampleRentalTermsState = RentalTermsUiState.Success(
-    carName = "Toyota Yaris",
-    licensePlate = "AB-123-C",
-    forRent = true,
-    form = RentalTermsForm(
-        pricePerDay = "45,00",
-        pickupLocation = "Hoofdstraat 1, Breda",
-        pickupTimeStart = "0800",
-        pickupTimeEnd = "2000",
-        returnLocation = "Hoofdstraat 1, Breda",
-        returnTimeStart = "0800",
-        returnTimeEnd = "2200"
-    )
-)
 
 @Composable
 fun RentalTermsScreen(
@@ -43,7 +28,8 @@ fun RentalTermsScreen(
     onBack: () -> Unit = { },
     onSaved: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { },
-    viewModel: RentalTermsViewModel = koinViewModel { parametersOf(carId) }
+    decimalSeparator: String = stringResource(Res.string.decimal_separator),
+    viewModel: RentalTermsViewModel = koinViewModel { parametersOf(carId, decimalSeparator) }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val status = (uiState as? RentalTermsUiState.Success)?.status
@@ -93,6 +79,7 @@ private fun RentalTermsFields(
     modifier: Modifier = Modifier
 ) {
     val form = uiState.form
+    val errors = uiState.errors
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
@@ -110,12 +97,13 @@ private fun RentalTermsFields(
 
         SectionHeader(stringResource(Res.string.rental_terms_price), Modifier.padding(top = 8.dp))
         DetailCard(title = null) {
-            TextFormRow(stringResource(Res.string.rental_terms_price_per_day), form.pricePerDay, number = true) { value ->
-                onFormChange(form.copy(pricePerDay = value.filter { it.isDigit() || it == ',' || it == '.' }))
-            }
-        }
-        if (form.pricePerDay.isNotEmpty() && !form.priceIsValid()) {
-            ErrorText(stringResource(Res.string.rental_terms_error_price))
+            TextFormRow(
+                label = stringResource(Res.string.rental_terms_price_per_day),
+                value = form.pricePerDay,
+                number = true,
+                placeholder = stringResource(Res.string.rental_terms_price_per_day_placeholder),
+                error = errors.pricePerDay?.text()
+            ) { onFormChange(form.copy(pricePerDay = it)) }
         }
 
         SectionHeader(stringResource(Res.string.rental_terms_pickup), Modifier.padding(top = 8.dp))
@@ -123,11 +111,12 @@ private fun RentalTermsFields(
             location = form.pickupLocation,
             start = form.pickupTimeStart,
             end = form.pickupTimeEnd,
+            locationError = errors.pickupLocation,
+            timeError = errors.pickupTime,
             onLocationChange = { onFormChange(form.copy(pickupLocation = it)) },
             onStartChange = { onFormChange(form.copy(pickupTimeStart = it)) },
             onEndChange = { onFormChange(form.copy(pickupTimeEnd = it)) }
         )
-        form.pickupTimeError()?.let { ErrorText(stringResource(it.message)) }
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -141,81 +130,64 @@ private fun RentalTermsFields(
             location = form.returnLocation,
             start = form.returnTimeStart,
             end = form.returnTimeEnd,
+            locationError = errors.returnLocation,
+            timeError = errors.returnTime,
             onLocationChange = { onFormChange(form.copy(returnLocation = it)) },
             onStartChange = { onFormChange(form.copy(returnTimeStart = it)) },
             onEndChange = { onFormChange(form.copy(returnTimeEnd = it)) }
         )
-        form.returnTimeError()?.let { ErrorText(stringResource(it.message)) }
 
         PrimaryButton(
             text = stringResource(Res.string.common_save),
             onClick = onSave,
-            enabled = uiState.canSubmit,
+            enabled = uiState.canSave,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
         )
         SubmitFeedback(uiState.status)
     }
 }
 
+// One time error per window, under the second time (components.md *Veldfouten*: two fields, one error)
 @Composable
 private fun LocationCard(
     location: String,
-    start: String,
-    end: String,
+    start: LocalTime?,
+    end: LocalTime?,
+    locationError: FieldError?,
+    timeError: FieldError?,
     onLocationChange: (String) -> Unit,
-    onStartChange: (String) -> Unit,
-    onEndChange: (String) -> Unit,
+    onStartChange: (LocalTime?) -> Unit,
+    onEndChange: (LocalTime?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     DetailCard(title = null, modifier = modifier) {
-        TextFormRow(stringResource(Res.string.rental_terms_location), location, onValueChange = onLocationChange)
+        TextFormRow(
+            label = stringResource(Res.string.rental_terms_location),
+            value = location,
+            placeholder = stringResource(Res.string.rental_terms_location_placeholder),
+            error = locationError?.text(),
+            onValueChange = onLocationChange
+        )
         FormRow(stringResource(Res.string.rental_terms_from)) { fieldModifier ->
-            TimeField(start, onStartChange, fieldModifier)
+            TimeField(start, onStartChange, fieldModifier, isError = timeError != null, onClear = { onStartChange(null) })
         }
-        FormRow(stringResource(Res.string.rental_terms_until)) { fieldModifier ->
-            TimeField(end, onEndChange, fieldModifier)
+        FormRow(stringResource(Res.string.rental_terms_until), error = timeError?.text()) { fieldModifier ->
+            TimeField(end, onEndChange, fieldModifier, isError = timeError != null, onClear = { onEndChange(null) })
         }
     }
 }
 
-@Composable
-private fun TimeField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    CompactTextField(
-        value = value,
-        onValueChange = { input -> onValueChange(input.filter(Char::isDigit).take(TIME_DIGITS)) },
-        placeholder = stringResource(Res.string.rental_terms_time_placeholder),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        visualTransformation = TimeVisualTransformation,
-        modifier = modifier
+private fun previewSuccess(form: RentalTermsForm = SampleCars.termsForm, status: SubmitStatus = SubmitStatus.Idle) =
+    RentalTermsUiState.Success(
+        carName = SampleCars.yaris.name,
+        licensePlate = SampleCars.yaris.licensePlate,
+        forRent = true,
+        form = form,
+        status = status
     )
-}
 
 @Composable
-private fun ErrorText(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = LocalAppColors.current.errorText,
-        modifier = modifier
-    )
-}
-
-private object TimeVisualTransformation : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val digits = text.text
-        val formatted = if (digits.length > 2) "${digits.take(2)}:${digits.drop(2)}" else digits
-        val offsetMapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int = if (offset <= 2) offset else offset + 1
-
-            override fun transformedToOriginal(offset: Int): Int =
-                (if (offset <= 2) offset else offset - 1).coerceAtMost(digits.length)
-        }
-        return TransformedText(AnnotatedString(formatted), offsetMapping)
-    }
-}
-
-@Composable
-private fun RentalTermsPreviewPhone(uiState: RentalTermsUiState) {
+private fun RentalTermsPreviewSingle(uiState: RentalTermsUiState, modifier: Modifier = Modifier) {
     RentalTermsContent(
         uiState = uiState,
         onFormChange = { },
@@ -223,10 +195,7 @@ private fun RentalTermsPreviewPhone(uiState: RentalTermsUiState) {
         onRetry = { },
         onBack = { },
         onTabClick = { },
-        modifier = Modifier
-            .width(360.dp)
-            .fillMaxHeight()
-            .border(BorderRegular, MaterialTheme.colorScheme.outline)
+        modifier = modifier
     )
 }
 
@@ -234,20 +203,26 @@ private fun RentalTermsPreviewPhone(uiState: RentalTermsUiState) {
 @Composable
 private fun RentalTermsScreenPreview() {
     CarSharingTheme {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
-        ) {
-            RentalTermsPreviewPhone(sampleRentalTermsState)
-            RentalTermsPreviewPhone(
-                sampleRentalTermsState.copy(
-                    forRent = false,
-                    form = RentalTermsForm(pricePerDay = "0", pickupTimeStart = "2000", pickupTimeEnd = "0800"),
-                    status = SubmitStatus.Error(Res.string.error_network)
-                )
+        PhonePreviewRow { phone ->
+            RentalTermsPreviewSingle(previewSuccess(), phone)
+            RentalTermsPreviewSingle(
+                previewSuccess(RentalTermsForm(pricePerDay = "0", pickupTimeStart = LocalTime(20, 0), pickupTimeEnd = LocalTime(8, 0)))
+                    .copy(forRent = false),
+                phone
             )
-            RentalTermsPreviewPhone(RentalTermsUiState.Loading)
-            RentalTermsPreviewPhone(RentalTermsUiState.Error(Res.string.error_network))
+            RentalTermsPreviewSingle(RentalTermsUiState.Loading, phone)
+            RentalTermsPreviewSingle(RentalTermsUiState.Error(Res.string.car_detail_error_not_found), phone)
+        }
+    }
+}
+
+@Preview(widthDp = 768, heightDp = 824)
+@Composable
+private fun RentalTermsSavePreview() {
+    CarSharingTheme {
+        PhonePreviewRow { phone ->
+            RentalTermsPreviewSingle(previewSuccess(status = SubmitStatus.Loading), phone)
+            RentalTermsPreviewSingle(previewSuccess(status = SubmitStatus.Error(Res.string.error_network)), phone)
         }
     }
 }

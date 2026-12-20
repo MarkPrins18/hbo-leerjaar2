@@ -219,19 +219,6 @@ internal fun CarCostPreviewSingle(modifier: Modifier = Modifier) {
     CarCostPreview(previewState, modifier)
 }
 
-@Preview(widthDp = 384, heightDp = 824)
-@Composable
-private fun CarCostScreenPreview() {
-    CarSharingTheme {
-        CarCostPreviewSingle(
-            modifier = Modifier
-                .padding(12.dp)
-                .width(360.dp)
-                .border(BorderRegular, MaterialTheme.colorScheme.outline)
-        )
-    }
-}
-
 @Preview
 @Composable
 private fun CarCostCalculatingPreview() {
@@ -246,11 +233,12 @@ private fun CarCostCalculatingPreview() {
     }
 }
 
-@Preview(widthDp = 768, heightDp = 824)
+@Preview(widthDp = 1152, heightDp = 824)
 @Composable
 private fun CarCostStatesPreview() {
     CarSharingTheme {
         PhonePreviewRow { phone ->
+            CarCostPreviewSingle(phone)
             CarCostPreview(previewState.copy(car = LoadState.Loading), phone)
             CarCostPreview(previewState.copy(car = LoadState.Error(Res.string.car_detail_error_not_found)), phone)
         }

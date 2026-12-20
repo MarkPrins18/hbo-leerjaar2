@@ -19,25 +19,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.data.*
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleAccount
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.util.text
 import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
 
 private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Theme, Language }
-
-// TODO: move to sample/SampleAccount.kt (components.md)
-private val sampleAccountState = AccountUiState.Success(
-    account = AccountSummary(
-        email = "jan@voorbeeld.nl",
-        bonusPoints = 128,
-        completedRides = 12,
-        carCount = 2
-    )
-)
 
 @Composable
 fun AccountScreen(
@@ -88,9 +80,9 @@ fun AccountScreen(
             AccountDialog.ChangeEmail -> ChangeEmailDialog(
                 currentEmail = state.account.email,
                 form = state.changeEmail,
-                onNewEmailChange = viewModel::onNewEmailChange,
-                onPasswordChange = viewModel::onEmailPasswordChange,
-                onTogglePasswordVisible = viewModel::onToggleEmailPasswordVisible,
+                errors = state.changeEmailErrors,
+                canSave = state.canChangeEmail,
+                onFormChange = viewModel::onChangeEmailFormChange,
                 onConfirm = {
                     viewModel.onChangeEmail()
                     showDialog(AccountDialog.Options)
@@ -99,12 +91,8 @@ fun AccountScreen(
             )
             AccountDialog.ChangePassword -> ChangePasswordDialog(
                 form = state.changePassword,
-                onCurrentPasswordChange = viewModel::onCurrentPasswordChange,
-                onNewPasswordChange = viewModel::onNewPasswordChange,
-                onRepeatPasswordChange = viewModel::onRepeatPasswordChange,
-                onToggleCurrentPasswordVisible = viewModel::onToggleCurrentPasswordVisible,
-                onToggleNewPasswordVisible = viewModel::onToggleNewPasswordVisible,
-                onToggleRepeatPasswordVisible = viewModel::onToggleRepeatPasswordVisible,
+                canSave = state.canChangePassword,
+                onFormChange = viewModel::onChangePasswordFormChange,
                 onConfirm = {
                     viewModel.onChangePassword()
                     showDialog(AccountDialog.Options)
@@ -113,8 +101,8 @@ fun AccountScreen(
             )
             AccountDialog.DeleteAccount -> DeleteAccountDialog(
                 form = state.deleteAccount,
-                onPasswordChange = viewModel::onDeletePasswordChange,
-                onTogglePasswordVisible = viewModel::onToggleDeletePasswordVisible,
+                canDelete = state.canDeleteAccount,
+                onFormChange = viewModel::onDeleteAccountFormChange,
                 onConfirm = {
                     viewModel.onDeleteAccount()
                     showDialog(null)
@@ -124,9 +112,8 @@ fun AccountScreen(
             )
             AccountDialog.ReportProblem -> ReportProblemDialog(
                 form = state.problemReport,
-                onTypeChange = viewModel::onProblemTypeChange,
-                onSummaryChange = viewModel::onProblemSummaryChange,
-                onStepsChange = viewModel::onProblemStepsChange,
+                canSend = state.canReportProblem,
+                onFormChange = viewModel::onProblemReportFormChange,
                 onConfirm = {
                     viewModel.onReportProblem()
                     showDialog(null)
@@ -376,9 +363,9 @@ private fun AccountOptionsDialog(
 private fun ChangeEmailDialog(
     currentEmail: String,
     form: ChangeEmailForm,
-    onNewEmailChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
-    onTogglePasswordVisible: () -> Unit,
+    errors: EmailErrors,
+    canSave: Boolean,
+    onFormChange: (ChangeEmailForm) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -387,7 +374,7 @@ private fun ChangeEmailDialog(
         title = stringResource(Res.string.account_change_email),
         onDismiss = onDismiss,
         confirmButton = {
-            PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm, enabled = form.canSubmit)
+            PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm, enabled = canSave)
         },
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
@@ -401,19 +388,15 @@ private fun ChangeEmailDialog(
         Text(stringResource(Res.string.account_new_email), style = MaterialTheme.typography.bodyMedium)
         CompactTextField(
             value = form.newEmail,
-            onValueChange = onNewEmailChange,
+            onValueChange = { onFormChange(form.copy(newEmail = it)) },
+            placeholder = stringResource(Res.string.account_new_email_placeholder),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            isError = errors.email != null,
             modifier = Modifier.fillMaxWidth()
         )
-        if (form.emailInvalid) {
-            Text(
-                text = stringResource(Res.string.account_email_invalid),
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalAppColors.current.errorText
-            )
-        }
+        errors.email?.let { FieldErrorText(it.text()) }
         Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(form.password, onPasswordChange, form.passwordVisible, onTogglePasswordVisible, Modifier.fillMaxWidth())
+        PasswordField(form.password, { onFormChange(form.copy(password = it)) }, Modifier.fillMaxWidth())
         Text(
             text = stringResource(Res.string.account_email_hint),
             style = MaterialTheme.typography.bodySmall,
@@ -425,12 +408,8 @@ private fun ChangeEmailDialog(
 @Composable
 private fun ChangePasswordDialog(
     form: ChangePasswordForm,
-    onCurrentPasswordChange: (String) -> Unit,
-    onNewPasswordChange: (String) -> Unit,
-    onRepeatPasswordChange: (String) -> Unit,
-    onToggleCurrentPasswordVisible: () -> Unit,
-    onToggleNewPasswordVisible: () -> Unit,
-    onToggleRepeatPasswordVisible: () -> Unit,
+    canSave: Boolean,
+    onFormChange: (ChangePasswordForm) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -439,17 +418,17 @@ private fun ChangePasswordDialog(
         title = stringResource(Res.string.account_change_password),
         onDismiss = onDismiss,
         confirmButton = {
-            PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm, enabled = form.canSubmit)
+            PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm, enabled = canSave)
         },
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
     ) {
         Text(stringResource(Res.string.account_current_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(form.currentPassword, onCurrentPasswordChange, form.currentPasswordVisible, onToggleCurrentPasswordVisible, Modifier.fillMaxWidth())
+        PasswordField(form.currentPassword, { onFormChange(form.copy(currentPassword = it)) }, Modifier.fillMaxWidth())
         Text(stringResource(Res.string.account_new_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(form.newPassword, onNewPasswordChange, form.newPasswordVisible, onToggleNewPasswordVisible, Modifier.fillMaxWidth())
+        PasswordField(form.newPassword, { onFormChange(form.copy(newPassword = it)) }, Modifier.fillMaxWidth())
         Text(stringResource(Res.string.account_repeat_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(form.repeatPassword, onRepeatPasswordChange, form.repeatPasswordVisible, onToggleRepeatPasswordVisible, Modifier.fillMaxWidth())
+        PasswordField(form.repeatPassword, { onFormChange(form.copy(repeatPassword = it)) }, Modifier.fillMaxWidth())
         Spacer(Modifier.height(4.dp))
         PasswordChecklist(password = form.newPassword, repeatedPassword = form.repeatPassword)
     }
@@ -458,8 +437,8 @@ private fun ChangePasswordDialog(
 @Composable
 private fun DeleteAccountDialog(
     form: DeleteAccountForm,
-    onPasswordChange: (String) -> Unit,
-    onTogglePasswordVisible: () -> Unit,
+    canDelete: Boolean,
+    onFormChange: (DeleteAccountForm) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -468,7 +447,7 @@ private fun DeleteAccountDialog(
         title = stringResource(Res.string.account_delete_account),
         onDismiss = onDismiss,
         confirmButton = {
-            PrimaryButton(stringResource(Res.string.account_delete), onClick = onConfirm, enabled = form.canSubmit)
+            PrimaryButton(stringResource(Res.string.account_delete), onClick = onConfirm, enabled = canDelete)
         },
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
@@ -481,16 +460,15 @@ private fun DeleteAccountDialog(
         )
         Spacer(Modifier.height(4.dp))
         Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
-        PasswordField(form.password, onPasswordChange, form.passwordVisible, onTogglePasswordVisible, Modifier.fillMaxWidth())
+        PasswordField(form.password, { onFormChange(form.copy(password = it)) }, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
 private fun ReportProblemDialog(
     form: ProblemReportForm,
-    onTypeChange: (ProblemType) -> Unit,
-    onSummaryChange: (String) -> Unit,
-    onStepsChange: (String) -> Unit,
+    canSend: Boolean,
+    onFormChange: (ProblemReportForm) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -499,7 +477,7 @@ private fun ReportProblemDialog(
         title = stringResource(Res.string.account_report_problem),
         onDismiss = onDismiss,
         confirmButton = {
-            PrimaryButton(stringResource(Res.string.report_send), onClick = onConfirm, enabled = form.canSubmit)
+            PrimaryButton(stringResource(Res.string.report_send), onClick = onConfirm, enabled = canSend)
         },
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
@@ -511,11 +489,22 @@ private fun ReportProblemDialog(
         )
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         Text(stringResource(Res.string.report_type), style = MaterialTheme.typography.bodyMedium)
-        ChoiceChips(ProblemType.entries, form.type, onTypeChange) { stringResource(it.label) }
+        ChoiceChips(ProblemType.entries, form.type, { onFormChange(form.copy(type = it)) }) { stringResource(it.label) }
         Text(stringResource(Res.string.report_summary), style = MaterialTheme.typography.bodyMedium)
-        CompactTextField(value = form.summary, onValueChange = onSummaryChange, modifier = Modifier.fillMaxWidth())
+        CompactTextField(
+            value = form.summary,
+            onValueChange = { onFormChange(form.copy(summary = it)) },
+            placeholder = stringResource(Res.string.report_summary_placeholder),
+            modifier = Modifier.fillMaxWidth()
+        )
         Text(stringResource(Res.string.report_steps), style = MaterialTheme.typography.bodyMedium)
-        CompactTextField(value = form.steps, onValueChange = onStepsChange, minLines = 3, modifier = Modifier.fillMaxWidth())
+        CompactTextField(
+            value = form.steps,
+            onValueChange = { onFormChange(form.copy(steps = it)) },
+            placeholder = stringResource(Res.string.report_steps_placeholder),
+            minLines = 3,
+            modifier = Modifier.fillMaxWidth()
+        )
         Text(
             text = stringResource(Res.string.report_device_info),
             style = MaterialTheme.typography.bodySmall,
@@ -609,7 +598,7 @@ private fun RadioOptionRow(
 }
 
 @Composable
-private fun AccountPreviewPhone(uiState: AccountUiState, themeMode: ThemeMode = ThemeMode.System) {
+private fun AccountPreviewSingle(uiState: AccountUiState, modifier: Modifier = Modifier, themeMode: ThemeMode = ThemeMode.System) {
     AccountContent(
         uiState = uiState,
         themeMode = themeMode,
@@ -623,10 +612,7 @@ private fun AccountPreviewPhone(uiState: AccountUiState, themeMode: ThemeMode = 
         onReportProblemClick = { },
         onRetry = { },
         onTabClick = { },
-        modifier = Modifier
-            .width(360.dp)
-            .fillMaxHeight()
-            .border(BorderRegular, MaterialTheme.colorScheme.outline)
+        modifier = modifier
     )
 }
 
@@ -634,13 +620,10 @@ private fun AccountPreviewPhone(uiState: AccountUiState, themeMode: ThemeMode = 
 @Composable
 private fun AccountScreenPreview() {
     CarSharingTheme {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
-        ) {
-            AccountPreviewPhone(sampleAccountState)
-            AccountPreviewPhone(AccountUiState.Loading)
-            AccountPreviewPhone(AccountUiState.Error(Res.string.error_network))
+        PhonePreviewRow { phone ->
+            AccountPreviewSingle(AccountUiState.Success(SampleAccount.account), phone)
+            AccountPreviewSingle(AccountUiState.Loading, phone)
+            AccountPreviewSingle(AccountUiState.Error(Res.string.error_network), phone)
         }
     }
 }
@@ -649,8 +632,8 @@ private fun AccountScreenPreview() {
 @Composable
 private fun AccountScreenDarkPreview() {
     CarSharingTheme(darkTheme = true) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)) {
-            AccountPreviewPhone(sampleAccountState, themeMode = ThemeMode.Dark)
+        PhonePreviewRow { phone ->
+            AccountPreviewSingle(AccountUiState.Success(SampleAccount.account), phone, ThemeMode.Dark)
         }
     }
 }
@@ -659,7 +642,7 @@ private fun AccountScreenDarkPreview() {
 @Composable
 private fun AccountOptionsDialogPreview() {
     CarSharingTheme {
-        AccountOptionsDialog("jan@voorbeeld.nl", { }, { }, { }, { })
+        AccountOptionsDialog(SampleAccount.account.email, { }, { }, { }, { })
     }
 }
 
@@ -667,7 +650,8 @@ private fun AccountOptionsDialogPreview() {
 @Composable
 private fun ChangeEmailDialogPreview() {
     CarSharingTheme {
-        ChangeEmailDialog("jan@voorbeeld.nl", ChangeEmailForm(newEmail = "jan@"), { }, { }, { }, { }, { })
+        val form = ChangeEmailForm(newEmail = "jan@")
+        ChangeEmailDialog(SampleAccount.account.email, form, form.errors(), canSave = false, { }, { }, { })
     }
 }
 
@@ -675,7 +659,7 @@ private fun ChangeEmailDialogPreview() {
 @Composable
 private fun ChangePasswordDialogPreview() {
     CarSharingTheme {
-        ChangePasswordDialog(ChangePasswordForm(newPassword = "Geheim1"), { }, { }, { }, { }, { }, { }, { }, { })
+        ChangePasswordDialog(ChangePasswordForm(newPassword = SampleAccount.registerForm.password), canSave = false, { }, { }, { })
     }
 }
 
@@ -683,7 +667,7 @@ private fun ChangePasswordDialogPreview() {
 @Composable
 private fun DeleteAccountDialogPreview() {
     CarSharingTheme {
-        DeleteAccountDialog(DeleteAccountForm(), { }, { }, { }, { })
+        DeleteAccountDialog(DeleteAccountForm(), canDelete = false, { }, { }, { })
     }
 }
 
@@ -691,7 +675,7 @@ private fun DeleteAccountDialogPreview() {
 @Composable
 private fun ReportProblemDialogPreview() {
     CarSharingTheme {
-        ReportProblemDialog(ProblemReportForm(), { }, { }, { }, { }, { })
+        ReportProblemDialog(ProblemReportForm(), canSend = false, { }, { }, { })
     }
 }
 

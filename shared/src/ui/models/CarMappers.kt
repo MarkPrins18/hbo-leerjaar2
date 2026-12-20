@@ -8,11 +8,13 @@ import contracts.models.ICECar
 import contracts.models.RentalTerms
 import contracts.requests.CarChangeRequest
 import contracts.requests.CarImportRequest
+import contracts.requests.RentalTermsRequest
 import contracts.responses.CarMapResponse
 import contracts.responses.FuelCostResponse
 import contracts.responses.MyCarResponse
 import contracts.responses.TcoResponse
 import nl.carsharing.app.ui.util.distanceKm
+import nl.carsharing.app.ui.util.formatDecimal
 import nl.carsharing.app.ui.util.formatTrimmed
 import nl.carsharing.app.ui.util.toDecimalOrNull
 
@@ -157,3 +159,25 @@ fun CarDetailsForm.toCarChangeDto(original: Car): CarChangeRequest {
 
 /** An empty [CarChangeRequest] would change nothing on the server. Check [errors] first. */
 fun CarDetailsForm.hasChanges(original: Car): Boolean = toCarChangeDto(original) != CarChangeRequest()
+
+/** [decimalSeparator] from `Res.string.decimal_separator`, like [toCarDetailsForm]. */
+fun RentalTerms.toRentalTermsForm(decimalSeparator: String): RentalTermsForm = RentalTermsForm(
+    pricePerDay = formatDecimal(pricePerDay, 2, decimalSeparator),
+    pickupLocation = pickupLocation,
+    pickupTimeStart = pickupTimeStart,
+    pickupTimeEnd = pickupTimeEnd,
+    returnLocation = returnLocation.orEmpty(),
+    returnTimeStart = returnTimeStart,
+    returnTimeEnd = returnTimeEnd
+)
+
+/** Check [errors] and [isComplete] first: the price must be a number. */
+fun RentalTermsForm.toRentalTermsRequest(): RentalTermsRequest = RentalTermsRequest(
+    pricePerDay = requireNotNull(pricePerDay.toDecimalOrNull()),
+    pickupLocation = pickupLocation.trim(),
+    pickupTimeStart = pickupTimeStart,
+    pickupTimeEnd = pickupTimeEnd,
+    returnLocation = returnLocation.trim().ifEmpty { null },
+    returnTimeStart = returnTimeStart,
+    returnTimeEnd = returnTimeEnd
+)
