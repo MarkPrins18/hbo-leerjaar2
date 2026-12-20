@@ -15,7 +15,7 @@ import org.jetbrains.compose.resources.StringResource
  *
  * fun refresh() {
  *     uiState.value = CarDetailUiState.Loading
- *     loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
+ *     loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 to Res.string.car_error_not_found) {
  *         uiState.value = CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail())
  *     }
  * }

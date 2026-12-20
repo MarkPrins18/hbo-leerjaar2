@@ -57,7 +57,7 @@ class CarCostViewModel(
     // Calculations start only after the car loaded: on a load error the screen shows no results anyway.
     fun refresh() {
         uiState.update { it.copy(car = LoadState.Loading) }
-        carLoader.load({ message -> uiState.update { it.copy(car = LoadState.Error(message)) } }, 404 to Res.string.car_detail_error_not_found) {
+        carLoader.load({ message -> uiState.update { it.copy(car = LoadState.Error(message)) } }, 404 to Res.string.car_error_not_found) {
             val car = carRepository.getCar(carId).toCarDetail()
             uiState.update { it.copy(car = LoadState.Success(car)) }
             onCalculateTco()

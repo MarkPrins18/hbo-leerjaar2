@@ -165,13 +165,13 @@ private fun ColumnScope.ConfirmationDialogContent(
 
     DialogTitle(stringResource(Res.string.reservation_confirmed))
     DetailRow(
-        label = stringResource(Res.string.reservation_car),
+        label = stringResource(Res.string.car),
         value = stringResource(Res.string.reservation_car_name, car.name, car.licensePlate),
         labelWidth = DialogLabelWidth
     )
     DetailRow(stringResource(Res.string.reservation_from), DateTimeFormat.format(confirmation.start), labelWidth = DialogLabelWidth)
     DetailRow(stringResource(Res.string.reservation_to), DateTimeFormat.format(confirmation.end), labelWidth = DialogLabelWidth)
-    DetailRow(label = stringResource(Res.string.reservation_status), labelWidth = DialogLabelWidth) {
+    DetailRow(label = stringResource(Res.string.status), labelWidth = DialogLabelWidth) {
         Chip(
             text = stringResource(Res.string.status_confirmed),
             containerColor = appColors.success,

@@ -33,7 +33,7 @@
     <string name="home_error_period_order">Eind moet na de start liggen</string>
     <string name="home_available_cars">Beschikbare auto's (%1$d)</string>
     <string name="home_no_cars">Geen auto's gevonden</string>
-    <string name="home_car_photo">Foto van de auto</string>
+    <string name="car_photo">Foto van de auto</string>
     <string name="home_show_map">Kaart</string>
     <string name="home_show_list">Lijst</string>
     <string name="home_map_legend_below">&lt; %1$s</string>
@@ -58,22 +58,22 @@
     <string name="detail_automatic">Automaat</string>
     <string name="detail_seats">%1$d stoelen</string>
     <string name="detail_doors">%1$d deuren</string>
-    <string name="detail_car">Auto</string>
-    <string name="detail_license_plate">Kenteken</string>
+    <string name="car">Auto</string>
+    <string name="car_license_plate">Kenteken</string>
     <string name="detail_license_plate_placeholder">AB-123-C</string>
-    <string name="detail_trim">Uitvoering</string>
+    <string name="car_trim">Uitvoering</string>
     <string name="detail_trim_placeholder">1.5 Hybrid</string>
     <string name="detail_color">Kleur</string>
     <string name="detail_color_placeholder">Wit</string>
-    <string name="detail_consumption">Verbruik</string>
+    <string name="car_consumption">Verbruik</string>
     <string name="detail_tank_capacity">Tankinhoud</string>
     <string name="detail_battery_capacity">Accucapaciteit</string>
     <string name="detail_rental_terms">Huurvoorwaarden</string>
-    <string name="detail_pickup">Ophalen</string>
+    <string name="pickup">Ophalen</string>
     <string name="detail_return">Inleveren</string>
     <string name="detail_rent">Huren</string>
     <string name="detail_not_for_rent">Deze auto is nu niet te huur</string>
-    <string name="car_detail_error_not_found">Deze auto bestaat niet meer</string>
+    <string name="car_error_not_found">Deze auto bestaat niet meer</string>
 
     <string name="my_cars_title">Mijn auto's</string>
     <string name="my_cars_your_cars">Jouw auto's (%1$d)</string>
@@ -207,16 +207,15 @@
     <string name="reservation_end">Eindtijd</string>
     <string name="reservation_confirm">Reservering bevestigen</string>
     <string name="reservation_confirmed">Reservering bevestigd</string>
-    <string name="reservation_car">Auto</string>
     <string name="reservation_from">Van</string>
     <string name="reservation_to">Tot</string>
-    <string name="reservation_status">Status</string>
+    <string name="status">Status</string>
     <string name="reservation_total">Totaalprijs</string>
     <string name="reservation_to_rides">Naar mijn ritten</string>
     <string name="reservation_car_name">%1$s (%2$s)</string>
     <string name="reservation_error_period">De eindtijd moet na de starttijd liggen.</string>
 
-    <string name="my_reservations_active_ride">Lopende rit</string>
+    <string name="ride_in_progress">Lopende rit</string>
     <string name="status_active">Bezig</string>
     <string name="my_reservations_started_at">Gestart om %1$s</string>
     <string name="my_reservations_view">Bekijken</string>
@@ -226,7 +225,7 @@
     <string name="status_cancelled">Geannuleerd</string>
     <string name="status_completed">Afgerond</string>
     <string name="my_reservations_total">totaal</string>
-    <string name="my_reservations_route">Route</string>
+    <string name="route">Route</string>
     <string name="my_reservations_from">Van %1$s</string>
     <string name="my_reservations_until">Tot %1$s</string>
     <string name="my_reservations_start_ride">Start rit</string>
@@ -258,10 +257,10 @@
 
     <string name="active_ride_stat_driving_time">Rijtijd</string>
     <string name="active_ride_stat_total_time">Totale tijd</string>
-    <string name="active_ride_stat_distance">Afstand</string>
+    <string name="distance">Afstand</string>
     <string name="active_ride_stat_avg_speed">Gem. snelheid</string>
     <string name="active_ride_speed_unit">km/u</string>
-    <string name="active_ride_speed_value">%1$d km/u</string>
+    <string name="unit_km_per_hour">%1$d km/u</string>
     <string name="active_ride_finish">Rit afronden</string>
     <string name="active_ride_started_until">Gestart om %1$s · reservering tot %2$d %3$s %4$s</string>
     <string name="active_ride_park_hint">Parkeer de auto en rond daarna de rit af.</string>
@@ -269,14 +268,14 @@
     <string name="active_ride_distance_m">%1$s m</string>
     <string name="active_ride_avg_acceleration">Gem. acceleratie</string>
     <string name="active_ride_avg_deceleration">Gem. vertraging</string>
-    <string name="active_ride_acceleration_value">%1$s m/s²</string>
+    <string name="unit_m_per_s2">%1$s m/s²</string>
     <string name="active_ride_parking_spot">Parkeerplek</string>
     <string name="active_ride_location_unknown">Nog niet bekend</string>
     <string name="active_ride_finish_confirm">Rit afronden bevestigen</string>
     <string name="active_ride_finished">Rit afgerond</string>
     <string name="active_ride_ended_at">Beëindigd</string>
-    <string name="active_ride_bonus_points">Bonuspunten</string>
-    <string name="active_ride_bonus_value">+%1$d</string>
+    <string name="bonus_points">Bonuspunten</string>
+    <string name="bonus_points_amount">+%1$d</string>
 
     <string name="ride_history_title">Rittenhistorie</string>
     <string name="ride_history_section">Afgeronde ritten</string>

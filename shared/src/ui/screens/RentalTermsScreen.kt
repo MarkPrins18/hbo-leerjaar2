@@ -211,7 +211,7 @@ private fun RentalTermsScreenPreview() {
                 phone
             )
             RentalTermsPreviewSingle(RentalTermsUiState.Loading, phone)
-            RentalTermsPreviewSingle(RentalTermsUiState.Error(Res.string.car_detail_error_not_found), phone)
+            RentalTermsPreviewSingle(RentalTermsUiState.Error(Res.string.car_error_not_found), phone)
         }
     }
 }

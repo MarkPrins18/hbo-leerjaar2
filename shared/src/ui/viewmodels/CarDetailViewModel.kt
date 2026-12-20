@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.resources.Res
-import nl.carsharing.app.resources.car_detail_error_not_found
+import nl.carsharing.app.resources.car_error_not_found
 import nl.carsharing.app.ui.models.CarDetail
 import nl.carsharing.app.ui.models.RentalTermsDetail
 import nl.carsharing.app.ui.models.toCarDetail
@@ -41,7 +41,7 @@ class CarDetailViewModel(
 
     fun refresh() {
         uiState.value = CarDetailUiState.Loading
-        loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
+        loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 to Res.string.car_error_not_found) {
             uiState.value = coroutineScope {
                 val terms = async { carRepository.getRentalTerms(carId) }
                 CarDetailUiState.Success(carRepository.getCar(carId).toCarDetail(), terms.await()?.toRentalTermsDetail())

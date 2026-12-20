@@ -32,7 +32,7 @@ sealed interface MyCarsUiState {
       is MyCarsUiState.Success -> MyCarsList(uiState.cars, …)
   }
   ```
-- Titel van de `ScreenScaffold` hangt van de data af (CarDetail): in Loading/Error een vaste tekst (`detail_car`).
+- Titel van de `ScreenScaffold` hangt van de data af (CarDetail): in Loading/Error een vaste tekst (`car`).
 
 ### Formulier → data class met `status`
 Login, registreren, auto toevoegen, reserveren: één `data class` met de velden en een `SubmitStatus` (projectkeuze; slides les 10 dia 9 `GameUiState`, dia 20 `OrderUiState`):
@@ -197,7 +197,7 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
 }
 ```
 `Loader` staat in `ui/viewmodels/Loader.kt` (KDoc met voorbeeld):
-- `Loader(viewModelScope)` heeft `load(onError, vararg status to tekst) { request }` en `cancel()` (lopende request stoppen, bv. als de invoer wijzigt). `load` annuleert eerst de vorige request van díe loader, voert `request` uit in de scope en geeft bij een fout `errorMessage(e, …)` aan `onError`. Featurespecifiek: `loader.load({ … }, 404 to Res.string.car_detail_error_not_found) { … }`.
+- `Loader(viewModelScope)` heeft `load(onError, vararg status to tekst) { request }` en `cancel()` (lopende request stoppen, bv. als de invoer wijzigt). `load` annuleert eerst de vorige request van díe loader, voert `request` uit in de scope en geeft bij een fout `errorMessage(e, …)` aan `onError`. Featurespecifiek: `loader.load({ … }, 404 to Res.string.car_error_not_found) { … }`.
 - Waarom annuleren in de `Loader`: retry, verversen na verwijderen en opnieuw zoeken kunnen starten terwijl de vorige request nog loopt; een oud antwoord mag dan geen nieuw overschrijven. In de helper kan geen ViewModel het vergeten en houdt geen ViewModel zelf een `Job` bij (projectkeuze; slides les 11 dia 27: een `Job` is een cancelbare unit of work).
 - Eén `Loader` per ding dat los laadt: `loader` voor het hele scherm, of één per blok (`carLoader`/`tcoLoader`/`fuelCostLoader` in `CarCostViewModel`, `searchLoader` in `HomeViewModel`).
 - **Declareer elke `Loader` boven `init { refresh() }`.** Kotlin voert properties en `init` op volgorde uit; staat de loader eronder, dan is hij in `refresh()` nog `null` (crash bij het maken van de ViewModel).

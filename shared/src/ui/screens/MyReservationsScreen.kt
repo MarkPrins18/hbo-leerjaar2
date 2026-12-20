@@ -127,7 +127,7 @@ private fun MyReservationsList(
         modifier = modifier
     ) {
         uiState.activeRide?.let { ride ->
-            item(key = "active-ride-header") { SectionHeader(stringResource(Res.string.my_reservations_active_ride)) }
+            item(key = "active-ride-header") { SectionHeader(stringResource(Res.string.ride_in_progress)) }
             item(key = "active-ride") { ActiveRideCard(ride, onViewClick = { onViewRideClick(ride.id) }) }
         }
         item(key = "reservations-header") {
@@ -262,7 +262,7 @@ private fun ColumnScope.ReservationActions(
     onCancelClick: () -> Unit
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SecondaryButton(stringResource(Res.string.my_reservations_route), onRouteClick, Modifier.weight(1f), enabled = enabled)
+        SecondaryButton(stringResource(Res.string.route), onRouteClick, Modifier.weight(1f), enabled = enabled)
         if (canStart) {
             SecondaryButton(stringResource(Res.string.my_reservations_start_ride), onStartRideClick, Modifier.weight(1f), enabled = enabled)
         } else {

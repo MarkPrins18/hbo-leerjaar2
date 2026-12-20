@@ -65,7 +65,7 @@ fun AddCarContent(
                 .padding(ScreenContentPadding)
         ) {
             SectionHeader(stringResource(Res.string.form_step_check))
-            Text(stringResource(Res.string.detail_license_plate), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(Res.string.car_license_plate), style = MaterialTheme.typography.bodyMedium)
             CompactTextField(
                 value = form.licensePlate,
                 onValueChange = { onFormChange(form.copy(licensePlate = it)) },

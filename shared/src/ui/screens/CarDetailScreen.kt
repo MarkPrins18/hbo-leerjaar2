@@ -57,7 +57,7 @@ fun CarDetailContent(
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val title = (uiState as? CarDetailUiState.Success)?.car?.name ?: stringResource(Res.string.detail_car)
+    val title = (uiState as? CarDetailUiState.Success)?.car?.name ?: stringResource(Res.string.car)
     ScreenScaffold(title, NavigationTab.Search, onTabClick, modifier, onBack) { bodyModifier ->
         when (uiState) {
             CarDetailUiState.Loading -> LoadingIndicator(bodyModifier)
@@ -94,11 +94,11 @@ fun CarDetailContent(
 
 @Composable
 private fun CarCard(car: CarDetail, modifier: Modifier = Modifier) {
-    DetailCard(stringResource(Res.string.detail_car), modifier) {
-        DetailRow(stringResource(Res.string.detail_license_plate), car.licensePlate)
-        car.trim?.let { DetailRow(stringResource(Res.string.detail_trim), it) }
+    DetailCard(stringResource(Res.string.car), modifier) {
+        DetailRow(stringResource(Res.string.car_license_plate), car.licensePlate)
+        car.trim?.let { DetailRow(stringResource(Res.string.car_trim), it) }
         DetailRow(stringResource(Res.string.detail_color), car.color)
-        car.consumptionText()?.let { DetailRow(stringResource(Res.string.detail_consumption), it) }
+        car.consumptionText()?.let { DetailRow(stringResource(Res.string.car_consumption), it) }
         DetailRow(stringResource(car.energyType.capacityLabel), car.capacityText())
     }
 }
@@ -106,7 +106,7 @@ private fun CarCard(car: CarDetail, modifier: Modifier = Modifier) {
 @Composable
 private fun RentalTermsCard(terms: RentalTermsDetail, modifier: Modifier = Modifier) {
     DetailCard(stringResource(Res.string.detail_rental_terms), modifier) {
-        DetailRow(stringResource(Res.string.detail_pickup), terms.pickupAddress)
+        DetailRow(stringResource(Res.string.pickup), terms.pickupAddress)
         OpeningHoursRow(terms.pickupOpen, terms.pickupClose)
         DetailRow(stringResource(Res.string.detail_return), terms.returnAddress)
         OpeningHoursRow(terms.returnOpen, terms.returnClose)
@@ -177,6 +177,6 @@ private fun CarDetailLoadingPreview() {
 @Composable
 private fun CarDetailErrorPreview() {
     CarSharingTheme {
-        CarDetailPreview(CarDetailUiState.Error(Res.string.car_detail_error_not_found))
+        CarDetailPreview(CarDetailUiState.Error(Res.string.car_error_not_found))
     }
 }

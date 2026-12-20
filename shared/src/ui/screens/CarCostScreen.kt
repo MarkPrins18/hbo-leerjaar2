@@ -240,7 +240,7 @@ private fun CarCostStatesPreview() {
         PhonePreviewRow { phone ->
             CarCostPreviewSingle(phone)
             CarCostPreview(previewState.copy(car = LoadState.Loading), phone)
-            CarCostPreview(previewState.copy(car = LoadState.Error(Res.string.car_detail_error_not_found)), phone)
+            CarCostPreview(previewState.copy(car = LoadState.Error(Res.string.car_error_not_found)), phone)
         }
     }
 }

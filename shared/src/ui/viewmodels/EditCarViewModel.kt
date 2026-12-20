@@ -59,7 +59,7 @@ class EditCarViewModel(
 
     fun refresh() {
         uiState.value = EditCarUiState.Loading
-        loader.load({ message -> uiState.value = EditCarUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
+        loader.load({ message -> uiState.value = EditCarUiState.Error(message) }, 404 to Res.string.car_error_not_found) {
             val car = carRepository.getCar(carId)
             val form = savedStateHandle.getJson(FORM) ?: car.toCarDetailsForm(decimalSeparator)
             // TODO backend: photoCount from GET /cars/{id}/photos

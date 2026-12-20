@@ -57,7 +57,7 @@ class ReservationViewModel(
 
     fun refresh() {
         uiState.value = ReservationUiState.Loading
-        loader.load({ message -> uiState.value = ReservationUiState.Error(message) }, 404 to Res.string.car_detail_error_not_found) {
+        loader.load({ message -> uiState.value = ReservationUiState.Error(message) }, 404 to Res.string.car_error_not_found) {
             uiState.value = coroutineScope {
                 val car = async { carRepository.getCar(carId) }
                 val terms = async { carRepository.getRentalTerms(carId) }

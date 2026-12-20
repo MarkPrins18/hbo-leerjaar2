@@ -241,9 +241,9 @@ private fun CarSummaryCard(item: MyCarItem, modifier: Modifier = Modifier) {
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
-        SectionHeader(stringResource(Res.string.detail_car))
-        car.trim?.let { DetailRow(stringResource(Res.string.detail_trim), it, labelWidth = SheetLabelWidth) }
-        car.consumptionText()?.let { DetailRow(stringResource(Res.string.detail_consumption), it, labelWidth = SheetLabelWidth) }
+        SectionHeader(stringResource(Res.string.car))
+        car.trim?.let { DetailRow(stringResource(Res.string.car_trim), it, labelWidth = SheetLabelWidth) }
+        car.consumptionText()?.let { DetailRow(stringResource(Res.string.car_consumption), it, labelWidth = SheetLabelWidth) }
         DetailRow(stringResource(car.energyType.capacityLabel), car.capacityText(), labelWidth = SheetLabelWidth)
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         SectionHeader(stringResource(Res.string.my_cars_rental))
@@ -260,7 +260,7 @@ private fun CarSummaryCard(item: MyCarItem, modifier: Modifier = Modifier) {
                 labelWidth = SheetLabelWidth,
                 bold = true
             )
-            DetailRow(stringResource(Res.string.detail_pickup), terms.pickupAddress, labelWidth = SheetLabelWidth)
+            DetailRow(stringResource(Res.string.pickup), terms.pickupAddress, labelWidth = SheetLabelWidth)
             OpeningHoursRow(terms.pickupOpen, terms.pickupClose, labelWidth = SheetLabelWidth)
         }
     }

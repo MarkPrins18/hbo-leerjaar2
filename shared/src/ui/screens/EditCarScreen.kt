@@ -83,7 +83,7 @@ fun EditCarContent(
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val title = (uiState as? EditCarUiState.Success)?.original?.name ?: stringResource(Res.string.detail_car)
+    val title = (uiState as? EditCarUiState.Success)?.original?.name ?: stringResource(Res.string.car)
     ScreenScaffold(title, NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
         when (uiState) {
             EditCarUiState.Loading -> LoadingIndicator(bodyModifier)
@@ -131,9 +131,9 @@ private fun EditCarForm(
 
 @Composable
 private fun CarSection(form: CarDetailsForm, errors: CarDetailsErrors, onFormChange: (CarDetailsForm) -> Unit) {
-    SectionHeader(stringResource(Res.string.detail_car))
+    SectionHeader(stringResource(Res.string.car))
     TextFormRow(
-        stringResource(Res.string.detail_license_plate),
+        stringResource(Res.string.car_license_plate),
         form.licensePlate,
         placeholder = stringResource(Res.string.detail_license_plate_placeholder),
         error = errors.licensePlate?.text()
@@ -151,7 +151,7 @@ private fun CarSection(form: CarDetailsForm, errors: CarDetailsErrors, onFormCha
         error = errors.model?.text()
     ) { onFormChange(form.copy(model = it)) }
     TextFormRow(
-        stringResource(Res.string.detail_trim),
+        stringResource(Res.string.car_trim),
         form.trim,
         placeholder = stringResource(Res.string.detail_trim_placeholder),
         error = errors.trim?.text()
@@ -343,7 +343,7 @@ private fun EditCarScreenPreview() {
             EditCarPreviewSingle(modifier = phone)
             EditCarPreviewSingle(previewSuccess(SampleCars.detailsForm.copy(brand = "", productionYear = "1800")), phone)
             EditCarPreviewSingle(EditCarUiState.Loading, phone)
-            EditCarPreviewSingle(EditCarUiState.Error(Res.string.car_detail_error_not_found), phone)
+            EditCarPreviewSingle(EditCarUiState.Error(Res.string.car_error_not_found), phone)
         }
     }
 }

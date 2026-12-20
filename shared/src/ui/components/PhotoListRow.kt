@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import nl.carsharing.app.resources.Res
-import nl.carsharing.app.resources.home_car_photo
+import nl.carsharing.app.resources.car_photo
 import nl.carsharing.app.ui.icons.AppIcons
 import nl.carsharing.app.ui.icons.Image
 import nl.carsharing.app.ui.theme.LocalAppColors
@@ -58,7 +58,7 @@ fun PhotoListRow(
                 // TODO backend: show the first photo from GET /photos/{id} (ids from GET /cars/{id}/photos) instead of the placeholder icon
                 Icon(
                     imageVector = AppIcons.Image,
-                    contentDescription = stringResource(Res.string.home_car_photo),
+                    contentDescription = stringResource(Res.string.car_photo),
                     tint = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.size(32.dp)
                 )

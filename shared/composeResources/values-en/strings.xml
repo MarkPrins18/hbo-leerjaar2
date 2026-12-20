@@ -29,7 +29,7 @@
     <string name="home_error_period_order">End must be after start</string>
     <string name="home_available_cars">Available cars (%1$d)</string>
     <string name="home_no_cars">No cars found</string>
-    <string name="home_car_photo">Photo of the car</string>
+    <string name="car_photo">Photo of the car</string>
     <string name="home_show_map">Map</string>
     <string name="home_show_list">List</string>
     <string name="home_location_title">Use your location</string>
@@ -50,20 +50,20 @@
     <string name="detail_automatic">Automatic</string>
     <string name="detail_seats">%1$d seats</string>
     <string name="detail_doors">%1$d doors</string>
-    <string name="detail_car">Car</string>
-    <string name="detail_license_plate">Licence plate</string>
-    <string name="detail_trim">Trim</string>
+    <string name="car">Car</string>
+    <string name="car_license_plate">Licence plate</string>
+    <string name="car_trim">Trim</string>
     <string name="detail_color">Colour</string>
     <string name="detail_color_placeholder">White</string>
-    <string name="detail_consumption">Consumption</string>
+    <string name="car_consumption">Consumption</string>
     <string name="detail_tank_capacity">Tank capacity</string>
     <string name="detail_battery_capacity">Battery capacity</string>
     <string name="detail_rental_terms">Rental terms</string>
-    <string name="detail_pickup">Pick-up</string>
+    <string name="pickup">Pick-up</string>
     <string name="detail_return">Return</string>
     <string name="detail_rent">Rent</string>
     <string name="detail_not_for_rent">This car is not available for rent right now</string>
-    <string name="car_detail_error_not_found">This car no longer exists</string>
+    <string name="car_error_not_found">This car no longer exists</string>
 
     <string name="my_cars_title">My cars</string>
     <string name="my_cars_your_cars">Your cars (%1$d)</string>
@@ -178,15 +178,14 @@
     <string name="reservation_end">End time</string>
     <string name="reservation_confirm">Confirm reservation</string>
     <string name="reservation_confirmed">Reservation confirmed</string>
-    <string name="reservation_car">Car</string>
     <string name="reservation_from">From</string>
     <string name="reservation_to">To</string>
-    <string name="reservation_status">Status</string>
+    <string name="status">Status</string>
     <string name="reservation_total">Total price</string>
     <string name="reservation_to_rides">To my rides</string>
     <string name="reservation_error_period">The end time must be after the start time.</string>
 
-    <string name="my_reservations_active_ride">Ride in progress</string>
+    <string name="ride_in_progress">Ride in progress</string>
     <string name="status_active">Active</string>
     <string name="my_reservations_started_at">Started at %1$s</string>
     <string name="my_reservations_view">View</string>
@@ -196,7 +195,7 @@
     <string name="status_cancelled">Cancelled</string>
     <string name="status_completed">Completed</string>
     <string name="my_reservations_total">total</string>
-    <string name="my_reservations_route">Route</string>
+    <string name="route">Route</string>
     <string name="my_reservations_from">From %1$s</string>
     <string name="my_reservations_until">Until %1$s</string>
     <string name="my_reservations_start_ride">Start ride</string>
@@ -227,10 +226,10 @@
 
     <string name="active_ride_stat_driving_time">Driving time</string>
     <string name="active_ride_stat_total_time">Total time</string>
-    <string name="active_ride_stat_distance">Distance</string>
+    <string name="distance">Distance</string>
     <string name="active_ride_stat_avg_speed">Avg. speed</string>
     <string name="active_ride_speed_unit">km/h</string>
-    <string name="active_ride_speed_value">%1$d km/h</string>
+    <string name="unit_km_per_hour">%1$d km/h</string>
     <string name="active_ride_finish">Finish ride</string>
     <string name="active_ride_started_until">Started at %1$s · reservation until %3$s %2$d, %4$s</string>
     <string name="active_ride_park_hint">Park the car and then finish the ride.</string>
@@ -242,7 +241,7 @@
     <string name="active_ride_finish_confirm">Confirm finishing ride</string>
     <string name="active_ride_finished">Ride finished</string>
     <string name="active_ride_ended_at">Ended</string>
-    <string name="active_ride_bonus_points">Bonus points</string>
+    <string name="bonus_points">Bonus points</string>
 
     <string name="ride_history_title">Ride history</string>
     <string name="ride_history_section">Completed rides</string>

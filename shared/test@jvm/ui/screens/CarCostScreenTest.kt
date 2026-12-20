@@ -94,14 +94,14 @@ class CarCostScreenTest {
         var retryClicked = false
         setContent {
             CarCostTestContent(
-                uiState = loadedState.copy(car = LoadState.Error(Res.string.car_detail_error_not_found)),
+                uiState = loadedState.copy(car = LoadState.Error(Res.string.car_error_not_found)),
                 onRetry = { retryClicked = true }
             )
         }
 
         onNodeWithText(getString(Res.string.load_retry)).performClick()
 
-        onNodeWithText(getString(Res.string.car_detail_error_not_found)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.car_error_not_found)).assertIsDisplayed()
         onNodeWithText(SampleCars.yaris.name).assertDoesNotExist()
         assertTrue(retryClicked)
     }

@@ -98,14 +98,14 @@ class EditCarScreenTest {
         var retried = false
         setContent {
             EditCarContent(
-                EditCarUiState.Error(Res.string.car_detail_error_not_found),
+                EditCarUiState.Error(Res.string.car_error_not_found),
                 { }, 0, { }, { }, { }, onSaveClick = { }, onRetry = { retried = true }, onBack = { }, onTabClick = { }
             )
         }
 
         onNodeWithText(getString(Res.string.load_retry)).performClick()
 
-        onNodeWithText(getString(Res.string.car_detail_error_not_found)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.car_error_not_found)).assertIsDisplayed()
         assertTrue(retried)
     }
 }

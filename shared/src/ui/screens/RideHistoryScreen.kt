@@ -115,7 +115,7 @@ private fun RideHistoryCard(ride: RideHistoryItem, onClick: () -> Unit, modifier
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f, fill = false)
             )
-            Chip(stringResource(Res.string.active_ride_bonus_value, ride.bonusPoints), emphasized = true)
+            Chip(stringResource(Res.string.bonus_points_amount, ride.bonusPoints), emphasized = true)
         }
         RideInfoLine(AppIcons.DateRange, formatWeekdayDate(ride.start.date))
         RideInfoLine(
@@ -188,28 +188,28 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onDismis
         labelWidth = DialogLabelWidth
     )
     DetailRow(
-        label = stringResource(Res.string.active_ride_stat_distance),
+        label = stringResource(Res.string.distance),
         value = stringResource(Res.string.distance_km, formatDecimal(ride.distanceM / 1000.0, 1, separator)),
         labelWidth = DialogLabelWidth
     )
     DetailRow(
         label = stringResource(Res.string.active_ride_stat_avg_speed),
-        value = stringResource(Res.string.active_ride_speed_value, ride.avgSpeedKmh),
+        value = stringResource(Res.string.unit_km_per_hour, ride.avgSpeedKmh),
         labelWidth = DialogLabelWidth
     )
     DetailRow(
         label = stringResource(Res.string.active_ride_avg_acceleration),
-        value = stringResource(Res.string.active_ride_acceleration_value, formatDecimal(ride.avgAcceleration, 1, separator)),
+        value = stringResource(Res.string.unit_m_per_s2, formatDecimal(ride.avgAcceleration, 1, separator)),
         labelWidth = DialogLabelWidth
     )
     DetailRow(
         label = stringResource(Res.string.active_ride_avg_deceleration),
-        value = stringResource(Res.string.active_ride_acceleration_value, formatDecimal(ride.avgDeceleration, 1, separator)),
+        value = stringResource(Res.string.unit_m_per_s2, formatDecimal(ride.avgDeceleration, 1, separator)),
         labelWidth = DialogLabelWidth
     )
-    DetailRow(label = stringResource(Res.string.active_ride_bonus_points), labelWidth = DialogLabelWidth) {
+    DetailRow(label = stringResource(Res.string.bonus_points), labelWidth = DialogLabelWidth) {
         Text(
-            text = stringResource(Res.string.active_ride_bonus_value, ride.bonusPoints),
+            text = stringResource(Res.string.bonus_points_amount, ride.bonusPoints),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
