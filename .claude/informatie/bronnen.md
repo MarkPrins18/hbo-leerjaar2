@@ -133,3 +133,62 @@ Onderzocht op 2026-12-20. Alle pagina's zijn die dag opgehaald; citaten zijn let
 | **EXIF-rotatie op Android zelf toepassen als je hercomprimeert** | `Bitmap.compress` schrijft opnieuw. ImageDecoder-docs zeggen niets over EXIF, dus via `ExifInterface.getRotationDegrees()` | 13, 14, 15, 16 |
 | **Upload met Ktor `submitFormWithBinaryData`**, veld `photo`, `image/jpeg` | Officiële Ktor-manier voor kleine bestanden in het geheugen | 28 |
 | **Tonen met Coil 3 `AsyncImage` + `coil-network-ktor3`** (niet `SubcomposeAsyncImage` in lijsten) | Google noemt Coil als eerste voor Compose. JetBrains' template gebruikt het. De slides behandelen Coil. Coil zelf raadt subcomposition in lijsten af | 10, 11, 19, 29, 30, 31 |
+
+## Uitzondering `java.*` in androidApp
+
+Onderzocht op 2026-12-20: kan `androidApp/src/AndroidPlatformSettings.kt` foto's maken en verkleinen zonder `java.*` (nu `java.io.File` en `java.io.ByteArrayOutputStream`)? Alle pagina's zijn die dag opgehaald; citaten zijn letterlijk (Engels).
+
+### Bronnen
+
+1. **FileProvider** (API-referentie) – https://developer.android.com/reference/androidx/core/content/FileProvider (opgehaald 2026-12-20)
+   Enige manier om een uri te maken: `getUriForFile(Context context, String authority, File file)`, "Return a content URI for a given `File`." De class-uitleg zegt: "create a new `File` for the file, then pass the `File` to `getUriForFile()`." Het voorbeeld geeft letterlijk `content://com.mydomain.fileprovider/my_images/default_image.jpg`.
+
+2. **ActivityResultContracts.TakePicture** – https://developer.android.com/reference/androidx/activity/result/contract/ActivityResultContracts.TakePicture (opgehaald 2026-12-20)
+   `ActivityResultContract<Uri, Boolean>`: "take a picture saving it into the provided content-`Uri`. Returns `true` if the image was saved into the given `Uri`." De foto komt dus altijd via een uri die jij aanlevert.
+
+3. **ActivityResultContracts.TakePicturePreview** – https://developer.android.com/reference/androidx/activity/result/contract/ActivityResultContracts.TakePicturePreview (opgehaald 2026-12-20)
+   `ActivityResultContract<Void, Bitmap>`: "take small a picture preview, returning it as a `Bitmap`." Geen bestand nodig, maar wel een klein plaatje.
+
+4. **Take photos (camera intent, full-size)** – https://developer.android.com/media/camera/camera-deprecated/photobasics (opgehaald 2026-12-20)
+   Over de Bitmap zonder bestand: "This thumbnail image from "data" might be good for an icon, but not a lot more." Voor de volledige foto maakt Google's eigen voorbeeld een `File` (`File.createTempFile(...)`) en geeft die aan `FileProvider.getUriForFile`.
+
+5. **Context.getCacheDir** – https://developer.android.com/reference/android/content/Context#getCacheDir() (opgehaald 2026-12-20)
+   Returntype `File`: "Returns the absolute path to the application specific cache directory on the filesystem."
+
+6. **Access app-specific files** – https://developer.android.com/training/data-storage/app-specific (opgehaald 2026-12-20)
+   Google's eigen voorbeeld voor een cachebestand: `val cacheFile = File(context.cacheDir, filename)`. De gids gebruikt overal de `File`-API of streams (`FileOutputStream`, `InputStream`).
+
+7. **Bitmap.compress** – https://developer.android.com/reference/android/graphics/Bitmap (opgehaald 2026-12-20)
+   `compress(Bitmap.CompressFormat format, int quality, OutputStream stream)`: "Write a compressed version of the bitmap to the specified outputstream." Er is geen variant die direct een `ByteArray` teruggeeft; `OutputStream` is `java.io.OutputStream`.
+
+8. **ContentResolver** – https://developer.android.com/reference/android/content/ContentResolver (opgehaald 2026-12-20)
+   `openInputStream(Uri)` geeft een `java.io.InputStream`, `openOutputStream(Uri)` een `java.io.OutputStream`: "Open a stream on to the content associated with a content URI." Zonder `File` kom je dus nog steeds bij `java.io`-types uit.
+
+9. **Access media files from shared storage (MediaStore)** – https://developer.android.com/training/data-storage/shared/media (opgehaald 2026-12-20)
+   "Even after your app is uninstalled, these files remain on the user's device." Op Android 10+ geen permissie nodig voor eigen bestanden; "If your app is used on a device that runs Android 9 or lower ... If you want to modify media files, you must request the `WRITE_EXTERNAL_STORAGE` permission". En: "If your app works with media files that provide value to the user only within your app, it's best to store them in app-specific directories".
+
+10. **ImageBitmap (Compose)** – https://developer.android.com/reference/kotlin/androidx/compose/ui/graphics/ImageBitmap (opgehaald 2026-12-20)
+    Alleen `readPixels`, `prepareToDraw`, `toPixelMap` en `asAndroidBitmap()`. Er is geen functie om een `ImageBitmap` als JPEG te coderen.
+
+11. **kotlinx-io `Sink.asOutputStream`** – https://kotlinlang.org/api/kotlinx-io/kotlinx-io-core/kotlinx.io/as-output-stream.html (opgehaald 2026-12-20)
+    `fun Sink.asOutputStream(): OutputStream`, alleen JVM: "Returns an output stream that writes to this sink." Het returntype is weer `java.io.OutputStream`.
+
+12. **Kotlin stdlib `readBytes`** – https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.io/read-bytes.html (opgehaald 2026-12-20)
+    Alleen JVM, op `java.io.File` en `java.io.InputStream`: "Reads this stream completely into a byte array." De stdlib wikkelt dus zelf `java.io` in.
+
+13. **androidx.core.net (`Uri.toFile` / `File.toUri`)** – https://developer.android.com/reference/kotlin/androidx/core/net/package-summary (opgehaald 2026-12-20)
+    `fun Uri.toFile(): File`: "Creates a `File` from the given `Uri`." en "will throw an `IllegalArgumentException` when invoked on a `Uri` that lacks `file` scheme". Werkt dus niet op een `content://`-uri en geeft bovendien weer een `File`.
+
+14. **Kotlin Slack: "is there any library that convert imagebitmap to png of byte"** – https://slack-chats.kotlinlang.org/t/23178901/is-there-any-library-that-convert-imagebitmap-to-png-of-byte (alleen het zoekresultaat gezien, 2026-12-20; geen officiële bron)
+    Community-antwoord: op Android via `asAndroidBitmap()` + `compress`, op andere platforms via Skia. Er is geen ingebouwde multiplatform JPEG-encoder in Compose.
+
+### Conclusie
+
+| Vraag | Antwoord | Bronnen |
+|---|---|---|
+| Kan de camera-app een volledige foto opslaan zonder `File`? | Alleen met een MediaStore-uri, en dan komt de foto in de galerij van de gebruiker en blijft na verwijderen van de app staan. Op Android 8–9 (onze minSdk is 26) is daarvoor bovendien `WRITE_EXTERNAL_STORAGE` nodig | 2, 9 |
+| Kan het met `FileProvider` zonder `File`? | Nee, `getUriForFile` neemt alleen een `File` aan, en `cacheDir` is zelf een `File` | 1, 5, 6 |
+| Kan het met `TakePicturePreview` (direct een Bitmap)? | Ja, maar dan krijg je een thumbnail die volgens Google "good for an icon, but not a lot more" is | 3, 4 |
+| Kan JPEG-compressie zonder `java.io`? | Nee. `Bitmap.compress` wil een `java.io.OutputStream`; Compose `ImageBitmap` kan niet coderen; kotlinx-io en `ContentResolver` geven ook `java.io`-streams terug | 7, 8, 10, 11, 14 |
+
+**Conclusie:** op Android is er geen nette manier zonder `java.*`. De Android-API's zelf (`FileProvider`, `getCacheDir`, `Bitmap.compress`, `ContentResolver`) gebruiken `java.io.File` en `java.io`-streams als parameter of returntype. Andere oplossingen verbergen alleen de `import` en gebruiken dezelfde types nog steeds, of ze hebben echte nadelen: een galerij-entry plus een permissie op API 26–28, of een thumbnail van icoonformaat. Daarom komt er een gedocumenteerde uitzondering: `java.io.File` en `java.io.ByteArrayOutputStream` mogen in `androidApp` (platformcode), en nergens anders.
