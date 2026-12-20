@@ -117,6 +117,7 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 | `getCar(id)` | `GET /cars/{id}` | nee | |
 | `getMyCars()` | `GET /cars/mine` | ja | `MyCarResponse`: auto + voorwaarden (`null` = nog geen voorwaarden), in één request. |
 | `getRentalTerms(id)` | `GET /cars/{id}/rental-terms` | nee | 404 → `null` (zelfde afspraak als `RideRepository.getActiveRide()`) |
+| `saveRentalTerms(id, RentalTermsRequest)` | `PUT /cars/{id}/rental-terms` | eigenaar | Aanmaken of vervangen; 400 = prijs, locatie of tijdvenster buiten de grenzen (`RentalTermsRequest.validate()`) |
 | `deleteCar(id)` | `DELETE /cars/{id}` | eigenaar | 409 = actieve reservering of lopende rit |
 | `importCar(CarImportRequest)` | `POST /cars/import` | ja | `externalServiceTimeout()` (RDW). 400 = geen Nederlands kenteken of een veld buiten de grenzen (`CarImportRequest.validate()`; app: `car_import_error_invalid`), 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
 | `updateCar(id, CarChangeRequest)` | `PATCH /cars/{id}` | eigenaar | 409 = kenteken bestaat al |
