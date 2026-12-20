@@ -85,24 +85,6 @@ private fun fcevCar(consumption: Double? = 0.8): Car = FCEVCar(
 
 // ==================== Fakes ====================
 
-private class FakeFuelCostCarRepository(vararg cars: Car) : CarRepository {
-    val cars = cars.associateBy { it.id }.toMutableMap()
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-
-    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? {
-        val car = cars[carId] as? BEVCar ?: return null
-        return car.copy(consumptionCombined = change.consumptionCombined ?: car.consumptionCombined)
-            .also { cars[carId] = it }
-    }
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
-
 private class FakeFuelCostEstimator(
     private val estimate: CarCostEstimate? = null,
     private val fail: Boolean = false
@@ -205,7 +187,7 @@ class FuelCostCalculationTest {
 
 class FuelCostServiceTest {
     private fun service(vararg cars: Car, costEstimator: CostEstimator = FakeFuelCostEstimator()) =
-        CarCostService(costEstimator, FakeFuelCostCarRepository(*cars))
+        CarCostService(costEstimator, InMemoryCarRepository(*cars))
 
     // ---------- getFuelCost ----------
 
@@ -223,7 +205,7 @@ class FuelCostServiceTest {
 
     @Test
     fun `ontbrekend verbruik wordt aangevuld door Gemini en opgeslagen`() = runBlocking {
-        val carRepository = FakeFuelCostCarRepository(bevCar(consumption = null))
+        val carRepository = InMemoryCarRepository(bevCar(consumption = null))
         val costEstimator = FakeFuelCostEstimator(CarCostEstimate(roadTaxPerQuarter = 99.0, consumptionCombined = 15.0))
         val service = CarCostService(costEstimator, carRepository)
 
@@ -245,7 +227,7 @@ class FuelCostServiceTest {
     @Test
     fun `verbruik buiten bereik van Gemini geeft ExternalServiceException`() = runBlocking {
         val costEstimator = FakeFuelCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = -1.0))
-        val carRepository = FakeFuelCostCarRepository(bevCar(consumption = null))
+        val carRepository = InMemoryCarRepository(bevCar(consumption = null))
 
         assertFailsWith<ExternalServiceException> { CarCostService(costEstimator, carRepository).getFuelCost(CAR_ID, OWNER_ID, 100.0) }
         assertEquals(null, carRepository.cars[CAR_ID]?.consumptionCombined)
@@ -273,7 +255,7 @@ class FuelCostServiceTest {
 
     @Test
     fun `Gemini wordt opnieuw gevraagd als de auto is gewijzigd`() = runBlocking {
-        val carRepository = FakeFuelCostCarRepository(bevCar(consumption = null))
+        val carRepository = InMemoryCarRepository(bevCar(consumption = null))
         val costEstimator = FakeFuelCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = null))
         val service = CarCostService(costEstimator, carRepository)
 

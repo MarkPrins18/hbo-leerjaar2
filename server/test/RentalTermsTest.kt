@@ -65,19 +65,6 @@ private fun testCar(id: Int = CAR_ID): Car = BEVCar(
 
 // ==================== Fakes ====================
 
-private class FakeRentalTermsCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.associateBy { it.id }
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
-
 private class FakeRentalTermsRepository : RentalTermsRepository {
     val saved = mutableMapOf<Int, RentalTerms>()
 
@@ -102,11 +89,11 @@ private class FakeStoredRentalTermsRepository(vararg rentalTerms: RentalTerms) :
 
 class RentalTermsServiceTest {
     private val rentalTermsRepository = FakeRentalTermsRepository()
-    private val service = RentalTermsService(rentalTermsRepository, FakeRentalTermsCarRepository(testCar()))
+    private val service = RentalTermsService(rentalTermsRepository, InMemoryCarRepository(testCar()))
 
     private val lookupService = RentalTermsService(
         FakeStoredRentalTermsRepository(storedRentalTerms),
-        FakeRentalTermsCarRepository(testCar(), testCar(CAR_WITHOUT_TERMS))
+        InMemoryCarRepository(testCar(), testCar(CAR_WITHOUT_TERMS))
     )
 
     // ---------- getRentalTerms ----------

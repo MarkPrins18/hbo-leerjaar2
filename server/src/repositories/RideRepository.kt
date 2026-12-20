@@ -13,5 +13,5 @@ interface RideRepository {
     suspend fun getRidesByUserId(userId: Int): List<Ride>
 
     /** One transaction that only finishes a ride still in progress; null if no such ride was updated. */
-    suspend fun finishRide(id: Int, endTime: Instant, request: RideFinishRequest, bonusPoints: Int): Ride?
+    suspend fun finishRide(rideId: Int, endTime: Instant, request: RideFinishRequest, bonusPoints: Int): Ride?
 }

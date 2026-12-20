@@ -55,6 +55,8 @@ private fun rdwFuel(): RdwFuelDto = RdwFuelDto(
     consumptionCombined = "15.5"
 )
 
+private fun testUser() = User(USER_ID, "eigenaar$USER_ID@carshare.nl", "hash")
+
 private fun importRequest(licensePlate: String = LICENSE_PLATE) =
     CarImportRequest(licensePlate = licensePlate, batteryCapacityKWh = 75.0)
 
@@ -78,29 +80,6 @@ private fun existingCar(): Car = BEVCar(
 )
 
 // ==================== Fakes ====================
-
-private class FakeImportCarRepository(vararg cars: Car) : CarRepository {
-    val cars = cars.toMutableList()
-
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? =
-        cars.find { it.licensePlate == normalizeLicensePlate(licensePlate) }
-
-    override suspend fun createCar(car: Car): Car = car.also { cars += it }
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarById(carId: Int): Car? = TODO()
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
-
-private class FakeImportUserRepository(private vararg val userIds: Int) : UserRepository {
-    override suspend fun userExists(userId: Int): Boolean = userId in userIds
-
-    override suspend fun findByEmail(email: String): User? = TODO()
-    override suspend fun findById(userId: Int): User? = TODO()
-    override suspend fun create(email: String, passwordHash: String): User = TODO()
-}
 
 private class FakeVehicleRegistry(
     private val vehicle: RdwVehicleDto? = rdwVehicle(),
@@ -221,16 +200,16 @@ class RdwCarMapperTest {
 // ==================== 2. Service: CarImportService ====================
 
 class CarImportServiceTest {
-    private val carRepository = FakeImportCarRepository(existingCar())
+    private val carRepository = InMemoryCarRepository(existingCar())
 
     private fun service(vehicleRegistry: VehicleRegistry = FakeVehicleRegistry()) =
-        CarImportService(vehicleRegistry, carRepository, FakeImportUserRepository(USER_ID))
+        CarImportService(vehicleRegistry, carRepository, InMemoryUserRepository(testUser()))
 
     // ---------- importCar ----------
 
     @Test
     fun `auto wordt met de RDW-gegevens opgeslagen voor de ingelogde gebruiker`() = runBlocking {
-        val car = service().importCar(importRequest(licensePlate = "ab-123-c"), USER_ID)
+        val car = service().importCar(USER_ID, importRequest(licensePlate = "ab-123-c"))
 
         val bev = assertIs<BEVCar>(car)
         assertEquals(USER_ID, bev.userId)
@@ -239,14 +218,14 @@ class CarImportServiceTest {
         assertEquals(2023, bev.productionYear)
         assertEquals(15.5, bev.consumptionCombined)
         assertEquals(75.0, bev.batteryCapacityKWh)
-        assertTrue(car in carRepository.cars)
+        assertTrue(car in carRepository.cars.values)
     }
 
     @Test
     fun `onbekend kenteken bij de RDW geeft UnprocessableException`() = runBlocking {
         val service = service(FakeVehicleRegistry(vehicle = null))
 
-        assertFailsWith<UnprocessableException> { service.importCar(importRequest(), USER_ID) }
+        assertFailsWith<UnprocessableException> { service.importCar(USER_ID, importRequest()) }
         assertEquals(1, carRepository.cars.size)
     }
 
@@ -254,7 +233,7 @@ class CarImportServiceTest {
     fun `RDW onbereikbaar geeft ExternalServiceException`() = runBlocking {
         val service = service(FakeVehicleRegistry(fail = true))
 
-        assertFailsWith<ExternalServiceException> { service.importCar(importRequest(), USER_ID) }
+        assertFailsWith<ExternalServiceException> { service.importCar(USER_ID, importRequest()) }
         assertEquals(1, carRepository.cars.size)
     }
 
@@ -264,7 +243,7 @@ class CarImportServiceTest {
         val service = service(FakeVehicleRegistry(fuels = listOf(petrol)))
         val request = CarImportRequest(licensePlate = LICENSE_PLATE, tankCapacityL = 50.0, automaticTransmission = false, batteryCapacityKWh = 75.0)
 
-        assertFailsWith<ValidationException> { service.importCar(request, USER_ID) }
+        assertFailsWith<ValidationException> { service.importCar(USER_ID, request) }
         assertEquals(1, carRepository.cars.size)
     }
 
@@ -281,7 +260,7 @@ class CarImportServiceTest {
         val vehicleRegistry = FakeVehicleRegistry()
 
         assertFailsWith<ConflictException> {
-            service(vehicleRegistry).importCar(importRequest(licensePlate = "ks-711-f"), USER_ID)
+            service(vehicleRegistry).importCar(USER_ID, importRequest(licensePlate = "ks-711-f"))
         }
         assertEquals(0, vehicleRegistry.calls)
     }
@@ -290,7 +269,7 @@ class CarImportServiceTest {
     fun `onbekende gebruiker geeft ResourceNotFoundException zonder de RDW te vragen`() = runBlocking {
         val vehicleRegistry = FakeVehicleRegistry()
 
-        assertFailsWith<ResourceNotFoundException> { service(vehicleRegistry).importCar(importRequest(), UNKNOWN_USER_ID) }
+        assertFailsWith<ResourceNotFoundException> { service(vehicleRegistry).importCar(UNKNOWN_USER_ID, importRequest()) }
         assertEquals(0, vehicleRegistry.calls)
         assertEquals(1, carRepository.cars.size)
     }

@@ -32,22 +32,10 @@ private const val OTHER_USER_ID = 2
 
 private fun testUser(id: Int = USER_ID, bonusPoints: Int = 0) = User(id, "eigenaar$id@carshare.nl", "hash", bonusPoints)
 
-// ==================== Fakes ====================
-
-private class FakeUserRepository(vararg users: User) : UserRepository {
-    private val users = users.associateBy { it.id }
-
-    override suspend fun findById(userId: Int): User? = users[userId]
-
-    override suspend fun findByEmail(email: String): User? = TODO()
-    override suspend fun userExists(userId: Int): Boolean = TODO()
-    override suspend fun create(email: String, passwordHash: String): User = TODO()
-}
-
 // ==================== 2. Service: UserService ====================
 
 class UserServiceTest {
-    private val service = UserService(FakeUserRepository(testUser(bonusPoints = 48), testUser(OTHER_USER_ID)))
+    private val service = UserService(InMemoryUserRepository(testUser(bonusPoints = 48), testUser(OTHER_USER_ID)))
 
     // ---------- getUserResponse ----------
 

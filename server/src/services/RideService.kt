@@ -14,11 +14,9 @@ class RideService(
 ) {
     suspend fun startRide(reservationId: Int, userId: Int): Ride {
         val reservation = reservationRepository.getReservationById(reservationId)
-            ?: throw ResourceNotFoundException("Reservering", reservationId)
+            ?: throw reservationNotFound(reservationId)
 
-        if (reservation.userId != userId) {
-            throw ForbiddenException()
-        }
+        if (reservation.userId != userId) throw ForbiddenException()
         if (reservation.status != ReservationStatus.CONFIRMED) {
             throw ConflictException("Reservering $reservationId is ${reservation.status}")
         }
@@ -26,31 +24,31 @@ class RideService(
         if (now < reservation.startTime || now >= reservation.endTime) {
             throw ConflictException("Reservering $reservationId is nu niet actief")
         }
+
         return rideRepository.startRideIfNoneInProgress(reservationId, now)
             ?: throw ConflictException("Je hebt al een lopende rit, er loopt al een rit met auto ${reservation.carId}, of reservering $reservationId is niet meer bevestigd")
     }
 
-    suspend fun getActiveRide(userId: Int): Ride? =
+    suspend fun getActiveRide(userId: Int): Ride =
         rideRepository.getRideInProgressByUserId(userId)
+            ?: throw ResourceNotFoundException("Geen lopende rit")
 
     suspend fun getRides(userId: Int): List<Ride> =
         rideRepository.getRidesByUserId(userId)
 
     suspend fun finishRide(rideId: Int, userId: Int, request: RideFinishRequest): Ride {
         val ride = rideRepository.getRideById(rideId)
-            ?: throw ResourceNotFoundException("Rit", rideId)
+            ?: throw rideNotFound(rideId)
         val reservation = reservationRepository.getReservationById(ride.reservationId)
-            ?: throw ResourceNotFoundException("Reservering", ride.reservationId)
+            ?: throw reservationNotFound(ride.reservationId)
 
-        if (reservation.userId != userId) {
-            throw ForbiddenException()
-        }
+        if (reservation.userId != userId) throw ForbiddenException()
+
         val now = Clock.System.now()
         request.validate(elapsedSeconds = (now - ride.startTime).inWholeMilliseconds / 1000.0)
 
-        if (ride.status != RideStatus.IN_PROGRESS) {
-            throw rideAlreadyFinished(rideId)
-        }
+        if (ride.status != RideStatus.IN_PROGRESS) throw rideAlreadyFinished(rideId)
+
         val bonusPoints = calculateBonusPoints(request.distanceM, request.avgAcceleration, request.avgDeceleration)
         return rideRepository.finishRide(rideId, now, request, bonusPoints)
             ?: throw rideAlreadyFinished(rideId)

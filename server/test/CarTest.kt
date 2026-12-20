@@ -88,25 +88,6 @@ private fun testCar(roadTaxPerQuarter: Double? = 100.0): BEVCar = BEVCar(
 
 // ==================== Fakes ====================
 
-private class FakeOwnedCarRepository(vararg cars: BEVCar, private val inUseCarIds: Set<Int> = emptySet()) : CarRepository {
-    val cars = cars.associateBy { it.id }.toMutableMap()
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = cars.values.filter { it.userId == userId }
-
-    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? {
-        val car = cars[carId] ?: return null
-        return car.copy(color = change.color ?: car.color).also { cars[carId] = it }
-    }
-
-    override suspend fun deleteCar(carId: Int): Boolean = carId !in inUseCarIds && cars.remove(carId) != null
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-}
-
 private class FakeOwnedCarPhotoRepository(private val fileNames: List<String> = emptyList()) : PhotoRepository {
     override suspend fun getFileNamesByCarId(carId: Int): List<String> = fileNames
 
@@ -136,8 +117,8 @@ private class UnusedOwnedCarReservationRepository : ReservationRepository {
         carId: Int, userId: Int, startTime: Instant, endTime: Instant, status: ReservationStatus, totalPrice: Double
     ): Reservation? = TODO()
     override suspend fun getReservedCarIds(startTime: Instant, endTime: Instant): Set<Int> = TODO()
-    override suspend fun getReservationById(id: Int): Reservation? = TODO()
-    override suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation? = TODO()
+    override suspend fun getReservationById(reservationId: Int): Reservation? = TODO()
+    override suspend fun updateStatus(reservationId: Int, status: ReservationStatus): Reservation? = TODO()
     override suspend fun getReservationsByUserId(userId: Int): List<Reservation> = TODO()
 }
 
@@ -165,7 +146,7 @@ class CarChangeDtoValidationTest {
 // ==================== 2. Service: CarService ownership ====================
 
 class CarOwnershipServiceTest {
-    private val carRepository = FakeOwnedCarRepository(testCar(), testCar().copy(id = CAR_WITHOUT_TERMS_ID))
+    private val carRepository = InMemoryCarRepository(testCar(), testCar().copy(id = CAR_WITHOUT_TERMS_ID))
     private val testRentalTerms = RentalTerms(id = 1, carId = CAR_ID, pricePerDay = 45.0, pickupLocation = "Grote Markt 1, Breda")
 
     private val photoDirectory = Path(SystemTemporaryDirectory, "car-test-${Uuid.random()}")
@@ -246,7 +227,7 @@ class CarOwnershipServiceTest {
 
     @Test
     fun `verwijderen van een auto die in gebruik is geeft ConflictException en verwijdert niets`() = runBlocking {
-        val carRepository = FakeOwnedCarRepository(testCar(), inUseCarIds = setOf(CAR_ID))
+        val carRepository = InMemoryCarRepository(testCar(), inUseCarIds = setOf(CAR_ID))
 
         assertFailsWith<ConflictException> { service(carRepository).deleteCar(CAR_ID, OWNER_ID) }
 
@@ -276,7 +257,7 @@ class CarOwnershipServiceTest {
 class CarCostDataServiceTest {
     private val costEstimator = FakeOwnedCarCostEstimator()
 
-    private fun service(car: BEVCar = testCar()) = CarCostService(costEstimator, FakeOwnedCarRepository(car))
+    private fun service(car: BEVCar = testCar()) = CarCostService(costEstimator, InMemoryCarRepository(car))
 
     // ---------- fillMissingCostData ----------
 

@@ -3,8 +3,8 @@ package repositories
 import models.User
 
 interface UserRepository {
-    suspend fun findByEmail(email: String): User?
-    suspend fun findById(userId: Int): User?
+    suspend fun getUserByEmail(email: String): User?
+    suspend fun getUserById(userId: Int): User?
     suspend fun userExists(userId: Int): Boolean
-    suspend fun create(email: String, passwordHash: String): User
+    suspend fun createUser(email: String, passwordHash: String): User
 }

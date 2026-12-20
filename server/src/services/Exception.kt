@@ -37,3 +37,11 @@ class UnprocessableException(message: String) :
 
 class ExternalServiceException(message: String, cause: Throwable? = null) :
     ApiException(HttpStatusCode.BadGateway, message, cause)
+
+internal fun carNotFound(carId: Int) = ResourceNotFoundException("Auto", carId)
+
+internal fun reservationNotFound(reservationId: Int) = ResourceNotFoundException("Reservering", reservationId)
+
+internal fun rideNotFound(rideId: Int) = ResourceNotFoundException("Rit", rideId)
+
+internal fun userNotFound(userId: Int) = ResourceNotFoundException("Gebruiker", userId)

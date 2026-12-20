@@ -52,6 +52,8 @@ private const val CAR_ID = 10
 private const val CAR_WITHOUT_TERMS_ID = 11
 private const val PRICE_PER_DAY = 89.0
 
+private fun testUser(id: Int) = User(id, "eigenaar$id@carshare.nl", "hash")
+
 private val start = Instant.parse("2099-03-01T09:00:00Z")
 private val end = Instant.parse("2099-03-01T17:00:00Z")
 
@@ -78,27 +80,6 @@ private fun testCar(id: Int = CAR_ID): Car = BEVCar(
 )
 
 // ==================== Fakes ====================
-
-private class FakeReservationCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.associateBy { it.id }
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
-
-private class FakeReservationUserRepository(private vararg val userIds: Int) : UserRepository {
-    override suspend fun userExists(userId: Int): Boolean = userId in userIds
-
-    override suspend fun findByEmail(email: String): User? = TODO()
-    override suspend fun findById(userId: Int): User? = TODO()
-    override suspend fun create(email: String, passwordHash: String): User = TODO()
-}
 
 private class FakeReservationRentalTermsRepository(vararg rentalTerms: RentalTerms) : RentalTermsRepository {
     private val rentalTerms = rentalTerms.associateBy { it.carId }
@@ -127,10 +108,10 @@ private class FakeReservationRepository : ReservationRepository {
 
     fun count(): Int = reservations.size
 
-    override suspend fun getReservationById(id: Int): Reservation? = reservations.find { it.id == id }
+    override suspend fun getReservationById(reservationId: Int): Reservation? = reservations.find { it.id == reservationId }
 
-    override suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation? {
-        val index = reservations.indexOfFirst { it.id == id }
+    override suspend fun updateStatus(reservationId: Int, status: ReservationStatus): Reservation? {
+        val index = reservations.indexOfFirst { it.id == reservationId }
         if (index == -1) return null
         reservations[index] = reservations[index].copy(status = status)
         return reservations[index]
@@ -213,8 +194,8 @@ class ReservationServiceTest {
     private val repository = FakeReservationRepository()
     private val service = ReservationService(
         repository,
-        FakeReservationCarRepository(testCar(), testCar(CAR_WITHOUT_TERMS_ID)),
-        FakeReservationUserRepository(RENTER_ID, OTHER_USER_ID, OWNER_ID),
+        InMemoryCarRepository(testCar(), testCar(CAR_WITHOUT_TERMS_ID)),
+        InMemoryUserRepository(testUser(RENTER_ID), testUser(OTHER_USER_ID), testUser(OWNER_ID)),
         FakeReservationRentalTermsRepository(
             RentalTerms(id = 1, carId = CAR_ID, pricePerDay = PRICE_PER_DAY, pickupLocation = "Breda")
         )

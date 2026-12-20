@@ -70,26 +70,6 @@ private fun bevCar(): Car = BEVCar(
 
 // ==================== Fakes ====================
 
-private class FakeTcoCarRepository(vararg cars: Car) : CarRepository {
-    val cars = cars.associateBy { it.id }.toMutableMap()
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-
-    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? {
-        val car = cars[carId] as? ICECar ?: return null
-        return car.copy(
-            consumptionCombined = change.consumptionCombined ?: car.consumptionCombined,
-            roadTaxPerQuarter = change.roadTaxPerQuarter ?: car.roadTaxPerQuarter
-        ).also { cars[carId] = it }
-    }
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
-
 private class FakeTcoCostEstimator(
     private val estimate: CarCostEstimate? = null,
     private val fail: Boolean = false
@@ -176,7 +156,7 @@ class TcoCalculationTest {
 
 class TcoServiceTest {
     private val costEstimator = FakeTcoCostEstimator()
-    private val service = CarCostService(costEstimator, FakeTcoCarRepository(iceCar()))
+    private val service = CarCostService(costEstimator, InMemoryCarRepository(iceCar()))
 
     // ---------- getTco ----------
 
@@ -190,7 +170,7 @@ class TcoServiceTest {
 
     @Test
     fun `ontbrekende wegenbelasting wordt aangevuld door Gemini en opgeslagen`() = runBlocking {
-        val carRepository = FakeTcoCarRepository(iceCar(roadTaxPerQuarter = null))
+        val carRepository = InMemoryCarRepository(iceCar(roadTaxPerQuarter = null))
         val costEstimator = FakeTcoCostEstimator(CarCostEstimate(roadTaxPerQuarter = 100.0, consumptionCombined = 99.0))
 
         val result = CarCostService(costEstimator, carRepository).getTco(CAR_ID, OWNER_ID, 15_000.0)
@@ -202,7 +182,7 @@ class TcoServiceTest {
 
     @Test
     fun `Gemini onbereikbaar geeft ExternalServiceException`() = runBlocking {
-        val service = CarCostService(FakeTcoCostEstimator(fail = true), FakeTcoCarRepository(iceCar(roadTaxPerQuarter = null)))
+        val service = CarCostService(FakeTcoCostEstimator(fail = true), InMemoryCarRepository(iceCar(roadTaxPerQuarter = null)))
 
         assertFailsWith<ExternalServiceException> { service.getTco(CAR_ID, OWNER_ID, 15_000.0) }
         Unit
@@ -211,7 +191,7 @@ class TcoServiceTest {
     @Test
     fun `Gemini zonder wegenbelasting geeft UnprocessableException`() = runBlocking {
         val costEstimator = FakeTcoCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = null))
-        val service = CarCostService(costEstimator, FakeTcoCarRepository(iceCar(roadTaxPerQuarter = null)))
+        val service = CarCostService(costEstimator, InMemoryCarRepository(iceCar(roadTaxPerQuarter = null)))
 
         assertFailsWith<UnprocessableException> { service.getTco(CAR_ID, OWNER_ID, 15_000.0) }
         Unit

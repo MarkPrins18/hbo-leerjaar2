@@ -56,22 +56,6 @@ private fun tokenService(secret: String = TEST_JWT_SECRET, expirationMinutes: Lo
     )
 )
 
-// ==================== Fakes ====================
-
-private class FakeAuthUserRepository(vararg users: User) : UserRepository {
-    private val users = users.toMutableList()
-
-    override suspend fun findByEmail(email: String): User? = users.find { it.email == email }
-
-    override suspend fun create(email: String, passwordHash: String): User =
-        User((users.maxOfOrNull { it.id } ?: 0) + 1, email, passwordHash).also { users += it }
-
-    fun count(): Int = users.size
-
-    override suspend fun findById(userId: Int): User? = TODO()
-    override suspend fun userExists(userId: Int): Boolean = TODO()
-}
-
 // ==================== 1. Validation: RegisterRequest ====================
 
 class UserValidationTest {
@@ -180,7 +164,7 @@ class UserValidationTest {
 // ==================== 2. Service: UserService and AuthService ====================
 
 class UserRegistrationServiceTest {
-    private val repository = FakeAuthUserRepository(existingUser())
+    private val repository = InMemoryUserRepository(existingUser())
     private val service = UserService(repository)
 
     // ---------- register ----------
@@ -189,35 +173,35 @@ class UserRegistrationServiceTest {
     fun `registreren maakt een gebruiker met genormaliseerd e-mailadres en gehasht wachtwoord`() = runBlocking {
         val response = service.register(registerRequest(email = "  Nieuw@CarShare.nl "))
 
-        val stored = repository.findByEmail("nieuw@carshare.nl")!!
+        val stored = repository.getUserByEmail("nieuw@carshare.nl")!!
         assertEquals(UserResponse(stored.id, "nieuw@carshare.nl", 0), response)
         assertNotEquals(VALID_PASSWORD, stored.passwordHash)
         assertTrue(BCrypt.checkpw(VALID_PASSWORD, stored.passwordHash))
-        assertEquals(2, repository.count())
+        assertEquals(2, repository.users.size)
     }
 
     @Test
     fun `registreren met een bestaand e-mailadres geeft ConflictException`() = runBlocking {
         assertFailsWith<ConflictException> { service.register(registerRequest(email = EXISTING_EMAIL)) }
-        assertEquals(1, repository.count())
+        assertEquals(1, repository.users.size)
     }
 
     @Test
     fun `bestaand e-mailadres met hoofdletters geeft ook ConflictException`() = runBlocking {
         assertFailsWith<ConflictException> { service.register(registerRequest(email = "Eigenaar1@CarShare.NL")) }
-        assertEquals(1, repository.count())
+        assertEquals(1, repository.users.size)
     }
 
     @Test
     fun `registreren met een zwak wachtwoord geeft ValidationException zonder gebruiker aan te maken`() = runBlocking {
         assertFailsWith<ValidationException> { service.register(registerRequest(password = "zwak")) }
-        assertEquals(1, repository.count())
+        assertEquals(1, repository.users.size)
     }
 }
 
 class AuthServiceTest {
     private val tokenService = tokenService()
-    private val service = AuthService(FakeAuthUserRepository(existingUser()), tokenService)
+    private val service = AuthService(InMemoryUserRepository(existingUser()), tokenService)
 
     // ---------- login ----------
 

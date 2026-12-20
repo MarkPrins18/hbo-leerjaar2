@@ -12,7 +12,7 @@ class CarImportService(
     private val carRepository: CarRepository,
     private val userRepository: UserRepository
 ) {
-    suspend fun importCar(request: CarImportRequest, userId: Int): Car {
+    suspend fun importCar(userId: Int, request: CarImportRequest): Car {
         request.validate()
         carRepository.checkLicensePlateAvailable(request.licensePlate)
         checkUserExists(userId)
@@ -40,8 +40,6 @@ class CarImportService(
     }
 
     private suspend fun checkUserExists(userId: Int) {
-        if (!userRepository.userExists(userId)) {
-            throw ResourceNotFoundException("Gebruiker", userId)
-        }
+        if (!userRepository.userExists(userId)) throw userNotFound(userId)
     }
 }

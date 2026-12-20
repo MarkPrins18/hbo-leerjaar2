@@ -134,6 +134,13 @@ fun CarCostEstimate.validate() {
 
 private fun Double?.isNullOrIn(range: ClosedFloatingPointRange<Double>) = this == null || this in range
 
+fun parseDouble(name: String, value: String): Double =
+    value.toDoubleOrNull() ?: throw ValidationException("'$name' moet een getal zijn")
+
+fun parseInstant(name: String, value: String): Instant =
+    runCatching { Instant.parse(value) }.getOrNull()
+        ?: throw ValidationException("'$name' moet een ISO-8601-tijdstip zijn, bijvoorbeeld 2027-01-15T10:00:00Z")
+
 /** NaN and infinity fall outside the range as well. */
 fun validateDistanceKm(distanceKm: Double) {
     checkRange("distanceKm", distanceKm, DISTANCE_KM)

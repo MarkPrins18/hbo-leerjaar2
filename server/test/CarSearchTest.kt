@@ -88,19 +88,6 @@ private fun testCar(id: Int): Car = BEVCar(
 
 // ==================== Fakes ====================
 
-private class FakeSearchCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.toList()
-
-    override suspend fun getAllCars(): List<Car> = cars
-
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun getCarById(carId: Int): Car? = TODO()
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
-
 private class FakeSearchReservationRepository(private val reservedCarIds: Set<Int>) : ReservationRepository {
     var requestedPeriod: Pair<Instant, Instant>? = null
 
@@ -112,8 +99,8 @@ private class FakeSearchReservationRepository(private val reservedCarIds: Set<In
     override suspend fun createReservationIfAvailable(
         carId: Int, userId: Int, startTime: Instant, endTime: Instant, status: ReservationStatus, totalPrice: Double
     ): Reservation? = TODO()
-    override suspend fun getReservationById(id: Int): Reservation? = TODO()
-    override suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation? = TODO()
+    override suspend fun getReservationById(reservationId: Int): Reservation? = TODO()
+    override suspend fun updateStatus(reservationId: Int, status: ReservationStatus): Reservation? = TODO()
     override suspend fun getReservationsByUserId(userId: Int): List<Reservation> = TODO()
 }
 
@@ -193,7 +180,7 @@ class CarSearchServiceTest {
     private val locationRepository = FakeSearchLocationRepository(testLocation(FREE_CAR_ID))
 
     private val service = CarService(
-        FakeSearchCarRepository(testCar(FREE_CAR_ID), testCar(RESERVED_CAR_ID), testCar(BARE_CAR_ID)),
+        InMemoryCarRepository(testCar(FREE_CAR_ID), testCar(RESERVED_CAR_ID), testCar(BARE_CAR_ID)),
         locationRepository,
         UnusedSearchPhotoRepository(),
         PhotoStorage(Path(SystemTemporaryDirectory, "car-search-test-${Uuid.random()}")),

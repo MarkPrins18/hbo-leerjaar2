@@ -12,7 +12,7 @@ interface ReservationRepository {
 
     suspend fun getReservedCarIds(startTime: Instant, endTime: Instant): Set<Int>
 
-    suspend fun getReservationById(id: Int): Reservation?
-    suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation?
+    suspend fun getReservationById(reservationId: Int): Reservation?
+    suspend fun updateStatus(reservationId: Int, status: ReservationStatus): Reservation?
     suspend fun getReservationsByUserId(userId: Int): List<Reservation>
 }

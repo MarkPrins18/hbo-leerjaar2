@@ -8,14 +8,15 @@ import services.CarCostService
 import services.CarImportService
 import services.CarService
 import services.DEFAULT_ANNUAL_KM
-import services.ValidationException
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.request.receive
 import io.ktor.server.util.getOrFail
 import services.CarFilter
-import contracts.requests.*
+import services.parseDouble
+import services.parseInstant
 import kotlin.time.Instant
+import contracts.requests.*
 
 fun Route.carRoutes(
     carService: CarService,
@@ -25,6 +26,7 @@ fun Route.carRoutes(
     route("/cars") {
         get {
             val filter = call.request.queryParameters.toCarFilter()
+
             call.respond(carService.getCars(filter))
         }
         get("/{id}") {
@@ -56,12 +58,12 @@ fun Route.carRoutes(
 
                 call.respond(HttpStatusCode.NoContent)
             }
-            patch("/{id}"){ //is put needed?
+            patch("/{id}") { //check is put needed?
                 val carId = call.parameters.getOrFail<Int>("id")
                 val userId = call.authenticatedUserId()
-                val change = call.receive<CarChangeRequest>()
+                val request = call.receive<CarChangeRequest>()
 
-                call.respond(carService.updateCar(carId, userId, change))
+                call.respond(carService.updateCar(carId, userId, request))
             }
             get("/{id}/fuel-cost") {
                 val carId = call.parameters.getOrFail<Int>("id")
@@ -87,7 +89,7 @@ fun Route.carRoutes(
                 val userId = call.authenticatedUserId()
                 val request = call.receive<CarImportRequest>()
 
-                val car = carImportService.importCar(request, userId)
+                val car = carImportService.importCar(userId, request)
 
                 call.respond(HttpStatusCode.Created, car)
             }
@@ -95,17 +97,9 @@ fun Route.carRoutes(
     }
 }
 
-private fun Parameters.optionalDouble(name: String): Double? {
-    val raw = this[name] ?: return null
-    return raw.toDoubleOrNull()
-        ?: throw ValidationException("'$name' moet een getal zijn")
-}
+private fun Parameters.optionalDouble(name: String): Double? = this[name]?.let { parseDouble(name, it) }
 
-private fun Parameters.optionalInstant(name: String): Instant? {
-    val raw = this[name] ?: return null
-    return runCatching { Instant.parse(raw) }.getOrNull()
-        ?: throw ValidationException("'$name' moet een ISO-8601-tijdstip zijn, bijvoorbeeld 2027-01-15T10:00:00Z")
-}
+private fun Parameters.optionalInstant(name: String): Instant? = this[name]?.let { parseInstant(name, it) }
 
 private fun Parameters.toCarFilter(): CarFilter = CarFilter(
     maxPrice = optionalDouble("maxPrice"),
@@ -113,5 +107,5 @@ private fun Parameters.toCarFilter(): CarFilter = CarFilter(
     latitude = optionalDouble("latitude"),
     longitude = optionalDouble("longitude"),
     startTime = optionalInstant("startTime"),
-    endTime = optionalInstant("endTime"),
+    endTime = optionalInstant("endTime")
 )

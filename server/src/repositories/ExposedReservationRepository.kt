@@ -43,7 +43,6 @@ class ExposedReservationRepository : ReservationRepository {
         ReservationTable.selectAll().where { ReservationTable.id eq id }.single().toReservation()
     }
 
-
     override suspend fun getReservedCarIds(startTime: Instant, endTime: Instant): Set<Int> = suspendTransaction {
         ReservationTable.select(ReservationTable.carId)
             .where { overlapsActiveReservation(startTime, endTime) }
@@ -51,8 +50,8 @@ class ExposedReservationRepository : ReservationRepository {
             .toSet()
     }
 
-    override suspend fun getReservationById(id: Int): Reservation? = suspendTransaction {
-        ReservationTable.selectAll().where { ReservationTable.id eq id }.singleOrNull()?.toReservation()
+    override suspend fun getReservationById(reservationId: Int): Reservation? = suspendTransaction {
+        ReservationTable.selectAll().where { ReservationTable.id eq reservationId }.singleOrNull()?.toReservation()
     }
 
     override suspend fun getReservationsByUserId(userId: Int): List<Reservation> = suspendTransaction {
@@ -61,11 +60,11 @@ class ExposedReservationRepository : ReservationRepository {
             .map { it.toReservation() }
     }
 
-    override suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation? = suspendTransaction {
-        ReservationTable.update({ ReservationTable.id eq id }) {
+    override suspend fun updateStatus(reservationId: Int, status: ReservationStatus): Reservation? = suspendTransaction {
+        ReservationTable.update({ ReservationTable.id eq reservationId }) {
             it[ReservationTable.status] = status
         }
-        ReservationTable.selectAll().where { ReservationTable.id eq id }.singleOrNull()?.toReservation()
+        ReservationTable.selectAll().where { ReservationTable.id eq reservationId }.singleOrNull()?.toReservation()
     }
 
     private fun overlapsActiveReservation(startTime: Instant, endTime: Instant): Op<Boolean> =

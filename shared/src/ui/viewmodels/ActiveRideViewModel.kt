@@ -31,7 +31,7 @@ sealed interface ActiveRideUiState {
         val result: FinishedRideResult? = null
     ) : ActiveRideUiState
 
-    // The server answered 204: there is no ride in progress
+    // The server answered 404: there is no ride in progress
     data object NoActiveRide : ActiveRideUiState
     data class Error(val message: StringResource) : ActiveRideUiState
 }

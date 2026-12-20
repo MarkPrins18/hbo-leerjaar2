@@ -4,6 +4,7 @@ import contracts.models.Ride
 import contracts.requests.RideFinishRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
@@ -22,10 +23,11 @@ class RideRepository(private val client: HttpClient) {
 
     suspend fun all(): List<Ride> = client.get("rides").body()
 
-    /** The ride in progress, or null when the server answers 204. */
-    suspend fun active(): Ride? {
-        val response = client.get("rides/active")
-        return if (response.status == HttpStatusCode.NoContent) null else response.body()
+    /** `null` when there is no ride in progress. */
+    suspend fun active(): Ride? = try {
+        client.get("rides/active").body()
+    } catch (e: ClientRequestException) {
+        if (e.response.status == HttpStatusCode.NotFound) null else throw e
     }
 
     suspend fun start(reservationId: Int): Ride =

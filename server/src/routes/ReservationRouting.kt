@@ -11,23 +11,26 @@ import requireAuthentication
 import services.ReservationService
 
 fun Route.reservationRoutes(reservationService: ReservationService) {
-    requireAuthentication {
-        route("/reservations") {
+    route("/reservations") {
+        requireAuthentication {
             get {
                 val userId = call.authenticatedUserId()
-                call.respond(HttpStatusCode.OK, reservationService.getReservationsForUser(userId))
+
+                call.respond(reservationService.getReservationsForUser(userId))
             }
             post {
                 val userId = call.authenticatedUserId()
                 val request = call.receive<ReservationRequest>()
+
                 val reservation = reservationService.createReservation(userId, request)
+
                 call.respond(HttpStatusCode.Created, reservation)
             }
             patch("/{id}/cancel") {
-                val id = call.parameters.getOrFail<Int>("id")
+                val reservationId = call.parameters.getOrFail<Int>("id")
                 val userId = call.authenticatedUserId()
-                val reservation = reservationService.cancelReservation(id, userId)
-                call.respond(HttpStatusCode.OK, reservation)
+
+                call.respond(reservationService.cancelReservation(reservationId, userId))
             }
         }
     }

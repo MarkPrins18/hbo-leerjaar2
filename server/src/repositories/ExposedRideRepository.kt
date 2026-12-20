@@ -77,9 +77,9 @@ class ExposedRideRepository : RideRepository {
     }
 
     override suspend fun finishRide(
-        id: Int, endTime: Instant, request: RideFinishRequest, bonusPoints: Int
+        rideId: Int, endTime: Instant, request: RideFinishRequest, bonusPoints: Int
     ): Ride? = suspendTransaction {
-        val updated = RideTable.update({ (RideTable.id eq id) and (RideTable.status eq RideStatus.IN_PROGRESS) }) {
+        val updated = RideTable.update({ (RideTable.id eq rideId) and (RideTable.status eq RideStatus.IN_PROGRESS) }) {
             it[RideTable.endTime] = endTime
             it[RideTable.status] = RideStatus.COMPLETED
             it[RideTable.distanceM] = request.distanceM
@@ -88,7 +88,7 @@ class ExposedRideRepository : RideRepository {
             it[RideTable.bonusPoints] = bonusPoints
         }
         if (updated == 0) return@suspendTransaction null
-        val ride = RideTable.selectAll().where { RideTable.id eq id }.single().toRide()
+        val ride = RideTable.selectAll().where { RideTable.id eq rideId }.single().toRide()
 
         val reservation = ReservationTable.select(ReservationTable.carId, ReservationTable.userId)
             .where { ReservationTable.id eq ride.reservationId }

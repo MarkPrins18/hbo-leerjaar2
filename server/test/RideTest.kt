@@ -71,12 +71,12 @@ private fun activeReservation(id: Int = RESERVATION_ID, userId: Int = RENTER_ID)
 private class FakeRideReservationRepository(vararg reservations: Reservation) : ReservationRepository {
     private val reservations = reservations.associateBy { it.id }
 
-    override suspend fun getReservationById(id: Int): Reservation? = reservations[id]
+    override suspend fun getReservationById(reservationId: Int): Reservation? = reservations[reservationId]
 
     override suspend fun createReservationIfAvailable(
         carId: Int, userId: Int, startTime: Instant, endTime: Instant, status: ReservationStatus, totalPrice: Double
     ): Reservation? = TODO()
-    override suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation? = TODO()
+    override suspend fun updateStatus(reservationId: Int, status: ReservationStatus): Reservation? = TODO()
     override suspend fun getReservationsByUserId(userId: Int): List<Reservation> = TODO()
     override suspend fun getReservedCarIds(startTime: Instant, endTime: Instant): Set<Int> = TODO()
 }
@@ -119,8 +119,8 @@ private class FakeRideRepository(
         return if (staleReads) ride.copy(status = RideStatus.IN_PROGRESS) else ride
     }
 
-    override suspend fun finishRide(id: Int, endTime: Instant, request: RideFinishRequest, bonusPoints: Int): Ride? {
-        val index = rides.indexOfFirst { it.id == id && it.status == RideStatus.IN_PROGRESS }
+    override suspend fun finishRide(rideId: Int, endTime: Instant, request: RideFinishRequest, bonusPoints: Int): Ride? {
+        val index = rides.indexOfFirst { it.id == rideId && it.status == RideStatus.IN_PROGRESS }
         if (index == -1) return null
         rides[index] = rides[index].copy(
             endTime = endTime, status = RideStatus.COMPLETED, distanceM = request.distanceM,
@@ -440,6 +440,12 @@ class RideServiceTest {
 
         assertEquals(ride, service.getActiveRide(RENTER_ID))
     }
+
+    @Test
+    fun `geen lopende rit geeft ResourceNotFoundException`() = runBlocking {
+        assertFailsWith<ResourceNotFoundException> { service.getActiveRide(RENTER_ID) }
+        Unit
+    }
 }
 
 // ==================== 3. E2E: ride routes ====================
@@ -656,18 +662,17 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `lopende rit van een ander opvragen geeft 204 zonder body`() = e2eTest { client ->
+    fun `lopende rit van een ander opvragen geeft 404`() = e2eTest { client ->
         val token = client.login(otherUserId)
         ExposedRideRepository().startRideIfNoneInProgress(seedReservationId, Clock.System.now())!!
 
         val response = client.get("/rides/active") { bearerAuth(token) }
 
-        assertEquals(HttpStatusCode.NoContent, response.status)
-        assertEquals("", response.bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, response.status)
     }
 
     @Test
-    fun `na het afronden geeft lopende rit opvragen 204 zonder body`() = e2eTest { client ->
+    fun `na het afronden geeft lopende rit opvragen 404`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val reservation = activeSeedReservation(1, otherUserId)
         val rideId = client.startRide(reservation.id, token).body<Ride>().id
@@ -676,8 +681,7 @@ class RideRoutesTest {
 
         val response = client.get("/rides/active") { bearerAuth(token) }
 
-        assertEquals(HttpStatusCode.NoContent, response.status)
-        assertEquals("", response.bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, response.status)
     }
 
     @Test

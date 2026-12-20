@@ -13,5 +13,5 @@ fun ResultRow.toRide(): Ride = Ride(
     distanceM = this[RideTable.distanceM],
     avgAcceleration = this[RideTable.avgAcceleration],
     avgDeceleration = this[RideTable.avgDeceleration],
-    bonusPoints = this[RideTable.bonusPoints],
+    bonusPoints = this[RideTable.bonusPoints]
 )

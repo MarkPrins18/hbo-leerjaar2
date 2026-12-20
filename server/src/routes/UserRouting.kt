@@ -16,17 +16,21 @@ fun Route.userRoutes(userService: UserService, authService: AuthService) {
     route("/users") {
         post("/register") {
             val request = call.receive<RegisterRequest>()
-            call.respond(HttpStatusCode.Created, userService.register(request))
+
+            val user = userService.register(request)
+
+            call.respond(HttpStatusCode.Created, user)
         }
         post("/login") {
             val request = call.receive<LoginRequest>()
-            val token = authService.login(request)
-            call.respond(HttpStatusCode.OK, LoginResponse(token))
+
+            call.respond(LoginResponse(authService.login(request)))
         }
         requireAuthentication {
             get("/me") {
                 val userId = call.authenticatedUserId()
-                call.respond(HttpStatusCode.OK, userService.getUserResponse(userId))
+
+                call.respond(userService.getUserResponse(userId))
             }
         }
     }

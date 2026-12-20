@@ -58,19 +58,6 @@ private fun testCar(): Car = BEVCar(
 
 // ==================== Fakes ====================
 
-private class FakeLocationCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.associateBy { it.id }
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeRequest): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
-
 private class FakeLocationRepository : LocationRepository {
     val locations = mutableListOf<Location>()
 
@@ -86,7 +73,7 @@ private class FakeLocationRepository : LocationRepository {
 
 class SetLocationServiceTest {
     private val locationRepository = FakeLocationRepository()
-    private val service = LocationService(FakeLocationCarRepository(testCar()), locationRepository)
+    private val service = LocationService(InMemoryCarRepository(testCar()), locationRepository)
 
     // ---------- setLocation ----------
 

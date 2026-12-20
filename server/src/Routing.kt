@@ -1,5 +1,5 @@
-import config.configureGemini
-import config.configureRdw
+import config.geminiClient
+import config.rdwClient
 import config.jwtConfig
 import config.photoStorage
 import services.CarCostService
@@ -26,7 +26,7 @@ import services.UserService
 import services.LocationService
 
 fun Application.configureRouting() {
-    val rdwClient = configureRdw()
+    val rdwClient = rdwClient()
     val carRepository = ExposedCarRepository()
     val locationRepository = ExposedLocationRepository()
     val userRepository = ExposedUserRepository()
@@ -36,7 +36,7 @@ fun Application.configureRouting() {
     val reservationRepository = ExposedReservationRepository()
     val carService = CarService(carRepository, locationRepository, photoRepository, photoStorage, rentalTermsRepository, reservationRepository)
     val carImportService = CarImportService(rdwClient, carRepository, userRepository)
-    val carCostService = CarCostService(configureGemini(), carRepository)
+    val carCostService = CarCostService(geminiClient(), carRepository)
     val photoService = PhotoService(photoRepository, carRepository, photoStorage)
     val rentalTermsService = RentalTermsService(rentalTermsRepository, carRepository)
     val reservationService = ReservationService(reservationRepository, carRepository, userRepository, rentalTermsRepository)
@@ -51,7 +51,7 @@ fun Application.configureRouting() {
         swaggerUI(path = "swagger", swaggerFile = "openapi/documentation.yaml")
         carRoutes(carService, carImportService, carCostService)
         photoRoutes(photoService)
-        mapRoutes(locationService)
+        locationRoutes(locationService)
         rentalTermsRoutes(rentalTermsService)
         reservationRoutes(reservationService)
         rideRoutes(rideService)

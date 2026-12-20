@@ -21,14 +21,11 @@ class ReservationService(
         val car = carRepository.getCarById(request.carId)
             ?: throw carNotFound(request.carId)
 
-        if (car.userId == userId) {
-            throw ForbiddenException("Je kunt je eigen auto niet reserveren")
-        }
-        if (!userRepository.userExists(userId)) {
-            throw ResourceNotFoundException("Gebruiker", userId)
-        }
+        if (car.userId == userId) throw ForbiddenException("Je kunt je eigen auto niet reserveren")
+        if (!userRepository.userExists(userId)) throw userNotFound(userId)
+
         val rentalTerms = rentalTermsRepository.getRentalTermsByCarId(request.carId)
-            ?: throw UnprocessableException("Auto ${request.carId} heeft nog geen huurvoorwaarden")
+            ?: throw UnprocessableException("Auto ${request.carId} heeft nog geen verhuurvoorwaarden")
         val totalPrice = calculateTotalPrice(rentalTerms.pricePerDay, request.startTime, request.endTime)
 
         return reservationRepository.createReservationIfAvailable(
@@ -39,21 +36,19 @@ class ReservationService(
     suspend fun getReservationsForUser(userId: Int): List<Reservation> =
         reservationRepository.getReservationsByUserId(userId).sortedBy { it.startTime }
 
-    suspend fun cancelReservation(id: Int, userId: Int): Reservation {
-        val reservation = reservationRepository.getReservationById(id)
-            ?: throw ResourceNotFoundException("Reservering", id)
+    suspend fun cancelReservation(reservationId: Int, userId: Int): Reservation {
+        val reservation = reservationRepository.getReservationById(reservationId)
+            ?: throw reservationNotFound(reservationId)
 
-        if (reservation.userId != userId) {
-            throw ForbiddenException()
-        }
-
+        if (reservation.userId != userId) throw ForbiddenException()
         if (reservation.status !in ACTIVE_RESERVATION_STATUSES) {
-            throw ConflictException("Reservering $id is al ${reservation.status}")
+            throw ConflictException("Reservering $reservationId is al ${reservation.status}")
         }
         if (reservation.startTime <= Clock.System.now()) {
-            throw ConflictException("Starttijd van reservering $id is al verstreken")
+            throw ConflictException("Starttijd van reservering $reservationId is al verstreken")
         }
-        return reservationRepository.updateStatus(id, ReservationStatus.CANCELLED)
-            ?: throw ResourceNotFoundException("Reservering", id)
+
+        return reservationRepository.updateStatus(reservationId, ReservationStatus.CANCELLED)
+            ?: throw reservationNotFound(reservationId)
     }
 }

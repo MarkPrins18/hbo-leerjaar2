@@ -8,5 +8,5 @@ data class CarFilter(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val startTime: Instant? = null,
-    val endTime: Instant? = null,
+    val endTime: Instant? = null
 )

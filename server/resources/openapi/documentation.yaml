@@ -78,7 +78,7 @@ paths:
         - bearerAuth: []
       responses:
         "200":
-          description: Auto's waarvan de ingelogde gebruiker eigenaar is, elk met de huurvoorwaarden
+          description: Auto's waarvan de ingelogde gebruiker eigenaar is, elk met de verhuurvoorwaarden
           content:
             application/json:
               schema:
@@ -94,7 +94,7 @@ paths:
       description: |
         Geeft per auto de laatste bekende positie en de prijs per dag terug.
         Ondersteunt dezelfde filters als `GET /cars`. Een auto zonder locatie of
-        huurvoorwaarden komt mee met `null` als positie of prijs, tenzij een
+        verhuurvoorwaarden komt mee met `null` als positie of prijs, tenzij een
         afstands- of prijsfilter hem uitsluit.
       operationId: getCarMap
       tags:
@@ -522,7 +522,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-  /cars/{carId}/maps:
+  /cars/{id}/maps:
     get:
       summary: Open de locatie van een auto in Google Maps
       description: >
@@ -534,7 +534,7 @@ paths:
       security:
         - bearerAuth: []
       parameters:
-        - name: carId
+        - name: id
           in: path
           required: true
           description: Het id van de auto
@@ -686,7 +686,7 @@ paths:
       summary: Maak een reservering aan
       description: |
         De reservering komt op naam van de ingelogde gebruiker.
-        De totaalprijs is de prijs per dag uit de huurvoorwaarden maal het aantal
+        De totaalprijs is de prijs per dag uit de verhuurvoorwaarden maal het aantal
         begonnen dagen (elke begonnen 24 uur telt als een dag, minimaal 1).
       operationId: createReservation
       tags:
@@ -737,7 +737,7 @@ paths:
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "422":
-          description: Auto heeft nog geen huurvoorwaarden
+          description: Auto heeft nog geen verhuurvoorwaarden
           content:
             application/json:
               schema:
@@ -918,10 +918,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Ride"
-        "204":
-          description: De ingelogde gebruiker heeft geen lopende rit (geen body)
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: De ingelogde gebruiker heeft geen lopende rit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /rides:
     get:
       summary: Haal alle ritten van de ingelogde gebruiker op
@@ -1814,7 +1818,7 @@ components:
           type: number
           format: double
           nullable: true
-          description: Prijs per dag uit de huurvoorwaarden, null als die er niet zijn
+          description: Prijs per dag uit de verhuurvoorwaarden, null als die er niet zijn
           example: 89.0
     MyCarResponse:
       type: object

@@ -9,7 +9,7 @@ class AuthService(
     private val tokenService: TokenService
 ) {
     suspend fun login(request: LoginRequest): String {
-        val user = userRepository.findByEmail(request.email.trim().lowercase())
+        val user = userRepository.getUserByEmail(request.email.trim().lowercase())
             ?: invalidCredentials()
 
         if (!BCrypt.checkpw(request.password, user.passwordHash)) invalidCredentials()
