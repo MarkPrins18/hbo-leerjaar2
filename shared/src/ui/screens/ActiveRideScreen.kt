@@ -111,7 +111,7 @@ fun ActiveRideContent(
         when (uiState) {
             ActiveRideUiState.Loading -> LoadingIndicator(bodyModifier)
             is ActiveRideUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
-            ActiveRideUiState.NoActiveRide -> EmptyText(stringResource(Res.string.active_ride_none), bodyModifier)
+            ActiveRideUiState.Empty -> EmptyText(stringResource(Res.string.active_ride_none), bodyModifier)
             is ActiveRideUiState.Success -> ActiveRideBody(uiState, onRoute, onFinishClick, bodyModifier)
         }
     }
@@ -230,7 +230,7 @@ private fun SpeedBar(filledSegments: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun RideCard(ride: ActiveRideDetails, modifier: Modifier = Modifier) {
+private fun RideCard(ride: ActiveRideDetail, modifier: Modifier = Modifier) {
     val end = ride.reservationEnd
 
     DetailCard(title = null, modifier = modifier) {
@@ -402,7 +402,7 @@ private fun ActiveRideScreenPreview() {
     CarSharingTheme {
         PhonePreviewRow { phone ->
             ActiveRidePreview(previewState, phone)
-            ActiveRidePreview(ActiveRideUiState.NoActiveRide, phone)
+            ActiveRidePreview(ActiveRideUiState.Empty, phone)
             ActiveRidePreview(ActiveRideUiState.Loading, phone)
             ActiveRidePreview(ActiveRideUiState.Error(Res.string.error_network), phone)
         }

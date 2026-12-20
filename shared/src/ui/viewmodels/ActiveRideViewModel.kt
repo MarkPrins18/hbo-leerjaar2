@@ -11,12 +11,12 @@ import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.api.RideRepository
 import nl.carsharing.app.resources.*
-import nl.carsharing.app.ui.models.ActiveRideDetails
+import nl.carsharing.app.ui.models.ActiveRideDetail
 import nl.carsharing.app.ui.models.ActiveRideStats
 import nl.carsharing.app.ui.models.ActiveRideSummary
 import nl.carsharing.app.ui.models.FinishedRideResult
 import nl.carsharing.app.ui.models.GeoPoint
-import nl.carsharing.app.ui.models.toActiveRideDetails
+import nl.carsharing.app.ui.models.toActiveRideDetail
 import nl.carsharing.app.ui.models.toFinishedRideResult
 import org.jetbrains.compose.resources.StringResource
 
@@ -26,7 +26,7 @@ sealed interface ActiveRideUiState {
     data class Success(
         val rideId: Int,
         val carId: Int,
-        val ride: ActiveRideDetails,
+        val ride: ActiveRideDetail,
         val stats: ActiveRideStats,
         val summary: ActiveRideSummary,
         val finishStatus: SubmitStatus = SubmitStatus.Idle,
@@ -37,7 +37,7 @@ sealed interface ActiveRideUiState {
     ) : ActiveRideUiState
 
     // The server answered 404: there is no ride in progress
-    data object NoActiveRide : ActiveRideUiState
+    data object Empty : ActiveRideUiState
     data class Error(val message: StringResource) : ActiveRideUiState
 }
 
@@ -75,14 +75,14 @@ class ActiveRideViewModel(
     }
 
     private suspend fun fetch(): ActiveRideUiState {
-        val ride = rideRepository.active() ?: return ActiveRideUiState.NoActiveRide
+        val ride = rideRepository.active() ?: return ActiveRideUiState.Empty
         val reservation = reservationRepository.mine().firstOrNull { it.id == ride.reservationId }
             ?: return ActiveRideUiState.Error(Res.string.active_ride_error_reservation_missing)
         val car = carRepository.getCar(reservation.carId)
         return ActiveRideUiState.Success(
             rideId = ride.id,
             carId = reservation.carId,
-            ride = ride.toActiveRideDetails(reservation, car),
+            ride = ride.toActiveRideDetail(reservation, car),
             stats = tracker.stats.value,
             summary = tracker.summary
         )
@@ -148,6 +148,6 @@ class ActiveRideViewModel(
 
     /** Called after leaving the result dialog (S07b): the ride is over. */
     fun onNavigated() {
-        uiState.update { if (it is ActiveRideUiState.Success && it.result != null) ActiveRideUiState.NoActiveRide else it }
+        uiState.update { if (it is ActiveRideUiState.Success && it.result != null) ActiveRideUiState.Empty else it }
     }
 }

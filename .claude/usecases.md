@@ -323,7 +323,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
   1. De app laadt `GET /rides/active`, daarna `GET /reservations` (reservering van de rit) en `GET /cars/{carId}`.
   2. Het scherm toont snelheidsmeter, rijtijd, totale tijd, afstand, gem. snelheid (uit `RideTracker.stats`), een kaart met auto, kenteken, starttijd en einde van de reservering, en "Rit afronden".
 - **Alternatief en fout:**
-  - 404: `NoActiveRide`, "Je hebt geen lopende rit".
+  - 404: `Empty`, "Je hebt geen lopende rit".
   - Reservering niet gevonden: "De reservering van deze rit is niet gevonden."
   - Andere laadfouten: standaardmeldingen met "Opnieuw proberen".
 - **Post:** geen.
@@ -342,7 +342,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
   3. De app stuurt `PATCH /rides/{id}/finish` met `RideFinishRequest(distanceM, avgAcceleration, avgDeceleration, latitude, longitude)`.
   4. De server valideert, berekent de bonuspunten, zet de rit en de reservering op COMPLETED en bewaart de parkeerlocatie als huidige locatie van de auto. Antwoord 200 `Ride`.
   5. S07b (`Done`) toont auto, beëindigd, status "Afgerond", afstand en bonuspunten.
-  6. "Sluiten" zet de state op `NoActiveRide`; `onFinished` leidt naar tab Ritten (S06).
+  6. "Sluiten" zet de state op `Empty`; `onFinished` leidt naar tab Ritten (S06).
 - **Alternatief en fout:**
   - "Annuleren" in S07a: terug naar S07 (niet tijdens `Submitting`).
   - `Failed`: de dialoog blijft staan en opnieuw bevestigen kan.

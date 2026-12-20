@@ -74,18 +74,22 @@ class AccountViewModel(
     }
 
     fun onDialogChange() {
-        updateSuccess {
-            it.copy(
-                changeEmail = ChangeEmailForm(),
-                changePassword = ChangePasswordForm(),
-                deleteAccount = DeleteAccountForm(),
-                problemReport = ProblemReportForm()
-            )
+        uiState.update {
+            if (it is AccountUiState.Success) {
+                it.copy(
+                    changeEmail = ChangeEmailForm(),
+                    changePassword = ChangePasswordForm(),
+                    deleteAccount = DeleteAccountForm(),
+                    problemReport = ProblemReportForm()
+                )
+            } else {
+                it
+            }
         }
     }
 
     fun onChangeEmailFormChange(form: ChangeEmailForm) {
-        updateSuccess { it.copy(changeEmail = form) }
+        uiState.update { if (it is AccountUiState.Success) it.copy(changeEmail = form) else it }
     }
 
     fun onChangeEmail() {
@@ -95,7 +99,7 @@ class AccountViewModel(
     }
 
     fun onChangePasswordFormChange(form: ChangePasswordForm) {
-        updateSuccess { it.copy(changePassword = form) }
+        uiState.update { if (it is AccountUiState.Success) it.copy(changePassword = form) else it }
     }
 
     fun onChangePassword() {
@@ -105,7 +109,7 @@ class AccountViewModel(
     }
 
     fun onDeleteAccountFormChange(form: DeleteAccountForm) {
-        updateSuccess { it.copy(deleteAccount = form) }
+        uiState.update { if (it is AccountUiState.Success) it.copy(deleteAccount = form) else it }
     }
 
     fun onDeleteAccount() {
@@ -115,16 +119,12 @@ class AccountViewModel(
     }
 
     fun onProblemReportFormChange(form: ProblemReportForm) {
-        updateSuccess { it.copy(problemReport = form) }
+        uiState.update { if (it is AccountUiState.Success) it.copy(problemReport = form) else it }
     }
 
     fun onReportProblem() {
         val state = uiState.value as? AccountUiState.Success ?: return
         if (!state.canReportProblem) return
         // TODO backend: send the report to the server (no endpoint yet)
-    }
-
-    private fun updateSuccess(transform: (AccountUiState.Success) -> AccountUiState.Success) {
-        uiState.update { if (it is AccountUiState.Success) transform(it) else it }
     }
 }

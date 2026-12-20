@@ -4,7 +4,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import nl.carsharing.app.ui.models.ActiveRideDetails
+import nl.carsharing.app.ui.models.ActiveRideDetail
 import nl.carsharing.app.ui.models.ActiveRideStats
 import nl.carsharing.app.ui.models.ActiveRideSummary
 import nl.carsharing.app.ui.models.FinishedRideResult
@@ -12,7 +12,7 @@ import nl.carsharing.app.ui.models.GeoPoint
 import nl.carsharing.app.ui.models.RideHistoryItem
 
 internal object SampleRides {
-    val details = ActiveRideDetails(
+    val details = ActiveRideDetail(
         carName = SampleCars.yaris.name,
         licensePlate = SampleCars.yaris.licensePlate,
         startedAt = LocalTime(14, 5),

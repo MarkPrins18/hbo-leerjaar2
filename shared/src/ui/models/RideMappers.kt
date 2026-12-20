@@ -11,11 +11,11 @@ import nl.carsharing.app.ui.util.toLocal
 fun Ride.toMyActiveRide(carName: String, zone: TimeZone = TimeZone.currentSystemDefault()) =
     MyActiveRide(id, carName, startTime.toLocal(zone).time)
 
-fun Ride.toActiveRideDetails(
+fun Ride.toActiveRideDetail(
     reservation: Reservation,
     car: Car,
     zone: TimeZone = TimeZone.currentSystemDefault()
-) = ActiveRideDetails(
+) = ActiveRideDetail(
     carName = car.name,
     licensePlate = car.licensePlate,
     startedAt = startTime.toLocal(zone).time,

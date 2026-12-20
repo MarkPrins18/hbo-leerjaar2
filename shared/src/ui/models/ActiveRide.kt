@@ -4,7 +4,7 @@ import kotlin.time.Duration
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 
-data class ActiveRideDetails(
+data class ActiveRideDetail(
     val carName: String,
     val licensePlate: String,
     val startedAt: LocalTime,
