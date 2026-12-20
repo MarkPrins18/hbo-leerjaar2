@@ -93,7 +93,7 @@ fun MyReservationsContent(
     uiState: MyReservationsUiState,
     now: Instant,
     onViewRideClick: (Int) -> Unit,
-    onRouteClick: (Int) -> Unit,
+    onRouteClick: (Int, Int) -> Unit,
     onStartRideClick: (Int) -> Unit,
     onCancelClick: (Int) -> Unit,
     onRetry: () -> Unit,
@@ -116,7 +116,7 @@ private fun MyReservationsList(
     uiState: MyReservationsUiState.Success,
     now: Instant,
     onViewRideClick: (Int) -> Unit,
-    onRouteClick: (Int) -> Unit,
+    onRouteClick: (Int, Int) -> Unit,
     onStartRideClick: (Int) -> Unit,
     onCancelClick: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -140,7 +140,7 @@ private fun MyReservationsList(
                 riding = uiState.activeRide != null,
                 busy = uiState.busyReservationId == reservation.id,
                 actionsEnabled = uiState.busyReservationId == null,
-                onRouteClick = { onRouteClick(reservation.carId) },
+                onRouteClick = { onRouteClick(reservation.id, reservation.carId) },
                 onStartRideClick = { onStartRideClick(reservation.id) },
                 onCancelClick = { onCancelClick(reservation.id) }
             )
@@ -301,7 +301,7 @@ private fun MyReservationsPreview(uiState: MyReservationsUiState, modifier: Modi
         uiState = uiState,
         now = previewNow,
         onViewRideClick = { },
-        onRouteClick = { },
+        onRouteClick = { _, _ -> },
         onStartRideClick = { },
         onCancelClick = { },
         onRetry = { },
