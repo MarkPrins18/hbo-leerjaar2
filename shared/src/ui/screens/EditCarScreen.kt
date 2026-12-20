@@ -26,6 +26,7 @@ import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.maplibre.compose.location.rememberSystemSettingsLauncher
 
 private val FuelTypes = EnergyType.entries.filter { it.isFuel }
 
@@ -42,7 +43,9 @@ fun EditCarScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
-    val takePhoto = platform.rememberTakePhoto(viewModel::onPhotoTaken)
+    var showCameraOff by rememberSaveable { mutableStateOf(false) }
+    val settingsLauncher = rememberSystemSettingsLauncher()
+    val takePhoto = platform.rememberTakePhoto(viewModel::onPhotoTaken, onPermissionDenied = { showCameraOff = true })
     val status = (uiState as? EditCarUiState.Success)?.status
     LaunchedEffect(status) {
         if (status == SubmitStatus.Success) {
@@ -64,6 +67,37 @@ fun EditCarScreen(
         onTabClick = onTabClick,
         modifier = modifier
     )
+
+    // Gracefully degrade (AIP dia 25): the form keeps working without photos; same dialog as S01b for location.
+    if (showCameraOff) {
+        AppDialog(onDismissRequest = { showCameraOff = false }) {
+            CameraOffContent(
+                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
+                onClose = { showCameraOff = false },
+                onOpenSettings = {
+                    showCameraOff = false
+                    settingsLauncher.openApplicationSettings()
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.CameraOffContent(canOpenSettings: Boolean, onClose: () -> Unit, onOpenSettings: () -> Unit) {
+    DialogTitle(stringResource(Res.string.form_camera_off_title))
+    Text(
+        text = stringResource(Res.string.form_camera_off_text),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        if (canOpenSettings) {
+            SecondaryButton(stringResource(Res.string.dialog_cancel), onClose, Modifier.weight(1f))
+            PrimaryButton(stringResource(Res.string.form_camera_settings), onOpenSettings, Modifier.weight(1f))
+        } else {
+            PrimaryButton(stringResource(Res.string.dialog_ok), onClose, Modifier.weight(1f))
+        }
+    }
 }
 
 @Composable
@@ -339,6 +373,17 @@ private fun EditCarScreenPreview() {
             EditCarPreviewSingle(previewSuccess(SampleCars.detailsForm.copy(brand = "", productionYear = "1800")), phone)
             EditCarPreviewSingle(EditCarUiState.Loading, phone)
             EditCarPreviewSingle(EditCarUiState.Error(Res.string.car_detail_error_not_found), phone)
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun EditCarScreenCameraOffPreview() {
+    CarSharingTheme {
+        Box {
+            EditCarPreviewSingle()
+            DialogPreviewFrame { CameraOffContent(canOpenSettings = true, onClose = { }, onOpenSettings = { }) }
         }
     }
 }

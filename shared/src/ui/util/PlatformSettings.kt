@@ -15,8 +15,9 @@ interface PlatformSettings {
 
     /**
      * Returns a launcher that opens the camera app; [onPhoto] gets the photo as a JPEG under 5 MB (the server limit).
-     * Call the launcher only from a user action such as onClick.
+     * Call the launcher only from a user action such as onClick: it asks for the camera permission first when needed
+     * and calls [onPermissionDenied] when the user refuses (or the system no longer asks).
      */
     @Composable
-    fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit): () -> Unit
+    fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit, onPermissionDenied: () -> Unit): () -> Unit
 }

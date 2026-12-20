@@ -123,7 +123,8 @@ Onderzocht op 2026-12-20. Alle pagina's zijn die dag opgehaald; citaten zijn let
 | Beslissing | Waarom | Bronnen |
 |---|---|---|
 | **Foto maken op Android met de camera-app van het toestel** (`rememberLauncherForActivityResult(TakePicture())` + `FileProvider`), niet met CameraX | Google: voor een simpele foto een intent, CameraX pas voor meer dan "basic capture" | 1, 2, 5, 6, 7, 8 |
-| **Géén `CAMERA`-permissie op Android** | Google raadt het expliciet af bij de camera-intent; met de permissie in het manifest maar niet toegekend krijg je zelfs een `SecurityException` | 3, 4 |
+| ~~Géén `CAMERA`-permissie op Android~~ (vervangen, zie hieronder) | Google raadt het expliciet af bij de camera-intent; met de permissie in het manifest maar niet toegekend krijg je zelfs een `SecurityException` | 3, 4 |
+| **`CAMERA` wél declareren en bij de tik vragen** (runtime-permission-workflow uit de slides, Les 13, AIP dia 25) | Besluit gebruiker: de permissie-workflow moet zichtbaar zijn (sensoreis). Strikt nodig is hij niet voor de camera-intent (Google, bron 3). Door de `SecurityException` (bron 3) opent de camera pas na toestemming; bij weigering een melding met [Instellingen], het formulier werkt door | 3, slides-p2.md Les 13 |
 | **Geen photo picker** voor maken | Photo picker en PHPicker kiezen alleen uit de bibliotheek | 9, 24 |
 | **iOS: `UIImagePickerController` met `sourceType = camera`**, niet AVFoundation | Apple: picker voor "taking pictures"; AVFoundation alleen voor "fully customized" | 23 |
 | **iOS: `NSCameraUsageDescription` in Info.plist** | Verplicht, anders crasht de app | 20, 25, 26 |

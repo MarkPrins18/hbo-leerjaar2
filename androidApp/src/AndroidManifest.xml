@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.CAMERA" />
 
     <application
         android:allowBackup="true"
@@ -21,7 +22,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- For the camera app to write the photo to (ActivityResultContracts.TakePicture); no CAMERA permission needed -->
+        <!-- For the camera app to write the photo to (ActivityResultContracts.TakePicture) -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="nl.carsharing.app.photos"

@@ -1,8 +1,10 @@
 package nl.carsharing.app
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Bitmap
@@ -21,6 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.exifinterface.media.ExifInterface
@@ -63,25 +66,38 @@ object AndroidPlatformSettings : PlatformSettings {
         }
     }
 
-    // The camera app of the device via ACTION_IMAGE_CAPTURE, without the CAMERA permission (Google "Minimize your
-    // permission requests"); a fixed file, so the Uri is the same when the app was killed while the camera was open
+    // The camera app of the device via ACTION_IMAGE_CAPTURE; a fixed file, so the Uri is the same when the app was
+    // killed while the camera was open. CAMERA is declared and asked at the tap (runtime-permission workflow, Les 13);
+    // once declared, ACTION_IMAGE_CAPTURE throws a SecurityException without it, so the camera opens only after a grant.
     @Composable
-    override fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit): () -> Unit {
+    override fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit, onPermissionDenied: () -> Unit): () -> Unit {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val currentOnPhoto by rememberUpdatedState(onPhoto)
+        val currentOnPermissionDenied by rememberUpdatedState(onPermissionDenied)
         val file = remember { File(context.cacheDir, "photos/camera.jpg").apply { parentFile?.mkdirs() } }
         val uri = remember { FileProvider.getUriForFile(context, PHOTO_AUTHORITY, file) }
-        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
             if (saved) scope.launch {
                 withContext(Dispatchers.Default) { file.toUploadJpeg() }?.let(currentOnPhoto)
             }
         }
-        return {
+        fun openCamera() {
             try {
-                launcher.launch(uri)
+                camera.launch(uri)
             } catch (e: ActivityNotFoundException) {
                 // No camera app on this device: nothing happens
+            }
+        }
+        // Also when the system no longer shows its dialog ("don't ask again"): then the answer is false right away
+        val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) openCamera() else currentOnPermissionDenied()
+        }
+        return {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                openCamera()
+            } else {
+                permission.launch(Manifest.permission.CAMERA)
             }
         }
     }

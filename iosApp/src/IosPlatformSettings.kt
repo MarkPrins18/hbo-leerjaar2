@@ -43,7 +43,8 @@ object IosPlatformSettings : PlatformSettings {
         }
     }
 
-    // TODO iOS: UIImagePickerController (sourceType camera) + jpegData(compressionQuality:), NSCameraUsageDescription
+    // TODO iOS: UIImagePickerController (sourceType camera) + jpegData(compressionQuality:), NSCameraUsageDescription;
+    //  AVCaptureDevice.authorizationStatus/requestAccess for the permission, onPermissionDenied when refused
     @Composable
-    override fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit): () -> Unit = { }
+    override fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit, onPermissionDenied: () -> Unit): () -> Unit = { }
 }
