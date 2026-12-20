@@ -32,6 +32,7 @@ private val FuelTypes = EnergyType.entries.filter { it.isFuel }
 @Composable
 fun EditCarScreen(
     carId: Int,
+    platform: PlatformSettings,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
     onSaved: () -> Unit = { },
@@ -41,6 +42,7 @@ fun EditCarScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
+    val takePhoto = platform.rememberTakePhoto(viewModel::onPhotoTaken)
     val status = (uiState as? EditCarUiState.Success)?.status
     LaunchedEffect(status) {
         if (status == SubmitStatus.Success) {
@@ -54,8 +56,7 @@ fun EditCarScreen(
         onFormChange = viewModel::onFormChange,
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
-        // TODO backend: pick a photo and upload it with POST /cars/{id}/photos
-        onAddPhoto = { },
+        onAddPhoto = takePhoto,
         onSetLocation = viewModel::onSetLocation,
         onSave = viewModel::onSave,
         onRetry = viewModel::refresh,
@@ -108,8 +109,9 @@ private fun EditCarForm(
             .padding(ScreenContentPadding)
     ) {
         val photoModifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
-        PhotoCarousel(uiState.photoCount, currentPhoto, onPhotoChange, photoModifier)
-        AddPhotoTile(onAddPhoto, photoModifier.fillMaxWidth())
+        PhotoCarousel(uiState.photoUrls, currentPhoto, onPhotoChange, photoModifier)
+        AddPhotoTile(onAddPhoto, uiState.photoStatus != SubmitStatus.Loading, photoModifier.fillMaxWidth())
+        SubmitFeedback(uiState.photoStatus, Modifier.align(Alignment.CenterHorizontally))
         LocationRow(uiState.location, onSetLocation)
         CarSection(uiState.form, uiState.errors, onFormChange)
         DriveSection(uiState.form, uiState.errors, onFormChange)
@@ -255,13 +257,13 @@ private fun OtherSection(form: CarDetailsForm, errors: CarDetailsErrors, onFormC
 }
 
 @Composable
-private fun AddPhotoTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AddPhotoTile(onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .block(LocalAppColors.current.fieldFill, BorderField)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(4.dp)
     ) {
         Text(
@@ -307,7 +309,7 @@ private fun LocationRow(
 private fun previewSuccess(form: CarDetailsForm = SampleCars.detailsForm) = EditCarUiState.Success(
     form = form,
     original = SampleCars.yarisCar,
-    photoCount = SampleCars.yaris.photoCount,
+    photoUrls = SampleCars.yaris.photoUrls,
     location = SampleCars.yarisLocation
 )
 

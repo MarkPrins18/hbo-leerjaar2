@@ -152,6 +152,8 @@
     <string name="form_error_range">Tussen %1$s en %2$s</string>
     <string name="form_error_negative">Mag niet negatief zijn</string>
     <string name="car_error_plate_exists">Dit kenteken is al geregistreerd</string>
+    <string name="car_photo_error_too_large">De foto is te groot (max. 5 MB)</string>
+    <string name="car_photo_error_type">Alleen JPEG-foto's zijn toegestaan</string>
     <string name="car_import_error_invalid">Controleer het kenteken (bijv. AB-123-C) en de capaciteit</string>
     <string name="car_import_error_rdw_rejected">Geen voertuig gevonden bij de RDW, of de gekozen aandrijving klopt niet</string>
     <string name="car_import_error_rdw_unavailable">De RDW is nu niet bereikbaar, probeer het later opnieuw</string>

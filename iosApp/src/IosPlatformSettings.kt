@@ -42,4 +42,8 @@ object IosPlatformSettings : PlatformSettings {
             }
         }
     }
+
+    // TODO iOS: UIImagePickerController (sourceType camera) + jpegData(compressionQuality:), NSCameraUsageDescription
+    @Composable
+    override fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit): () -> Unit = { }
 }

@@ -6,6 +6,7 @@ import kotlinx.datetime.LocalDateTime
 /** [duration] is calculated from the real instants (see [toRideHistoryItem]), not from the local times. */
 data class RideHistoryItem(
     val id: Int,
+    val carId: Int?,
     val carName: String,
     val licensePlate: String,
     val start: LocalDateTime,

@@ -202,6 +202,7 @@ private fun ReservationCard(
     val canCancel = reservation.canCancel(now)
 
     PhotoListRow(
+        carId = reservation.carId,
         onClick = null,
         modifier = modifier,
         footer = if (reservation.isOpen && (onRoute != null || canStart || canCancel)) {

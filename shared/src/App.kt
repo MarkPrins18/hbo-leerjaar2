@@ -61,13 +61,13 @@ private fun AppContent(platform: PlatformSettings) {
 
     platform.ProvideLanguage(language?.code) {
         CarSharingTheme(darkTheme = darkTheme) {
-            AppNavigation(settings)
+            AppNavigation(settings, platform)
         }
     }
 }
 
 @Composable
-private fun AppNavigation(settings: AppSettingsRepository) {
+private fun AppNavigation(settings: AppSettingsRepository, platform: PlatformSettings) {
     val session = koinInject<Session>()
     // Session is the only source of truth: after process death the token is gone, the saved stacks are not
     val token by session.token.collectAsStateWithLifecycle()
@@ -232,6 +232,7 @@ private fun AppNavigation(settings: AppSettingsRepository) {
         entry<Route.EditCar> { route ->
             EditCarScreen(
                 carId = route.carId,
+                platform = platform,
                 onBack = goBack,
                 onSaved = goBack,
                 onTabClick = onTabClick

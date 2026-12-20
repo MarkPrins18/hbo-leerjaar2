@@ -482,7 +482,7 @@ private fun LastSearchRow(
 private fun CarRow(car: CarListItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val separator = stringResource(Res.string.decimal_separator)
 
-    PhotoListRow(onClick = onClick, modifier = modifier) {
+    PhotoListRow(car.id, onClick = onClick, modifier = modifier) {
         Text(
             text = car.name,
             style = MaterialTheme.typography.bodyLarge,

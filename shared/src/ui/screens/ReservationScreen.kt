@@ -130,7 +130,7 @@ private fun LabeledDateTimeField(
 
 @Composable
 private fun CarHeader(car: ReservationCar, modifier: Modifier = Modifier) {
-    PhotoListRow(onClick = null, modifier = modifier) {
+    PhotoListRow(car.id, onClick = null, modifier = modifier) {
         Text(text = car.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
         Text(
             text = car.licensePlate,

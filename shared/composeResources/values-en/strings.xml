@@ -123,6 +123,8 @@
     <string name="form_error_range">Between %1$s and %2$s</string>
     <string name="form_error_negative">Cannot be negative</string>
     <string name="car_error_plate_exists">This licence plate is already registered</string>
+    <string name="car_photo_error_too_large">The photo is too large (max. 5 MB)</string>
+    <string name="car_photo_error_type">Only JPEG photos are allowed</string>
     <string name="car_import_error_invalid">Check the licence plate (e.g. AB-123-C) and the capacity</string>
     <string name="car_import_error_rdw_rejected">No vehicle found at the RDW, or the chosen drive does not match</string>
     <string name="car_import_error_rdw_unavailable">The RDW cannot be reached right now, please try again later</string>

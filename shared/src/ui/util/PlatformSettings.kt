@@ -12,4 +12,11 @@ interface PlatformSettings {
     /** Makes the status bar icons readable on the app theme when it differs from the device theme. */
     @Composable
     fun SystemBarsEffect(themeMode: ThemeMode, dark: Boolean)
+
+    /**
+     * Returns a launcher that opens the camera app; [onPhoto] gets the photo as a JPEG under 5 MB (the server limit).
+     * Call the launcher only from a user action such as onClick.
+     */
+    @Composable
+    fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit): () -> Unit
 }

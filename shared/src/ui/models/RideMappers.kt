@@ -24,6 +24,7 @@ fun Ride.toActiveRideDetails(
 
 /** The duration is calculated from the [Instant]s, so it is correct across daylight saving changes. */
 fun Ride.toRideHistoryItem(
+    carId: Int?,
     carName: String,
     licensePlate: String,
     zone: TimeZone = TimeZone.currentSystemDefault()
@@ -31,6 +32,7 @@ fun Ride.toRideHistoryItem(
     val end = endTime ?: startTime
     return RideHistoryItem(
         id = id,
+        carId = carId,
         carName = carName,
         licensePlate = licensePlate,
         start = startTime.toLocal(zone),

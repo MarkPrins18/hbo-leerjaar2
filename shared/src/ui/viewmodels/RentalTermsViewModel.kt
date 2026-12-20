@@ -92,6 +92,7 @@ private fun RentalTermsForm.toRequest() = RentalTermsRequest(
 sealed interface RentalTermsUiState {
     data object Loading : RentalTermsUiState
     data class Success(
+        val carId: Int,
         val carName: String,
         val licensePlate: String,
         val forRent: Boolean,
@@ -125,6 +126,7 @@ class RentalTermsViewModel(
                 val car = async { carRepository.getCar(carId) }
                 val terms = async { carRepository.rentalTerms(carId) }
                 RentalTermsUiState.Success(
+                    carId = carId,
                     carName = car.await().name,
                     licensePlate = car.await().licensePlate,
                     forRent = terms.await() != null,
