@@ -412,7 +412,7 @@ private fun ActiveRideScreenPreview() {
 @Preview(widthDp = 1152, heightDp = 824)
 @Composable
 private fun ActiveRideFinishDialogPreview() {
-    val statuses = listOf(SubmitStatus.Idle, SubmitStatus.Loading, SubmitStatus.Error(Res.string.active_ride_error_finish))
+    val statuses = listOf(SubmitStatus.Idle, SubmitStatus.Loading, SubmitStatus.Error(Res.string.active_ride_error_conflict))
 
     CarSharingTheme {
         PhonePreviewRow { phone ->

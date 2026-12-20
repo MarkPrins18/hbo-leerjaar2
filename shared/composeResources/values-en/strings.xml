@@ -160,7 +160,6 @@
     <string name="auth_hide_password">Hide password</string>
     <string name="auth_error_invalid_credentials">Incorrect email address or password</string>
     <string name="auth_error_email_taken">An account with this email address already exists</string>
-    <string name="auth_error_invalid_input">Invalid input, check your email address and password</string>
     <string name="error_invalid_input">Invalid input, check the fields</string>
     <string name="error_unauthorized">Your session has expired, please log in again</string>
     <string name="error_forbidden">You do not have access to this</string>
@@ -345,7 +344,6 @@
     <string name="my_reservations_error_start">You cannot start this ride now.</string>
     <string name="active_ride_none">You have no ride in progress</string>
     <string name="active_ride_error_conflict">This ride is already finished.</string>
-    <string name="active_ride_error_finish">Finishing the ride failed, please try again.</string>
     <string name="car_unknown">Unknown car</string>
     <string name="active_ride_error_reservation_missing">The reservation of this ride could not be found.</string>
 </resources>

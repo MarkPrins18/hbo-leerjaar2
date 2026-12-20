@@ -119,14 +119,7 @@ class ActiveRideViewModel(
                     parkingSpot.longitude
                 )
             }
-            val failed = Res.string.active_ride_error_finish
-            val status = submit(
-                400 to failed,
-                403 to failed,
-                404 to failed,
-                409 to Res.string.active_ride_error_conflict,
-                500 to failed
-            ) {
+            val status = submit(409 to Res.string.active_ride_error_conflict) {
                 val result = rideRepository.finish(state.rideId, request).toFinishedRideResult(state.ride.carName)
                 uiState.update { if (it is ActiveRideUiState.Success) it.copy(result = result) else it }
             }

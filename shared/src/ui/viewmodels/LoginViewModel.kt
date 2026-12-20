@@ -39,10 +39,7 @@ class LoginViewModel(
         uiState.update { it.copy(status = SubmitStatus.Loading) }
 
         viewModelScope.launch {
-            val status = submit(
-                400 to Res.string.auth_error_invalid_input,
-                401 to Res.string.auth_error_invalid_credentials
-            ) {
+            val status = submit(401 to Res.string.auth_error_invalid_credentials) {
                 session.save(authRepository.login(state.form.email.trim(), state.form.password))
             }
             uiState.update { it.copy(status = status) }

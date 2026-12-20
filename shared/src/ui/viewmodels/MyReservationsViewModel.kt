@@ -144,7 +144,7 @@ class MyReservationsViewModel(
     /** One action at a time. It outdates a running reload, so that is cancelled. */
     private fun runAction(
         reservationId: Int,
-        error: StringResource,
+        conflict: StringResource,
         onSuccess: SubmitStatus = SubmitStatus.Success,
         request: suspend () -> Unit
     ) {
@@ -154,7 +154,7 @@ class MyReservationsViewModel(
         uiState.value = state.copy(busyReservationId = reservationId, actionStatus = SubmitStatus.Loading)
 
         viewModelScope.launch {
-            val status = submit(403 to error, 409 to error, 422 to error, block = request)
+            val status = submit(409 to conflict, block = request)
             val result = if (status == SubmitStatus.Success) onSuccess else status
             uiState.update { if (it is MyReservationsUiState.Success) it.copy(busyReservationId = null, actionStatus = result) else it }
             // The server may differ from the list (409, 404, lost answer), like a failed finish in ActiveRideViewModel

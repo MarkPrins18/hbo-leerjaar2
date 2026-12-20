@@ -48,7 +48,6 @@ class RegisterViewModel(
             val email = state.form.email.trim()
             val password = state.form.password
             val status = submit(
-                400 to Res.string.auth_error_invalid_input,
                 401 to Res.string.auth_error_invalid_credentials,
                 409 to Res.string.auth_error_email_taken
             ) {

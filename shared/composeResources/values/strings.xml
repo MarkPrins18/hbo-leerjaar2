@@ -191,7 +191,6 @@
     <string name="auth_hide_password">Wachtwoord verbergen</string>
     <string name="auth_error_invalid_credentials">Onjuist e-mailadres of wachtwoord</string>
     <string name="auth_error_email_taken">Er bestaat al een account met dit e-mailadres</string>
-    <string name="auth_error_invalid_input">Ongeldige invoer, controleer je e-mailadres en wachtwoord</string>
     <string name="error_invalid_input">Ongeldige invoer, controleer de velden</string>
     <string name="error_unauthorized">Je sessie is verlopen, log opnieuw in</string>
     <string name="error_forbidden">Je hebt hier geen toegang toe</string>
@@ -387,7 +386,6 @@
     <string name="my_reservations_error_start">Je kunt deze rit nu niet starten.</string>
     <string name="active_ride_none">Je hebt geen lopende rit</string>
     <string name="active_ride_error_conflict">Deze rit is al afgerond.</string>
-    <string name="active_ride_error_finish">Rit afronden is mislukt, probeer het opnieuw.</string>
     <string name="car_unknown">Onbekende auto</string>
     <string name="active_ride_error_reservation_missing">De reservering van deze rit is niet gevonden.</string>
 </resources>
