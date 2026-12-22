@@ -197,6 +197,8 @@
     <string name="my_reservations_status_completed">Completed</string>
     <string name="my_reservations_total">total</string>
     <string name="my_reservations_route">Route</string>
+    <string name="route_error_no_location">This car has no known location yet.</string>
+    <string name="route_error_open">The route could not be opened.</string>
     <string name="my_reservations_from">From %1$s</string>
     <string name="my_reservations_until">Until %1$s</string>
     <string name="my_reservations_start_ride">Start ride</string>

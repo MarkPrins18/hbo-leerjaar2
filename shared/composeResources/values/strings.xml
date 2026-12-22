@@ -229,6 +229,8 @@
     <string name="my_reservations_status_completed">Afgerond</string>
     <string name="my_reservations_total">totaal</string>
     <string name="my_reservations_route">Route</string>
+    <string name="route_error_no_location">Er is nog geen locatie van deze auto bekend.</string>
+    <string name="route_error_open">De route kon niet worden geopend.</string>
     <string name="my_reservations_from">Van %1$s</string>
     <string name="my_reservations_until">Tot %1$s</string>
     <string name="my_reservations_start_ride">Start rit</string>

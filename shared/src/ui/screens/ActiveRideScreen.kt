@@ -35,7 +35,6 @@ private const val SPEED_SEGMENTS = 12
 fun ActiveRideScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
-    onRoute: (() -> Unit)? = null,
     onFinished: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { },
     viewModel: ActiveRideViewModel = koinViewModel()
@@ -44,9 +43,11 @@ fun ActiveRideScreen(
     // Only the visual state of S07a; the status of the request is in the ViewModel
     var confirming by rememberSaveable { mutableStateOf(false) }
 
+    OpenUrlEffect((uiState as? ActiveRideUiState.Success)?.routeUrl, viewModel::onRouteOpened, viewModel::onRouteFailed)
+
     ActiveRideContent(
         uiState = uiState,
-        onRoute = onRoute,
+        onRoute = viewModel::onRoute,
         onFinishClick = {
             viewModel.onFinishDialogOpened()
             confirming = true
@@ -86,7 +87,7 @@ fun ActiveRideScreen(
 @Composable
 fun ActiveRideContent(
     uiState: ActiveRideUiState,
-    onRoute: (() -> Unit)?,
+    onRoute: () -> Unit,
     onFinishClick: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
@@ -106,7 +107,7 @@ fun ActiveRideContent(
 @Composable
 private fun ActiveRideBody(
     uiState: ActiveRideUiState.Success,
-    onRoute: (() -> Unit)?,
+    onRoute: () -> Unit,
     onFinishClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -134,13 +135,13 @@ private fun ActiveRideBody(
         )
         SectionHeader(stringResource(Res.string.active_ride_finish), Modifier.padding(top = 8.dp))
         RideCard(uiState.ride)
-        if (onRoute != null) {
-            SecondaryButton(
-                text = stringResource(Res.string.my_reservations_route),
-                onClick = onRoute,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+        SecondaryButton(
+            text = stringResource(Res.string.my_reservations_route),
+            onClick = onRoute,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = uiState.routeStatus != SubmitStatus.Loading
+        )
+        SubmitFeedback(uiState.routeStatus, Modifier.align(Alignment.CenterHorizontally))
         PrimaryButton(
             text = stringResource(Res.string.active_ride_finish),
             onClick = onFinishClick,
@@ -376,6 +377,7 @@ private fun ActiveRidePreview(uiState: ActiveRideUiState, modifier: Modifier = M
 
 private val previewState = ActiveRideUiState.Success(
     rideId = 1,
+    carId = 1,
     ride = SampleRides.details,
     stats = SampleRides.stats,
     summary = SampleRides.summary

@@ -43,7 +43,6 @@ fun MyReservationsScreen(
     modifier: Modifier = Modifier,
     onViewRide: (Int) -> Unit = { },
     onRideStarted: () -> Unit = { },
-    onRoute: ((Int) -> Unit)? = null,
     onTabClick: (NavigationTab) -> Unit = { },
     viewModel: MyReservationsViewModel = koinViewModel()
 ) {
@@ -56,7 +55,9 @@ fun MyReservationsScreen(
         }
     }
 
-    val actionStatus = (uiState as? MyReservationsUiState.Success)?.actionStatus
+    val success = uiState as? MyReservationsUiState.Success
+    val actionStatus = success?.actionStatus
+    OpenUrlEffect(success?.routeUrl, viewModel::onRouteOpened, viewModel::onRouteFailed)
     LaunchedEffect(actionStatus) {
         if (actionStatus == SubmitStatus.Success) {
             onRideStarted()
@@ -68,7 +69,7 @@ fun MyReservationsScreen(
         uiState = uiState,
         now = now,
         onViewRide = onViewRide,
-        onRoute = onRoute,
+        onRoute = viewModel::onRoute,
         onStartRide = viewModel::onStartRide,
         onCancel = viewModel::onCancelReservation,
         onRetry = viewModel::refresh,
@@ -77,6 +78,7 @@ fun MyReservationsScreen(
     )
 
     (actionStatus as? SubmitStatus.Error)?.let { ActionErrorDialog(it.message, viewModel::onActionErrorShown) }
+    (success?.routeStatus as? SubmitStatus.Error)?.let { ActionErrorDialog(it.message, viewModel::onRouteErrorShown) }
 }
 
 @Composable
@@ -84,7 +86,7 @@ fun MyReservationsContent(
     uiState: MyReservationsUiState,
     now: Instant,
     onViewRide: (Int) -> Unit,
-    onRoute: ((Int) -> Unit)?,
+    onRoute: (Int) -> Unit,
     onStartRide: (Int) -> Unit,
     onCancel: (Int) -> Unit,
     onRetry: () -> Unit,
@@ -107,7 +109,7 @@ private fun MyReservationsList(
     uiState: MyReservationsUiState.Success,
     now: Instant,
     onViewRide: (Int) -> Unit,
-    onRoute: ((Int) -> Unit)?,
+    onRoute: (Int) -> Unit,
     onStartRide: (Int) -> Unit,
     onCancel: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -130,8 +132,8 @@ private fun MyReservationsList(
                 now = now,
                 riding = uiState.activeRide != null,
                 busy = uiState.busyReservationId == reservation.id,
-                actionsEnabled = uiState.busyReservationId == null,
-                onRoute = onRoute?.let { route -> { route(reservation.id) } },
+                actionsEnabled = uiState.busyReservationId == null && uiState.routeStatus != SubmitStatus.Loading,
+                onRoute = { onRoute(reservation.carId) },
                 onStartRide = { onStartRide(reservation.id) },
                 onCancel = { onCancel(reservation.id) }
             )
