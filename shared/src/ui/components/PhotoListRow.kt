@@ -74,7 +74,7 @@ fun PhotoListRow(
                 // AsyncImage, not SubcomposeAsyncImage as in the carousel: subcomposition is slow in lazy lists (Coil docs)
                 if (carId != null) {
                     // No disk cache: Coil's default CacheStrategy also stores the 404 "no photo yet", so a car's
-                    // first photo would never show (NetworkFetcher.kt). /photos/{id} never changes and keeps it.
+                    // first photo would never show (NetworkFetcher.kt). Photo URLs (toPhotoUrl) never change and keep it.
                     AsyncImage(
                         model = ImageRequest.Builder(LocalPlatformContext.current)
                             .data(coverUrl(carId))

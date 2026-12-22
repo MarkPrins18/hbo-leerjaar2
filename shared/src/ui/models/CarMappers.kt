@@ -62,8 +62,11 @@ fun Car.toCarDetail(photos: List<Photo> = emptyList()): CarDetail = CarDetail(
     photoUrls = photos.map { it.toPhotoUrl() }
 )
 
-/** `Photo.url` is a server path; Coil needs the absolute URL. */
-fun Photo.toPhotoUrl(): String = serverUrl(url)
+/**
+ * `Photo.url` is a server path; Coil needs the absolute URL. The server resets its database on start, so
+ * `/photos/{id}` gets reused; `v` keeps Coil's cache key unique per stored photo.
+ */
+fun Photo.toPhotoUrl(): String = serverUrl("$url?v=${uploadedAt.toEpochMilliseconds()}")
 
 // No return location means returning at the pickup location.
 fun RentalTerms.toRentalTermsDetail(): RentalTermsDetail = RentalTermsDetail(
