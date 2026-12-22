@@ -1,7 +1,7 @@
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
-import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.put
 import io.ktor.http.HttpStatusCode
 import contracts.responses.ErrorResponse
 import kotlin.test.Test
@@ -27,7 +27,7 @@ class StatusPagesRoutesTest {
     fun `verkeerde methode op een bestaande route geeft 405 als ErrorResponse`() = e2eTest { client ->
         val token = client.login(1)
 
-        val response = client.delete("/users/me") { bearerAuth(token) }
+        val response = client.put("/users/me") { bearerAuth(token) }
 
         assertEquals(HttpStatusCode.MethodNotAllowed, response.status)
         assertEquals(
