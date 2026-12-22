@@ -275,7 +275,7 @@ private fun RideCard(ride: ActiveRideDetails, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun FinishDialog(
+internal fun FinishDialog(
     distanceM: Int,
     summary: ActiveRideSummary,
     status: SubmitStatus,
@@ -345,7 +345,7 @@ private fun ColumnScope.FinishDialogContent(
 }
 
 @Composable
-private fun ResultDialog(result: FinishedRideResult, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ResultDialog(result: FinishedRideResult, onClose: () -> Unit, modifier: Modifier = Modifier) {
     AppDialog(onDismissRequest = onClose, modifier = modifier) {
         ResultDialogContent(result, onClose)
     }
