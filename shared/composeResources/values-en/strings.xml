@@ -106,6 +106,8 @@
     <string name="form_camera_off_title">No access to the camera</string>
     <string name="form_camera_off_text">Without access to the camera you cannot take a photo of your car. Allow the app to use the camera in your phone settings.</string>
     <string name="form_location_here">Car is here</string>
+    <string name="form_location_off_text">The app has no access to your location. Turn on location for the app in your phone settings to set where your car is.</string>
+    <string name="form_location_error_unavailable">Your location could not be found. Is location turned on on your phone?</string>
     <string name="form_brand">Make</string>
     <string name="form_model">Model</string>
     <string name="form_production_year">Year</string>
@@ -195,6 +197,8 @@
     <string name="my_reservations_status_completed">Completed</string>
     <string name="my_reservations_total">total</string>
     <string name="my_reservations_route">Route</string>
+    <string name="route_error_no_location">This car has no known location yet.</string>
+    <string name="route_error_open">The route could not be opened.</string>
     <string name="my_reservations_from">From %1$s</string>
     <string name="my_reservations_until">Until %1$s</string>
     <string name="my_reservations_start_ride">Start ride</string>
@@ -236,6 +240,7 @@
     <string name="active_ride_avg_acceleration">Avg. acceleration</string>
     <string name="active_ride_avg_deceleration">Avg. deceleration</string>
     <string name="active_ride_parking_spot">Parking spot</string>
+    <string name="active_ride_no_location">No GPS location yet. Wait until your location is known to finish the ride.</string>
     <string name="active_ride_finish_confirm">Confirm finishing ride</string>
     <string name="active_ride_finished">Ride finished</string>
     <string name="active_ride_ended_at">Ended</string>
@@ -295,6 +300,10 @@
     <string name="account_delete_warning">Your account will be deleted permanently. This cannot be undone.</string>
     <string name="account_delete_restriction">Not possible during a reservation or ride.</string>
     <string name="account_delete">Delete</string>
+    <string name="account_error_wrong_password">Incorrect password</string>
+    <string name="account_delete_error_in_use">You still have an active reservation or ride, as a renter or on one of your cars.</string>
+    <string name="account_email_changed">Your email address has been changed. From now on, log in with %1$s.</string>
+    <string name="account_password_changed">Your password has been changed.</string>
 
     <string name="report_intro">For the developers: bugs and ideas about the app</string>
     <string name="report_type">Type of problem</string>
@@ -304,8 +313,8 @@
     <string name="report_type_other">Other</string>
     <string name="report_summary">Short description</string>
     <string name="report_steps">What happened? (steps)</string>
-    <string name="report_device_info">App version and device are sent automatically.</string>
     <string name="report_send">Send</string>
+    <string name="report_sent">Thank you, your report has been sent.</string>
 
     <string name="theme_hint">Choose the theme of the app</string>
     <string name="theme_system">System</string>

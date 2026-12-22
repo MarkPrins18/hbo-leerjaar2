@@ -19,6 +19,7 @@ fun Application.seedIfNeeded() {
         "/data/seed/rental_terms.sql",
         "/data/seed/reservation.sql",
         "/data/seed/ride.sql",
+        "/data/seed/problem_report.sql",
     )
 
     if (!seedData) return

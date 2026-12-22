@@ -1,0 +1,151 @@
+package nl.carsharing.app.ui.screens
+
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlinx.datetime.LocalDateTime
+import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleReservations
+import nl.carsharing.app.ui.util.DateTimeFormat
+import nl.carsharing.app.ui.viewmodels.ReservationUiState
+import nl.carsharing.app.ui.viewmodels.SubmitStatus
+import org.jetbrains.compose.resources.getString
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class ReservationScreenTest {
+
+    private val start = SampleReservations.confirmation.start
+    private val end = SampleReservations.confirmation.end
+    private val empty = ReservationUiState.Success(SampleReservations.car)
+    private val filled = empty.copy(start = start, end = end)
+
+    private fun ComposeUiTest.setReservation(
+        uiState: ReservationUiState,
+        onStartChange: (LocalDateTime) -> Unit = { },
+        onConfirm: () -> Unit = { },
+        onRetry: () -> Unit = { },
+        onBack: () -> Unit = { }
+    ) {
+        setContent {
+            ReservationContent(
+                uiState = uiState,
+                onStartChange = onStartChange,
+                onEndChange = { },
+                onConfirm = onConfirm,
+                onRetry = onRetry,
+                onBack = onBack,
+                onTabClick = { }
+            )
+        }
+    }
+
+    @Test
+    fun `toont naam en kenteken van de auto`() = runComposeUiTest {
+        setReservation(empty)
+
+        onNodeWithText(SampleReservations.car.name).assertIsDisplayed()
+        onNodeWithText(SampleReservations.car.licensePlate).assertIsDisplayed()
+    }
+
+    @Test
+    fun `zonder periode staat de bevestigknop uit`() = runComposeUiTest {
+        setReservation(empty)
+
+        onNodeWithText(getString(Res.string.reservation_confirm)).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `geldige periode toont de tijden en zet de bevestigknop aan`() = runComposeUiTest {
+        setReservation(filled)
+
+        onNodeWithText(DateTimeFormat.format(start)).assertIsDisplayed()
+        onNodeWithText(DateTimeFormat.format(end)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.reservation_error_period)).assertDoesNotExist()
+        onNodeWithText(getString(Res.string.reservation_confirm)).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun `eindtijd voor de starttijd toont een fout en zet de bevestigknop uit`() = runComposeUiTest {
+        setReservation(empty.copy(start = end, end = start))
+
+        onNodeWithText(getString(Res.string.reservation_error_period)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.reservation_confirm)).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `bevestigen roept onConfirm aan`() = runComposeUiTest {
+        var confirmed = false
+        setReservation(filled, onConfirm = { confirmed = true })
+
+        onNodeWithText(getString(Res.string.reservation_confirm)).performScrollTo().performClick()
+
+        assertTrue(confirmed)
+    }
+
+    @Test
+    fun `starttijd kiezen roept onStartChange aan met de gekozen datum en tijd`() = runComposeUiTest {
+        var picked: LocalDateTime? = null
+        setReservation(empty.copy(start = start), onStartChange = { picked = it })
+
+        onAllNodesWithContentDescription(getString(Res.string.select_date_time))[0].performClick()
+        onNodeWithText(getString(Res.string.dialog_ok)).performClick()
+        onNodeWithText(getString(Res.string.dialog_ok)).performClick()
+
+        assertEquals(start, picked)
+    }
+
+    @Test
+    fun `bezig met reserveren toont een voortgangsindicator en zet de bevestigknop uit`() = runComposeUiTest {
+        setReservation(filled.copy(status = SubmitStatus.Loading))
+
+        onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.reservation_confirm)).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `overlappende reservering toont de melding`() = runComposeUiTest {
+        setReservation(filled.copy(status = SubmitStatus.Error(Res.string.reservation_error_overlap)))
+
+        onNodeWithText(getString(Res.string.reservation_error_overlap)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `laden toont een voortgangsindicator en geen bevestigknop`() = runComposeUiTest {
+        setReservation(ReservationUiState.Loading)
+
+        onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.reservation_confirm)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `fout toont de melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
+        var retried = false
+        setReservation(ReservationUiState.Error(Res.string.error_network), onRetry = { retried = true })
+
+        onNodeWithText(getString(Res.string.load_retry)).performClick()
+
+        onNodeWithText(getString(Res.string.error_network)).assertIsDisplayed()
+        assertTrue(retried)
+    }
+
+    @Test
+    fun `terugknop roept onBack aan`() = runComposeUiTest {
+        var backClicked = false
+        setReservation(ReservationUiState.Loading, onBack = { backClicked = true })
+
+        onNodeWithContentDescription(getString(Res.string.detail_back)).performClick()
+
+        assertTrue(backClicked)
+    }
+}

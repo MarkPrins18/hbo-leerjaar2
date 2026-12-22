@@ -33,7 +33,8 @@ sealed interface EditCarUiState {
         val location: LocationResponse? = null,
         val status: SubmitStatus = SubmitStatus.Idle,
         // Separate from status: a successful save closes the screen, a successful upload does not
-        val photoStatus: SubmitStatus = SubmitStatus.Idle
+        val photoStatus: SubmitStatus = SubmitStatus.Idle,
+        val locationStatus: SubmitStatus = SubmitStatus.Idle
     ) : EditCarUiState {
         val errors: CarDetailsErrors = form.errors(original)
         val canSave: Boolean
@@ -76,9 +77,27 @@ class EditCarViewModel(
         uiState.update { if (it is EditCarUiState.Success) it.copy(form = form, status = it.status.clearedError()) else it }
     }
 
-    // TODO GPS: read the device location in the screen (MapLibre Compose location API), send it with
-    //  carRepository.updateLocation(carId, latitude, longitude) through submit() and put the response in Success.location
-    fun onSetLocation() { }
+    /** The screen reads the device location (MapLibre stays out of the ViewModel, `uistate.md`). */
+    fun onSetLocation(latitude: Double, longitude: Double) {
+        val state = uiState.value
+        if (state !is EditCarUiState.Success || state.locationStatus == SubmitStatus.Loading) return
+        uiState.value = state.copy(locationStatus = SubmitStatus.Loading)
+
+        viewModelScope.launch {
+            var location: LocationResponse? = null
+            val status = submit { location = carRepository.updateLocation(carId, latitude, longitude) }
+            uiState.update {
+                if (it is EditCarUiState.Success) it.copy(location = location ?: it.location, locationStatus = status) else it
+            }
+        }
+    }
+
+    /** No GPS position arrived (location off on the device, or no fix in time). */
+    fun onLocationUnavailable() {
+        uiState.update {
+            if (it is EditCarUiState.Success) it.copy(locationStatus = SubmitStatus.Error(Res.string.form_location_error_unavailable)) else it
+        }
+    }
 
     fun onSave() {
         val state = uiState.value

@@ -118,7 +118,8 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 | `deleteCar(id)` | `DELETE /cars/{id}` | eigenaar | 409 = actieve reservering of lopende rit |
 | `importCar(CarDto)` | `POST /cars/import` | ja | `externalServiceTimeout()` (RDW). 400 = geen Nederlands kenteken of een veld buiten de grenzen (`CarDto.validate()`; app: `car_import_error_invalid`), 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
 | `updateCar(id, CarChangeDto)` | `PATCH /cars/{id}` | eigenaar | 409 = kenteken bestaat al |
-| `updateLocation(id, lat, lon)` | `PUT /cars/{id}/location` | eigenaar | |
+| `updateLocation(id, lat, lon)` | `PUT /cars/{id}/location` | eigenaar | 400 = coördinaten buiten bereik. De positie leest `EditCarScreen` met MapLibre `rememberLocationState` (zoals S01); geen fix binnen 15 s → `form_location_error_unavailable` |
+| `routeUrl(id)` | `GET /cars/{id}/maps` | ja | Platte tekst (Google Maps-link). 404 = geen locatie bekend (`route_error_no_location`). Openen via `OpenUrlEffect` (`LocalUriHandler`, common Compose); geen app die hem opent → `route_error_open` |
 | `photos(id)` | `GET /cars/{id}/photos` | nee | `List<Photo>`; `url` is een serverpad (`/photos/{id}`) |
 | `uploadPhoto(id, jpeg)` | `POST /cars/{id}/photos` | eigenaar | `submitFormWithBinaryData`, veld `photo`, `image/jpeg`; `uploadTimeout()`. 413 = groter dan 5 MB (`car_photo_error_too_large`), 415 = geen JPEG (`car_photo_error_type`). De JPEG komt van `PlatformSettings.rememberTakePhoto` |
 | `tco(id, annualKm)` | `GET /cars/{id}/tco` | eigenaar | `externalServiceTimeout()` (Gemini); zonder `annualKm` de serverdefault; 502 = Gemini faalt, 422 = verbruik/wegenbelasting nog onbekend (`cost_error_estimate_failed`) |
@@ -126,7 +127,18 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 
 "eigenaar" = ingelogd én eigenaar, anders 403.
 
-## 6. Don'ts
+## 6. Endpoints van het accountscherm (`AccountRepository`)
+| Functie | Endpoint | Auth | Bijzonder |
+|---|---|---|---|
+| `me()` | `GET /users/me` | ja | |
+| `changeEmail(newEmail, password)` | `PATCH /users/me/email` | ja | Geeft de `UserResponse` met het nieuwe adres. 403 = wachtwoord onjuist (`account_error_wrong_password`), 409 = adres bestaat al (`auth_error_email_taken`) |
+| `changePassword(current, new)` | `PATCH /users/me/password` | ja | 204; zelfde regels als registreren. 403 = huidig wachtwoord onjuist |
+| `deleteAccount(password)` | `DELETE /users/me` | ja | JSON-body met het wachtwoord. 403 = wachtwoord onjuist, 409 = actieve reservering of rit, als huurder of op een eigen auto (`account_delete_error_in_use`). Gelukt → het scherm logt uit |
+| `reportProblem(ProblemReportRequest)` | `POST /problem-reports` | ja | 201 |
+
+Een onjuist wachtwoord is bewust 403 en geen 401: bij een 401 op een request met het huidige token logt de client uit (sectie 1), zie `decisions.md` *Account verwijderen*.
+
+## 7. Don'ts
 1. Geen `HttpClient` buiten `coreModule`; geen `Session` of token in een repository.
 2. Geen `Result`/`ApiOperation`/`safeApiCall` en geen try/catch in de repository (behalve status → `null`).
 3. Geen statuscheck per request (`if (!status.isSuccess())`): dat doet `expectSuccess`.

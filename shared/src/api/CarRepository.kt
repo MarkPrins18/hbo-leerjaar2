@@ -119,6 +119,9 @@ class CarRepository(private val client: HttpClient) {
             setBody(LocationRequest(latitude, longitude))
         }.body<LocationResponse>().also { carChanges.emit(carId) }
 
+    /** Google Maps link with the car's last location as destination (logged in only; 404 without a location). */
+    suspend fun routeUrl(carId: Int): String = client.get("cars/$carId/maps").body()
+
     /** Without [annualKm] the server uses its default. */
     suspend fun tco(carId: Int, annualKm: Double? = null): TcoResponse = client.get("cars/$carId/tco") {
         externalServiceTimeout()

@@ -27,6 +27,7 @@ rectangle "Car Sharing-app" {
     usecase "Lopende rit bekijken" as viewRide
     usecase "Rit afronden" as finish
     usecase "Rittenhistorie bekijken" as history
+    usecase "Route naar de auto openen" as route
 }
 
 huurder -- reserve
@@ -37,11 +38,15 @@ huurder -- viewRide
 huurder -- finish
 huurder -- history
 
+route .> viewReservations : <<extend>>
+route .> viewRide : <<extend>>
+
 legend bottom
   Inloggen is een voorwaarde voor alle use cases.
   De reserverings- en ritcalls vereisen een Bearer-token (401 zonder token);
   de auto-calls van het reserveerscherm (GET /cars/{id}, GET /cars/{id}/rental-terms) zijn openbaar.
   Bevestiging (S03a) en ritdetails (S09a) zijn onderdeel van "Auto reserveren" en "Rittenhistorie bekijken".
+  Route openen (GET /cars/{id}/maps, token) opent de kaarten-app vanuit S06 of S07 (OpenRoute.puml).
   Beschrijvingen en request-flow: .claude/usecases.md
 endlegend
 @enduml

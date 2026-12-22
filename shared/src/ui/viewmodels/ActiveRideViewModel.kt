@@ -5,6 +5,10 @@ import androidx.lifecycle.viewModelScope
 import contracts.requests.RideFinishRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
@@ -24,11 +28,15 @@ sealed interface ActiveRideUiState {
 
     data class Success(
         val rideId: Int,
+        val carId: Int,
         val ride: ActiveRideDetails,
         val stats: ActiveRideStats,
         val summary: ActiveRideSummary,
         val finishStatus: SubmitStatus = SubmitStatus.Idle,
-        val result: FinishedRideResult? = null
+        val result: FinishedRideResult? = null,
+        val routeStatus: SubmitStatus = SubmitStatus.Idle,
+        // Set when the route link arrived; cleared after the screen opened it
+        val routeUrl: String? = null
     ) : ActiveRideUiState
 
     // The server answered 204: there is no ride in progress
@@ -62,6 +70,22 @@ class ActiveRideViewModel(
                 uiState.update { if (it is ActiveRideUiState.Success) it.copy(stats = stats) else it }
             }
         }
+        viewModelScope.launch {
+            tracker.summary.collect { summary ->
+                uiState.update { if (it is ActiveRideUiState.Success) it.copy(summary = summary) else it }
+            }
+        }
+        viewModelScope.launch {
+            while (true) {
+                tracker.tick(Clock.System.now())
+                delay(1.seconds)
+            }
+        }
+    }
+
+    /** A GPS fix from the screen; [speedMps] and [accuracyM] are null when the device does not report them. */
+    fun onLocation(latitude: Double, longitude: Double, accuracyM: Double?, speedMps: Double?, measuredAt: Instant) {
+        tracker.onLocation(latitude, longitude, accuracyM, speedMps, measuredAt)
     }
 
     fun refresh() {
@@ -74,12 +98,38 @@ class ActiveRideViewModel(
         val reservation = reservationRepository.mine().firstOrNull { it.id == ride.reservationId }
             ?: return ActiveRideUiState.Error(Res.string.active_ride_error_reservation_missing)
         val car = carRepository.getCar(reservation.carId)
+        tracker.start(ride.id, ride.startTime)
+        tracker.tick(Clock.System.now())
         return ActiveRideUiState.Success(
             rideId = ride.id,
+            carId = reservation.carId,
             ride = ride.toActiveRideDetails(reservation, car),
             stats = tracker.stats.value,
-            summary = tracker.summary
+            summary = tracker.summary.value
         )
+    }
+
+    /** Fetches the route link to the car; the screen opens it (OpenUrlEffect) and then calls [onRouteOpened]. */
+    fun onRoute() {
+        val state = uiState.value
+        if (state !is ActiveRideUiState.Success || state.routeStatus == SubmitStatus.Loading) return
+        uiState.value = state.copy(routeStatus = SubmitStatus.Loading)
+
+        viewModelScope.launch {
+            var url: String? = null
+            val status = submit(404 to Res.string.route_error_no_location) { url = carRepository.routeUrl(state.carId) }
+            uiState.update {
+                if (it is ActiveRideUiState.Success) it.copy(routeUrl = url, routeStatus = if (status is SubmitStatus.Error) status else SubmitStatus.Idle) else it
+            }
+        }
+    }
+
+    fun onRouteOpened() {
+        uiState.update { if (it is ActiveRideUiState.Success) it.copy(routeUrl = null) else it }
+    }
+
+    fun onRouteFailed() {
+        uiState.update { if (it is ActiveRideUiState.Success) it.copy(routeUrl = null, routeStatus = SubmitStatus.Error(Res.string.route_error_open)) else it }
     }
 
     fun onFinishDialogOpened() {
@@ -95,13 +145,17 @@ class ActiveRideViewModel(
     fun onConfirmFinish() {
         val state = uiState.value
         if (state !is ActiveRideUiState.Success || state.finishStatus == SubmitStatus.Loading || state.result != null) return
+        // Without a GPS fix the car would be parked at 0,0
+        val summary = tracker.summary.value
+        val latitude = summary.latitude ?: return
+        val longitude = summary.longitude ?: return
         loader.cancel()
         uiState.value = state.copy(finishStatus = SubmitStatus.Loading)
 
         viewModelScope.launch {
-            val request = with(tracker.summary) {
-                RideFinishRequest(tracker.stats.value.distanceM.toDouble(), avgAcceleration, avgDeceleration, latitude, longitude)
-            }
+            val request = RideFinishRequest(
+                tracker.stats.value.distanceM.toDouble(), summary.avgAcceleration, summary.avgDeceleration, latitude, longitude
+            )
             val failed = Res.string.active_ride_error_finish
             val status = submit(
                 400 to failed,
