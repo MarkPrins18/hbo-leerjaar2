@@ -276,6 +276,7 @@
     <string name="active_ride_acceleration_value">%1$s m/s²</string>
     <string name="active_ride_parking_spot">Parkeerplek</string>
     <string name="active_ride_coordinates">%1$s, %2$s</string>
+    <string name="active_ride_no_location">Nog geen GPS-locatie. Wacht tot je locatie bekend is om de rit af te ronden.</string>
     <string name="active_ride_finish_confirm">Rit afronden bevestigen</string>
     <string name="active_ride_finished">Rit afgerond</string>
     <string name="active_ride_ended_at">Beëindigd</string>

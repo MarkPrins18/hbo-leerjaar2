@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.sample.SampleRides
+import nl.carsharing.app.ui.models.ActiveRideSummary
 import nl.carsharing.app.ui.util.formatDecimal
 import nl.carsharing.app.ui.viewmodels.ActiveRideUiState
 import nl.carsharing.app.ui.viewmodels.SubmitStatus
@@ -48,9 +49,14 @@ class ActiveRideScreenTest {
         }
     }
 
-    private fun ComposeUiTest.setFinishDialog(status: SubmitStatus, onConfirm: () -> Unit = { }, onCancel: () -> Unit = { }) {
+    private fun ComposeUiTest.setFinishDialog(
+        status: SubmitStatus,
+        summary: ActiveRideSummary = SampleRides.summary,
+        onConfirm: () -> Unit = { },
+        onCancel: () -> Unit = { }
+    ) {
         setContent {
-            FinishDialog(SampleRides.stats.distanceM, SampleRides.summary, status, onConfirm, onCancel)
+            FinishDialog(SampleRides.stats.distanceM, summary, status, onConfirm, onCancel)
         }
     }
 
@@ -174,6 +180,14 @@ class ActiveRideScreenTest {
 
         onNodeWithText(getString(Res.string.active_ride_error_finish)).performScrollTo().assertIsDisplayed()
         onNodeWithText(getString(Res.string.active_ride_finish_confirm)).assertIsEnabled()
+    }
+
+    @Test
+    fun `zonder GPS-locatie staat afronden uit met uitleg`() = runComposeUiTest {
+        setFinishDialog(SubmitStatus.Idle, summary = SampleRides.summary.copy(latitude = null, longitude = null))
+
+        onNodeWithText(getString(Res.string.active_ride_no_location)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.active_ride_finish_confirm)).assertIsNotEnabled()
     }
 
     @Test

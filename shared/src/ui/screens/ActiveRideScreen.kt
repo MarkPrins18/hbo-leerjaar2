@@ -318,14 +318,21 @@ private fun ColumnScope.FinishDialogContent(
         label = stringResource(Res.string.active_ride_avg_deceleration),
         value = stringResource(Res.string.active_ride_acceleration_value, formatDecimal(summary.avgDeceleration, 1, decimal))
     )
-    DetailRow(
-        label = stringResource(Res.string.active_ride_parking_spot),
-        value = stringResource(
-            Res.string.active_ride_coordinates,
-            formatDecimal(summary.latitude, 4, "."),
-            formatDecimal(summary.longitude, 4, ".")
+    val latitude = summary.latitude
+    val longitude = summary.longitude
+    val hasLocation = latitude != null && longitude != null
+    if (latitude != null && longitude != null) {
+        DetailRow(
+            label = stringResource(Res.string.active_ride_parking_spot),
+            value = stringResource(Res.string.active_ride_coordinates, formatDecimal(latitude, 4, "."), formatDecimal(longitude, 4, "."))
         )
-    )
+    } else {
+        Text(
+            text = stringResource(Res.string.active_ride_no_location),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
     SubmitFeedback(status)
     val idle = status != SubmitStatus.Loading
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -338,7 +345,7 @@ private fun ColumnScope.FinishDialogContent(
         PrimaryButton(
             text = stringResource(Res.string.active_ride_finish_confirm),
             onClick = onConfirm,
-            enabled = idle,
+            enabled = idle && hasLocation,
             modifier = Modifier.weight(1f)
         )
     }

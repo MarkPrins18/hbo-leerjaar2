@@ -134,5 +134,5 @@ class RideTracker {
     private fun emptyStats() =
         ActiveRideStats(speedKmh = 0, drivingTime = Duration.ZERO, totalTime = Duration.ZERO, distanceM = 0, avgSpeedKmh = 0)
 
-    private fun emptySummary() = ActiveRideSummary(avgAcceleration = 0.0, avgDeceleration = 0.0, latitude = 0.0, longitude = 0.0)
+    private fun emptySummary() = ActiveRideSummary(avgAcceleration = 0.0, avgDeceleration = 0.0, latitude = null, longitude = null)
 }

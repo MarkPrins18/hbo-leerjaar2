@@ -240,6 +240,7 @@
     <string name="active_ride_avg_acceleration">Avg. acceleration</string>
     <string name="active_ride_avg_deceleration">Avg. deceleration</string>
     <string name="active_ride_parking_spot">Parking spot</string>
+    <string name="active_ride_no_location">No GPS location yet. Wait until your location is known to finish the ride.</string>
     <string name="active_ride_finish_confirm">Confirm finishing ride</string>
     <string name="active_ride_finished">Ride finished</string>
     <string name="active_ride_ended_at">Ended</string>

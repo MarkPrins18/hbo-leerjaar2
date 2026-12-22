@@ -145,13 +145,17 @@ class ActiveRideViewModel(
     fun onConfirmFinish() {
         val state = uiState.value
         if (state !is ActiveRideUiState.Success || state.finishStatus == SubmitStatus.Loading || state.result != null) return
+        // Without a GPS fix the car would be parked at 0,0
+        val summary = tracker.summary.value
+        val latitude = summary.latitude ?: return
+        val longitude = summary.longitude ?: return
         loader.cancel()
         uiState.value = state.copy(finishStatus = SubmitStatus.Loading)
 
         viewModelScope.launch {
-            val request = with(tracker.summary.value) {
-                RideFinishRequest(tracker.stats.value.distanceM.toDouble(), avgAcceleration, avgDeceleration, latitude, longitude)
-            }
+            val request = RideFinishRequest(
+                tracker.stats.value.distanceM.toDouble(), summary.avgAcceleration, summary.avgDeceleration, latitude, longitude
+            )
             val failed = Res.string.active_ride_error_finish
             val status = submit(
                 400 to failed,
