@@ -436,8 +436,7 @@ S07 is alleen bereikbaar via S06 ("Start rit" of "Bekijken" bij de lopende rit);
 
 - **Route openen:** de Route-knop is verborgen.
 - **Bonuspunten bij een verse rit:** `RideTracker` levert nulwaarden (afstand 0), dus een zojuist gereden rit krijgt 0 bonuspunten. Voor bonuspunten: de seed-rit van gebruiker 3, of de backend-demo met echte waarden via HTTP-requests. Ook de meter en statistieken in S07 en de waarden in S07a staan op 0.
-- **Foto's:** placeholders.
-- **UI-tests:** ontbreken (de eis is minimaal 3 UI-tests voor deel 2), dus niet te laten zien.
+- **Foto maken op iOS:** niet geïmplementeerd; foto's maken kan alleen op Android (bekijken werkt op beide), zie `decisions.md`.
 
 ---
 
@@ -445,8 +444,8 @@ S07 is alleen bereikbaar via S06 ("Start rit" of "Bekijken" bij de lopende rit);
 
 - **Route-knop (**Route openen**):** verborgen, zie hierboven.
 - **Sensorwaarden nul:** `RideTracker` levert overal 0 (snelheid, tijden, afstand, acceleratie, vertraging, coördinaten). Het afrondverzoek stuurt nulwaarden en de bonuspunten zijn in een demo 0. Het wireframe toont voorbeeldwaarden (bv. 42,3 km en +12).
-- **Foto's:** `PhotoListRow` toont een placeholder; de app roept `GET /cars/{id}/photos` niet aan.
-- **UI-tests ontbreken** (geen `androidTest`); alleen unit- en ViewModel-tests in `shared/test`.
+- **Foto's:** maken met de camera alleen op Android, uploaden en tonen (Coil) werkt; op iOS alleen bekijken.
+- **UI-tests:** Compose UI-tests staan in `shared/test@jvm/ui/screens` (worden nog aangevuld), naast unit- en ViewModel-tests in `shared/test`.
 - **Ongetest:** de dialoog S09a, de navigatie na S03a en de terugkeer van S07b naar S06 (alleen handmatig te controleren).
 - **Navigatie naar S07:** "Bekijken" en "Start rit" leiden beide naar S07 zonder rit-id; S07 haalt de lopende rit zelf op via `/rides/active`.
 

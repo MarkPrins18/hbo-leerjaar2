@@ -30,3 +30,11 @@ Bewuste keuzes. Alleen wijzigen op basis van instructies.
 ## API-contract in een aparte `contracts`-module
 **Keuze:** Vijf modules: `contracts` (KMP-lib, alleen `@Serializable` contractklassen), `server`, `shared` (KMP-lib met de Compose-UI, Android + iOS, zoals in de demo's van de docent), `androidApp` en `iosApp` (alleen de startpunten). Tot 2026-11-19 heette de contractmodule `shared` en de UI-module `composeApp`; de packages zijn op 2026-11-19 samen met de module hernoemd van `shared.*` naar `contracts.*`. Het contract staat in `contracts.models`, `contracts.requests` en `contracts.responses`; `models.User` (met `passwordHash`), `User.toResponse()` en `ACTIVE_RESERVATION_STATUSES` blijven op de server.
 **Waarom:** Server en app delen één contract, dus een contractbreuk zie je bij het bouwen en niet pas in de app. De UI staat in een KMP-lib zodat er later een platform bij kan zonder de UI te verhuizen, en `contracts` blijft vrij van Compose, zodat de server geen Compose-libraries meekrijgt. Het `contracts.`-voorvoegsel laat aan de import zien waar een klasse vandaan komt. Server-only gegevens zoals de wachtwoordhash mogen nooit in de app belanden.
+
+## Testroute `POST /cars/{id}/cost-data` blijft voorlopig staan
+**Keuze:** De testroute `POST /cars/{id}/cost-data` in `CarRouting.kt` (gemarkeerd met `//remove`) en de beschrijving in `openapi/documentation.yaml` blijven staan. De `//remove`-notitie blijft ook staan. Besloten op 2026-12-22.
+**Waarom:** Geaccepteerde uitzondering: de route start een betaalde Gemini-aanroep zonder rate limit, maar is nodig zolang de totale kostenberekening er nog niet is.
+
+## Geen camerafoto op iOS
+**Keuze:** Een autofoto maken kan alleen op Android. In `iosApp` (`IosPlatformSettings.kt`) doet `rememberTakePhoto` niets (`{ }`). Foto's bekijken werkt op iOS wel. Besloten op 2026-12-22.
+**Waarom:** Geaccepteerde uitzondering: `iosApp` bouwt alleen op macOS en de camera is alleen op Android uitgewerkt.
