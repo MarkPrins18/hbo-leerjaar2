@@ -1,0 +1,44 @@
+@startuml ReportProblem
+title Sequentiediagram S08b: probleem melden (POST /problem-reports)
+
+actor Gebruiker as g
+participant "Android-app" as app
+participant "problemReportRoutes" as rt
+participant "ProblemReportService" as svc
+participant "ProblemReportRepository" as repo
+database "H2-database" as db
+
+g -> app : meld probleem(type, samenvatting, stappen)
+app -> app : samenvatting ingevuld?\ntoProblemReportRequest(): trim, lege stappen → null
+app -> rt : POST /problem-reports {type, summary, steps}\nAuthorization: Bearer <token>
+note right of rt
+  requireAuthentication { }: zonder geldig token
+  stopt de request hier met 401 (preconditie: #2)
+end note
+rt -> rt : call.authenticatedUserId()
+rt -> rt : call.receive<ProblemReportRequest>()
+
+group fout [onbekend type (niet BUG, CRASH, SUGGESTION of OTHER) of ongeldige JSON]
+    rt --> app : 400 Bad Request (StatusPages)
+    app --> g : foutmelding in de dialoog
+end
+
+rt -> svc : createProblemReport(userId, request)
+svc -> svc : request.validate() (CarValidation.kt):\nsummary niet leeg en max. 200 tekens,\nsteps max. 2000 tekens?
+
+group fout [lege samenvatting, samenvatting of stappen te lang]
+    svc --> rt : throw ValidationException
+    rt --> app : 400 Bad Request (StatusPages)
+    app --> g : foutmelding in de dialoog
+end
+
+svc -> svc : summary.trim(), steps.trim() (leeg → null)
+svc -> repo : createProblemReport(userId, type, summary, steps)
+repo -> db : INSERT INTO problem_report\n(user_id, type, summary, steps, nu)
+db --> repo : id
+repo --> svc : ProblemReport
+svc --> rt : ProblemReport
+rt --> app : 201 Created + ProblemReport
+app --> g : melding verstuurd
+
+@enduml
