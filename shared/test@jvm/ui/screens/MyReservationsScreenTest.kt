@@ -16,6 +16,7 @@ import kotlinx.datetime.toInstant
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.sample.SampleReservations
 import nl.carsharing.app.ui.viewmodels.MyReservationsUiState
+import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,7 +34,7 @@ class MyReservationsScreenTest {
     private fun ComposeUiTest.setMyReservations(
         uiState: MyReservationsUiState,
         onViewRide: (Int) -> Unit = { },
-        onRoute: ((Int) -> Unit)? = null,
+        onRoute: (Int) -> Unit = { },
         onStartRide: (Int) -> Unit = { },
         onCancel: (Int) -> Unit = { },
         onRetry: () -> Unit = { }
@@ -101,20 +102,21 @@ class MyReservationsScreenTest {
     }
 
     @Test
-    fun `route roept onRoute aan met het id van de reservering`() = runComposeUiTest {
-        var routedId: Int? = null
-        setMyReservations(withoutRide, onRoute = { routedId = it })
+    fun `route roept onRoute aan met het id van de auto`() = runComposeUiTest {
+        var routedCarId: Int? = null
+        setMyReservations(withoutRide, onRoute = { routedCarId = it })
 
         onAllNodesWithText(getString(Res.string.my_reservations_route))[1].performScrollTo().performClick()
 
-        assertEquals(upcoming.id, routedId)
+        assertEquals(upcoming.carId, routedCarId)
     }
 
     @Test
-    fun `zonder onRoute is er geen routeknop`() = runComposeUiTest {
-        setMyReservations(withoutRide)
+    fun `tijdens het ophalen van de route staan de knoppen uit`() = runComposeUiTest {
+        setMyReservations(withoutRide.copy(routeStatus = SubmitStatus.Loading))
 
-        onNodeWithText(getString(Res.string.my_reservations_route)).assertDoesNotExist()
+        onAllNodesWithText(getString(Res.string.my_reservations_route))[1].performScrollTo().assertIsNotEnabled()
+        onNodeWithText(getString(Res.string.my_reservations_cancel)).performScrollTo().assertIsNotEnabled()
     }
 
     @Test
