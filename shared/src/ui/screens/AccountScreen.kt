@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.data.*
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleAccount
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
@@ -29,15 +30,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Theme, Language }
 
-// TODO: move to sample/SampleAccount.kt (components.md)
-private val sampleAccountState = AccountUiState.Success(
-    account = AccountSummary(
-        email = "jan@voorbeeld.nl",
-        bonusPoints = 128,
-        completedRides = 12,
-        carCount = 2
-    )
-)
+private val sampleAccountState = AccountUiState.Success(SampleAccount.summary)
 
 @Composable
 fun AccountScreen(
@@ -342,7 +335,7 @@ private fun MenuRow(
 }
 
 @Composable
-private fun AccountOptionsDialog(
+internal fun AccountOptionsDialog(
     email: String,
     onChangeEmailClick: () -> Unit,
     onChangePasswordClick: () -> Unit,
@@ -367,7 +360,7 @@ private fun AccountOptionsDialog(
 }
 
 @Composable
-private fun ChangeEmailDialog(
+internal fun ChangeEmailDialog(
     currentEmail: String,
     form: ChangeEmailForm,
     onNewEmailChange: (String) -> Unit,
@@ -429,7 +422,7 @@ private fun ChangeEmailDialog(
 }
 
 @Composable
-private fun ChangePasswordDialog(
+internal fun ChangePasswordDialog(
     form: ChangePasswordForm,
     onCurrentPasswordChange: (String) -> Unit,
     onNewPasswordChange: (String) -> Unit,
@@ -474,7 +467,7 @@ private fun ChangePasswordDialog(
 }
 
 @Composable
-private fun DeleteAccountDialog(
+internal fun DeleteAccountDialog(
     form: DeleteAccountForm,
     onPasswordChange: (String) -> Unit,
     onTogglePasswordVisible: () -> Unit,
@@ -507,7 +500,7 @@ private fun DeleteAccountDialog(
 }
 
 @Composable
-private fun ReportProblemDialog(
+internal fun ReportProblemDialog(
     form: ProblemReportForm,
     onTypeChange: (ProblemType) -> Unit,
     onSummaryChange: (String) -> Unit,
@@ -571,7 +564,7 @@ private fun DoneDialog(title: String, message: String, onDismiss: () -> Unit, mo
 }
 
 @Composable
-private fun <T : Enum<T>> ChoiceDialog(
+internal fun <T : Enum<T>> ChoiceDialog(
     title: String,
     hint: String,
     options: List<T>,
@@ -705,7 +698,7 @@ private fun AccountScreenDarkPreview() {
 @Composable
 private fun AccountOptionsDialogPreview() {
     CarSharingTheme {
-        AccountOptionsDialog("jan@voorbeeld.nl", { }, { }, { }, { })
+        AccountOptionsDialog(SampleAccount.summary.email, { }, { }, { }, { })
     }
 }
 
@@ -713,7 +706,7 @@ private fun AccountOptionsDialogPreview() {
 @Composable
 private fun ChangeEmailDialogPreview() {
     CarSharingTheme {
-        ChangeEmailDialog("jan@voorbeeld.nl", ChangeEmailForm(newEmail = "jan@"), { }, { }, { }, { }, { })
+        ChangeEmailDialog(SampleAccount.summary.email, ChangeEmailForm(newEmail = "jan@"), { }, { }, { }, { }, { })
     }
 }
 
@@ -738,7 +731,7 @@ private fun DeleteAccountDialogPreview() {
 private fun ChangeEmailDialogErrorPreview() {
     CarSharingTheme {
         ChangeEmailDialog(
-            "jan@voorbeeld.nl",
+            SampleAccount.summary.email,
             ChangeEmailForm(newEmail = "piet@voorbeeld.nl", password = "geheim", status = SubmitStatus.Error(Res.string.auth_error_email_taken)),
             { }, { }, { }, { }, { }
         )
