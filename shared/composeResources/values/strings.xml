@@ -126,6 +126,8 @@
     <string name="form_camera_off_title">Geen toegang tot de camera</string>
     <string name="form_camera_off_text">Zonder toegang tot de camera kun je geen foto van je auto maken. Geef de app toestemming voor de camera in de instellingen van je telefoon.</string>
     <string name="form_location_here">Auto staat hier</string>
+    <string name="form_location_off_text">De app heeft geen toegang tot je locatie. Zet locatie aan bij de app in de instellingen van je telefoon om de plek van je auto in te stellen.</string>
+    <string name="form_location_error_unavailable">Je locatie is niet gevonden. Staat locatie aan op je telefoon?</string>
     <string name="form_coordinates">%1$s, %2$s</string>
     <string name="form_brand">Merk</string>
     <string name="form_brand_placeholder">Toyota</string>
