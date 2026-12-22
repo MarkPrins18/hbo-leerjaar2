@@ -24,6 +24,9 @@ import nl.carsharing.app.ui.viewmodels.ActiveRideViewModel
 import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.maplibre.compose.location.LocationPermission
+import org.maplibre.compose.location.rememberLocationState
+import org.maplibre.spatialk.units.extensions.inMeters
 
 private val DialogLabelWidth = 96.dp
 
@@ -43,6 +46,25 @@ fun ActiveRideScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Only the visual state of S07a; the status of the request is in the ViewModel
     var confirming by rememberSaveable { mutableStateOf(false) }
+
+    // GPS as on Home: MapLibre collects only with permission and while the screen is started
+    val locationState = rememberLocationState()
+    var permissionAsked by rememberSaveable { mutableStateOf(false) }
+    val riding = uiState.let { it is ActiveRideUiState.Success && it.result == null }
+    // Distance and driving behaviour need the GPS, so the ride asks once per visit; never when the system no longer asks
+    LaunchedEffect(riding, locationState.permission) {
+        val permission = locationState.permission
+        val blocked = permission is LocationPermission.NotGranted && permission.canRequest == false
+        if (riding && !permissionAsked && permission !is LocationPermission.Granted && !blocked) {
+            permissionAsked = true
+            locationState.requestPermission()
+        }
+    }
+    LaunchedEffect(locationState.lastLocation) {
+        locationState.lastLocation?.let {
+            viewModel.onLocation(it.position.latitude, it.position.longitude, it.horizontalAccuracy?.inMeters, it.distancePerSecond?.inMeters, it.measuredAt)
+        }
+    }
 
     ActiveRideContent(
         uiState = uiState,
