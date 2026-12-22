@@ -312,7 +312,6 @@
     <string name="report_type_other">Other</string>
     <string name="report_summary">Short description</string>
     <string name="report_steps">What happened? (steps)</string>
-    <string name="report_device_info">App version and device are sent automatically.</string>
     <string name="report_send">Send</string>
     <string name="report_sent">Thank you, your report has been sent.</string>
 

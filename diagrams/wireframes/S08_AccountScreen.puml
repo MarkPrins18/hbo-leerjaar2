@@ -81,7 +81,6 @@ $phone_top("Account", %false())
       <size:40><U+200B></size>
       $hs(320)
     }
-    $note("app-versie en toestel worden automatisch meegestuurd")
     .
     { [     Annuleren    ] | [     Versturen      ] }
   $dialog_end()

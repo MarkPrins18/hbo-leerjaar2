@@ -541,11 +541,6 @@ internal fun ReportProblemDialog(
         CompactTextField(value = form.summary, onValueChange = onSummaryChange, modifier = Modifier.fillMaxWidth())
         Text(stringResource(Res.string.report_steps), style = MaterialTheme.typography.bodyMedium)
         CompactTextField(value = form.steps, onValueChange = onStepsChange, minLines = 3, modifier = Modifier.fillMaxWidth())
-        Text(
-            text = stringResource(Res.string.report_device_info),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
         SubmitFeedback(form.status)
     }
 }
