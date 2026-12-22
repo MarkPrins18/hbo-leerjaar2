@@ -48,7 +48,7 @@ Bij laden toont het scherm Loading en bij een fout Error met "Opnieuw proberen".
 | **Rit afronden** | S07, S07a, S07b | Huurder | Ja | US-Rit afronden | `FinishRide.puml` |
 | **Rittenhistorie bekijken** | S09 | Huurder | Ja | US-Rittenhistorie bekijken | `MyOverview.puml` |
 | **Ritdetails bekijken** | S09a | Huurder | Nee, onderdeel van **Rittenhistorie bekijken** | (zit in US-Rittenhistorie bekijken) | geen |
-| **Route openen** | S06, S07 | Huurder | Nee, nog niet werkend | geen | geen |
+| **Route openen** | S06, S07 | Huurder | Nee, ondersteunend | geen | geen |
 
 ## User stories
 
@@ -193,7 +193,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
 ## Route openen
 
 - **Scherm:** S06 en S07 (knop "Route" in het wireframe).
-- **Status:** niet werkend; zie de bijlage en "Hiaten". Niet in het filmpje opnemen.
+- **Status:** werkt (alleen Android); zie de bijlage.
 
 ---
 
@@ -397,7 +397,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 
 - **Scherm:** S06 en S07 (knop "Route" in het wireframe).
 - **Doel:** navigatie naar de auto in Google Maps.
-- **Status:** niet werkend. `onRoute` is `null` in `shared/src/App.kt` (TODO), dus de knop wordt niet getoond. De app roept `GET /cars/{carId}/maps` niet aan, hoewel de backend dat endpoint heeft. Niet in het filmpje opnemen.
+- **Status:** werkt. De knop haalt via `GET /cars/{carId}/maps` de Google Maps-link op en opent die in de maps-app of browser (`OpenUrlEffect`). Fouten: 404 geen locatie bekend (`route_error_no_location`), geen app om te openen (`route_error_open`); S06 toont ze in een dialoog, S07 onder de knop. Alleen op Android bekeken.
 - **Tests:** geen.
 
 ---
@@ -443,7 +443,7 @@ S07 is alleen bereikbaar via S06 ("Start rit" of "Bekijken" bij de lopende rit);
 
 # Hiaten en aandachtspunten
 
-- **Route-knop (**Route openen**):** verborgen, zie hierboven.
+- **Route-knop (**Route openen**):** werkt sinds `feature/car-location-route`.
 - **Sensorwaarden nul:** `RideTracker` levert overal 0 (snelheid, tijden, afstand, acceleratie, vertraging, coördinaten). Het afrondverzoek stuurt nulwaarden en de bonuspunten zijn in een demo 0. Het wireframe toont voorbeeldwaarden (bv. 42,3 km en +12).
 - **Foto's:** `PhotoListRow` toont een placeholder; de app roept `GET /cars/{id}/photos` niet aan.
 - **UI-tests ontbreken** (geen `androidTest`); alleen unit- en ViewModel-tests in `shared/test`.
