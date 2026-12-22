@@ -48,7 +48,7 @@ Bij laden toont het scherm Loading en bij een fout Error met "Opnieuw proberen".
 | **Rit afronden** | S07, S07a, S07b | Huurder | Ja | US-Rit afronden | `FinishRide.puml` |
 | **Rittenhistorie bekijken** | S09 | Huurder | Ja | US-Rittenhistorie bekijken | `MyOverview.puml` |
 | **Ritdetails bekijken** | S09a | Huurder | Nee, onderdeel van **Rittenhistorie bekijken** | (zit in US-Rittenhistorie bekijken) | geen |
-| **Route openen** | S06, S07 | Huurder | Nee, ondersteunend | geen | geen |
+| **Route openen** | S06, S07 | Huurder | Ja, «extend» van **Reserveringen bekijken** en **Lopende rit bekijken** | geen | `OpenRoute.puml` |
 
 ## User stories
 
@@ -193,7 +193,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
 ## Route openen
 
 - **Scherm:** S06 en S07 (knop "Route" in het wireframe).
-- **Status:** werkt (alleen Android); zie de bijlage.
+- **Status:** werkt (alleen Android); zie de bijlage. Sequentiediagram: `diagrams/sequence/OpenRoute.puml`.
 
 ---
 
@@ -397,8 +397,8 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 
 - **Scherm:** S06 en S07 (knop "Route" in het wireframe).
 - **Doel:** navigatie naar de auto in Google Maps.
-- **Status:** werkt. De knop haalt via `GET /cars/{carId}/maps` de Google Maps-link op en opent die in de maps-app of browser (`OpenUrlEffect`). Fouten: 404 geen locatie bekend (`route_error_no_location`), geen app om te openen (`route_error_open`); S06 toont ze in een dialoog, S07 onder de knop. Alleen op Android bekeken.
-- **Tests:** geen.
+- **Status:** werkt. De knop haalt via `GET /cars/{carId}/maps` de Google Maps-link op en opent die in de maps-app of browser (`OpenUrlEffect`). Fouten: 404 geen locatie bekend (`route_error_no_location`), geen app om te openen (`route_error_open`); S06 toont ze in een dialoog, S07 onder de knop. Alleen op Android bekeken. Sequentiediagram: `diagrams/sequence/OpenRoute.puml`.
+- **Tests:** server `MapTest` (maps-URL, 401, 400, 404); UI-test `MyReservationsScreenTest` (Route-knop met het id van de auto).
 
 ---
 
@@ -434,8 +434,7 @@ S07 is alleen bereikbaar via S06 ("Start rit" of "Bekijken" bij de lopende rit);
 
 ## Wat niet (volledig) te demonstreren is
 
-- **Route openen:** de Route-knop is verborgen.
-- **Bonuspunten bij een verse rit:** `RideTracker` levert nulwaarden (afstand 0), dus een zojuist gereden rit krijgt 0 bonuspunten. Voor bonuspunten: de seed-rit van gebruiker 3, of de backend-demo met echte waarden via HTTP-requests. Ook de meter en statistieken in S07 en de waarden in S07a staan op 0.
+- **Bonuspunten bij een verse rit:** `RideTracker` meet met GPS alleen zolang S07 open staat (alleen Android bekeken); wie de rit niet echt rijdt, krijgt afstand 0 en dus 0 bonuspunten. Voor bonuspunten zonder te rijden: de seed-rit van gebruiker 3, of de backend-demo met echte waarden via HTTP-requests.
 - **Foto maken op iOS:** niet geïmplementeerd; foto's maken kan alleen op Android (bekijken werkt op beide), zie `decisions.md`.
 
 ---
@@ -443,7 +442,7 @@ S07 is alleen bereikbaar via S06 ("Start rit" of "Bekijken" bij de lopende rit);
 # Hiaten en aandachtspunten
 
 - **Route-knop (**Route openen**):** werkt sinds `feature/car-location-route`.
-- **Sensorwaarden nul:** `RideTracker` levert overal 0 (snelheid, tijden, afstand, acceleratie, vertraging, coördinaten). Het afrondverzoek stuurt nulwaarden en de bonuspunten zijn in een demo 0. Het wireframe toont voorbeeldwaarden (bv. 42,3 km en +12).
+- **Ritmeting:** `RideTracker` berekent snelheid, afstand, rijtijd, gemiddelde acceleratie en vertraging en de parkeerplek uit de GPS-posities, maar alleen zolang S07 open staat (op de achtergrond wordt niet gemeten). Alleen op Android bekeken.
 - **Foto's:** maken met de camera alleen op Android, uploaden en tonen (Coil) werkt; op iOS alleen bekijken.
 - **UI-tests:** Compose UI-tests staan in `shared/test@jvm/ui/screens` (worden nog aangevuld), naast unit- en ViewModel-tests in `shared/test`.
 - **Ongetest:** de dialoog S09a, de navigatie na S03a en de terugkeer van S07b naar S06 (alleen handmatig te controleren).
@@ -451,8 +450,8 @@ S07 is alleen bereikbaar via S06 ("Start rit" of "Bekijken" bij de lopende rit);
 
 ## Open vragen met aanbeveling
 
-1. **Bonuspunten in het filmpje terwijl `RideTracker` nul levert?** Aanbeveling: eerst GPS en accelerometer koppelen (les 13); anders de backend-demo met echte waarden via HTTP-requests tonen en in S09 de seed-rit van gebruiker 3.
-2. **Route-knop implementeren of schrappen?** Aanbeveling: **Route openen** niet opnemen tot het werkt en in het ontwikkeldocument als "gepland" noemen.
+1. **Bonuspunten in het filmpje?** `RideTracker` meet alleen tijdens echt rijden met S07 open. Aanbeveling: een korte echte rit opnemen; anders de backend-demo met echte waarden via HTTP-requests en in S09 de seed-rit van gebruiker 3.
+2. ~~**Route-knop implementeren of schrappen?**~~ Opgelost: **Route openen** werkt (Android) en staat in het use case diagram.
 3. **Generieke melding bij 403, 404 en 422 bij reserveren?** Aanbeveling: laten staan; de UI voorkomt deze situaties grotendeels. Als bewuste keuze in het document vermelden.
 4. **Hoeveel scenario's per use case in het document en filmpje?** Aanbeveling: in het document de korte beschrijving (met één foutscenario) en de bijlage; in het filmpje het hoofdscenario plus één foutscenario per use case (bv. overlap 409 bij reserveren, annuleren na de starttijd); de docent hierover kort bevragen.
 5. **Uitbreiden met de rest van de app:** de use cases en user stories voor Verhuurder, zoeken, account, enz. komen van de teamgenoten die die schermen bouwen. Aanbeveling: dezelfde naamgeving (use cases met alleen de naam, user stories als `US-<naam>`, zonder nummers) en hetzelfde korte plus bijlage-sjabloon aanhouden, zodat het ontwikkeldocument uniform blijft.
