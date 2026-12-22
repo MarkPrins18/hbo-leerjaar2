@@ -969,22 +969,6 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
-  /users:
-    get:
-      summary: Haal alle gebruikers op (tijdelijk, voor testen)
-      operationId: getAllUsers
-      security: []
-      tags:
-        - Users
-      responses:
-        "200":
-          description: Lijst van alle gebruikers, zonder wachtwoord
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/User"
   /users/register:
     post:
       summary: Maak een nieuw account aan

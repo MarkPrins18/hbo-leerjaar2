@@ -39,8 +39,6 @@ private class FakeUserRepository(vararg users: User) : UserRepository {
 
     override suspend fun findById(userId: Int): User? = users[userId]
 
-    override suspend fun findAll(): List<User> = users.values.toList()
-
     override suspend fun findByEmail(email: String): User? = TODO()
     override suspend fun userExists(userId: Int): Boolean = TODO()
     override suspend fun create(email: String, passwordHash: String): User = TODO()
@@ -62,15 +60,6 @@ class UserServiceTest {
     fun `onbekende gebruiker geeft ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.getUserResponse(999) }
         Unit
-    }
-
-    // ---------- getAllUserResponses ----------
-
-    @Test
-    fun `alle gebruikers komen terug met hun eigen saldo`() = runBlocking {
-        val responses = service.getAllUserResponses()
-
-        assertEquals(listOf(USER_ID to 48, OTHER_USER_ID to 0), responses.map { it.id to it.bonusPoints })
     }
 }
 
@@ -158,5 +147,16 @@ class UserRoutesTest {
     @Test
     fun `eigen gebruiker opvragen zonder token geeft 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.get("/users/me").status)
+    }
+
+    // ---------- GET /users ----------
+
+    @Test
+    fun `lijst van alle gebruikers is niet opvraagbaar`() = e2eTest { client ->
+        val token = client.login(USER_ID)
+
+        val response = client.get("/users") { bearerAuth(token) }
+
+        assertEquals(HttpStatusCode.NotFound, response.status)
     }
 }
