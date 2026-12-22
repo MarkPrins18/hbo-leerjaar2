@@ -5,6 +5,10 @@ import androidx.lifecycle.viewModelScope
 import contracts.requests.RideFinishRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
@@ -66,6 +70,22 @@ class ActiveRideViewModel(
                 uiState.update { if (it is ActiveRideUiState.Success) it.copy(stats = stats) else it }
             }
         }
+        viewModelScope.launch {
+            tracker.summary.collect { summary ->
+                uiState.update { if (it is ActiveRideUiState.Success) it.copy(summary = summary) else it }
+            }
+        }
+        viewModelScope.launch {
+            while (true) {
+                tracker.tick(Clock.System.now())
+                delay(1.seconds)
+            }
+        }
+    }
+
+    /** A GPS fix from the screen; [speedMps] and [accuracyM] are null when the device does not report them. */
+    fun onLocation(latitude: Double, longitude: Double, accuracyM: Double?, speedMps: Double?, measuredAt: Instant) {
+        tracker.onLocation(latitude, longitude, accuracyM, speedMps, measuredAt)
     }
 
     fun refresh() {
@@ -78,12 +98,14 @@ class ActiveRideViewModel(
         val reservation = reservationRepository.mine().firstOrNull { it.id == ride.reservationId }
             ?: return ActiveRideUiState.Error(Res.string.active_ride_error_reservation_missing)
         val car = carRepository.getCar(reservation.carId)
+        tracker.start(ride.id, ride.startTime)
+        tracker.tick(Clock.System.now())
         return ActiveRideUiState.Success(
             rideId = ride.id,
             carId = reservation.carId,
             ride = ride.toActiveRideDetails(reservation, car),
             stats = tracker.stats.value,
-            summary = tracker.summary
+            summary = tracker.summary.value
         )
     }
 
@@ -127,7 +149,7 @@ class ActiveRideViewModel(
         uiState.value = state.copy(finishStatus = SubmitStatus.Loading)
 
         viewModelScope.launch {
-            val request = with(tracker.summary) {
+            val request = with(tracker.summary.value) {
                 RideFinishRequest(tracker.stats.value.distanceM.toDouble(), avgAcceleration, avgDeceleration, latitude, longitude)
             }
             val failed = Res.string.active_ride_error_finish
