@@ -126,7 +126,18 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 
 "eigenaar" = ingelogd én eigenaar, anders 403.
 
-## 6. Don'ts
+## 6. Endpoints van het accountscherm (`AccountRepository`)
+| Functie | Endpoint | Auth | Bijzonder |
+|---|---|---|---|
+| `me()` | `GET /users/me` | ja | |
+| `changeEmail(newEmail, password)` | `PATCH /users/me/email` | ja | Geeft de `UserResponse` met het nieuwe adres. 403 = wachtwoord onjuist (`account_error_wrong_password`), 409 = adres bestaat al (`auth_error_email_taken`) |
+| `changePassword(current, new)` | `PATCH /users/me/password` | ja | 204; zelfde regels als registreren. 403 = huidig wachtwoord onjuist |
+| `deleteAccount(password)` | `DELETE /users/me` | ja | JSON-body met het wachtwoord. 403 = wachtwoord onjuist, 409 = actieve reservering of rit, als huurder of op een eigen auto (`account_delete_error_in_use`). Gelukt → het scherm logt uit |
+| `reportProblem(ProblemReportRequest)` | `POST /problem-reports` | ja | 201 |
+
+Een onjuist wachtwoord is bewust 403 en geen 401: bij een 401 op een request met het huidige token logt de client uit (sectie 1), zie `decisions.md` *Account verwijderen*.
+
+## 7. Don'ts
 1. Geen `HttpClient` buiten `coreModule`; geen `Session` of token in een repository.
 2. Geen `Result`/`ApiOperation`/`safeApiCall` en geen try/catch in de repository (behalve status → `null`).
 3. Geen statuscheck per request (`if (!status.isSuccess())`): dat doet `expectSuccess`.

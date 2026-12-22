@@ -295,6 +295,10 @@
     <string name="account_delete_warning">Your account will be deleted permanently. This cannot be undone.</string>
     <string name="account_delete_restriction">Not possible during a reservation or ride.</string>
     <string name="account_delete">Delete</string>
+    <string name="account_error_wrong_password">Incorrect password</string>
+    <string name="account_delete_error_in_use">You still have an active reservation or ride, as a renter or on one of your cars.</string>
+    <string name="account_email_changed">Your email address has been changed. From now on, log in with %1$s.</string>
+    <string name="account_password_changed">Your password has been changed.</string>
 
     <string name="report_intro">For the developers: bugs and ideas about the app</string>
     <string name="report_type">Type of problem</string>
@@ -306,6 +310,7 @@
     <string name="report_steps">What happened? (steps)</string>
     <string name="report_device_info">App version and device are sent automatically.</string>
     <string name="report_send">Send</string>
+    <string name="report_sent">Thank you, your report has been sent.</string>
 
     <string name="theme_hint">Choose the theme of the app</string>
     <string name="theme_system">System</string>

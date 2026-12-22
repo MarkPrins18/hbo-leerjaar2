@@ -76,6 +76,13 @@ fun AccountScreen(
     )
 
     val state = uiState as? AccountUiState.Success
+    val accountDeleted = state?.deleteAccount?.status == SubmitStatus.Success
+    LaunchedEffect(accountDeleted) {
+        if (accountDeleted) {
+            showDialog(null)
+            onLogout()
+        }
+    }
     if (state != null) {
         when (dialog) {
             AccountDialog.Options -> AccountOptionsDialog(
@@ -91,11 +98,8 @@ fun AccountScreen(
                 onNewEmailChange = viewModel::onNewEmailChange,
                 onPasswordChange = viewModel::onEmailPasswordChange,
                 onTogglePasswordVisible = viewModel::onToggleEmailPasswordVisible,
-                onConfirm = {
-                    viewModel.onChangeEmail()
-                    showDialog(AccountDialog.Options)
-                },
-                onDismiss = { showDialog(AccountDialog.Options) }
+                onConfirm = viewModel::onChangeEmail,
+                onDismiss = { if (state.changeEmail.status != SubmitStatus.Loading) showDialog(AccountDialog.Options) }
             )
             AccountDialog.ChangePassword -> ChangePasswordDialog(
                 form = state.changePassword,
@@ -105,33 +109,23 @@ fun AccountScreen(
                 onToggleCurrentPasswordVisible = viewModel::onToggleCurrentPasswordVisible,
                 onToggleNewPasswordVisible = viewModel::onToggleNewPasswordVisible,
                 onToggleRepeatPasswordVisible = viewModel::onToggleRepeatPasswordVisible,
-                onConfirm = {
-                    viewModel.onChangePassword()
-                    showDialog(AccountDialog.Options)
-                },
-                onDismiss = { showDialog(AccountDialog.Options) }
+                onConfirm = viewModel::onChangePassword,
+                onDismiss = { if (state.changePassword.status != SubmitStatus.Loading) showDialog(AccountDialog.Options) }
             )
             AccountDialog.DeleteAccount -> DeleteAccountDialog(
                 form = state.deleteAccount,
                 onPasswordChange = viewModel::onDeletePasswordChange,
                 onTogglePasswordVisible = viewModel::onToggleDeletePasswordVisible,
-                onConfirm = {
-                    viewModel.onDeleteAccount()
-                    showDialog(null)
-                    onLogout()
-                },
-                onDismiss = { showDialog(AccountDialog.Options) }
+                onConfirm = viewModel::onDeleteAccount,
+                onDismiss = { if (state.deleteAccount.status != SubmitStatus.Loading) showDialog(AccountDialog.Options) }
             )
             AccountDialog.ReportProblem -> ReportProblemDialog(
                 form = state.problemReport,
                 onTypeChange = viewModel::onProblemTypeChange,
                 onSummaryChange = viewModel::onProblemSummaryChange,
                 onStepsChange = viewModel::onProblemStepsChange,
-                onConfirm = {
-                    viewModel.onReportProblem()
-                    showDialog(null)
-                },
-                onDismiss = { showDialog(null) }
+                onConfirm = viewModel::onReportProblem,
+                onDismiss = { if (state.problemReport.status != SubmitStatus.Loading) showDialog(null) }
             )
             AccountDialog.Theme -> ChoiceDialog(
                 title = stringResource(Res.string.account_theme),
@@ -383,13 +377,24 @@ private fun ChangeEmailDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (form.status == SubmitStatus.Success) {
+        DoneDialog(
+            title = stringResource(Res.string.account_change_email),
+            message = stringResource(Res.string.account_email_changed, currentEmail),
+            onDismiss = onDismiss,
+            modifier = modifier
+        )
+        return
+    }
     FormDialog(
         title = stringResource(Res.string.account_change_email),
         onDismiss = onDismiss,
         confirmButton = {
             PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm, enabled = form.canSubmit)
         },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
+        dismissButton = {
+            SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss, enabled = form.status != SubmitStatus.Loading)
+        },
         modifier = modifier
     ) {
         Text(
@@ -419,6 +424,7 @@ private fun ChangeEmailDialog(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        SubmitFeedback(form.status)
     }
 }
 
@@ -435,13 +441,24 @@ private fun ChangePasswordDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (form.status == SubmitStatus.Success) {
+        DoneDialog(
+            title = stringResource(Res.string.account_change_password),
+            message = stringResource(Res.string.account_password_changed),
+            onDismiss = onDismiss,
+            modifier = modifier
+        )
+        return
+    }
     FormDialog(
         title = stringResource(Res.string.account_change_password),
         onDismiss = onDismiss,
         confirmButton = {
             PrimaryButton(stringResource(Res.string.common_save), onClick = onConfirm, enabled = form.canSubmit)
         },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
+        dismissButton = {
+            SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss, enabled = form.status != SubmitStatus.Loading)
+        },
         modifier = modifier
     ) {
         Text(stringResource(Res.string.account_current_password), style = MaterialTheme.typography.bodyMedium)
@@ -452,6 +469,7 @@ private fun ChangePasswordDialog(
         PasswordField(form.repeatPassword, onRepeatPasswordChange, form.repeatPasswordVisible, onToggleRepeatPasswordVisible, Modifier.fillMaxWidth())
         Spacer(Modifier.height(4.dp))
         PasswordChecklist(password = form.newPassword, repeatedPassword = form.repeatPassword)
+        SubmitFeedback(form.status)
     }
 }
 
@@ -470,7 +488,9 @@ private fun DeleteAccountDialog(
         confirmButton = {
             PrimaryButton(stringResource(Res.string.account_delete), onClick = onConfirm, enabled = form.canSubmit)
         },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
+        dismissButton = {
+            SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss, enabled = form.status != SubmitStatus.Loading)
+        },
         modifier = modifier
     ) {
         Text(stringResource(Res.string.account_delete_warning), style = MaterialTheme.typography.bodyMedium)
@@ -482,6 +502,7 @@ private fun DeleteAccountDialog(
         Spacer(Modifier.height(4.dp))
         Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(form.password, onPasswordChange, form.passwordVisible, onTogglePasswordVisible, Modifier.fillMaxWidth())
+        SubmitFeedback(form.status)
     }
 }
 
@@ -495,13 +516,24 @@ private fun ReportProblemDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (form.status == SubmitStatus.Success) {
+        DoneDialog(
+            title = stringResource(Res.string.account_report_problem),
+            message = stringResource(Res.string.report_sent),
+            onDismiss = onDismiss,
+            modifier = modifier
+        )
+        return
+    }
     FormDialog(
         title = stringResource(Res.string.account_report_problem),
         onDismiss = onDismiss,
         confirmButton = {
             PrimaryButton(stringResource(Res.string.report_send), onClick = onConfirm, enabled = form.canSubmit)
         },
-        dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
+        dismissButton = {
+            SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss, enabled = form.status != SubmitStatus.Loading)
+        },
         modifier = modifier
     ) {
         Text(
@@ -521,6 +553,20 @@ private fun ReportProblemDialog(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        SubmitFeedback(form.status)
+    }
+}
+
+/** Shown in place of a form dialog once its action succeeded. */
+@Composable
+private fun DoneDialog(title: String, message: String, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    FormDialog(
+        title = title,
+        onDismiss = onDismiss,
+        confirmButton = { SecondaryButton(stringResource(Res.string.common_close), onDismiss) },
+        modifier = modifier
+    ) {
+        Text(message, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -684,6 +730,34 @@ private fun ChangePasswordDialogPreview() {
 private fun DeleteAccountDialogPreview() {
     CarSharingTheme {
         DeleteAccountDialog(DeleteAccountForm(), { }, { }, { }, { })
+    }
+}
+
+@Preview
+@Composable
+private fun ChangeEmailDialogErrorPreview() {
+    CarSharingTheme {
+        ChangeEmailDialog(
+            "jan@voorbeeld.nl",
+            ChangeEmailForm(newEmail = "piet@voorbeeld.nl", password = "geheim", status = SubmitStatus.Error(Res.string.auth_error_email_taken)),
+            { }, { }, { }, { }, { }
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ChangePasswordDialogDonePreview() {
+    CarSharingTheme {
+        ChangePasswordDialog(ChangePasswordForm(status = SubmitStatus.Success), { }, { }, { }, { }, { }, { }, { }, { })
+    }
+}
+
+@Preview
+@Composable
+private fun DeleteAccountDialogLoadingPreview() {
+    CarSharingTheme {
+        DeleteAccountDialog(DeleteAccountForm(password = "geheim", status = SubmitStatus.Loading), { }, { }, { }, { })
     }
 }
 

@@ -969,22 +969,6 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
-  /users:
-    get:
-      summary: Haal alle gebruikers op (tijdelijk, voor testen)
-      operationId: getAllUsers
-      security: []
-      tags:
-        - Users
-      responses:
-        "200":
-          description: Lijst van alle gebruikers, zonder wachtwoord
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/User"
   /users/register:
     post:
       summary: Maak een nieuw account aan
@@ -1083,6 +1067,182 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      summary: Verwijder het account van de ingelogde gebruiker
+      description: >
+        Vraagt het wachtwoord ter bevestiging. Niet mogelijk zolang de gebruiker een PENDING of CONFIRMED
+        reservering heeft die nog niet voorbij is, of een lopende rit, als huurder of op een van zijn eigen auto's.
+        Verder worden verwijderd: de eigen auto's met alles wat erbij hoort (foto's, voorwaarden, reserveringen,
+        ritten en posities), de eigen reserveringen en ritten op andere auto's en de probleemmeldingen.
+        Posities die de gebruiker op andere auto's achterliet blijven staan, zonder gebruiker. Het token blijft
+        tot het verloopt geldig, maar hoort na het verwijderen bij geen account meer.
+      operationId: deleteMe
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteAccountRequest"
+      responses:
+        "204":
+          description: Account verwijderd
+        "400":
+          description: Ongeldige request body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Wachtwoord is onjuist (bewust geen 401: de app logt uit bij 401)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Gebruiker bestaat niet meer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Er is nog een actieve reservering of lopende rit, als huurder of op een eigen auto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+  /users/me/email:
+    patch:
+      summary: Wijzig het e-mailadres van de ingelogde gebruiker
+      description: >
+        Vraagt het huidige wachtwoord ter bevestiging. Het e-mailadres wordt net als bij registreren
+        zonder spaties en in kleine letters opgeslagen. Daarna log je in met het nieuwe adres.
+      operationId: changeEmail
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeEmailRequest"
+      responses:
+        "200":
+          description: De gebruiker met het nieuwe e-mailadres
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Ongeldige request body of ongeldig e-mailadres
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Wachtwoord is onjuist (bewust geen 401: de app logt uit bij 401)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Gebruiker bestaat niet meer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Er bestaat al een account met dit e-mailadres
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+  /users/me/password:
+    patch:
+      summary: Wijzig het wachtwoord van de ingelogde gebruiker
+      description: >
+        Het nieuwe wachtwoord volgt dezelfde regels als bij registreren. Het huidige token blijft geldig.
+      operationId: changePassword
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "204":
+          description: Wachtwoord gewijzigd
+        "400":
+          description: Ongeldige request body, of te zwak of te lang nieuw wachtwoord
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Huidig wachtwoord is onjuist (bewust geen 401: de app logt uit bij 401)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Gebruiker bestaat niet meer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+
+  /problem-reports:
+    post:
+      summary: Meld een probleem of idee over de app
+      operationId: createProblemReport
+      tags:
+        - Problem reports
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProblemReportRequest"
+      responses:
+        "201":
+          description: Melding opgeslagen
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemReport"
+        "400":
+          description: Ongeldige request body, lege of te lange omschrijving of te lange stappen
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
 
 components:
   securitySchemes:
@@ -1680,6 +1840,88 @@ components:
           minLength: 8
           description: Minimaal 8 tekens met een hoofdletter, een kleine letter, een cijfer en een speciaal teken; maximaal 72 bytes (UTF-8)
           example: Geheim123!
+    ChangeEmailRequest:
+      type: object
+      required:
+        - newEmail
+        - password
+      properties:
+        newEmail:
+          type: string
+          format: email
+          example: nieuw@carshare.nl
+        password:
+          type: string
+          format: password
+          description: Huidig wachtwoord, ter bevestiging
+          example: Welkom123!
+    ChangePasswordRequest:
+      type: object
+      required:
+        - currentPassword
+        - newPassword
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          example: Welkom123!
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          description: Zelfde regels als bij registreren
+          example: Nieuw456?
+    DeleteAccountRequest:
+      type: object
+      required:
+        - password
+      properties:
+        password:
+          type: string
+          format: password
+          description: Huidig wachtwoord, ter bevestiging
+          example: Welkom123!
+    ProblemReportType:
+      type: string
+      enum: [BUG, CRASH, SUGGESTION, OTHER]
+    ProblemReportRequest:
+      type: object
+      required:
+        - type
+        - summary
+      properties:
+        type:
+          $ref: "#/components/schemas/ProblemReportType"
+        summary:
+          type: string
+          maxLength: 200
+          example: Kaart laadt niet na het wisselen van tab
+        steps:
+          type: string
+          nullable: true
+          maxLength: 2000
+          example: Zoeken openen, naar Account en terug naar Zoeken
+    ProblemReport:
+      type: object
+      required:
+        - id
+        - type
+        - summary
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int32
+        type:
+          $ref: "#/components/schemas/ProblemReportType"
+        summary:
+          type: string
+        steps:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
     Photo:
       type: object
       required:
