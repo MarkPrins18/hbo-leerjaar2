@@ -24,11 +24,15 @@ sealed interface ActiveRideUiState {
 
     data class Success(
         val rideId: Int,
+        val carId: Int,
         val ride: ActiveRideDetails,
         val stats: ActiveRideStats,
         val summary: ActiveRideSummary,
         val finishStatus: SubmitStatus = SubmitStatus.Idle,
-        val result: FinishedRideResult? = null
+        val result: FinishedRideResult? = null,
+        val routeStatus: SubmitStatus = SubmitStatus.Idle,
+        // Set when the route link arrived; cleared after the screen opened it
+        val routeUrl: String? = null
     ) : ActiveRideUiState
 
     // The server answered 204: there is no ride in progress
@@ -76,10 +80,34 @@ class ActiveRideViewModel(
         val car = carRepository.getCar(reservation.carId)
         return ActiveRideUiState.Success(
             rideId = ride.id,
+            carId = reservation.carId,
             ride = ride.toActiveRideDetails(reservation, car),
             stats = tracker.stats.value,
             summary = tracker.summary
         )
+    }
+
+    /** Fetches the route link to the car; the screen opens it (OpenUrlEffect) and then calls [onRouteOpened]. */
+    fun onRoute() {
+        val state = uiState.value
+        if (state !is ActiveRideUiState.Success || state.routeStatus == SubmitStatus.Loading) return
+        uiState.value = state.copy(routeStatus = SubmitStatus.Loading)
+
+        viewModelScope.launch {
+            var url: String? = null
+            val status = submit(404 to Res.string.route_error_no_location) { url = carRepository.routeUrl(state.carId) }
+            uiState.update {
+                if (it is ActiveRideUiState.Success) it.copy(routeUrl = url, routeStatus = if (status is SubmitStatus.Error) status else SubmitStatus.Idle) else it
+            }
+        }
+    }
+
+    fun onRouteOpened() {
+        uiState.update { if (it is ActiveRideUiState.Success) it.copy(routeUrl = null) else it }
+    }
+
+    fun onRouteFailed() {
+        uiState.update { if (it is ActiveRideUiState.Success) it.copy(routeUrl = null, routeStatus = SubmitStatus.Error(Res.string.route_error_open)) else it }
     }
 
     fun onFinishDialogOpened() {

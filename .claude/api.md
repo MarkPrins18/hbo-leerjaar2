@@ -118,7 +118,8 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 | `deleteCar(id)` | `DELETE /cars/{id}` | eigenaar | 409 = actieve reservering of lopende rit |
 | `importCar(CarDto)` | `POST /cars/import` | ja | `externalServiceTimeout()` (RDW). 400 = geen Nederlands kenteken of een veld buiten de grenzen (`CarDto.validate()`; app: `car_import_error_invalid`), 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
 | `updateCar(id, CarChangeDto)` | `PATCH /cars/{id}` | eigenaar | 409 = kenteken bestaat al |
-| `updateLocation(id, lat, lon)` | `PUT /cars/{id}/location` | eigenaar | |
+| `updateLocation(id, lat, lon)` | `PUT /cars/{id}/location` | eigenaar | 400 = coördinaten buiten bereik. De positie leest `EditCarScreen` met MapLibre `rememberLocationState` (zoals S01); geen fix binnen 15 s → `form_location_error_unavailable` |
+| `routeUrl(id)` | `GET /cars/{id}/maps` | ja | Platte tekst (Google Maps-link). 404 = geen locatie bekend (`route_error_no_location`). Openen via `OpenUrlEffect` (`LocalUriHandler`, common Compose); geen app die hem opent → `route_error_open` |
 | `photos(id)` | `GET /cars/{id}/photos` | nee | `List<Photo>`; `url` is een serverpad (`/photos/{id}`) |
 | `uploadPhoto(id, jpeg)` | `POST /cars/{id}/photos` | eigenaar | `submitFormWithBinaryData`, veld `photo`, `image/jpeg`; `uploadTimeout()`. 413 = groter dan 5 MB (`car_photo_error_too_large`), 415 = geen JPEG (`car_photo_error_type`). De JPEG komt van `PlatformSettings.rememberTakePhoto` |
 | `tco(id, annualKm)` | `GET /cars/{id}/tco` | eigenaar | `externalServiceTimeout()` (Gemini); zonder `annualKm` de serverdefault; 502 = Gemini faalt, 422 = verbruik/wegenbelasting nog onbekend (`cost_error_estimate_failed`) |
