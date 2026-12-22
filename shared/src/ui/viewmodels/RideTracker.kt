@@ -28,6 +28,7 @@ private val MAX_SAMPLE_GAP = 5.seconds
 /** The measured values of the ride in progress, from the GPS fixes the screen passes on. */
 class RideTracker {
 
+    //check lesson 13 (GPS/sensors) fills stats and summary; until then every value is zero
     val stats: StateFlow<ActiveRideStats>
         field = MutableStateFlow(emptyStats())
 
