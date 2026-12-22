@@ -397,7 +397,8 @@ private fun FilterFields(
                 onValueChange = { onFiltersChange(filters.copy(startTime = it)) },
                 modifier = fieldModifier,
                 isError = periodError != null && filters.startTime == null,
-                onClear = { onFiltersChange(filters.copy(startTime = null)) }
+                onClear = { onFiltersChange(filters.copy(startTime = null)) },
+                minDate = currentDate()
             )
         }
         FormRow(stringResource(Res.string.home_period_end), error = periodError?.let { stringResource(it) }) { fieldModifier ->
@@ -406,7 +407,8 @@ private fun FilterFields(
                 onValueChange = { onFiltersChange(filters.copy(endTime = it)) },
                 modifier = fieldModifier,
                 isError = periodError != null && filters.startTime != null,
-                onClear = { onFiltersChange(filters.copy(endTime = null)) }
+                onClear = { onFiltersChange(filters.copy(endTime = null)) },
+                minDate = currentDate()
             )
         }
     }

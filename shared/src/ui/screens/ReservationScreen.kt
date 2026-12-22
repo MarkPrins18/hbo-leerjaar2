@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.sample.SampleReservations
@@ -72,14 +73,15 @@ fun ReservationContent(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    today: LocalDate = currentDate()
 ) {
     ScreenScaffold(stringResource(Res.string.reservation_title), NavigationTab.Search, onTabClick, modifier, onBack) { bodyModifier ->
         when (uiState) {
             ReservationUiState.Loading -> LoadingIndicator(bodyModifier)
             is ReservationUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             is ReservationUiState.Success ->
-                ReservationForm(uiState, onStartChange, onEndChange, onConfirm, bodyModifier)
+                ReservationForm(uiState, today, onStartChange, onEndChange, onConfirm, bodyModifier)
         }
     }
 }
@@ -87,6 +89,7 @@ fun ReservationContent(
 @Composable
 private fun ReservationForm(
     uiState: ReservationUiState.Success,
+    today: LocalDate,
     onStartChange: (LocalDateTime) -> Unit,
     onEndChange: (LocalDateTime) -> Unit,
     onConfirm: () -> Unit,
@@ -100,8 +103,8 @@ private fun ReservationForm(
     ) {
         CarHeader(uiState.car)
         SectionHeader(stringResource(Res.string.reservation_period))
-        LabeledDateTimeField(stringResource(Res.string.reservation_start), uiState.start, onStartChange)
-        LabeledDateTimeField(stringResource(Res.string.reservation_end), uiState.end, onEndChange)
+        LabeledDateTimeField(stringResource(Res.string.reservation_start), uiState.start, today, onStartChange)
+        LabeledDateTimeField(stringResource(Res.string.reservation_end), uiState.end, today, onEndChange)
         if (uiState.periodInvalid) {
             FieldErrorText(stringResource(Res.string.reservation_error_period))
         }
@@ -119,12 +122,13 @@ private fun ReservationForm(
 private fun LabeledDateTimeField(
     label: String,
     value: LocalDateTime?,
+    minDate: LocalDate,
     onValueChange: (LocalDateTime) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
         Text(label, style = MaterialTheme.typography.bodyMedium)
-        DateTimeField(value = value, onValueChange = onValueChange)
+        DateTimeField(value = value, onValueChange = onValueChange, minDate = minDate)
     }
 }
 

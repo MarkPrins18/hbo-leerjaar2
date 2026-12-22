@@ -1,11 +1,19 @@
 package nl.carsharing.app.ui.screens
 
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertAll
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -45,7 +53,8 @@ class ReservationScreenTest {
                 onConfirm = onConfirm,
                 onRetry = onRetry,
                 onBack = onBack,
-                onTabClick = { }
+                onTabClick = { },
+                today = start.date
             )
         }
     }
@@ -103,6 +112,19 @@ class ReservationScreenTest {
         onNodeWithText(getString(Res.string.dialog_ok)).performClick()
 
         assertEquals(start, picked)
+    }
+
+    @Test
+    fun `de datumkiezer staat geen dagen voor vandaag toe`() = runComposeUiTest {
+        setReservation(empty.copy(start = start))
+        // Day cells are buttons with the full date as text, e.g. "Thursday, November 19, 2026" or "donderdag 19 november 2026"
+        fun day(number: Int) = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button) and
+            hasText(" $number", substring = true)
+
+        onAllNodesWithContentDescription(getString(Res.string.select_date_time))[0].performClick()
+
+        onAllNodes(day(start.day - 1)).assertCountEquals(1).assertAll(isNotEnabled())
+        onAllNodes(day(start.day + 1)).assertCountEquals(1).assertAll(isEnabled())
     }
 
     @Test
