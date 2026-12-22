@@ -41,7 +41,7 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
 - **Route openen werkt niet** (S06, S07): staat als must have (F14) in H1.
 
 - **Inloggen blijft niet bewaard na een herstart van de app**: het JWT-token staat alleen in het geheugen (`Session`, `shared/src/api/`); na het stoppen van de app moet je opnieuw inloggen. Let op: opslaan van het token is een beveiligingskeuze, eerst voorleggen (zie `.claude/room.md` §1: key-value, geen Room).
-- **Accountacties doen nog niets op de server**: e-mailadres wijzigen, wachtwoord wijzigen, account verwijderen en probleem melden hebben nog geen endpoint (`// TODO backend` in `AccountViewModel`); het dialoogvenster sluit alsof het gelukt is.
+- **Probleem melden stuurt geen app-versie en toestel mee**: de tekst `report_device_info` in de dialoog belooft dat wel, maar `shared` heeft daar geen gedeelde bron voor (via `PlatformSettings` meegeven, of de tekst weghalen).
 - **Thema en taal onbereikbaar als het account niet laadt**: het foutscherm van `AccountScreen` toont alleen opnieuw proberen en uitloggen.
 - **Huurvoorwaarden (S12)**, `RentalTermsViewModel`:
   - De prijs verschijnt altijd met een punt; in het Nederlands moet dat een komma zijn.

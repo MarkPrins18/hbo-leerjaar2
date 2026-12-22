@@ -13,19 +13,22 @@ import nl.carsharing.app.api.AccountRepository
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.RideRepository
 import nl.carsharing.app.ui.models.AccountSummary
+import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.ProblemType
+import nl.carsharing.app.ui.models.toProblemReportRequest
 import org.jetbrains.compose.resources.StringResource
 
 data class ChangeEmailForm(
     val newEmail: String = "",
     val password: String = "",
-    val passwordVisible: Boolean = false
+    val passwordVisible: Boolean = false,
+    val status: SubmitStatus = SubmitStatus.Idle
 ) {
     val emailInvalid: Boolean
         get() = newEmail.isNotBlank() && !isValidEmail(newEmail)
 
     val canSubmit: Boolean
-        get() = isValidEmail(newEmail) && password.isNotEmpty()
+        get() = isValidEmail(newEmail) && password.isNotEmpty() && status != SubmitStatus.Loading
 }
 
 data class ChangePasswordForm(
@@ -34,29 +37,33 @@ data class ChangePasswordForm(
     val repeatPassword: String = "",
     val currentPasswordVisible: Boolean = false,
     val newPasswordVisible: Boolean = false,
-    val repeatPasswordVisible: Boolean = false
+    val repeatPasswordVisible: Boolean = false,
+    val status: SubmitStatus = SubmitStatus.Idle
 ) {
     val canSubmit: Boolean
         get() = currentPassword.isNotEmpty() &&
             isValidPassword(newPassword) &&
-            passwordsMatch(newPassword, repeatPassword)
+            passwordsMatch(newPassword, repeatPassword) &&
+            status != SubmitStatus.Loading
 }
 
 data class DeleteAccountForm(
     val password: String = "",
-    val passwordVisible: Boolean = false
+    val passwordVisible: Boolean = false,
+    val status: SubmitStatus = SubmitStatus.Idle
 ) {
     val canSubmit: Boolean
-        get() = password.isNotEmpty()
+        get() = password.isNotEmpty() && status != SubmitStatus.Loading
 }
 
 data class ProblemReportForm(
     val type: ProblemType = ProblemType.Bug,
     val summary: String = "",
-    val steps: String = ""
+    val steps: String = "",
+    val status: SubmitStatus = SubmitStatus.Idle
 ) {
     val canSubmit: Boolean
-        get() = summary.isNotBlank()
+        get() = summary.isNotBlank() && status != SubmitStatus.Loading
 }
 
 sealed interface AccountUiState {
@@ -123,11 +130,11 @@ class AccountViewModel(
     }
 
     fun onNewEmailChange(email: String) {
-        updateSuccess { it.copy(changeEmail = it.changeEmail.copy(newEmail = email)) }
+        updateSuccess { it.copy(changeEmail = it.changeEmail.copy(newEmail = email, status = it.changeEmail.status.clearedError())) }
     }
 
     fun onEmailPasswordChange(password: String) {
-        updateSuccess { it.copy(changeEmail = it.changeEmail.copy(password = password)) }
+        updateSuccess { it.copy(changeEmail = it.changeEmail.copy(password = password, status = it.changeEmail.status.clearedError())) }
     }
 
     fun onToggleEmailPasswordVisible() {
@@ -135,21 +142,28 @@ class AccountViewModel(
     }
 
     fun onChangeEmail() {
-        val state = uiState.value as? AccountUiState.Success ?: return
-        if (!state.changeEmail.canSubmit) return
-        // TODO backend: change the email on the server (no endpoint yet)
+        val form = (uiState.value as? AccountUiState.Success)?.changeEmail ?: return
+        if (!form.canSubmit) return
+        updateSuccess { it.copy(changeEmail = it.changeEmail.copy(status = SubmitStatus.Loading)) }
+        viewModelScope.launch {
+            val status = submit(403 to Res.string.account_error_wrong_password, 409 to Res.string.auth_error_email_taken) {
+                val user = accountRepository.changeEmail(form.newEmail.trim(), form.password)
+                updateSuccess { it.copy(account = it.account.copy(email = user.email)) }
+            }
+            updateSuccess { it.copy(changeEmail = it.changeEmail.copy(status = status)) }
+        }
     }
 
     fun onCurrentPasswordChange(password: String) {
-        updateSuccess { it.copy(changePassword = it.changePassword.copy(currentPassword = password)) }
+        updateSuccess { it.copy(changePassword = it.changePassword.copy(currentPassword = password, status = it.changePassword.status.clearedError())) }
     }
 
     fun onNewPasswordChange(password: String) {
-        updateSuccess { it.copy(changePassword = it.changePassword.copy(newPassword = password)) }
+        updateSuccess { it.copy(changePassword = it.changePassword.copy(newPassword = password, status = it.changePassword.status.clearedError())) }
     }
 
     fun onRepeatPasswordChange(password: String) {
-        updateSuccess { it.copy(changePassword = it.changePassword.copy(repeatPassword = password)) }
+        updateSuccess { it.copy(changePassword = it.changePassword.copy(repeatPassword = password, status = it.changePassword.status.clearedError())) }
     }
 
     fun onToggleCurrentPasswordVisible() {
@@ -171,41 +185,58 @@ class AccountViewModel(
     }
 
     fun onChangePassword() {
-        val state = uiState.value as? AccountUiState.Success ?: return
-        if (!state.changePassword.canSubmit) return
-        // TODO backend: change the password on the server (no endpoint yet)
+        val form = (uiState.value as? AccountUiState.Success)?.changePassword ?: return
+        if (!form.canSubmit) return
+        updateSuccess { it.copy(changePassword = it.changePassword.copy(status = SubmitStatus.Loading)) }
+        viewModelScope.launch {
+            val status = submit(403 to Res.string.account_error_wrong_password) {
+                accountRepository.changePassword(form.currentPassword, form.newPassword)
+            }
+            updateSuccess { it.copy(changePassword = it.changePassword.copy(status = status)) }
+        }
     }
 
     fun onDeletePasswordChange(password: String) {
-        updateSuccess { it.copy(deleteAccount = it.deleteAccount.copy(password = password)) }
+        updateSuccess { it.copy(deleteAccount = it.deleteAccount.copy(password = password, status = it.deleteAccount.status.clearedError())) }
     }
 
     fun onToggleDeletePasswordVisible() {
         updateSuccess { it.copy(deleteAccount = it.deleteAccount.copy(passwordVisible = !it.deleteAccount.passwordVisible)) }
     }
 
+    /** On success the screen logs out. */
     fun onDeleteAccount() {
-        val state = uiState.value as? AccountUiState.Success ?: return
-        if (!state.deleteAccount.canSubmit) return
-        // TODO backend: delete the account on the server before logging out (no endpoint yet)
+        val form = (uiState.value as? AccountUiState.Success)?.deleteAccount ?: return
+        if (!form.canSubmit) return
+        updateSuccess { it.copy(deleteAccount = it.deleteAccount.copy(status = SubmitStatus.Loading)) }
+        viewModelScope.launch {
+            val status = submit(403 to Res.string.account_error_wrong_password, 409 to Res.string.account_delete_error_in_use) {
+                accountRepository.deleteAccount(form.password)
+            }
+            updateSuccess { it.copy(deleteAccount = it.deleteAccount.copy(status = status)) }
+        }
     }
 
     fun onProblemTypeChange(type: ProblemType) {
-        updateSuccess { it.copy(problemReport = it.problemReport.copy(type = type)) }
+        updateSuccess { it.copy(problemReport = it.problemReport.copy(type = type, status = it.problemReport.status.clearedError())) }
     }
 
     fun onProblemSummaryChange(summary: String) {
-        updateSuccess { it.copy(problemReport = it.problemReport.copy(summary = summary)) }
+        updateSuccess { it.copy(problemReport = it.problemReport.copy(summary = summary, status = it.problemReport.status.clearedError())) }
     }
 
     fun onProblemStepsChange(steps: String) {
-        updateSuccess { it.copy(problemReport = it.problemReport.copy(steps = steps)) }
+        updateSuccess { it.copy(problemReport = it.problemReport.copy(steps = steps, status = it.problemReport.status.clearedError())) }
     }
 
     fun onReportProblem() {
-        val state = uiState.value as? AccountUiState.Success ?: return
-        if (!state.problemReport.canSubmit) return
-        // TODO backend: send the report to the server (no endpoint yet)
+        val form = (uiState.value as? AccountUiState.Success)?.problemReport ?: return
+        if (!form.canSubmit) return
+        updateSuccess { it.copy(problemReport = it.problemReport.copy(status = SubmitStatus.Loading)) }
+        viewModelScope.launch {
+            val status = submit { accountRepository.reportProblem(form.toProblemReportRequest()) }
+            updateSuccess { it.copy(problemReport = it.problemReport.copy(status = status)) }
+        }
     }
 
     private fun updateSuccess(transform: (AccountUiState.Success) -> AccountUiState.Success) {
