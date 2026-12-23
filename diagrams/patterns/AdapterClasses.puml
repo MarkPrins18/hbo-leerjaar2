@@ -1,0 +1,45 @@
+@startuml AdapterClasses
+!include _style.iuml
+skinparam nodesep 40
+skinparam ranksep 45
+
+package "shared" #E8E0F5 {
+    class "App en EditCarScreen" as EditCarScreen <<Client>> {
+    }
+    interface PlatformSettings <<Target>> {
+        ProvideLanguage(languageCode, content)
+        SystemBarsEffect(themeMode, dark)
+        rememberTakePhoto(onPhoto, onPermissionDenied)
+    }
+    EditCarScreen -right-> PlatformSettings : gebruikt
+}
+
+package "androidApp" #E8E0F5 {
+    class AndroidPlatformSettings <<Adapter>> {
+        rememberTakePhoto(...)
+        -File.toUploadJpeg()
+    }
+}
+
+package "iosApp" #E8E0F5 {
+    class IosPlatformSettings <<Adapter>> {
+        rememberTakePhoto(...): doet nog niets
+    }
+}
+
+class "Android-API's" as Android <<Adaptee>> {
+    RequestPermission, TakePicture
+    FileProvider, BitmapFactory
+    LocaleList, WindowCompat
+}
+
+class "iOS-API's" as Ios <<Adaptee>> {
+    NSUserDefaults
+    UIApplication
+}
+
+PlatformSettings <|.. AndroidPlatformSettings
+PlatformSettings <|.. IosPlatformSettings
+AndroidPlatformSettings --> Android : vertaalt naar
+IosPlatformSettings --> Ios : vertaalt naar
+@enduml

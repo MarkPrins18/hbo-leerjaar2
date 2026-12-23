@@ -1,0 +1,31 @@
+@startuml DecoratorClasses
+!include _style.iuml
+skinparam nodesep 40
+skinparam ranksep 50
+
+class "App.kt" as App <<Client>> {
+    rememberStackEntries(stack, entryProvider)
+}
+
+package "Navigation 3 en Lifecycle (libraries)" #E8E0F5 {
+    class NavEntry <<Component>> {
+        contentKey
+        Content()
+    }
+    class NavEntryDecorator <<Decorator>> {
+        decorate(entry)
+        onPop(contentKey)
+    }
+    class SaveableStateHolderNavEntryDecorator <<ConcreteDecorator>> {
+        bewaart rememberSaveable-state
+    }
+    class ViewModelStoreNavEntryDecorator <<ConcreteDecorator>> {
+        geeft het scherm een eigen ViewModelStore
+    }
+}
+
+App -down-> NavEntryDecorator : geeft lijst met decorators
+NavEntryDecorator -right-> NavEntry : omhult
+NavEntryDecorator <|-- SaveableStateHolderNavEntryDecorator
+NavEntryDecorator <|-- ViewModelStoreNavEntryDecorator
+@enduml
