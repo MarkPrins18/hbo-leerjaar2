@@ -3,7 +3,7 @@
 Hoe we in dit project testen. Basis voor nieuwe tests en voor de e2e-testskill.
 Voorbeeld van alle drie de lagen: `server/test/PhotoUploadTest.kt`.
 
-**De backend (`server`) heeft de drie lagen hieronder; de app (`shared`) heeft alleen Compose UI-tests** (sectie *UI-tests (app)*; besluit gebruiker, 2026-12-17, na navraag bij docent Paul; dekt de eis van minimaal 3 UI-tests in `requirements.md`). Verder krijgt de app geen tests: geen ViewModel-tests, geen unit tests van app-functies, geen screenshot-tests en geen fakes of test-interfaces. Schrijf ze ook niet als een voorbeeldrepo (`voorbeelden.md`) of de slides ze wel hebben; de rest van de app controleer je met `.\kotlin.bat build` en op een toestel (`device-testing.md`).
+**De backend (`server`) heeft de drie lagen hieronder; de app (`shared`) heeft Compose UI-tests en een paar unit tests van pure functies** (secties *UI-tests (app)* en *Unit tests (app)*; besluit gebruiker, 2026-12-17, na navraag bij docent Paul; dekt de eis van minimaal 3 UI-tests in `requirements.md`). Unit tests alleen voor pure functies (besluit David, 2026-12-23, onder voorbehoud van het team; vervangt op dit punt het besluit van 2026-12-07). Verder krijgt de app geen tests: geen ViewModel-tests, geen screenshot-tests en geen fakes of test-interfaces. Schrijf ze ook niet als een voorbeeldrepo (`voorbeelden.md`) of de slides ze wel hebben; de rest van de app controleer je met `.\kotlin.bat build` en op een toestel (`device-testing.md`).
 
 ## Draaien
 - `.\kotlin.bat test` (Linux/macOS: `./kotlin test`). Geen Gradle.
@@ -69,6 +69,12 @@ Bron: docent Paul, `pjfmast/inventory-kmp-ktc` (`shared/test@jvm/ui/ItemCrudUiTe
   - Scrollende inhoud: `performScrollTo()`; in een `LazyColumn`: `performScrollToNode(...)`.
 - Draaien: `.\kotlin.bat test -m shared`; één class: `.\kotlin.bat test -m shared --include-classes=nl.carsharing.app.ui.screens.CarDetailScreenTest`.
 - Testnamen in het Nederlands tussen backticks; arrange / act / assert gescheiden door een witregel. De bloklayout van *Conventies* (fakes, lagen) geldt hier niet.
+
+## Unit tests (app)
+- Alleen pure functies met echte logica of grenzen (validatie, mappers, regels in `ui/models`, `ui/util`); geen ViewModel, repository, fake of `@Composable`.
+- In `shared/test@jvm/`, in dezelfde package en submap als de code, naast de UI-tests; één bestand per functie. Voorbeeld: `ui/models/CarImportFormErrorsTest.kt`.
+- Data uit `shared/src/sample/`, varianten met `.copy(...)`. Geef tijden en tijdzone mee, nooit de klok van de laptop.
+- De bloklayout van *Conventies* geldt hier niet.
 
 ## Conventies
 - Testnamen in het Nederlands tussen backticks; ze beschrijven gedrag: `` `upload door niet-eigenaar geeft ForbiddenException` ``.
