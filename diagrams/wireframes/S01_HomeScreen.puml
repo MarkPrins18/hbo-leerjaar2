@@ -94,10 +94,10 @@ $phones_end()
 legend bottom
   Backendfuncties:
   * carService.getCarMap — GET /cars/map?maxPrice&maxDistanceKm&latitude&longitude&startTime&endTime (#8)
-    lijst en kaart gebruiken dezelfde filters en hetzelfde resultaat; backend ongewijzigd
-  * photoService.getPhotos — GET /cars/{id}/photos (#4) — eerste foto als thumbnail
-  * photoService.getPhotoData — GET /photos/{id} (#4)
-  let op: endpoint vereist nu nog login, moet openbaar worden
+    lijst en kaart gebruiken dezelfde filters en hetzelfde resultaat
+  * photoService.getCoverPhotoData — GET /cars/{id}/cover (#4) — omslagfoto als thumbnail
+  beide endpoints zijn openbaar: zoeken kan zonder in te loggen
+  Merk of model: alleen in de app (filtert de gevonden auto's)
   afstand: berekend in de app uit latitude/longitude van CarMapResponse en de eigen locatie
   Laatste zoekopdracht: alleen in de app (vorige filters lokaal bewaard en opnieuw ingevuld)
   [Kaart]/[Lijst]: wisselt de resultaten tussen lijst (variant A) en kaart (variant B)

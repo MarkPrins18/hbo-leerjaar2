@@ -42,7 +42,7 @@ legend bottom
   * reservationService.getReservationsForUser — GET /reservations (#13)
   * rideService.getActiveRide — GET /rides/active (#13)
   * carService.getCarById — GET /cars/{id} (#4) — merk en model per reservering (Reservation heeft alleen carId)
-  * photoService.getPhotos — GET /cars/{id}/photos (#4) — eerste foto als thumbnail
+  * photoService.getCoverPhotoData — GET /cars/{id}/cover (#4) — omslagfoto als thumbnail
   * locationService.getMapsUrl — GET /cars/{carId}/maps (#10)
   * reservationService.cancelReservation — PATCH /reservations/{id}/cancel (#9) — alleen vóór de starttijd
   * rideService.startRide — POST /reservations/{id}/rides (#11) — alleen bij CONFIRMED en binnen de periode, daarna S07
