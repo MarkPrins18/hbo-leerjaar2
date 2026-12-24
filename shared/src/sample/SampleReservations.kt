@@ -9,7 +9,7 @@ import nl.carsharing.app.ui.models.ReservationCar
 import nl.carsharing.app.ui.models.ReservationConfirmation
 
 internal object SampleReservations {
-    val car = ReservationCar(SampleCars.yaris.name, SampleCars.yaris.licensePlate, pricePerDay = 45.0)
+    val car = ReservationCar(SampleCars.yaris.id, SampleCars.yaris.name, SampleCars.yaris.licensePlate, pricePerDay = 45.0)
 
     val confirmation = ReservationConfirmation(
         start = LocalDateTime(2026, 11, 20, 10, 0),
@@ -22,6 +22,7 @@ internal object SampleReservations {
     val mine = listOf(
         MyReservationItem(
             id = 1,
+            carId = SampleCars.yaris.id,
             carName = SampleCars.yaris.name,
             status = MyReservationStatus.Confirmed,
             start = confirmation.start,
@@ -30,6 +31,7 @@ internal object SampleReservations {
         ),
         MyReservationItem(
             id = 2,
+            carId = SampleCars.tesla.id,
             carName = SampleCars.tesla.name,
             status = MyReservationStatus.Confirmed,
             start = LocalDateTime(2026, 12, 2, 9, 0),
@@ -38,6 +40,7 @@ internal object SampleReservations {
         ),
         MyReservationItem(
             id = 3,
+            carId = SampleCars.nexo.id,
             carName = SampleCars.nexo.name,
             status = MyReservationStatus.Cancelled,
             start = LocalDateTime(2026, 11, 9, 8, 0),

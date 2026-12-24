@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,7 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import nl.carsharing.app.api.coverUrl
 import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.home_car_photo
 import nl.carsharing.app.ui.icons.AppIcons
@@ -28,12 +35,13 @@ import nl.carsharing.app.ui.theme.block
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * One car (or other item) as a framed block, like `$card_photo_begin` in the wireframes: a photo
- * placeholder on the left and [content] as the right-hand column. Clickable when [onClick] is given.
+ * One car (or other item) as a framed block, like `$card_photo_begin` in the wireframes: the car's cover photo
+ * (placeholder without [carId] or photo) on the left and [content] as the right-hand column. Clickable when [onClick] is given.
  * An optional [footer] is shown below the photo and content, inside the same frame.
  */
 @Composable
 fun PhotoListRow(
+    carId: Int?,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
@@ -53,15 +61,30 @@ fun PhotoListRow(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(66.dp)
-                    .background(LocalAppColors.current.photoPlaceholder, MaterialTheme.shapes.extraSmall)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(LocalAppColors.current.photoPlaceholder)
             ) {
-                // TODO backend: show the first photo from GET /photos/{id} (ids from GET /cars/{id}/photos) instead of the placeholder icon
+                // The icon stays visible while loading and without a photo; the photo covers it once loaded
                 Icon(
                     imageVector = AppIcons.Image,
                     contentDescription = stringResource(Res.string.home_car_photo),
                     tint = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.size(32.dp)
                 )
+                // AsyncImage, not SubcomposeAsyncImage as in the carousel: subcomposition is slow in lazy lists (Coil docs)
+                if (carId != null) {
+                    // No disk cache: Coil's default CacheStrategy also stores the 404 "no photo yet", so a car's
+                    // first photo would never show (NetworkFetcher.kt). Photo URLs (toPhotoUrl) never change and keep it.
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                            .data(coverUrl(carId))
+                            .diskCachePolicy(CachePolicy.DISABLED)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp), content = content)

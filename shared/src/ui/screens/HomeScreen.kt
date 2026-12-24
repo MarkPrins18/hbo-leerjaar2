@@ -28,6 +28,11 @@ import nl.carsharing.app.ui.viewmodels.HomeViewModel
 import nl.carsharing.app.ui.viewmodels.LoadState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.maplibre.compose.location.LocationBackendAvailability
+import org.maplibre.compose.location.LocationTrackingStatus
+import org.maplibre.compose.location.rememberLocationState
+import org.maplibre.compose.location.rememberSystemSettingsLauncher
+import org.maplibre.spatialk.geojson.Position
 
 @Composable
 fun HomeScreen(
@@ -38,20 +43,110 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
+    var showMap by rememberSaveable { mutableStateOf(false) }
+    var showRationale by rememberSaveable { mutableStateOf(false) }
+    var showLocationOff by rememberSaveable { mutableStateOf(false) }
+    var awaitingPermission by rememberSaveable { mutableStateOf(false) }
+
+    // Collects only with permission (and only while the screen is started); never asks by itself. MapLibre
+    // re-reads the permission on resume, so a grant in the system settings shows up without extra code.
+    val locationState = rememberLocationState()
+    val settingsLauncher = rememberSystemSettingsLauncher()
+    val permission = locationState.permission.toPermissionState()
+    val userPosition = locationState.lastLocation?.position?.takeIf { permission == LocationPermissionState.Granted }
+    val locationUnavailable = permission == LocationPermissionState.Granted &&
+        (locationState.status is LocationTrackingStatus.Unavailable ||
+            locationState.availability != LocationBackendAvailability.Available)
+    LaunchedEffect(userPosition) {
+        userPosition?.let { viewModel.onLocationChange(it.latitude, it.longitude) }
+    }
+
+    // Request first, then read the answer: whether the system will still ask is only known after a request
+    // (Android reports "never asked" and "don't ask again" the same way until then).
+    fun requestPermission() {
+        awaitingPermission = true
+        locationState.requestPermission()
+    }
+    LaunchedEffect(permission) {
+        when (permission) {
+            LocationPermissionState.Granted -> {
+                showRationale = false
+                showLocationOff = false
+                awaitingPermission = false
+            }
+            LocationPermissionState.Blocked -> if (awaitingPermission) {
+                awaitingPermission = false
+                showLocationOff = true
+            }
+            // Denied once (Android now advises a rationale): no extra dialog right after the user said no.
+            LocationPermissionState.ShouldShowRationale -> awaitingPermission = false
+            // Unchanged, e.g. the system dialog was dismissed: wait for the next change.
+            LocationPermissionState.CanAsk -> Unit
+        }
+    }
+
+    fun handle(action: LocationAction) {
+        when (action) {
+            LocationAction.Explain -> showRationale = true
+            LocationAction.Request -> requestPermission()
+            LocationAction.OpenSettings -> showLocationOff = true
+            // Only reached without a position or with a stale one while tracking is unavailable (GPS off).
+            LocationAction.CenterOnUser -> locationState.retry()
+            LocationAction.None -> Unit
+        }
+    }
 
     HomeContent(
         uiState = uiState,
         onQueryChange = viewModel::onQueryChange,
         filtersExpanded = filtersExpanded,
         onToggleFilters = { filtersExpanded = !filtersExpanded },
+        showMap = showMap,
+        onToggleMap = {
+            showMap = !showMap
+            if (showMap) handle(decideLocationAction(LocationTrigger.OpenMap, permission, uiState.locationRationaleHandled))
+        },
+        userPosition = userPosition,
+        locationUnavailable = locationUnavailable,
+        onMyLocationClick = { handle(decideLocationAction(LocationTrigger.MyLocation, permission, uiState.locationRationaleHandled)) },
         onFiltersChange = viewModel::onFiltersChange,
-        onSearch = viewModel::onSearch,
+        onSearch = {
+            viewModel.onSearch()
+            // On the map the filters cover the results, so they close after a search.
+            if (showMap) filtersExpanded = false
+        },
         onRestoreLastSearch = viewModel::onRestoreLastSearch,
         onRetry = viewModel::refresh,
         onCarClick = onCarClick,
         onTabClick = onTabClick,
         modifier = modifier
     )
+
+    if (showRationale) {
+        // Every answer is remembered, so the explanation never opens by itself again; [Mijn locatie] can ask later.
+        fun answer(request: Boolean) {
+            showRationale = false
+            viewModel.onLocationRationaleAnswered()
+            if (request) requestPermission()
+        }
+        AppDialog(onDismissRequest = { answer(request = false) }) {
+            LocationRationaleContent(onNotNow = { answer(request = false) }, onContinue = { answer(request = true) })
+        }
+    }
+    if (showLocationOff) {
+        AppDialog(onDismissRequest = { showLocationOff = false }) {
+            PermissionOffContent(
+                title = stringResource(Res.string.home_location_off_title),
+                text = stringResource(Res.string.home_location_off_text),
+                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
+                onClose = { showLocationOff = false },
+                onOpenSettings = {
+                    showLocationOff = false
+                    settingsLauncher.openApplicationSettings()
+                }
+            )
+        }
+    }
 }
 
 @Composable
@@ -60,6 +155,11 @@ fun HomeContent(
     onQueryChange: (String) -> Unit,
     filtersExpanded: Boolean,
     onToggleFilters: () -> Unit,
+    showMap: Boolean,
+    onToggleMap: () -> Unit,
+    userPosition: Position?,
+    locationUnavailable: Boolean,
+    onMyLocationClick: () -> Unit,
     onFiltersChange: (SearchFilters) -> Unit,
     onSearch: () -> Unit,
     onRestoreLastSearch: () -> Unit,
@@ -69,28 +169,43 @@ fun HomeContent(
     modifier: Modifier = Modifier
 ) {
     ScreenScaffold(stringResource(Res.string.app_title), NavigationTab.Search, onTabClick, modifier) { bodyModifier ->
-        LazyColumn(
+        val searchRow = @Composable {
+            SearchRow(
+                query = uiState.query,
+                onQueryChange = onQueryChange,
+                filtersExpanded = filtersExpanded,
+                hasActiveFilters = uiState.searchedFilters.hasValues,
+                onToggleFilters = onToggleFilters,
+                showMap = showMap,
+                onToggleMap = onToggleMap
+            )
+        }
+        val filters = @Composable { filtersModifier: Modifier ->
+            AnimatedVisibility(visible = filtersExpanded, modifier = filtersModifier) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterFields(uiState, onFiltersChange)
+                    PrimaryButton(stringResource(Res.string.home_search), onSearch, Modifier.fillMaxWidth(), enabled = uiState.canSearch)
+                }
+            }
+        }
+        if (showMap) {
+            // The map needs a bounded height, so no LazyColumn here.
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = bodyModifier.padding(ScreenContentPadding)
+            ) {
+                searchRow()
+                // At most half of the height (scrollable), so the map stays visible in landscape.
+                filters(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()))
+                MapResults(uiState.cars, userPosition, locationUnavailable, onRetry, onCarClick, onMyLocationClick, Modifier.weight(1f))
+            }
+        } else LazyColumn(
             contentPadding = ScreenContentPadding,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = bodyModifier
         ) {
-            item {
-                SearchRow(
-                    query = uiState.query,
-                    onQueryChange = onQueryChange,
-                    filtersExpanded = filtersExpanded,
-                    hasActiveFilters = uiState.searchedFilters.hasValues,
-                    onToggleFilters = onToggleFilters
-                )
-            }
-            item {
-                AnimatedVisibility(visible = filtersExpanded) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterFields(uiState, onFiltersChange)
-                        PrimaryButton(stringResource(Res.string.home_search), onSearch, Modifier.fillMaxWidth(), enabled = uiState.canSearch)
-                    }
-                }
-            }
+            item { searchRow() }
+            item { filters(Modifier) }
             uiState.lastSearch?.let { lastSearch ->
                 item { LastSearchRow(lastSearch, onRestoreLastSearch) }
             }
@@ -110,6 +225,60 @@ fun HomeContent(
     }
 }
 
+// The map stays while searching again or when nothing is found: rebuilding it reloads the tiles and resets the camera.
+@Composable
+private fun MapResults(
+    cars: LoadState<List<CarListItem>>,
+    userPosition: Position?,
+    locationUnavailable: Boolean,
+    onRetry: () -> Unit,
+    onCarClick: (Int) -> Unit,
+    onMyLocationClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (cars is LoadState.Error) {
+        LoadError(cars.message, onRetry, modifier)
+        return
+    }
+    var shownCars by remember { mutableStateOf((cars as? LoadState.Success)?.value.orEmpty()) }
+    LaunchedEffect(cars) {
+        when (cars) {
+            is LoadState.Success -> shownCars = cars.value
+            LoadState.Empty -> shownCars = emptyList()
+            else -> Unit
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        if (cars == LoadState.Empty) {
+            EmptyText(stringResource(Res.string.home_no_cars))
+        } else {
+            SectionHeader(stringResource(Res.string.home_available_cars, shownCars.size))
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            CarMap(shownCars, userPosition, locationUnavailable, onCarClick, onMyLocationClick, Modifier.fillMaxSize())
+            if (cars == LoadState.Loading) {
+                CircularProgressIndicator(
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(24.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.LocationRationaleContent(onNotNow: () -> Unit, onContinue: () -> Unit) {
+    DialogTitle(stringResource(Res.string.home_location_title))
+    Text(
+        text = stringResource(Res.string.home_location_text),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        SecondaryButton(stringResource(Res.string.home_location_not_now), onNotNow, Modifier.weight(1f))
+        PrimaryButton(stringResource(Res.string.home_location_continue), onContinue, Modifier.weight(1f))
+    }
+}
+
 @Composable
 private fun SearchRow(
     query: String,
@@ -117,6 +286,8 @@ private fun SearchRow(
     filtersExpanded: Boolean,
     hasActiveFilters: Boolean,
     onToggleFilters: () -> Unit,
+    showMap: Boolean,
+    onToggleMap: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -170,6 +341,26 @@ private fun SearchRow(
                 )
             }
         }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .height(36.dp)
+                .block(fill = appColors.fieldFill, borderWidth = BorderField, shape = shape)
+                .clickable(role = Role.Button, onClick = onToggleMap)
+                .padding(horizontal = 8.dp)
+        ) {
+            Icon(
+                imageVector = if (showMap) AppIcons.List else AppIcons.Map,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = stringResource(if (showMap) Res.string.home_show_list else Res.string.home_show_map),
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
     }
 }
 
@@ -206,7 +397,8 @@ private fun FilterFields(
                 onValueChange = { onFiltersChange(filters.copy(startTime = it)) },
                 modifier = fieldModifier,
                 isError = periodError != null && filters.startTime == null,
-                onClear = { onFiltersChange(filters.copy(startTime = null)) }
+                onClear = { onFiltersChange(filters.copy(startTime = null)) },
+                minDate = currentDate()
             )
         }
         FormRow(stringResource(Res.string.home_period_end), error = periodError?.let { stringResource(it) }) { fieldModifier ->
@@ -215,7 +407,8 @@ private fun FilterFields(
                 onValueChange = { onFiltersChange(filters.copy(endTime = it)) },
                 modifier = fieldModifier,
                 isError = periodError != null && filters.startTime != null,
-                onClear = { onFiltersChange(filters.copy(endTime = null)) }
+                onClear = { onFiltersChange(filters.copy(endTime = null)) },
+                minDate = currentDate()
             )
         }
     }
@@ -263,7 +456,7 @@ private fun LastSearchRow(
 private fun CarRow(car: CarListItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val separator = stringResource(Res.string.decimal_separator)
 
-    PhotoListRow(onClick = onClick, modifier = modifier) {
+    PhotoListRow(car.id, onClick = onClick, modifier = modifier) {
         Text(
             text = car.name,
             style = MaterialTheme.typography.bodyLarge,
@@ -288,12 +481,22 @@ private fun CarRow(car: CarListItem, onClick: () -> Unit, modifier: Modifier = M
 }
 
 @Composable
-private fun HomePreview(uiState: HomeUiState, filtersExpanded: Boolean = false, modifier: Modifier = Modifier) {
+private fun HomePreview(
+    uiState: HomeUiState,
+    filtersExpanded: Boolean = false,
+    showMap: Boolean = false,
+    modifier: Modifier = Modifier
+) {
     HomeContent(
         uiState = uiState,
         onQueryChange = { },
         filtersExpanded = filtersExpanded,
         onToggleFilters = { },
+        showMap = showMap,
+        onToggleMap = { },
+        userPosition = null,
+        locationUnavailable = false,
+        onMyLocationClick = { },
         onFiltersChange = { },
         onSearch = { },
         onRestoreLastSearch = { },
@@ -328,6 +531,44 @@ private fun HomeScreenPreview() {
 private fun HomeScreenFiltersExpandedPreview() {
     CarSharingTheme {
         HomePreview(previewState.copy(filters = SampleSearch.lastSearch), filtersExpanded = true)
+    }
+}
+
+@Preview
+@Composable
+private fun HomeScreenMapPreview() {
+    CarSharingTheme {
+        HomePreview(previewState, showMap = true)
+    }
+}
+
+@Preview
+@Composable
+private fun HomeScreenLocationRationalePreview() {
+    CarSharingTheme {
+        Box {
+            HomePreview(previewState)
+            DialogPreviewFrame { LocationRationaleContent(onNotNow = { }, onContinue = { }) }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun HomeScreenLocationOffPreview() {
+    CarSharingTheme {
+        Box {
+            HomePreview(previewState, showMap = true)
+            DialogPreviewFrame {
+                PermissionOffContent(
+                    title = stringResource(Res.string.home_location_off_title),
+                    text = stringResource(Res.string.home_location_off_text),
+                    canOpenSettings = true,
+                    onClose = { },
+                    onOpenSettings = { }
+                )
+            }
+        }
     }
 }
 

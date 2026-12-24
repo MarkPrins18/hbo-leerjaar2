@@ -1,0 +1,19 @@
+hide empty members
+
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 13
+skinparam ArrowColor #5B6573
+skinparam ArrowThickness 1.1
+skinparam packageStyle rectangle
+skinparam packageBorderColor #8A94A6
+skinparam classBorderColor #8A94A6
+skinparam classBackgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam classStereotypeFontColor #5B6573
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #8A94A6
+skinparam participantBorderColor #8A94A6
+skinparam participantBackgroundColor #FFFFFF
+skinparam sequenceLifeLineBorderColor #8A94A6

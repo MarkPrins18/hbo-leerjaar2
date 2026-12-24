@@ -1,0 +1,33 @@
+@startuml DecoratorScreenLifecycle
+!include _style.iuml
+hide footbox
+
+actor Huurder as user
+participant "App.kt\n<<Client>>" as app
+participant "Navigation 3\n(NavDisplay)" as nav
+participant "SaveableState-\nHolderNavEntry-\nDecorator" as state
+participant "ViewModel-\nStoreNavEntry-\nDecorator" as store
+participant "CarDetailScreen\n(in NavEntry)" as screen
+
+== Openen ==
+user -> app : tikt op een auto
+app -> nav : CarDetail\nop de stack
+nav -> state : Content()
+state -> store : Content()
+store -> screen : Content()
+screen -> store : vraagt ViewModel
+store --> screen : nieuwe ViewModel
+
+== Ander scherm erbovenop ==
+user -> app : tikt op Huren
+app -> nav : Reservation\nop de stack
+note over state, store : CarDetail staat nog op de stack:\nstate en ViewModel blijven bewaard
+
+== Terug naar Zoeken ==
+user -> app : gaat terug
+app -> nav : CarDetail\nvan de stack
+nav -> store : onPop(contentKey)
+store -> store : ViewModel opruimen
+nav -> state : onPop(contentKey)
+state -> state : state wissen
+@enduml

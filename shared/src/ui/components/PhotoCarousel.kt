@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,8 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil3.compose.SubcomposeAsyncImage
 import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.detail_photo_next
 import nl.carsharing.app.resources.detail_photo_page
@@ -30,13 +35,15 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun PhotoCarousel(
-    photoCount: Int,
+    photoUrls: List<String>,
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     framed: Boolean = true
 ) {
     val shape = MaterialTheme.shapes.extraSmall
+    val photoCount = photoUrls.size
+    val url = photoUrls.getOrNull(currentPhoto)
 
     Column(
         modifier = modifier
@@ -51,14 +58,21 @@ fun PhotoCarousel(
             CarouselArrow("‹", stringResource(Res.string.detail_photo_previous), enabled = photoCount > 1) {
                 onPhotoChange((currentPhoto - 1 + photoCount) % photoCount)
             }
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).aspectRatio(1f)) {
-                // TODO backend: show the photo from GET /photos/{id} (ids from GET /cars/{id}/photos) instead of the placeholder icon
-                Icon(
-                    imageVector = AppIcons.Image,
-                    contentDescription = stringResource(Res.string.home_car_photo),
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(56.dp)
-                )
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).aspectRatio(1f).clip(shape)) {
+                // Previews have no network; Coil would show the loading slot there forever
+                if (url == null || LocalInspectionMode.current) {
+                    PhotoPlaceholder(stringResource(Res.string.home_car_photo))
+                } else {
+                    // Slides les 11 dia 19: SubcomposeAsyncImage for the loading slot
+                    SubcomposeAsyncImage(
+                        model = url,
+                        contentDescription = stringResource(Res.string.home_car_photo),
+                        contentScale = ContentScale.Crop,
+                        loading = { LoadingIndicator() },
+                        error = { PhotoPlaceholder(contentDescription = null) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
             CarouselArrow("›", stringResource(Res.string.detail_photo_next), enabled = photoCount > 1) {
                 onPhotoChange((currentPhoto + 1) % photoCount)
@@ -80,6 +94,16 @@ fun PhotoCarousel(
             }
         }
     }
+}
+
+@Composable
+private fun PhotoPlaceholder(contentDescription: String?) {
+    Icon(
+        imageVector = AppIcons.Image,
+        contentDescription = contentDescription,
+        tint = MaterialTheme.colorScheme.outline,
+        modifier = Modifier.size(56.dp)
+    )
 }
 
 @Composable

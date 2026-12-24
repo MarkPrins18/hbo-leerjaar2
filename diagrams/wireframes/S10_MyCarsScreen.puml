@@ -58,12 +58,13 @@ $phones_end()
 }
 legend bottom
   Backendfuncties:
-  * carService.getCarsByOwner — GET /cars/mine (#13)
-  * photoService.getPhotos — GET /cars/{id}/photos (#4) — eerste foto = cover, alle foto's in de carrousel van S10a
+  * carService.getCarsByOwner — GET /cars/mine (#13) — auto's met hun huurvoorwaarden (prijs per dag en ophaallocatie)
+  * photoService.getCoverPhotoData — GET /cars/{id}/cover (#4) — omslagfoto als thumbnail
+  * photoService.getPhotos — GET /cars/{id}/photos (#4) — foto's in de carrousel van S10a, pas bij het openen
   * photoService.getPhotoData — GET /photos/{id} (#4)
-  * rentalTermsService.getRentalTerms — GET /cars/{id}/rental-terms (#5) — prijs per dag en ophaallocatie, per auto
   * carService.deleteCar — DELETE /cars/{id} (#3) — na bevestiging; geweigerd (409) bij een actieve reservering of lopende rit
-  chip "Te huur": huurvoorwaarden bestaan, "Geen voorwaarden": getRentalTerms geeft 404 (auto niet te huur)
-  S10a: [Bewerken] S11 variant B, [Voorwaarden] S12, [Kosten] S13, [Verwijderen] blijft op S10 (sheet dicht)
+  chip "Te huur": huurvoorwaarden bestaan, "Geen voorwaarden": rentalTerms is leeg (auto niet te huur)
+  S10a: [Bewerken] S11 variant B, [Voorwaarden] S12, [Kosten] S13, [Verwijderen] blijft op S10 (venster dicht)
+  in de app is S10a een dialoog in het midden in plaats van een bottom sheet
 endlegend
 @endsalt

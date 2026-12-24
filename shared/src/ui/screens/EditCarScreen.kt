@@ -26,12 +26,20 @@ import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import kotlinx.coroutines.delay
+import org.maplibre.compose.location.rememberLocationState
+import org.maplibre.compose.location.rememberSystemSettingsLauncher
+import kotlin.time.Duration.Companion.seconds
 
 private val FuelTypes = EnergyType.entries.filter { it.isFuel }
+
+// Without a GPS fix in this time (indoors, location off) the user gets a message instead of a spinner forever
+private val LocationFixTimeout = 15.seconds
 
 @Composable
 fun EditCarScreen(
     carId: Int,
+    platform: PlatformSettings,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
     onSaved: () -> Unit = { },
@@ -41,7 +49,64 @@ fun EditCarScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
-    val status = (uiState as? EditCarUiState.Success)?.status
+    var showCameraOff by rememberSaveable { mutableStateOf(false) }
+    val settingsLauncher = rememberSystemSettingsLauncher()
+    val takePhoto = platform.rememberTakePhoto(viewModel::onPhotoTaken, onPermissionDenied = { showCameraOff = true })
+
+    // Same location source as S01 (HomeScreen): reads only with permission and never asks by itself
+    val locationState = rememberLocationState()
+    val permission = locationState.permission.toPermissionState()
+    val position = locationState.lastLocation?.position?.takeIf { permission == LocationPermissionState.Granted }
+    var awaitingLocation by rememberSaveable { mutableStateOf(false) }
+    var awaitingPermission by rememberSaveable { mutableStateOf(false) }
+    var showLocationOff by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(awaitingLocation, position) {
+        if (awaitingLocation && position != null) {
+            awaitingLocation = false
+            viewModel.onSetLocation(position.latitude, position.longitude)
+        }
+    }
+    LaunchedEffect(awaitingLocation, permission) {
+        if (!awaitingLocation || permission != LocationPermissionState.Granted) return@LaunchedEffect
+        delay(LocationFixTimeout)
+        awaitingLocation = false
+        viewModel.onLocationUnavailable()
+    }
+    LaunchedEffect(permission) {
+        when (permission) {
+            LocationPermissionState.Granted -> awaitingPermission = false
+            LocationPermissionState.Blocked -> if (awaitingPermission) {
+                awaitingPermission = false
+                awaitingLocation = false
+                showLocationOff = true
+            }
+            LocationPermissionState.ShouldShowRationale -> if (awaitingPermission) {
+                awaitingPermission = false
+                awaitingLocation = false
+            }
+            LocationPermissionState.CanAsk -> Unit
+        }
+    }
+    fun onSetLocation() {
+        when {
+            position != null -> viewModel.onSetLocation(position.latitude, position.longitude)
+            permission == LocationPermissionState.Granted -> awaitingLocation = true
+            permission == LocationPermissionState.Blocked -> showLocationOff = true
+            else -> {
+                awaitingLocation = true
+                awaitingPermission = true
+                locationState.requestPermission()
+            }
+        }
+    }
+    val success = uiState as? EditCarUiState.Success
+    // Waiting for the GPS fix counts as part of setting the location
+    val locationStatus = when {
+        awaitingLocation && permission == LocationPermissionState.Granted -> SubmitStatus.Loading
+        else -> success?.locationStatus ?: SubmitStatus.Idle
+    }
+
+    val status = success?.status
     LaunchedEffect(status) {
         if (status == SubmitStatus.Success) {
             onSaved()
@@ -54,15 +119,45 @@ fun EditCarScreen(
         onFormChange = viewModel::onFormChange,
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
-        // TODO backend: pick a photo and upload it with POST /cars/{id}/photos
-        onAddPhoto = { },
-        onSetLocation = viewModel::onSetLocation,
+        onAddPhoto = takePhoto,
+        locationStatus = locationStatus,
+        onSetLocation = ::onSetLocation,
         onSave = viewModel::onSave,
         onRetry = viewModel::refresh,
         onBack = onBack,
         onTabClick = onTabClick,
         modifier = modifier
     )
+
+    // Gracefully degrade (AIP dia 25): the form keeps working without photos; same dialog as S01b for location.
+    if (showCameraOff) {
+        AppDialog(onDismissRequest = { showCameraOff = false }) {
+            PermissionOffContent(
+                title = stringResource(Res.string.form_camera_off_title),
+                text = stringResource(Res.string.form_camera_off_text),
+                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
+                onClose = { showCameraOff = false },
+                onOpenSettings = {
+                    showCameraOff = false
+                    settingsLauncher.openApplicationSettings()
+                }
+            )
+        }
+    }
+    if (showLocationOff) {
+        AppDialog(onDismissRequest = { showLocationOff = false }) {
+            PermissionOffContent(
+                title = stringResource(Res.string.home_location_off_title),
+                text = stringResource(Res.string.form_location_off_text),
+                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
+                onClose = { showLocationOff = false },
+                onOpenSettings = {
+                    showLocationOff = false
+                    settingsLauncher.openApplicationSettings()
+                }
+            )
+        }
+    }
 }
 
 @Composable
@@ -73,6 +168,7 @@ fun EditCarContent(
     onPhotoChange: (Int) -> Unit,
     onAddPhoto: () -> Unit,
     onSetLocation: () -> Unit,
+    locationStatus: SubmitStatus = SubmitStatus.Idle,
     onSave: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
@@ -85,7 +181,7 @@ fun EditCarContent(
             EditCarUiState.Loading -> LoadingIndicator(bodyModifier)
             is EditCarUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             is EditCarUiState.Success ->
-                EditCarForm(uiState, onFormChange, currentPhoto, onPhotoChange, onAddPhoto, onSetLocation, onSave, bodyModifier)
+                EditCarForm(uiState, onFormChange, currentPhoto, onPhotoChange, onAddPhoto, locationStatus, onSetLocation, onSave, bodyModifier)
         }
     }
 }
@@ -97,6 +193,7 @@ private fun EditCarForm(
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
     onAddPhoto: () -> Unit,
+    locationStatus: SubmitStatus,
     onSetLocation: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier
@@ -108,9 +205,11 @@ private fun EditCarForm(
             .padding(ScreenContentPadding)
     ) {
         val photoModifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
-        PhotoCarousel(uiState.photoCount, currentPhoto, onPhotoChange, photoModifier)
-        AddPhotoTile(onAddPhoto, photoModifier.fillMaxWidth())
-        LocationRow(uiState.location, onSetLocation)
+        PhotoCarousel(uiState.photoUrls, currentPhoto, onPhotoChange, photoModifier)
+        AddPhotoTile(onAddPhoto, uiState.photoStatus != SubmitStatus.Loading, photoModifier.fillMaxWidth())
+        SubmitFeedback(uiState.photoStatus, Modifier.align(Alignment.CenterHorizontally))
+        LocationRow(uiState.location, onSetLocation, enabled = locationStatus != SubmitStatus.Loading)
+        SubmitFeedback(locationStatus)
         CarSection(uiState.form, uiState.errors, onFormChange)
         DriveSection(uiState.form, uiState.errors, onFormChange)
         OtherSection(uiState.form, uiState.errors, onFormChange)
@@ -255,13 +354,13 @@ private fun OtherSection(form: CarDetailsForm, errors: CarDetailsErrors, onFormC
 }
 
 @Composable
-private fun AddPhotoTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AddPhotoTile(onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .block(LocalAppColors.current.fieldFill, BorderField)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(4.dp)
     ) {
         Text(
@@ -281,12 +380,14 @@ private fun AddPhotoTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
 private fun LocationRow(
     location: LocationResponse?,
     onSetLocation: () -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         SecondaryButton(
             text = stringResource(Res.string.form_location_here),
             onClick = onSetLocation,
+            enabled = enabled,
             icon = AppIcons.LocationOn
         )
         if (location != null) {
@@ -307,7 +408,7 @@ private fun LocationRow(
 private fun previewSuccess(form: CarDetailsForm = SampleCars.detailsForm) = EditCarUiState.Success(
     form = form,
     original = SampleCars.yarisCar,
-    photoCount = SampleCars.yaris.photoCount,
+    photoUrls = SampleCars.yaris.photoUrls,
     location = SampleCars.yarisLocation
 )
 
@@ -337,6 +438,25 @@ private fun EditCarScreenPreview() {
             EditCarPreviewSingle(previewSuccess(SampleCars.detailsForm.copy(brand = "", productionYear = "1800")), phone)
             EditCarPreviewSingle(EditCarUiState.Loading, phone)
             EditCarPreviewSingle(EditCarUiState.Error(Res.string.car_detail_error_not_found), phone)
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun EditCarScreenCameraOffPreview() {
+    CarSharingTheme {
+        Box {
+            EditCarPreviewSingle()
+            DialogPreviewFrame {
+                PermissionOffContent(
+                    title = stringResource(Res.string.form_camera_off_title),
+                    text = stringResource(Res.string.form_camera_off_text),
+                    canOpenSettings = true,
+                    onClose = { },
+                    onOpenSettings = { }
+                )
+            }
         }
     }
 }

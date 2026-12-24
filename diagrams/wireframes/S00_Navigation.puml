@@ -19,7 +19,10 @@ skinparam state<<popup>> {
 state "Bottom navigation\n(op elk scherm behalve S04/S05)" as Nav #EEEEEE
 
 state "Zoeken (openbaar)" as Zoeken {
-  state "S01 HomeScreen\nauto's zoeken" as S01
+  state "S01 HomeScreen\nauto's zoeken\n(variant A: lijst)" as S01
+  state "S01 HomeScreen\nvariant B: kaart" as S01B
+  state "S01a locatie gebruiken\n(dialog)" as S01a <<popup>>
+  state "S01b geen toegang\ntot locatie (dialog)" as S01b <<popup>>
   state "S02 CarDetailScreen\nautodetails" as S02
   state "S03 ReservationScreen\nreserveren" as S03
   state "S03a bevestiging\n(dialog)" as S03a <<popup>>
@@ -59,6 +62,15 @@ state "Account (ingelogd)" as Account {
 [*] --> S01 : app start
 
 S01 --> S02 : tik op auto
+S01 --> S01a : [Kaart]\n(eenmalig)
+S01a --> S01B : [Doorgaan] /\n[Niet nu]
+S01B --> S01a : [Mijn locatie]\n(uitleg nodig)
+S01B --> S01b : [Mijn locatie]\n(systeem vraagt niet meer)
+S01b -[dashed]-> S01B : [Annuleren]
+S01b --> S01B : [Instellingen]\n(terug uit instellingen)
+S01 --> S01B : [Kaart]
+S01B --> S01 : [Lijst]
+S01B --> S02 : tik op stip
 S02 -[dashed]-> S01 : terug
 S02 --> S03 : [Huren]
 S03 -[dashed]-> S02 : terug

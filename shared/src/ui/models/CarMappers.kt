@@ -5,6 +5,7 @@ import contracts.models.Car
 import contracts.models.FCEVCar
 import contracts.models.FuelType
 import contracts.models.ICECar
+import contracts.models.Photo
 import contracts.models.RentalTerms
 import contracts.requests.CarChangeDto
 import contracts.requests.CarDto
@@ -12,6 +13,7 @@ import contracts.responses.CarMapResponse
 import contracts.responses.FuelCostResponse
 import contracts.responses.MyCarResponse
 import contracts.responses.TcoResponse
+import nl.carsharing.app.api.serverUrl
 import nl.carsharing.app.ui.util.distanceKm
 import nl.carsharing.app.ui.util.formatTrimmed
 import nl.carsharing.app.ui.util.toDecimalOrNull
@@ -44,7 +46,7 @@ private val EnergyType.fuelType: FuelType?
         EnergyType.Electric, EnergyType.Hydrogen -> null
     }
 
-fun Car.toCarDetail(): CarDetail = CarDetail(
+fun Car.toCarDetail(photos: List<Photo> = emptyList()): CarDetail = CarDetail(
     id = id,
     name = name,
     productionYear = productionYear,
@@ -57,9 +59,14 @@ fun Car.toCarDetail(): CarDetail = CarDetail(
     color = color,
     consumption = consumptionCombined,
     capacity = capacity,
-    // TODO backend: number of photos from GET /cars/{id}/photos; 0 shows the placeholder
-    photoCount = 0
+    photoUrls = photos.map { it.toPhotoUrl() }
 )
+
+/**
+ * `Photo.url` is a server path; Coil needs the absolute URL. The server resets its database on start, so
+ * `/photos/{id}` gets reused; `v` keeps Coil's cache key unique per stored photo.
+ */
+fun Photo.toPhotoUrl(): String = serverUrl("$url?v=${uploadedAt.toEpochMilliseconds()}")
 
 // No return location means returning at the pickup location.
 fun RentalTerms.toRentalTermsDetail(): RentalTermsDetail = RentalTermsDetail(
@@ -79,7 +86,7 @@ fun CarMapResponse.toCarListItem(fromLatitude: Double, fromLongitude: Double): C
     val price = pricePerDay ?: return null
     val latitude = latitude ?: return null
     val longitude = longitude ?: return null
-    return CarListItem(car.id, car.name, price, distanceKm(fromLatitude, fromLongitude, latitude, longitude))
+    return CarListItem(car.id, car.name, price, distanceKm(fromLatitude, fromLongitude, latitude, longitude), latitude, longitude)
 }
 
 // The app only requests a TCO for more than 0 km (CarCostUiState.canCalculateTco), so annualKm is never 0.

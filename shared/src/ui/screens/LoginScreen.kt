@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleAuth
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.viewmodels.*
@@ -114,7 +115,7 @@ fun LoginContent(
     }
 }
 
-private val sampleLoginState = LoginUiState(email = "eigenaar1@carshare.nl", password = "Geheim123!")
+private val sampleLoginState = LoginUiState(email = SampleAuth.email, password = SampleAuth.password)
 
 @Composable
 private fun LoginPreviewPhone(uiState: LoginUiState) {

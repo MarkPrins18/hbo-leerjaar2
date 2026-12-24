@@ -28,3 +28,7 @@ settings:
   ktor: enabled
   kotlin:
     serialization: enabled
+  jvm:
+    test:
+      freeJvmArgs:
+        - -Xmx1g

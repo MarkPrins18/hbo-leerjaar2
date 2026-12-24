@@ -33,7 +33,7 @@ data class CarDetail(
     val color: String,
     val consumption: Double?,
     val capacity: Double,
-    val photoCount: Int
+    val photoUrls: List<String>
 )
 
 data class RentalTermsDetail(

@@ -107,7 +107,7 @@ private fun RideHistoryCard(ride: RideHistoryItem, onClick: () -> Unit, modifier
     val separator = stringResource(Res.string.decimal_separator)
     val distance = stringResource(Res.string.distance_km, formatDecimal(ride.distanceM / 1000.0, 1, separator))
 
-    PhotoListRow(onClick = onClick, modifier = modifier) {
+    PhotoListRow(ride.carId, onClick = onClick, modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = ride.carName.ifBlank { stringResource(Res.string.car_unknown) },

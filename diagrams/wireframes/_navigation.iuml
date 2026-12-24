@@ -1,0 +1,68 @@
+' Shared style for the navigation diagrams S00_1 up to S00_6.
+' Reading direction is top to bottom; thick arrows form the main route, thin arrows are side steps.
+' Not drawn: back (←) and closing a dialog, both return to the previous screen.
+top to bottom direction
+hide stereotype
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam nodesep 22
+skinparam ranksep 28
+skinparam ArrowColor #444444
+skinparam ArrowFontSize 12
+skinparam rectangle {
+  BackgroundColor White
+  BorderColor #444444
+  BorderThickness 1.5
+}
+skinparam rectangle<<dialog>> {
+  BackgroundColor #E3E3E3
+  BorderColor #888888
+  BorderThickness 1
+  BorderStyle dashed
+  FontStyle italic
+  RoundCorner 20
+}
+skinparam rectangle<<ref>> {
+  BackgroundColor White
+  BorderColor #A0A0A0
+  BorderThickness 1
+  BorderStyle dotted
+  FontColor #666666
+}
+skinparam rectangle<<group>> {
+  BackgroundColor #F7F7F7
+  BorderColor #A0A0A0
+  BorderThickness 1
+}
+
+!procedure $screen($id, $code, $name)
+rectangle "<b>$code</b>\n$name" as $id
+!endprocedure
+
+!procedure $dialog($id, $code, $name)
+rectangle "<b>$code</b>\n$name" as $id <<dialog>>
+!endprocedure
+
+' Reference: a screen that is worked out elsewhere, or an external app.
+' Use it instead of a long or crossing arrow, so every main route stays a straight line
+!procedure $ref($id, $code, $name)
+rectangle "<b>$code</b>\n$name" as $id <<ref>>
+!endprocedure
+
+!procedure $main($from, $to, $label="")
+!if $label == ""
+$from -down[thickness=3]-> $to
+!else
+$from -down[thickness=3]-> $to : "  $label"
+!endif
+!endprocedure
+
+!procedure $side($from, $to, $label="", $dir="down")
+!if $label == ""
+$from -$dir-> $to
+!else
+$from -$dir-> $to : "  $label  "
+!endif
+!endprocedure

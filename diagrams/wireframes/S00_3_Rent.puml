@@ -1,0 +1,22 @@
+@startuml S00_3_Rent
+!include _navigation.iuml
+title S00.3 – Huren: van zoeken tot bevestiging
+
+$screen(S01, "S01", "Auto's zoeken")
+$screen(S02, "S02", "Autodetails")
+$screen(S03, "S03", "Reserveren")
+$dialog(S03a, "S03a", "Bevestiging")
+$ref(S06, "S06", "Mijn reserveringen")
+$screen(S04, "S04", "Inloggen")
+$screen(S05, "S05", "Registreren")
+$ref(S03R, "S03", "Reserveren")
+
+$main(S01, S02, "tik op auto")
+$main(S02, S03, "Huren")
+$main(S03, S03a, "Reservering bevestigen")
+$main(S03a, S06, "Naar mijn ritten")
+$side(S02, S04, "Huren,\nniet ingelogd", "right")
+$side(S04, S05, "Registreren", "right")
+$side(S04, S03R, "ingelogd")
+$side(S05, S03R, "geregistreerd")
+@enduml

@@ -1,6 +1,7 @@
 package nl.carsharing.app.api
 
 import contracts.models.Car
+import contracts.models.Photo
 import contracts.models.RentalTerms
 import contracts.requests.CarChangeDto
 import contracts.requests.CarDto
@@ -15,6 +16,8 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.request.delete
+import io.ktor.client.request.forms.formData
+import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
@@ -22,6 +25,8 @@ import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -93,11 +98,29 @@ class CarRepository(private val client: HttpClient) {
         setBody(change)
     }.body<Car>().also { carChanges.emit(carId) }
 
+    suspend fun photos(carId: Int): List<Photo> = client.get("cars/$carId/photos").body()
+
+    /** [jpeg] must be a JPEG of at most 5 MB (otherwise 415/413). */
+    suspend fun uploadPhoto(carId: Int, jpeg: ByteArray): Photo = client.submitFormWithBinaryData(
+        url = "cars/$carId/photos",
+        formData = formData {
+            append("photo", jpeg, Headers.build {
+                append(HttpHeaders.ContentType, "image/jpeg")
+                append(HttpHeaders.ContentDisposition, "filename=\"photo.jpg\"")
+            })
+        }
+    ) {
+        uploadTimeout()
+    }.body<Photo>().also { carChanges.emit(carId) }
+
     suspend fun updateLocation(carId: Int, latitude: Double, longitude: Double): LocationResponse =
         client.put("cars/$carId/location") {
             contentType(ContentType.Application.Json)
             setBody(LocationRequest(latitude, longitude))
         }.body<LocationResponse>().also { carChanges.emit(carId) }
+
+    /** Google Maps link with the car's last location as destination (logged in only; 404 without a location). */
+    suspend fun routeUrl(carId: Int): String = client.get("cars/$carId/maps").body()
 
     /** Without [annualKm] the server uses its default. */
     suspend fun tco(carId: Int, annualKm: Double? = null): TcoResponse = client.get("cars/$carId/tco") {

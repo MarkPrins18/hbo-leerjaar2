@@ -7,7 +7,7 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
 **Navragen bij de docent (di 15-12-2026):**
 - Mag het ontwikkeldocument van P2 een **los document** over de app zijn, zonder het P1-deel? De checklist zegt "deel 2 is een uitbreiding van deel 1 (zelfde ontwikkeldocument, aangevuld)". Wij laten P1 weg.
 - Is het goed om te focussen op **toegevoegde waarde** (keuzes en onderbouwing) in plaats van elk checklist-onderdeel apart af te vinken?
-- **Testen (H6):** welk framework is goed voor UI-tests in Compose Multiplatform (de checklist noemt Espresso "of een ander framework")? Moet er een testrapport bij, zoals in P1? Is een verwijzing naar de integratietests van de backend genoeg?
+- **Testen (H6):** welk framework is goed voor UI-tests in Compose Multiplatform (de checklist noemt Espresso "of een ander framework")? *Beantwoord: `compose.ui.test` op de JVM, voorbeeld van Paul (`pjfmast/inventory-kmp-ktc`, `.claude/testing.md`).* Moet er een testrapport bij, zoals in P1? Is een verwijzing naar de integratietests van de backend genoeg?
 - **AI-agent:** is de `GeminiClient` (één LLM-call) voldoende als "AI-agent", of wordt een echte agent (Koog) verwacht?
 - **Taal:** mogen foutmeldingen van de API Nederlands zijn, of moet alles in de code Engels zijn (met vertaling in de app)? Testnamen en logberichten zijn nu ook Nederlands.
 - **Logging:** is logging zonder request-logging (`CallLogging`) voldoende?
@@ -33,19 +33,19 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
 
 ## App
 
-- **Geen app-tests**: er zijn nog geen unit tests (≥ 3) en UI-tests (≥ 3) voor de app; nodig voor H6 en de demo.
-- **Sensoren werken nog niet**: GPS gebruikt een vaste locatie (`HomeViewModel`, `EditCarViewModel`), `RideTracker` geeft overal 0 (afstand, rijgedrag) en de camera voor foto's ontbreekt. Minimaal 2 sensoren zijn verplicht; nodig voor H4.2 en de demo.
-- **Route openen werkt niet** (S06, S07): staat als must have (F14) in H1.
-
+- **App-tests**: Compose UI-tests staan in `shared/test@jvm/ui/screens/` (`.claude/testing.md`) voor S01, S02, S10, S11 en S13. Unit tests zijn er alleen voor pure functies (`shared/test@jvm/ui/models/` en `ui/util/`; besluit 2026-12-23, nog bespreken met het team). Nodig voor H6 en de demo.
+- **Sensoren (alleen Android)**: GPS werkt bij zoeken (S01), locatie instellen bij auto bewerken (`onSetLocation()`, `PUT /cars/{id}/location`) en de ritmeting (`RideTracker`); camera bij auto bewerken. Beperking: `RideTracker` meet alleen zolang het ritscherm (S07) open staat, niet op de achtergrond. Nog beschrijven in H4.2 en laten zien in de demo.
+- **Kaart en locatie op iOS (op een Mac, na de eerste build)**: in de Info.plist die Amper voor `iosApp` gebruikt (locatie controleren na de eerste build op de Mac) de sleutel `NSLocationWhenInUseUsageDescription` toevoegen (bv. "We gebruiken je locatie om auto's bij jou in de buurt en de afstand te tonen."); in Xcode *Other Linker Flags* `-l"c++" -lz -framework CoreFoundation -framework CoreGraphics -framework CoreText -framework Foundation -framework ImageIO -framework Metal -framework QuartzCore` en deployment target iOS 15.5 (zie `OTHER_LDFLAGS` in `iosApp/module.xcodeproj/project.pbxproj` van de docentdemo `demo-maplibre-compose`, en `voorbeelden.md` → *Kaart en locatie*). Daarna kaart, clusters en de locatievraag (S01a) testen.
+- **Camera op iOS (op een Mac)**: `IosPlatformSettings.rememberTakePhoto` is nu een lege launcher (`TODO iOS`). Invullen met `UIImagePickerController` (`sourceType = camera`) en de foto met `jpegData(compressionQuality:)` (bv. 0.8, < 5 MB) aan `onPhoto` geven; toestemming met `AVCaptureDevice.authorizationStatus`/`requestAccess` en bij weigering `onPermissionDenied` aanroepen (zoals Android); `NSCameraUsageDescription` in de Info.plist (zonder crasht de app, bronnen 20, 25 in `.claude/informatie/bronnen.md`). Uitzoeken hoe Amper Info.plist-sleutels zet: waarschijnlijk een eigen `iosApp/src/Info.plist` (zie `voorbeelden.md` → *Kaart en locatie*, punt 2), samen met `NSLocationWhenInUseUsageDescription` hierboven. Daarna foto maken en uploaden testen op een iPhone (de simulator heeft geen camera).
+- **Kaart (S01 variant B) testen op een toestel**: tegels laden, clusters, tik op stip/cluster, locatievraag S01a (Doorgaan/Niet nu/weigeren, en na herstart niet opnieuw), systeemvraag wegtikken (buiten het venster), "Alleen deze keer" laten verlopen en daarna [Mijn locatie] (moet opnieuw vragen, geen S01b), twee keer weigeren → S01b → Instellingen → terug met toestemming (stip, opnieuw zoeken), GPS uit, eigen stip, opnieuw zoeken na de eerste GPS-positie. De Vulkan-runtime werkt niet op een 32-bits x86-emulator.
 - **Inloggen blijft niet bewaard na een herstart van de app**: het JWT-token staat alleen in het geheugen (`Session`, `shared/src/api/`); na het stoppen van de app moet je opnieuw inloggen. Let op: opslaan van het token is een beveiligingskeuze, eerst voorleggen (zie `.claude/room.md` §1: key-value, geen Room).
-- **Accountacties doen nog niets op de server**: e-mailadres wijzigen, wachtwoord wijzigen, account verwijderen en probleem melden hebben nog geen endpoint (`// TODO backend` in `AccountViewModel`); het dialoogvenster sluit alsof het gelukt is.
 - **Thema en taal onbereikbaar als het account niet laadt**: het foutscherm van `AccountScreen` toont alleen opnieuw proberen en uitloggen.
 - **Huurvoorwaarden (S12)**, `RentalTermsViewModel`:
   - De prijs verschijnt altijd met een punt; in het Nederlands moet dat een komma zijn.
   - De app controleert de servergrenzen niet: prijs 0,01 t/m 999.999,99 en locatie maximaal 255 tekens.
   - De invoer staat niet in `SavedStateHandle` en gaat verloren als het OS de app afsluit.
 - **Voorbeelddata verplaatsen**: `sampleAccountState` (`AccountScreen.kt`) en `sampleRentalTermsState` (`RentalTermsScreen.kt`) naar `shared/src/sample/` (`components.md`).
-- **Documentatie bijwerken**: `diagrams/usecases/Account.puml` noemt nog "Donkere modus instellen" in plaats van de themakeuze, en de endpointtabel in `.claude/api.md` mist `saveRentalTerms`.
+- **Documentatie bijwerken**: de endpointtabel in `.claude/api.md` mist `saveRentalTerms`.
 - **Buildwaarschuwingen (11, sinds Compose 1.13.0)**, de build slaagt gewoon:
   - Verouderde tekstveld-API (9x): `VisualTransformation` en `BasicTextField(value, ...)` in `CompactTextField.kt` (3), `PasswordField.kt` (2) en `RentalTermsScreen.kt` (4). Overstappen op `TextFieldState` (`OutputTransformation`, `BasicSecureTextField`) raakt de state van alle formulieren: eerst een voorstel.
   - `expect`/`actual` in Beta (2x, `AppDatabase.kt` en de door Room gegenereerde code): bewust, zie `.claude/room.md`; niets aan doen.

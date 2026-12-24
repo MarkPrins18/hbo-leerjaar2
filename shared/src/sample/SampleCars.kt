@@ -6,7 +6,11 @@ import contracts.models.VehicleType
 import contracts.responses.LocationResponse
 import kotlin.time.Instant
 import kotlinx.datetime.LocalTime
+import nl.carsharing.app.api.serverUrl
 import nl.carsharing.app.ui.models.*
+
+// Not reachable in previews and tests, so Coil shows the placeholder; only the number matters
+private fun samplePhotoUrls(count: Int) = List(count) { serverUrl("photos/${it + 1}") }
 
 internal object SampleCars {
     val yarisCar = ICECar(
@@ -30,7 +34,7 @@ internal object SampleCars {
         automaticTransmission = true
     )
 
-    val yaris = yarisCar.toCarDetail().copy(photoCount = 3)
+    val yaris = yarisCar.toCarDetail().copy(photoUrls = samplePhotoUrls(3))
 
     val yarisLocation = LocationResponse(yaris.id, 51.5890, 4.7760, Instant.parse("2026-12-01T09:00:00Z"))
 
@@ -47,7 +51,7 @@ internal object SampleCars {
         color = "Zwart",
         consumption = 14.5,
         capacity = 60.0,
-        photoCount = 2
+        photoUrls = samplePhotoUrls(2)
     )
 
     val nexo = CarDetail(
@@ -63,7 +67,7 @@ internal object SampleCars {
         color = "Blauw",
         consumption = 0.95,
         capacity = 6.3,
-        photoCount = 1
+        photoUrls = samplePhotoUrls(1)
     )
 
     val terms = RentalTermsDetail(
@@ -87,9 +91,9 @@ internal object SampleCars {
     )
 
     val all = listOf(
-        CarListItem(yaris.id, yaris.name, terms.pricePerDay, 2.4),
-        CarListItem(tesla.id, tesla.name, teslaTerms.pricePerDay, 5.1),
-        CarListItem(nexo.id, nexo.name, 65.0, 8.7)
+        CarListItem(yaris.id, yaris.name, terms.pricePerDay, 2.4, 51.5713, 4.7530),
+        CarListItem(tesla.id, tesla.name, teslaTerms.pricePerDay, 5.1, 51.5950, 4.7800),
+        CarListItem(nexo.id, nexo.name, 65.0, 8.7, 51.6110, 4.6930)
     )
 
     val myCars = listOf(

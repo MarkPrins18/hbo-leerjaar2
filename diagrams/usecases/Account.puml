@@ -48,7 +48,7 @@ rectangle "Rent my car – Account" {
   }
   package "Instellingen" {
     usecase "Taal kiezen\n(S08c)" as UC_Taal
-    usecase "Donkere modus instellen\n(S08)" as UC_Donker
+    usecase "Thema kiezen\n(systeem, licht, donker; S08)" as UC_Donker
   }
   package "Overig" {
     usecase "Probleem melden\n(S08b)" as UC_Probleem
@@ -107,8 +107,9 @@ note bottom of Eigenaar
 end note
 
 legend bottom
-  Alleen in de app: taal, donkere modus, uitloggen
-  Nog geen endpoint: e-mail en wachtwoord wijzigen, account verwijderen, probleem melden
+  Alleen in de app: taal, thema, uitloggen
   Backend: GET /users/me en GET /rides (#13), GET/PUT /cars/{id}/rental-terms (#5)
+  PATCH /users/me/email, PATCH /users/me/password, DELETE /users/me (S08a, ChangeAccount.puml)
+  POST /problem-reports (S08b, ReportProblem.puml)
 endlegend
 @enduml

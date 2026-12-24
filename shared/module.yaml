@@ -1,6 +1,6 @@
 product:
   type: kmp/lib
-  platforms: [android, iosArm64, iosSimulatorArm64]
+  platforms: [jvm, android, iosArm64, iosSimulatorArm64]
 
 dependencies:
   - ../contracts: exported
@@ -22,6 +22,9 @@ dependencies:
   - $libs.multiplatform.settings.no.arg
   - $libs.androidx.room3.runtime: exported
   - $libs.androidx.sqlite.bundled
+  - $libs.maplibre.compose
+  - $libs.coil.compose
+  - $libs.coil.network.ktor
 
 dependencies@android:
   - $compose.uiTooling
@@ -32,12 +35,23 @@ dependencies@android:
 dependencies@ios:
   - $libs.ktor.client.darwin
 
+dependencies@jvm:
+  - $libs.ktor.client.okhttp
+
+test-dependencies@jvm:
+  - $compose.uiTest
+  - $libs.kotlinx.coroutines.swing
+
 settings:
   kotlin:
     serialization: enabled
     ksp:
       processors:
         - $libs.androidx.room3.compiler
+  jvm:
+    test:
+      freeJvmArgs:
+        - -Xmx1g
   compose:
     enabled: true
     resources:

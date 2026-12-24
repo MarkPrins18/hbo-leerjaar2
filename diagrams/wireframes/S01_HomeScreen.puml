@@ -1,8 +1,17 @@
 @startsalt S01_HomeScreen
 !include _phone.iuml
-title S01 – Wireframe: auto's zoeken (HomeScreen)
+title S01 – Wireframe: auto's zoeken (HomeScreen) als lijst en kaart, met S01a locatie gebruiken en S01b geen toegang tot locatie
+
+' Four phones side by side (same layout as $phones_begin3, as in S08).
+!procedure $phones_begin4($caption1, $caption2, $caption3, $caption4)
+<b>$caption1 | $hs(40) | <b>$caption2 | $hs(40) | <b>$caption3 | $hs(40) | <b>$caption4
 {+
+!endprocedure
+
+{
+$phones_begin4("S01 – variant A: lijst", "S01 – variant B: kaart", "S01a – locatie gebruiken (dialog)", "S01b – geen toegang tot locatie (dialog)")
 $phone_top("Rent my car", %false())
+  { "<&magnifying-glass> $pad("Merk of model", 25)" | [<&excerpt>] | [<&map> Kaart] }
   $section("Filters")
   {
     Max prijs per dag (€)$hs(34) | "                       "
@@ -29,16 +38,73 @@ $phone_top("Rent my car", %false())
     <b>€ 65,00</b> per dag
     $muted_text("<&map-marker> 8,7 km")
   $card_photo_end()
-  $note("tik op een auto: S02 CarDetailScreen")
+  $note("filterknop klapt de filters in/uit; [Kaart]: variant B")
+  $note("(eenmalig, ook na herstart: eerst S01a); tik op een auto: S02")
 $phone_bottom("Zoeken")
+$phones_next()
+$phone_top("Rent my car", %false())
+  { "<&magnifying-glass> $pad("Merk of model", 25)" | [<&excerpt>] | [<&list> Lijst] }
+  $section("Beschikbare auto's (5)")
+  {+
+    { <size:11>├────┤</size> | $hs(222) | <size:16><&compass></size> }
+    { <size:10>500 m</size> }
+    <size:40><U+200B></size>
+    { $hs(60)<size:20><color:#A0A0A0>●</color></size> | $hs(110)<size:20><color:#222222>●</color></size> }
+    <size:40><U+200B></size>
+    { $hs(140)<size:18><color:#555555>◉</color></size> | $hs(20)<back:#444444><color:#FFFFFF><size:14><U+2002>3<U+2002></size></color></back> }
+    <size:40><U+200B></size>
+    { $hs(30)<size:20><color:#666666>●</color></size> | $hs(170)<size:20><color:#A0A0A0>●</color></size> }
+    <size:100><U+200B></size>
+    { $hs(250) | [<&target>] }
+    <size:11><color:#A0A0A0>●</color> groen < € 50  <color:#666666>●</color> oranje € 50–75  <color:#222222>●</color> rood ≥ € 75</size>
+    $hs($card_width)
+  }
+  $note("linksboven schaal, rechtsboven kompas (bij draaien)")
+  $note("● kleur = prijs per dag; donker vak met getal = cluster")
+  $note("tik op cluster: inzoomen; tik op stip: S02")
+  $note("◉ blauw = eigen locatie (alleen met toestemming)")
+  $note("[<&target>] Mijn locatie: centreren, of S01a / S01b")
+$phone_bottom("Zoeken")
+$phones_next()
+$phone_top("Rent my car", %false())
+  $scrim(186, "overlay op S01 na eerste tik op [Kaart]")
+  $dialog_begin("Locatie gebruiken")
+    We gebruiken je locatie om auto's bij jou
+    in de buurt en de afstand te tonen.
+    .
+    { $hs(130) | [ Niet nu ] | [ Doorgaan ] }
+  $dialog_end()
+  $scrim(188, "")
+$phone_bottom("Zoeken")
+$phones_next()
+$phone_top("Rent my car", %false())
+  $scrim(176, "overlay op variant B na [<&target>] zonder toestemming")
+  $dialog_begin("Geen toegang tot locatie")
+    De app heeft geen toegang tot je locatie.
+    Zet locatie aan bij de app in de instellingen
+    van je telefoon om auto's bij jou in de buurt
+    te zien.
+    .
+    { $hs(110) | [ Annuleren ] | [ Instellingen ] }
+  $dialog_end()
+  $scrim(176, "")
+$phone_bottom("Zoeken")
+$phones_end()
 }
 legend bottom
   Backendfuncties:
   * carService.getCarMap — GET /cars/map?maxPrice&maxDistanceKm&latitude&longitude&startTime&endTime (#8)
-  * photoService.getPhotos — GET /cars/{id}/photos (#4) — eerste foto als thumbnail
-  * photoService.getPhotoData — GET /photos/{id} (#4)
-  let op: endpoint vereist nu nog login, moet openbaar worden
+    lijst en kaart gebruiken dezelfde filters en hetzelfde resultaat
+  * photoService.getCoverPhotoData — GET /cars/{id}/cover (#4) — omslagfoto als thumbnail
+  beide endpoints zijn openbaar: zoeken kan zonder in te loggen
+  Merk of model: alleen in de app (filtert de gevonden auto's)
   afstand: berekend in de app uit latitude/longitude van CarMapResponse en de eigen locatie
   Laatste zoekopdracht: alleen in de app (vorige filters lokaal bewaard en opnieuw ingevuld)
+  [Kaart]/[Lijst]: wisselt de resultaten tussen lijst (variant A) en kaart (variant B)
+  kaart en locatie: MapLibre Compose (common code), eigen locatie via GPS
+  S01a [Doorgaan]: systeemvraag locatietoestemming; [Niet nu] of geweigerd: vaste locatie (Breda), geen locatiestip
+  S01a opent vanzelf maar één keer (onthouden in de app-instellingen, ook na herstart); daarna alleen via [<&target>]
+  [<&target>] zonder toestemming: eerst de systeemvraag (zo nodig na S01a); meldt het systeem daarna dat het niet meer vraagt: S01b
+  S01b: [Instellingen] opent de app-instellingen van het toestel; terug met toestemming: stip en opnieuw zoeken
 endlegend
 @endsalt

@@ -48,6 +48,7 @@ rectangle "Rent my car – Reserveren en ritten" {
     usecase "Reserveringen bekijken\n(S06)" as UC_Reserveringen
     usecase "Reservering annuleren\n(S06)" as UC_Annuleren
     usecase "Rit starten\n(S06 → S07, #11)" as UC_Starten
+    usecase "Route naar de auto openen\n(S06, S07)" as UC_Route
   }
   package "Ritten" {
     usecase "Lopende rit bekijken\n(S07)" as UC_Lopend
@@ -74,6 +75,8 @@ UC_Starten .up.> UC_Reserveringen : <<extend>>
 UC_Lopend .left.> UC_Reserveringen : <<extend>>
 UC_Afronden .left.> UC_Lopend : <<include>>
 UC_Ritdetails .up.> UC_Historie : <<extend>>
+UC_Route .up.> UC_Reserveringen : <<extend>>
+UC_Route .up.> UC_Lopend : <<extend>>
 
 Gebruiker -[hidden]right-> Huurder
 Huurder -[hidden]right-> Eigenaar
@@ -103,11 +106,10 @@ note top of Eigenaar
   Gebruiker gelden ook voor hen
 end note
 
-
 legend bottom
   Reserverings- en ritcalls vereisen een Bearer-token (401 zonder token)
   GET /cars/{id} en GET /cars/{id}/rental-terms zijn openbaar
-  Gepland, nog niet werkend: Route openen (S06, S07, F14)
+  Route openen (GET /cars/{id}/maps, token) opent de kaarten-app vanuit S06 of S07 (OpenRoute.puml)
   Backend: POST /reservations, GET /reservations, PATCH /reservations/{id}/cancel (#9),
   POST /reservations/{id}/rides, GET /rides/active, PATCH /rides/{id}/finish (#11, #12), GET /rides
 endlegend
