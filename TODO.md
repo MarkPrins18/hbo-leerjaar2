@@ -28,6 +28,14 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
 
 ## App
 
+- **Testen op een toestel na de fixes van `fix/review-findings`** (`.claude/device-testing.md`):
+  - [ ] App afsluiten en opnieuw openen: je bent nog ingelogd (tot het token na 60 minuten verloopt).
+  - [ ] Rit starten en de telefoon laten liggen: het scherm blijft aan en de rit is af te ronden.
+  - [ ] Locatie op de telefoon uitzetten tijdens een rit: de melding dat locatie uit staat verschijnt.
+  - [ ] Locatie weigeren of alleen "geschatte locatie" geven tijdens een rit: de melding klopt en de knop opent de instellingen.
+  - [ ] Sessie laten verlopen (`expiration-minutes` tijdelijk op 1, daarna terug op 60): dezelfde gebruiker gaat verder op hetzelfde scherm, een andere gebruiker ziet niets van de vorige.
+  - [ ] Eerste foto van een auto verwijderen: de foto in Mijn auto's en Zoeken verandert mee.
+  - [ ] Op terug drukken tijdens opslaan of uploaden: het scherm blijft staan tot het klaar is.
 - **App-tests**: Compose UI-tests staan in `shared/test@jvm/ui/screens/` (`.claude/testing.md`) voor S01, S02, S10, S11 en S13. Unit tests zijn er alleen voor pure functies (`shared/test@jvm/ui/models/` en `ui/util/`; besluit 2026-12-23, nog bespreken met het team). Nodig voor H6 en de demo.
 - **Sensoren (alleen Android)**: GPS werkt bij zoeken (S01), locatie instellen bij auto bewerken (`onSetLocation()`, `PUT /cars/{id}/location`) en de ritmeting (`RideTracker`); camera bij auto bewerken. Beperking: `RideTracker` meet alleen zolang het ritscherm (S07) open staat, niet op de achtergrond. Nog beschrijven in H4.2 en laten zien in de demo.
 - **Kaart en locatie op iOS (op een Mac, na de eerste build)**: in de Info.plist die Amper voor `iosApp` gebruikt (locatie controleren na de eerste build op de Mac) de sleutel `NSLocationWhenInUseUsageDescription` toevoegen (bv. "We gebruiken je locatie om auto's bij jou in de buurt en de afstand te tonen."); in Xcode *Other Linker Flags* `-l"c++" -lz -framework CoreFoundation -framework CoreGraphics -framework CoreText -framework Foundation -framework ImageIO -framework Metal -framework QuartzCore` en deployment target iOS 15.5 (zie `OTHER_LDFLAGS` in `iosApp/module.xcodeproj/project.pbxproj` van de docentdemo `demo-maplibre-compose`, en `voorbeelden.md` → *Kaart en locatie*). Daarna kaart, clusters en de locatievraag (S01a) testen.
