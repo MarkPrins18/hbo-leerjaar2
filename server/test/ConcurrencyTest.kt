@@ -29,6 +29,7 @@ import contracts.responses.UserResponse
 import tables.LocationTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -104,6 +105,25 @@ class ConcurrencyTest {
         assertEquals(1, reservationsInSlot)
     }
 
+    // ---------- PATCH /reservations/{id}/cancel ----------
+
+    @Test
+    fun `gelijktijdig dezelfde reservering annuleren geeft precies een 200 en de rest 409`() = e2eTest { client ->
+        val token = client.login(RENTER_ID)
+        val reservation = client.post("/reservations") {
+            bearerAuth(token)
+            contentType(ContentType.Application.Json)
+            setBody(ReservationRequest(CAR_ID, start, end))
+        }.body<Reservation>()
+
+        val statuses = inParallel(PARALLEL_REQUESTS) {
+            client.patch("/reservations/${reservation.id}/cancel") { bearerAuth(token) }.status
+        }
+
+        assertEquals(1, statuses.count { it == HttpStatusCode.OK }, "statuses: $statuses")
+        assertEquals(PARALLEL_REQUESTS - 1, statuses.count { it == HttpStatusCode.Conflict }, "statuses: $statuses")
+    }
+
     // ---------- POST /reservations/{id}/rides ----------
 
     @Test
@@ -163,6 +183,20 @@ class ConcurrencyTest {
 
         assertEquals(1, created.count { it != null })
         assertEquals(1, stored.size)
+    }
+
+    // ---------- ExposedReservationRepository.cancelReservationIfNotStarted ----------
+
+    @Test
+    fun `repository annuleert geen reservering die al begonnen is`() = e2eTest { client ->
+        client.login(RENTER_ID)
+        val reservation = insertActiveReservation()
+        val repository = ExposedReservationRepository()
+
+        val cancelled = repository.cancelReservationIfNotStarted(reservation.id)
+
+        assertNull(cancelled)
+        assertEquals(ReservationStatus.CONFIRMED, repository.getReservationById(reservation.id)?.status)
     }
 
     // ---------- ExposedRideRepository.startRideIfNoneInProgress ----------

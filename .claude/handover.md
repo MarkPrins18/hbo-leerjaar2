@@ -3,15 +3,15 @@
 Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder kan. Schooldemo: simpel houden, alleen de genoemde punten.
 
 ## Werkwijze
-1. Pak de eerste ronde met status `open`. Eén ronde = één subagent. Volg de planning hieronder; nooit meer dan drie subagents tegelijk, en nooit twee code-rondes in dezelfde module.
-2. Zet de status op `bezig`, en na een geslaagde build met tests op `klaar`, met één regel resultaat in het logboek onderaan. De hoofdagent werkt dit bestand bij, niet de subagent.
+1. Pak de eerste ronde met status `open`. Eén ronde = één subagent. Volg de planning hieronder; nooit meer dan drie subagents tegelijk, en nooit twee rondes die dezelfde schermen of klassen wijzigen.
+2. Zet de status op `bezig`, en als de code af is op `klaar (ongebouwd)`, met één regel resultaat in het logboek onderaan. De hoofdagent werkt dit bestand bij, niet de subagent.
 3. Staat een ronde op `bezig` zonder draaiende agent, dan is die afgebroken: bekijk `git status` en `git diff`, maak de ronde af en begin niet opnieuw.
 4. Geef de subagent alleen: dit bestand, de rondeletter en de regels hieronder. Laat hem alleen de genoemde bestanden en `.claude`-documenten lezen, niet de hele repo.
 5. Regelnummers komen uit commit `08322b5` en kunnen verschoven zijn; zoek op naam.
 
-**Regels voor elke subagent:** volg `.claude/CLAUDE.md`. Niet committen, pushen of branchen. `iosApp` en de seed-SQL niet aanpassen (de seed doet David zelf). Bestaande wijzigingen in de werkboom laten staan. `//check`, `//remove` en `//rename` laten staan. Nieuwe teksten in `values/` én `values-en/`. Eén eindbuild met tests volgens `testing.md` onder `build.lock`; verwijder alleen je eigen lock. Haal opgeloste punten uit `TODO.md`. Rapporteer kort: gewijzigde bestanden, keuzes, uitkomst van build en tests, wat niet getest is.
+**Regels voor elke subagent:** volg `.claude/CLAUDE.md`. Niet committen, pushen of branchen. `iosApp` en de seed-SQL niet aanpassen (de seed doet David zelf). Bestaande wijzigingen in de werkboom laten staan. `//check`, `//remove` en `//rename` laten staan. Nieuwe teksten in `values/` én `values-en/`. Niet bouwen of testen (maakt de laptop traag); controleer in plaats daarvan de eigen diff: imports, aanroepers, fakes, previews en tests. Haal opgeloste punten uit `TODO.md`. Rapporteer kort: gewijzigde bestanden, keuzes, wat onzeker is.
 
-**Git:** alles staat op branch `fix/review-findings` (upstream `origin`). Alleen de hoofdagent commit en pusht, na elke stap met een geslaagde build en tests. Geen Claude co-author; `build.lock` niet meecommitten.
+**Git:** alles staat op branch `fix/review-findings` (upstream `origin`). Alleen de hoofdagent commit, lokaal na elke ronde. Pushen pas na een geslaagde eindcontrole. Geen Claude co-author; `build.lock` niet meecommitten.
 
 **Modelkeuze:** `haiku` voor mechanisch werk met een vaste uitkomst, `sonnet` voor gewone fixes. Het zwaardere model van de hoofdsessie alleen als `sonnet` vastloopt.
 
@@ -21,10 +21,10 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 |---|---|---|---|
 | A | 1, 2, 4, 6, 8, 9, 10 en 5 (TODO) | hoofdmodel | klaar |
 | B | 14, 15, 16, 22 (TODO), 29 (TODO) | sonnet | klaar |
-| C | 30, 31, 32, 35, 40.1 | sonnet | bezig |
-| D | 38, 40.5 | sonnet | open |
+| C | 30, 31, 32, 35, 40.1 | sonnet | klaar (ongebouwd) |
+| D | 38, 40.5 | sonnet | bezig |
 | E | 11, 12, 13, 24, 25 | sonnet | bezig |
-| F | 27, 28 | sonnet | open |
+| F | 27, 28 | sonnet | bezig |
 | G | 23, 26, 36, 37, 40.2 | sonnet | open |
 | H | 34 | haiku | open |
 | I | 33 | haiku | open |
@@ -39,7 +39,13 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 6. H (`shared`)
 7. J1, daarna J3
 
-Lopen er twee code-rondes naast elkaar, dan bouwt en test elke agent alleen zijn eigen module, om de beurt via `build.lock`. Na de stap draait één volledige build met alle tests.
+8. Eindcontrole
+
+**Eindcontrole** (één keer, na alle rondes; besluit David 2026-12-26):
+1. Volledige build (`.\kotlin.bat build`) en alle tests (`.\kotlin.bat test`), fouten herstellen tot alles groen is.
+2. Reviewer met frisse blik over `git diff 56a0978..HEAD`: bugs, vergeten aanroepers, statuscodes, app en server gelijk, teksten in NL en EN.
+3. Per punt nalopen of het echt is opgelost; `TODO.md` en `.claude`-documenten kloppen.
+4. Na herstel nog één keer build en tests, dan pushen.
 
 ## Punten per ronde
 
@@ -103,3 +109,5 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 - 2026-12-26: ronde B klaar; beide diagrammen gerenderd en bekeken. `UseCases.puml` is nog Nederlands (J4).
 - 2026-12-26: ronde A klaar; build geslaagd, 448 server- en 186 shared-tests groen. Nog op een toestel testen: locatie weigeren en "geschatte locatie" tijdens een rit, en een verlopen sessie (zet `expiration-minutes` tijdelijk lokaal op 1) met dezelfde en een andere gebruiker.
 - 2026-12-26: ronde C en E gestart.
+- 2026-12-26: ronde F gestart. Vanaf nu geen builds per ronde, alleen de eindcontrole.
+- 2026-12-26: ronde C klaar, ongebouwd. Ronde D gestart.

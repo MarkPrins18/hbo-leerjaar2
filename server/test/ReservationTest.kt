@@ -132,10 +132,14 @@ private class FakeReservationRepository : ReservationRepository {
 
     override suspend fun getReservationById(id: Int): Reservation? = reservations.find { it.id == id }
 
-    override suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation? {
-        val index = reservations.indexOfFirst { it.id == id }
+    override suspend fun cancelReservationIfNotStarted(id: Int): Reservation? {
+        val index = reservations.indexOfFirst {
+            it.id == id &&
+                it.status in listOf(ReservationStatus.PENDING, ReservationStatus.CONFIRMED) &&
+                it.startTime > Clock.System.now()
+        }
         if (index == -1) return null
-        reservations[index] = reservations[index].copy(status = status)
+        reservations[index] = reservations[index].copy(status = ReservationStatus.CANCELLED)
         return reservations[index]
     }
 

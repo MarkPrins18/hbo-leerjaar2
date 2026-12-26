@@ -241,7 +241,7 @@ package "repositories" #FFF1D6 {
         +getReservedCarIds(startTime, endTime): Set<Int>
         +getReservationById(id): Reservation?
         +getReservationsByUserId(userId): List<Reservation>
-        +updateStatus(id, status): Reservation?
+        +cancelReservationIfNotStarted(id): Reservation?
     }
     interface RideRepository {
         +startRideIfNoneInProgress(reservationId, startTime): Ride?

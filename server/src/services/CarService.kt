@@ -30,8 +30,7 @@ class CarService(
             ?: throw carNotFound(carId)
     }
 
-    suspend fun getCarById(carId: Int): Car =
-        carRepository.getCarById(carId) ?: throw carNotFound(carId)
+    suspend fun getCarById(carId: Int): Car = carRepository.requireCar(carId)
 
     /** With the rental terms and whether a location is known, so the app does not need a request per car. */
     suspend fun getCarsByOwner(userId: Int): List<MyCarResponse> {
@@ -51,7 +50,7 @@ class CarService(
         val photoFileNames = photoRepository.getFileNamesByCarId(carId)
 
         if (!carRepository.deleteCar(carId)) {
-            carRepository.getCarById(carId) ?: throw carNotFound(carId)
+            carRepository.requireCar(carId)
             throw ConflictException("Auto $carId heeft nog een actieve reservering of lopende rit en kan niet worden verwijderd")
         }
 

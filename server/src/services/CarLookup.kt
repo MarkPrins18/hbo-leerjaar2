@@ -6,9 +6,11 @@ import kotlin.coroutines.cancellation.CancellationException
 
 internal fun carNotFound(carId: Int) = ResourceNotFoundException("Auto", carId)
 
+internal suspend fun CarRepository.requireCar(carId: Int): Car =
+    getCarById(carId) ?: throw carNotFound(carId)
+
 internal suspend fun CarRepository.getOwnedCar(carId: Int, userId: Int): Car {
-    val car = getCarById(carId)
-        ?: throw carNotFound(carId)
+    val car = requireCar(carId)
 
     if (car.userId != userId) throw ForbiddenException()
     return car

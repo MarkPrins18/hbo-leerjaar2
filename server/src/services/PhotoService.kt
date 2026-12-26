@@ -28,7 +28,7 @@ class PhotoService(
     }
 
     suspend fun getPhotos(carId: Int): List<Photo> {
-        carRepository.getCarById(carId) ?: throw carNotFound(carId)
+        carRepository.requireCar(carId)
         return photoRepository.getPhotosByCarId(carId)
     }
 

@@ -49,7 +49,7 @@ fun Application.configureStatusPages() {
         }
         exception<ExposedSQLException> { call, cause ->
             // SQLState class 23 = integrity constraint violation (duplicate key or foreign key)
-            if (cause.sqlState.startsWith("23")) {
+            if (cause.sqlState?.startsWith("23") == true) {
                 call.respondError(
                     HttpStatusCode.Conflict,
                     "De actie botst met bestaande data, bijvoorbeeld een dubbel kenteken of gekoppelde gegevens"

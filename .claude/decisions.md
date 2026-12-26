@@ -43,3 +43,7 @@ Bewuste keuzes. Alleen wijzigen op basis van instructies.
 ## Geen camerafoto op iOS
 **Keuze:** Een autofoto maken kan alleen op Android. In `iosApp` (`IosPlatformSettings.kt`) doet `rememberTakePhoto` niets (`{ }`). Foto's bekijken werkt op iOS wel. Besloten op 2026-12-22.
 **Waarom:** Geaccepteerde uitzondering: `iosApp` bouwt alleen op macOS en de camera is alleen op Android uitgewerkt.
+
+## Foto's begrensd inlezen en via `PhotoService` serveren
+**Keuze:** De upload wordt met `readBuffer(MAX_PHOTO_BYTES + 1)` in het geheugen gelezen (`PhotoRouting.kt`) en pas na controle opgeslagen. Foto's worden via `PhotoService` uit `PhotoStorage` gelezen en met `respondBytes` teruggegeven. We gebruiken dus niet `copyAndClose` en `staticFiles` uit les 6.
+**Waarom:** `copyAndClose` schrijft een upload van elke grootte en elk type direct naar schijf. Wij willen maximaal 5 MB en alleen JPEG, en die controle hoort vóór het opslaan in de servicelaag, samen met de eigendomscontrole. Door ook via de service te serveren kennen de routes alleen services, zijn foto's op id (niet op bestandsnaam) op te vragen en geeft een onbekende foto de gewone 404 als `ErrorResponse`. Eén byte boven de limiet inlezen is genoeg om te zien dat het bestand te groot is (413).

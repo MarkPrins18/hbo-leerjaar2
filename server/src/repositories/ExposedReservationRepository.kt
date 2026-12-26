@@ -17,6 +17,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 import org.jetbrains.exposed.v1.jdbc.update
 import tables.CarTable
 import tables.ReservationTable
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 class ExposedReservationRepository : ReservationRepository {
@@ -61,11 +62,19 @@ class ExposedReservationRepository : ReservationRepository {
             .map { it.toReservation() }
     }
 
-    override suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation? = suspendTransaction {
-        ReservationTable.update({ ReservationTable.id eq id }) {
-            it[ReservationTable.status] = status
+    override suspend fun cancelReservationIfNotStarted(id: Int): Reservation? = suspendTransaction {
+        val reservation = ReservationTable.selectAll().where { ReservationTable.id eq id }.forUpdate()
+            .singleOrNull()?.toReservation()
+            ?: return@suspendTransaction null
+        // The clock is read under the lock: a ride that started just before cannot end up on a cancelled reservation
+        if (reservation.status !in ACTIVE_RESERVATION_STATUSES || reservation.startTime <= Clock.System.now()) {
+            return@suspendTransaction null
         }
-        ReservationTable.selectAll().where { ReservationTable.id eq id }.singleOrNull()?.toReservation()
+
+        ReservationTable.update({ ReservationTable.id eq id }) {
+            it[ReservationTable.status] = ReservationStatus.CANCELLED
+        }
+        reservation.copy(status = ReservationStatus.CANCELLED)
     }
 
     private fun overlapsActiveReservation(startTime: Instant, endTime: Instant): Op<Boolean> =

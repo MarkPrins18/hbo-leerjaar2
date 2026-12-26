@@ -10,7 +10,7 @@ class RentalTermsService(
     private val carRepository: CarRepository
 ) {
     suspend fun getRentalTerms(carId: Int): RentalTerms {
-        carRepository.getCarById(carId) ?: throw carNotFound(carId)
+        carRepository.requireCar(carId)
         return rentalTermsRepository.getRentalTermsByCarId(carId)
             ?: throw ResourceNotFoundException("Geen verhuurvoorwaarden bekend voor auto $carId")
     }
