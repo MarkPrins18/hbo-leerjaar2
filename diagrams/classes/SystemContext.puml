@@ -1,0 +1,45 @@
+@startuml SystemContext
+title System overview: containers and external services
+
+top to bottom direction
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam nodesep 50
+skinparam ranksep 70
+skinparam ArrowColor #5B6573
+skinparam ArrowThickness 1.1
+skinparam packageBorderColor #8A94A6
+skinparam rectangleBorderColor #8A94A6
+skinparam databaseBorderColor #8A94A6
+
+actor "Owner / renter" as user
+
+rectangle "Car sharing system" {
+    rectangle "**Mobile app**\n[Kotlin, Compose Multiplatform]\nandroidApp / iosApp + shared" as app #DCEBFA
+    database "**Local storage**\n[Room + key-value settings]\nlast search, theme, language" as local #FFF1D6
+    rectangle "**contracts**\n[Kotlin library]\nshared DTOs, compiled into both" as contracts #ECECEC
+    rectangle "**API server**\n[Kotlin, Ktor]\nRoute → Service → Repository" as api #DDF2DD
+    database "**Database**\n[H2 file, Exposed]" as db #FFF1D6
+    database "**Photo storage**\n[files on the server]" as photos #FFF1D6
+}
+
+rectangle "**RDW Open Data**\n[external]" as rdw #F7DEE6
+rectangle "**Google Gemini API**\n[external]" as gemini #F7DEE6
+rectangle "**OpenFreeMap**\n[external, map tiles]" as tiles #F7DEE6
+rectangle "**Google Maps**\n[external, maps app or browser]" as maps #F7DEE6
+
+user --> app : uses
+app -r-> local : reads, writes
+app --> api : JSON over HTTP\n(JWT bearer token), photos
+app ..> contracts : uses
+api ..> contracts : uses
+api --> db : JDBC
+api --> photos : reads, writes
+api --> rdw : vehicle data by\nlicence plate (import)
+api --> gemini : cost estimates\n(TCO, fuel cost)
+app --> tiles : map style and tiles
+app --> maps : opens the route link\n(made by the API)
+
+@enduml

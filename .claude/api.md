@@ -115,6 +115,7 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 | `getCar(id)` | `GET /cars/{id}` | nee | |
 | `myCars()` | `GET /cars/mine` | ja | `MyCarResponse`: auto + voorwaarden (`null` = nog geen voorwaarden) + `hasLocation`, in één request. |
 | `rentalTerms(id)` | `GET /cars/{id}/rental-terms` | nee | 404 → `null` |
+| `saveRentalTerms(id, request)` | `PUT /cars/{id}/rental-terms` | eigenaar | Aanmaken én wijzigen (`RentalTermsRequest`), antwoord `RentalTerms`; daarna `carChanges`. 400 = veld buiten de grenzen (`RentalTermsRequest.validate()`), 404 = auto bestaat niet |
 | `deleteCar(id)` | `DELETE /cars/{id}` | eigenaar | 409 = actieve reservering of lopende rit |
 | `importCar(CarDto)` | `POST /cars/import` | ja | `externalServiceTimeout()` (RDW). 400 = geen Nederlands kenteken of een veld buiten de grenzen (`CarDto.validate()`; app: `car_import_error_invalid`), 409 = kenteken bestaat al, 422 = RDW kent het kenteken niet of gegevens passen niet, 502 = RDW onbereikbaar |
 | `updateCar(id, CarChangeDto)` | `PATCH /cars/{id}` | eigenaar | 409 = kenteken bestaat al |
@@ -138,6 +139,19 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 | `reportProblem(ProblemReportRequest)` | `POST /problem-reports` | ja | 201 |
 
 Een onjuist wachtwoord is bewust 403 en geen 401: bij een 401 op een request met het huidige token verloopt de sessie (sectie 1), zie `decisions.md` *Account verwijderen*.
+
+### Inloggen, reserveringen en ritten (`AuthRepository`, `ReservationRepository`, `RideRepository`)
+| Functie | Endpoint | Auth | Bijzonder |
+|---|---|---|---|
+| `login(email, password)` | `POST /users/login` | nee | Geeft het token terug. 401 = onjuist e-mailadres of wachtwoord |
+| `register(email, password)` | `POST /users/register` | nee | 201; 409 = adres bestaat al |
+| `mine()` | `GET /reservations` | ja | |
+| `create(ReservationRequest)` | `POST /reservations` | ja | 201; daarna `reservationChanges`. 400 = ongeldige periode, 403 = eigen auto, 409 = overlap, 422 = geen verhuurvoorwaarden |
+| `cancel(id)` | `PATCH /reservations/{id}/cancel` | ja | Daarna `reservationChanges`. 409 = niet meer te annuleren |
+| `all()` | `GET /rides` | ja | |
+| `active()` | `GET /rides/active` | ja | 204 → `null` |
+| `start(reservationId)` | `POST /reservations/{id}/rides` | ja | 201; daarna `rideChanges`. 409 = reservering nu niet actief of er loopt al een rit |
+| `finish(rideId, RideFinishRequest)` | `PATCH /rides/{id}/finish` | ja | `rideChanges` ook bij een fout (409 of verloren antwoord kan toch afgerond zijn). 409 = al afgerond |
 
 ## 7. Don'ts
 1. Geen `HttpClient` buiten `coreModule`; geen `Session` of token in een repository.

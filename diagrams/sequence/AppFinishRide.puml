@@ -1,0 +1,112 @@
+@startuml AppFinishRide
+title App sequence: measure a ride with GPS and finish it (S07)
+
+actor Renter as u
+participant "GPS\n(MapLibre LocationState)" as gps
+participant "ActiveRideScreen" as scr
+participant "ActiveRideViewModel" as vm
+participant "RideTracker" as trk
+participant "RideRepository /\nReservationRepository /\nCarRepository" as repo
+participant "HttpClient\n(Ktor)" as http
+participant "Server" as srv
+
+== Open the active ride ==
+
+scr -> vm : koinViewModel()
+vm -> vm : refresh(): uiState = Loading
+vm -> repo : rideRepository.active()
+repo -> http : get("rides/active")
+http -> srv : GET /rides/active
+
+alt 204 No Content
+    srv --> repo : 204
+    repo --> vm : null
+    vm --> scr : uiState = NoActiveRide
+else ride in progress
+    srv --> vm : Ride
+    vm -> repo : reservationRepository.mine(),\ncarRepository.getCar(carId)
+    repo -> http : get("reservations"), get("cars/{id}")
+    http -> srv : GET /reservations, GET /cars/{id}
+    srv --> vm : List<Reservation>, Car
+    vm -> trk : start(ride.id, ride.startTime)
+    vm --> scr : uiState = Success(ride, stats, summary)
+else request fails
+    srv --> vm : exception
+    vm --> scr : uiState = Error(message), "Retry" -> refresh()
+end
+
+== Measure ==
+
+opt no permission yet and not blocked
+    scr -> gps : requestPermission() (once per visit)
+end
+loop while the ride screen is started
+    gps --> scr : lastLocation
+    scr -> vm : onLocation(latitude, longitude, accuracy, speed, measuredAt)
+    vm -> trk : onLocation(...)
+    trk -> trk : skip old fixes, accuracy > 30 m and jumps > 70 m/s\n(<= 100 m still updates the parking spot),\nadd distance, acceleration and deceleration
+    vm -> trk : tick(now) every second
+    trk --> vm : stats, summary (StateFlow)
+    vm --> scr : new uiState
+end
+
+== Finish ==
+
+u -> scr : "Finish ride"
+scr -> vm : onFinishDialogOpened()
+scr --> u : dialog (S07a): distance, driving behaviour, position
+note right of scr
+  Without a GPS position the confirm button is disabled;
+  "Allow location" asks again or opens the settings.
+end note
+u -> scr : "Confirm"
+scr -> vm : onConfirmFinish()
+vm --> scr : finishStatus = Loading
+vm -> repo : rideRepository.finish(rideId,\nRideFinishRequest(distanceM, avgAcceleration,\navgDeceleration, latitude, longitude))
+repo -> http : patch("rides/{id}/finish")
+http -> srv : PATCH /rides/{id}/finish\nAuthorization: Bearer <token>
+
+alt 200 OK
+    srv --> http : Ride (with bonus points)
+    http --> repo : Ride
+    repo -> repo : rideChanges.emit(rideId)
+    repo --> vm : Ride
+    vm --> scr : result = toFinishedRideResult(carName)
+    scr --> u : result dialog (S07b)
+    u -> scr : close
+    scr -> vm : onNavigated()
+    vm --> scr : uiState = NoActiveRide
+    scr -> scr : onFinished(): back to My reservations
+else 409 Conflict (already finished)
+    srv --> vm : ClientRequestException
+    vm --> scr : finishStatus = Error(active_ride_error_conflict)
+else 400, 403, 404 or 500
+    srv --> vm : ResponseException
+    vm --> scr : finishStatus = Error(active_ride_error_finish)
+else no connection or timeout
+    http --> vm : IOException / timeout exception
+    vm --> scr : finishStatus = Error(error_network or error_timeout)
+    note right of vm
+      The tracker keeps its values, so
+      "Confirm" sends them again.
+    end note
+else 401 Unauthorized (session expired)
+    srv --> vm : ClientRequestException
+    vm --> scr : finishStatus = Idle
+    note right of vm
+      As in AppReserveCar: session.expire(), login on top.
+      After logging in the ride is loaded again.
+    end note
+end
+
+opt the user closes the dialog after an error
+    scr -> vm : onFinishDialogClosed()
+    vm -> vm : reload(): the ride may be finished after all\n(lost answer, 409)
+end
+
+note over repo
+  finish() also emits rideChanges when it fails (finally),
+  so other screens reload.
+end note
+
+@enduml

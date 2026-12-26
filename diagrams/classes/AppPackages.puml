@@ -1,0 +1,115 @@
+@startuml AppPackages
+title Package diagram of the app (module shared, with contracts, androidApp and iosApp)
+
+top to bottom direction
+hide empty members
+
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam ArrowColor #5B6573
+skinparam ArrowThickness 1.1
+skinparam packageBorderColor #8A94A6
+skinparam packageFontSize 13
+skinparam legendBackgroundColor #FFFFFF
+skinparam legendBorderColor #8A94A6
+
+package "androidApp" as androidApp #E8E0F5 {
+}
+package "iosApp" as iosApp #E8E0F5 {
+}
+
+package "shared (nl.carsharing.app)" as shared #F4F0FA {
+    package "(root): App.kt" as root #FFFFFF {
+    }
+    package "dependencies\n(Koin modules)" as dependencies #F7DEE6 {
+    }
+    package "navigation" as navigation #FFFFFF {
+    }
+    package "ui.screens" as screens #DCEBFA {
+    }
+    package "ui.components" as components #DCEBFA {
+    }
+    package "ui.theme" as theme #DCEBFA {
+    }
+    package "ui.icons" as icons #DCEBFA {
+    }
+    package "sample\n(preview data)" as sample #FFFFFF {
+    }
+    package "ui.viewmodels" as viewmodels #DDF2DD {
+    }
+    package "ui.models" as models #DDF2DD {
+    }
+    package "ui.util" as util #DDF2DD {
+    }
+    package "api\n(repositories, HttpClient)" as api #FFF1D6 {
+    }
+    package "db\n(Room)" as db #FFF1D6 {
+    }
+    package "data\n(settings)" as data #FFF1D6 {
+    }
+}
+
+package "contracts" as contracts #ECECEC {
+    package "models" as cmodels #FFFFFF {
+    }
+    package "requests" as crequests #FFFFFF {
+    }
+    package "responses" as cresponses #FFFFFF {
+    }
+}
+
+' platform modules
+androidApp ..> root : App()
+iosApp ..> root : App()
+
+' start-up
+root ..> dependencies
+root ..> navigation
+root ..> screens
+
+' UI
+screens ..> viewmodels
+screens ..> components
+screens ..> sample : @Preview
+screens ..> models
+components ..> theme
+components ..> icons
+
+' logic and data
+dependencies ..> viewmodels
+dependencies ..> api
+dependencies ..> db
+dependencies ..> data
+viewmodels ..> models
+viewmodels ..> api
+viewmodels ..> db
+viewmodels ..> data
+models ..> util
+sample ..> models
+
+' contracts
+api ..> cmodels
+api ..> crequests
+api ..> cresponses
+models ..> cmodels
+crequests ..> cmodels
+cresponses ..> cmodels
+
+legend bottom
+  Dotted arrow: "imports from", derived from the import statements. Only the main lines are drawn.
+  Left out:
+  • platform modules → ui.util (PlatformSettings), db (database builder) and data (ThemeMode)
+  • root → api (Session), data, db, ui.theme, ui.components, ui.util
+  • screens → theme, icons, util, data, contracts  •  components → models, util, viewmodels (LoadState), api (coverUrl)
+  • viewmodels → util, contracts  •  models → contracts.requests and responses
+  • back edges: models → viewmodels, api, db  •  db → models  •  util → models, data  •  theme → screens (PalettePreview)
+  • sample → api, viewmodels, contracts
+  shared is common code only; contracts is also used by the server.
+endlegend
+
+@enduml
