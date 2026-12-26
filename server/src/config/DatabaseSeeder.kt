@@ -28,7 +28,7 @@ fun Application.seedIfNeeded() {
         if (allTables.all { it.selectAll().empty() }) {
             for (path in seedFilePaths) {
                 val seedFile = object {}.javaClass.getResource(path)
-                    ?: error("Seed bestand '$path' niet gevonden.")
+                    ?: error("Seed file '$path' not found.")
 
                 seedFile.readText()
                     .split(";")
@@ -43,12 +43,12 @@ fun Application.seedIfNeeded() {
             PhotoTable.select(PhotoTable.fileName).forEach { row ->
                 val fileName = row[PhotoTable.fileName]
                 val photoFile = object {}.javaClass.getResource("/data/seed/photos/$fileName")
-                    ?: error("Seed foto '$fileName' niet gevonden.")
+                    ?: error("Seed photo '$fileName' not found.")
 
                 photoStorage.save(fileName, photoFile.readBytes())
             }
 
-            log.info("Seed data succesvol toegevoegd.")
+            log.info("Seed data added.")
         }
     }
 }
