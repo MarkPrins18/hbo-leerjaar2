@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.api.Session
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.CarDetail
 import nl.carsharing.app.ui.models.FuelCostDetail
@@ -37,6 +39,7 @@ private fun String.toKmOrNull(): Double? = toDecimalOrNull()?.takeIf { it > 0 &&
 class CarCostViewModel(
     private val carId: Int,
     private val carRepository: CarRepository,
+    private val session: Session,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -52,7 +55,10 @@ class CarCostViewModel(
     private val tcoLoader = Loader(viewModelScope)
     private val fuelCostLoader = Loader(viewModelScope)
 
-    init { refresh() }
+    init {
+        refresh()
+        viewModelScope.launch { session.nextLogins.collect { refresh() } }
+    }
 
     // Calculations start only after the car loaded: on a load error the screen shows no results anyway.
     fun refresh() {

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.sample.SampleRides
 import nl.carsharing.app.ui.models.ActiveRideSummary
+import nl.carsharing.app.ui.models.RideLocationIssue
 import nl.carsharing.app.ui.util.formatDecimal
 import nl.carsharing.app.ui.viewmodels.ActiveRideUiState
 import nl.carsharing.app.ui.viewmodels.SubmitStatus
@@ -33,6 +34,8 @@ class ActiveRideScreenTest {
 
     private fun ComposeUiTest.setActiveRide(
         uiState: ActiveRideUiState,
+        locationIssue: RideLocationIssue? = null,
+        onAllowLocation: () -> Unit = { },
         onRoute: () -> Unit = { },
         onFinishClick: () -> Unit = { },
         onRetry: () -> Unit = { }
@@ -40,6 +43,8 @@ class ActiveRideScreenTest {
         setContent {
             ActiveRideContent(
                 uiState = uiState,
+                locationIssue = locationIssue,
+                onAllowLocation = onAllowLocation,
                 onRoute = onRoute,
                 onFinishClick = onFinishClick,
                 onRetry = onRetry,
@@ -52,11 +57,13 @@ class ActiveRideScreenTest {
     private fun ComposeUiTest.setFinishDialog(
         status: SubmitStatus,
         summary: ActiveRideSummary = SampleRides.summary,
+        locationIssue: RideLocationIssue? = null,
+        onAllowLocation: () -> Unit = { },
         onConfirm: () -> Unit = { },
         onCancel: () -> Unit = { }
     ) {
         setContent {
-            FinishDialog(SampleRides.stats.distanceM, summary, status, onConfirm, onCancel)
+            FinishDialog(SampleRides.stats.distanceM, summary, locationIssue, onAllowLocation, status, onConfirm, onCancel)
         }
     }
 
@@ -136,6 +143,24 @@ class ActiveRideScreenTest {
         onNodeWithText(getString(Res.string.my_reservations_route)).performScrollTo().assertIsEnabled()
     }
 
+    @Test
+    fun `zonder locatietoegang staat er uitleg met een knop die onAllowLocation aanroept`() = runComposeUiTest {
+        var allowClicked = false
+        setActiveRide(riding, RideLocationIssue.NoAccess, onAllowLocation = { allowClicked = true })
+
+        onNodeWithText(getString(Res.string.active_ride_location_allow)).performScrollTo().performClick()
+
+        onNodeWithText(getString(Res.string.active_ride_location_off)).assertIsDisplayed()
+        assertTrue(allowClicked)
+    }
+
+    @Test
+    fun `met locatietoegang staat er geen uitleg over locatie`() = runComposeUiTest {
+        setActiveRide(riding)
+
+        onNodeWithText(getString(Res.string.active_ride_location_allow)).assertDoesNotExist()
+    }
+
     // ---------- Finish dialog ----------
 
     @Test
@@ -188,6 +213,23 @@ class ActiveRideScreenTest {
 
         onNodeWithText(getString(Res.string.active_ride_no_location)).performScrollTo().assertIsDisplayed()
         onNodeWithText(getString(Res.string.active_ride_finish_confirm)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `met alleen een geschatte locatie vraagt afronden om de precieze locatie`() = runComposeUiTest {
+        var allowClicked = false
+        setFinishDialog(
+            SubmitStatus.Idle,
+            summary = SampleRides.summary.copy(latitude = null, longitude = null),
+            locationIssue = RideLocationIssue.Approximate,
+            onAllowLocation = { allowClicked = true }
+        )
+
+        onNodeWithText(getString(Res.string.active_ride_location_allow)).performScrollTo().performClick()
+
+        onNodeWithText(getString(Res.string.active_ride_location_approximate)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.active_ride_finish_confirm)).assertIsNotEnabled()
+        assertTrue(allowClicked)
     }
 
     @Test

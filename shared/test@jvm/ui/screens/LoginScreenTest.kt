@@ -84,6 +84,24 @@ class LoginScreenTest {
     }
 
     @Test
+    fun `verlopen sessie toont waarom je opnieuw moet inloggen`() = runComposeUiTest {
+        setContent {
+            LoginContent(
+                uiState = LoginUiState(),
+                onEmailChange = { },
+                onPasswordChange = { },
+                onTogglePasswordVisible = { },
+                onLogin = { },
+                onRegisterClick = { },
+                sessionExpired = true
+            )
+        }
+
+        onNodeWithText(getString(Res.string.error_unauthorized)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.login_subtitle)).assertDoesNotExist()
+    }
+
+    @Test
     fun `inloggen roept onLogin aan`() = runComposeUiTest {
         var loggedIn = false
         setLogin(filled, onLogin = { loggedIn = true })

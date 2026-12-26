@@ -7,5 +7,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class MyCarResponse(
     val car: Car,
-    val rentalTerms: RentalTerms?
+    val rentalTerms: RentalTerms?,
+    val hasLocation: Boolean
 )

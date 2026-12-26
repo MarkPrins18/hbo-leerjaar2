@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import nl.carsharing.app.api.AccountRepository
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.RideRepository
+import nl.carsharing.app.api.Session
 import nl.carsharing.app.ui.models.AccountSummary
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.ProblemType
@@ -81,7 +82,8 @@ sealed interface AccountUiState {
 class AccountViewModel(
     private val accountRepository: AccountRepository,
     private val rideRepository: RideRepository,
-    private val carRepository: CarRepository
+    private val carRepository: CarRepository,
+    private val session: Session
 ) : ViewModel() {
 
     val uiState: StateFlow<AccountUiState>
@@ -93,6 +95,7 @@ class AccountViewModel(
         refresh()
         viewModelScope.launch { rideRepository.rideChanges.collect { reload() } }
         viewModelScope.launch { carRepository.carChanges.collect { reload() } }
+        viewModelScope.launch { session.nextLogins.collect { reload() } }
     }
 
     fun refresh() {

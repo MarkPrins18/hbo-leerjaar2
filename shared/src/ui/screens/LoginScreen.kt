@@ -27,6 +27,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
+    sessionExpired: Boolean = false,
     onLoggedIn: () -> Unit = { },
     onRegisterClick: () -> Unit = { },
     viewModel: LoginViewModel = koinViewModel()
@@ -47,7 +48,8 @@ fun LoginScreen(
         onTogglePasswordVisible = viewModel::onTogglePasswordVisible,
         onLogin = viewModel::onLogin,
         onRegisterClick = onRegisterClick,
-        modifier = modifier
+        modifier = modifier,
+        sessionExpired = sessionExpired
     )
 }
 
@@ -59,7 +61,8 @@ fun LoginContent(
     onTogglePasswordVisible: () -> Unit,
     onLogin: () -> Unit,
     onRegisterClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sessionExpired: Boolean = false
 ) {
     AuthFrame(stringResource(Res.string.app_title), modifier) {
         Spacer(Modifier.height(8.dp))
@@ -69,9 +72,9 @@ fun LoginContent(
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = stringResource(Res.string.login_subtitle),
+            text = stringResource(if (sessionExpired) Res.string.error_unauthorized else Res.string.login_subtitle),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (sessionExpired) LocalAppColors.current.errorText else MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(8.dp))
         Text(stringResource(Res.string.auth_email), style = MaterialTheme.typography.bodyMedium)

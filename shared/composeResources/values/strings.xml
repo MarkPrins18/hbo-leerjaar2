@@ -79,6 +79,8 @@
     <string name="my_cars_no_price">nog geen prijs</string>
     <string name="my_cars_for_rent">Te huur</string>
     <string name="my_cars_no_terms">Geen voorwaarden</string>
+    <string name="my_cars_no_location">Locatie ontbreekt</string>
+    <string name="my_cars_no_location_hint">Huurders zien deze auto pas als je de locatie instelt via Bewerken.</string>
     <string name="my_cars_add">+ Auto toevoegen</string>
     <string name="my_cars_rental">Verhuur</string>
     <string name="my_cars_price_per_day">Prijs per dag</string>
@@ -215,9 +217,12 @@
     <string name="reservation_status">Status</string>
     <string name="reservation_status_confirmed">Bevestigd</string>
     <string name="reservation_total">Totaalprijs</string>
+    <string name="reservation_days">Aantal dagen</string>
     <string name="reservation_to_rides">Naar mijn ritten</string>
     <string name="reservation_car_name">%1$s (%2$s)</string>
     <string name="reservation_error_period">De eindtijd moet na de starttijd liggen.</string>
+    <string name="reservation_error_too_long">Je kunt maximaal %1$d dagen reserveren.</string>
+    <string name="reservation_error_own_car">Dit is je eigen auto, die kun je niet reserveren.</string>
 
     <string name="my_reservations_active_ride">Lopende rit</string>
     <string name="my_reservations_status_active">Bezig</string>
@@ -236,6 +241,10 @@
     <string name="my_reservations_until">Tot %1$s</string>
     <string name="my_reservations_start_ride">Start rit</string>
     <string name="my_reservations_cancel">Annuleren</string>
+    <string name="my_reservations_cancel_title">Reservering annuleren</string>
+    <string name="my_reservations_cancel_text">Weet je zeker dat je de reservering van %1$s op %2$s wilt annuleren?</string>
+    <string name="my_reservations_cancel_keep">Behouden</string>
+    <string name="my_reservations_cancel_confirm">Ja, annuleren</string>
     <string name="my_reservations_date_time">%1$s %2$d %3$s  %4$s</string>
     <string-array name="my_reservations_weekdays">
         <item>ma</item>
@@ -278,6 +287,12 @@
     <string name="active_ride_parking_spot">Parkeerplek</string>
     <string name="active_ride_coordinates">%1$s, %2$s</string>
     <string name="active_ride_no_location">Nog geen GPS-locatie. Wacht tot je locatie bekend is om de rit af te ronden.</string>
+    <string name="active_ride_location_off">Zonder toegang tot je locatie kunnen we je rit niet meten en kun je hem niet afronden.</string>
+    <string name="active_ride_location_approximate">De app krijgt alleen je geschatte locatie. Om je rit te meten en af te ronden is je precieze locatie nodig.</string>
+    <string name="active_ride_location_allow">Locatie toestaan</string>
+    <string name="active_ride_location_off_settings">Zet locatie aan bij de app in de instellingen van je telefoon om je rit te meten en af te ronden.</string>
+    <string name="active_ride_location_approximate_title">Precieze locatie nodig</string>
+    <string name="active_ride_location_approximate_settings">Zet precieze locatie aan bij de app in de instellingen van je telefoon om je rit te meten en af te ronden.</string>
     <string name="active_ride_finish_confirm">Rit afronden bevestigen</string>
     <string name="active_ride_finished">Rit afgerond</string>
     <string name="active_ride_ended_at">Beëindigd</string>

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import contracts.requests.ReservationRequest
+import kotlin.time.Duration
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,8 +17,12 @@ import kotlinx.datetime.toInstant
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.ui.models.MAX_RESERVATION_DURATION
 import nl.carsharing.app.ui.models.ReservationCar
 import nl.carsharing.app.ui.models.ReservationConfirmation
+import nl.carsharing.app.ui.models.ReservationPrice
+import nl.carsharing.app.ui.models.reservationDuration
+import nl.carsharing.app.ui.models.reservationPrice
 import nl.carsharing.app.ui.models.toConfirmation
 import nl.carsharing.app.ui.models.toReservationCar
 import org.jetbrains.compose.resources.StringResource
@@ -33,9 +38,14 @@ sealed interface ReservationUiState {
         val status: SubmitStatus = SubmitStatus.Idle,
         val confirmation: ReservationConfirmation? = null
     ) : ReservationUiState {
-        // Only for the button; the server validates the period for real
-        val periodInvalid: Boolean get() = start != null && end != null && end <= start
-        val canConfirm: Boolean get() = start != null && end != null && end > start && status != SubmitStatus.Loading
+        // For the messages, the price and the button; the server validates the period for real
+        private val duration: Duration? =
+            if (start != null && end != null) reservationDuration(start, end, TimeZone.currentSystemDefault()) else null
+        val periodInvalid: Boolean get() = duration != null && duration <= Duration.ZERO
+        val periodTooLong: Boolean get() = duration != null && duration > MAX_RESERVATION_DURATION
+        val price: ReservationPrice?
+            get() = if (duration == null || periodInvalid || periodTooLong) null else reservationPrice(car.pricePerDay, duration)
+        val canConfirm: Boolean get() = price != null && status != SubmitStatus.Loading
     }
 
     data class Error(val message: StringResource) : ReservationUiState
@@ -92,6 +102,7 @@ class ReservationViewModel(
             val timeZone = TimeZone.currentSystemDefault()
             val status = submit(
                 400 to Res.string.reservation_error_invalid_period,
+                403 to Res.string.reservation_error_own_car,
                 409 to Res.string.reservation_error_overlap
             ) {
                 val request = ReservationRequest(carId, start.toInstant(timeZone), end.toInstant(timeZone))

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.carsharing.app.resources.*
@@ -32,6 +33,30 @@ class MyCarsScreenTest {
         onAllNodesWithText(getString(Res.string.my_cars_for_rent)).assertCountEquals(2)
         onAllNodesWithText(getString(Res.string.my_cars_no_terms)).assertCountEquals(1)
         onNodeWithText(getString(Res.string.my_cars_no_price)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `auto met voorwaarden maar zonder locatie toont locatie ontbreekt in plaats van te huur`() = runComposeUiTest {
+        val car = SampleCars.myCars.first().copy(hasLocation = false)
+        setContent {
+            MyCarsContent(MyCarsUiState.Success(listOf(car)), onRetry = { }, onCarClick = { }, onAddCar = { }, onBack = { }, onTabClick = { })
+        }
+
+        onNodeWithText(getString(Res.string.my_cars_no_location)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.my_cars_for_rent)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `detailpaneel legt uit dat de locatie nog ingesteld moet worden`() = runComposeUiTest {
+        val car = SampleCars.myCars.first().copy(hasLocation = false)
+        setContent {
+            MyCarSheet(
+                car, photoUrls = emptyList(), currentPhoto = 0,
+                onPhotoChange = { }, onDismiss = { }, onEdit = { }, onRentalTerms = { }, onCosts = { }, onDelete = { }
+            )
+        }
+
+        onNodeWithText(getString(Res.string.my_cars_no_location_hint)).performScrollTo().assertIsDisplayed()
     }
 
     @Test

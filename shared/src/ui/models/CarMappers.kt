@@ -79,7 +79,7 @@ fun RentalTerms.toRentalTermsDetail(): RentalTermsDetail = RentalTermsDetail(
     returnClose = returnTimeEnd
 )
 
-fun MyCarResponse.toMyCarItem(): MyCarItem = MyCarItem(car.toCarDetail(), rentalTerms?.toRentalTermsDetail())
+fun MyCarResponse.toMyCarItem(): MyCarItem = MyCarItem(car.toCarDetail(), rentalTerms?.toRentalTermsDetail(), hasLocation)
 
 /** `null` without a price (no rental terms, so not rentable) or without a location (no distance). */
 fun CarMapResponse.toCarListItem(fromLatitude: Double, fromLongitude: Double): CarListItem? {

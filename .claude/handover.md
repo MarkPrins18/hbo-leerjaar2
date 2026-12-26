@@ -19,11 +19,11 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 
 | Ronde | Punten | Model | Status |
 |---|---|---|---|
-| A | 1, 2, 4, 6, 8, 9, 10 en 5 (TODO) | hoofdmodel | bezig |
+| A | 1, 2, 4, 6, 8, 9, 10 en 5 (TODO) | hoofdmodel | klaar |
 | B | 14, 15, 16, 22 (TODO), 29 (TODO) | sonnet | klaar |
-| C | 30, 31, 32, 35, 40.1 | sonnet | open |
+| C | 30, 31, 32, 35, 40.1 | sonnet | bezig |
 | D | 38, 40.5 | sonnet | open |
-| E | 11, 12, 13, 24, 25 | sonnet | open |
+| E | 11, 12, 13, 24, 25 | sonnet | bezig |
 | F | 27, 28 | sonnet | open |
 | G | 23, 26, 36, 37, 40.2 | sonnet | open |
 | H | 34 | haiku | open |
@@ -101,3 +101,5 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 ## Logboek
 - 2026-12-26: ronde A en B gestart.
 - 2026-12-26: ronde B klaar; beide diagrammen gerenderd en bekeken. `UseCases.puml` is nog Nederlands (J4).
+- 2026-12-26: ronde A klaar; build geslaagd, 448 server- en 186 shared-tests groen. Nog op een toestel testen: locatie weigeren en "geschatte locatie" tijdens een rit, en een verlopen sessie (zet `expiration-minutes` tijdelijk lokaal op 1) met dezelfde en een andere gebruiker.
+- 2026-12-26: ronde C en E gestart.

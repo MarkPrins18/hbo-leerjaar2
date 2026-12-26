@@ -78,7 +78,7 @@ paths:
         - bearerAuth: []
       responses:
         "200":
-          description: Auto's waarvan de ingelogde gebruiker eigenaar is, elk met de huurvoorwaarden
+          description: Auto's waarvan de ingelogde gebruiker eigenaar is, elk met de huurvoorwaarden en of er een locatie bekend is
           content:
             application/json:
               schema:
@@ -2105,6 +2105,7 @@ components:
       required:
         - car
         - rentalTerms
+        - hasLocation
       properties:
         car:
           $ref: "#/components/schemas/Car"
@@ -2113,6 +2114,9 @@ components:
             - $ref: "#/components/schemas/RentalTerms"
           nullable: true
           description: Huurvoorwaarden van de auto, null als de eigenaar ze nog niet heeft ingesteld
+        hasLocation:
+          type: boolean
+          description: Of er een locatie van de auto bekend is; zonder locatie vinden huurders hem niet in de app
     RentalTerms:
       type: object
       required:

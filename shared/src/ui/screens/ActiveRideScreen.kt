@@ -25,6 +25,7 @@ import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.location.rememberLocationState
+import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import org.maplibre.spatialk.units.extensions.inMeters
 
 private val DialogLabelWidth = 96.dp
@@ -49,18 +50,41 @@ fun ActiveRideScreen(
 
     // GPS as on Home: MapLibre collects only with permission and while the screen is started
     val locationState = rememberLocationState()
+    val settingsLauncher = rememberSystemSettingsLauncher()
+    val permission = locationState.permission.toPermissionState()
+    val locationIssue = locationState.permission.toRideLocationIssue()
+    var awaitingPermission by rememberSaveable { mutableStateOf(false) }
+    var showLocationSettings by rememberSaveable { mutableStateOf(false) }
     var permissionAsked by rememberSaveable { mutableStateOf(false) }
     val riding = uiState.let { it is ActiveRideUiState.Success && it.result == null }
     // Distance and driving behaviour need the GPS, so the ride asks once per visit; never when the system no longer asks
-    LaunchedEffect(riding, locationState.permission) {
-        val permission = locationState.permission.toPermissionState()
+    LaunchedEffect(riding, permission) {
         val canAsk = permission != LocationPermissionState.Granted && permission != LocationPermissionState.Blocked
         if (riding && !permissionAsked && canAsk) {
             permissionAsked = true
             locationState.requestPermission()
         }
     }
-    LaunchedEffect(locationState.lastLocation) {
+    // As on Home: whether the system still asks is only known after a request
+    LaunchedEffect(permission) {
+        if (permission == LocationPermissionState.CanAsk) return@LaunchedEffect
+        if (permission == LocationPermissionState.Blocked && awaitingPermission) showLocationSettings = true
+        awaitingPermission = false
+    }
+    LaunchedEffect(locationIssue) {
+        if (locationIssue == null) showLocationSettings = false
+    }
+    fun onAllowLocation() {
+        // MapLibre does not ask again when an approximate location is granted
+        if (permission == LocationPermissionState.Granted || permission == LocationPermissionState.Blocked) {
+            showLocationSettings = true
+        } else {
+            awaitingPermission = true
+            locationState.requestPermission()
+        }
+    }
+    // Also on riding: a fix that arrives while the ride is still loading is ignored, and a parked car may not get a new one
+    LaunchedEffect(locationState.lastLocation, riding) {
         locationState.lastLocation?.let {
             viewModel.onLocation(it.position.latitude, it.position.longitude, it.horizontalAccuracy?.inMeters, it.distancePerSecond?.inMeters, it.measuredAt)
         }
@@ -68,6 +92,8 @@ fun ActiveRideScreen(
 
     ActiveRideContent(
         uiState = uiState,
+        locationIssue = locationIssue,
+        onAllowLocation = ::onAllowLocation,
         onRoute = viewModel::onRoute,
         onFinishClick = {
             viewModel.onFinishDialogOpened()
@@ -93,6 +119,8 @@ fun ActiveRideScreen(
         FinishDialog(
             distanceM = success.stats.distanceM,
             summary = success.summary,
+            locationIssue = locationIssue,
+            onAllowLocation = ::onAllowLocation,
             status = success.finishStatus,
             onConfirm = viewModel::onConfirmFinish,
             onCancel = {
@@ -103,11 +131,28 @@ fun ActiveRideScreen(
             }
         )
     }
+    // After the finish dialog, so it opens on top of it
+    if (showLocationSettings && locationIssue != null) {
+        AppDialog(onDismissRequest = { showLocationSettings = false }) {
+            PermissionOffContent(
+                title = stringResource(locationIssue.settingsTitle),
+                text = stringResource(locationIssue.settingsText),
+                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
+                onClose = { showLocationSettings = false },
+                onOpenSettings = {
+                    showLocationSettings = false
+                    settingsLauncher.openApplicationSettings()
+                }
+            )
+        }
+    }
 }
 
 @Composable
 fun ActiveRideContent(
     uiState: ActiveRideUiState,
+    locationIssue: RideLocationIssue?,
+    onAllowLocation: () -> Unit,
     onRoute: () -> Unit,
     onFinishClick: () -> Unit,
     onRetry: () -> Unit,
@@ -120,7 +165,7 @@ fun ActiveRideContent(
             ActiveRideUiState.Loading -> LoadingIndicator(bodyModifier)
             is ActiveRideUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             ActiveRideUiState.NoActiveRide -> EmptyText(stringResource(Res.string.active_ride_none), bodyModifier)
-            is ActiveRideUiState.Success -> ActiveRideBody(uiState, onRoute, onFinishClick, bodyModifier)
+            is ActiveRideUiState.Success -> ActiveRideBody(uiState, locationIssue, onAllowLocation, onRoute, onFinishClick, bodyModifier)
         }
     }
 }
@@ -128,6 +173,8 @@ fun ActiveRideContent(
 @Composable
 private fun ActiveRideBody(
     uiState: ActiveRideUiState.Success,
+    locationIssue: RideLocationIssue?,
+    onAllowLocation: () -> Unit,
     onRoute: () -> Unit,
     onFinishClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -141,6 +188,7 @@ private fun ActiveRideBody(
             .verticalScroll(rememberScrollState())
             .padding(ScreenContentPadding)
     ) {
+        locationIssue?.let { LocationIssueNotice(it, onAllowLocation) }
         SpeedCard(stats.speedKmh)
         StatRow(
             firstLabel = stringResource(Res.string.active_ride_stat_driving_time),
@@ -168,6 +216,18 @@ private fun ActiveRideBody(
             onClick = onFinishClick,
             modifier = Modifier.fillMaxWidth()
         )
+    }
+}
+
+@Composable
+private fun LocationIssueNotice(issue: RideLocationIssue, onAllowLocation: () -> Unit, modifier: Modifier = Modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        Text(
+            text = stringResource(issue.message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalAppColors.current.errorText
+        )
+        SecondaryButton(stringResource(Res.string.active_ride_location_allow), onAllowLocation, Modifier.fillMaxWidth())
     }
 }
 
@@ -278,13 +338,15 @@ private fun RideCard(ride: ActiveRideDetails, modifier: Modifier = Modifier) {
 internal fun FinishDialog(
     distanceM: Int,
     summary: ActiveRideSummary,
+    locationIssue: RideLocationIssue?,
+    onAllowLocation: () -> Unit,
     status: SubmitStatus,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     AppDialog(onDismissRequest = onCancel, modifier = modifier) {
-        FinishDialogContent(distanceM, summary, status, onConfirm, onCancel)
+        FinishDialogContent(distanceM, summary, locationIssue, onAllowLocation, status, onConfirm, onCancel)
     }
 }
 
@@ -292,6 +354,8 @@ internal fun FinishDialog(
 private fun ColumnScope.FinishDialogContent(
     distanceM: Int,
     summary: ActiveRideSummary,
+    locationIssue: RideLocationIssue?,
+    onAllowLocation: () -> Unit,
     status: SubmitStatus,
     onConfirm: () -> Unit,
     onCancel: () -> Unit
@@ -326,6 +390,8 @@ private fun ColumnScope.FinishDialogContent(
             label = stringResource(Res.string.active_ride_parking_spot),
             value = stringResource(Res.string.active_ride_coordinates, formatDecimal(latitude, 4, "."), formatDecimal(longitude, 4, "."))
         )
+    } else if (locationIssue != null) {
+        LocationIssueNotice(locationIssue, onAllowLocation)
     } else {
         Text(
             text = stringResource(Res.string.active_ride_no_location),
@@ -391,9 +457,11 @@ private fun ColumnScope.ResultDialogContent(result: FinishedRideResult, onClose:
 }
 
 @Composable
-private fun ActiveRidePreview(uiState: ActiveRideUiState, modifier: Modifier = Modifier) {
+private fun ActiveRidePreview(uiState: ActiveRideUiState, modifier: Modifier = Modifier, locationIssue: RideLocationIssue? = null) {
     ActiveRideContent(
         uiState = uiState,
+        locationIssue = locationIssue,
+        onAllowLocation = { },
         onRoute = { },
         onFinishClick = { },
         onRetry = { },
@@ -411,12 +479,13 @@ private val previewState = ActiveRideUiState.Success(
     summary = SampleRides.summary
 )
 
-@Preview(widthDp = 1536, heightDp = 824)
+@Preview(widthDp = 1920, heightDp = 824)
 @Composable
 private fun ActiveRideScreenPreview() {
     CarSharingTheme {
         PhonePreviewRow { phone ->
             ActiveRidePreview(previewState, phone)
+            ActiveRidePreview(previewState, phone, RideLocationIssue.NoAccess)
             ActiveRidePreview(ActiveRideUiState.NoActiveRide, phone)
             ActiveRidePreview(ActiveRideUiState.Loading, phone)
             ActiveRidePreview(ActiveRideUiState.Error(Res.string.error_network), phone)
@@ -433,7 +502,7 @@ private fun ActiveRideFinishDialogPreview() {
         PhonePreviewRow { phone ->
             statuses.forEach { status ->
                 DialogPreviewFrame(phone) {
-                    FinishDialogContent(SampleRides.stats.distanceM, SampleRides.summary, status, onConfirm = { }, onCancel = { })
+                    FinishDialogContent(SampleRides.stats.distanceM, SampleRides.summary, locationIssue = null, onAllowLocation = { }, status, onConfirm = { }, onCancel = { })
                 }
             }
         }

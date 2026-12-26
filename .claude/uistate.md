@@ -230,7 +230,7 @@ Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt n
 - De `HttpClient` gooit bij elke niet-2xx-status (`expectSuccess = true`); de repository vangt niets, `Loader.load()`/`submit()` vangen (projectkeuze, slides-p2 les 11 *Aanvulling*).
 - Geen `ApiOperation`/`safeApiCall` (slides les 11 dia 14): projectkeuze les 11 *Aanvulling*.
 - Acties (opslaan, verwijderen) gaan via `submit()` (sectie 1), niet via een `Loader`. Een actie wordt zelf niet geannuleerd; wel annuleert hij de lopende load van zijn scherm, want dat antwoord is na de actie verouderd (`loader.cancel()` in `MyReservationsViewModel.runAction` en `ActiveRideViewModel.onConfirmFinish`). Dubbel versturen voorkomt `status != SubmitStatus.Loading` in `canSubmit`/`canSave`.
-- Verlopen token (401 op een request met het huidige token) en timeouts handelt de `HttpClient` af (`api.md` sectie 1); de ViewModel doet daar niets voor.
+- Verlopen token (401 op een request met het huidige token) en timeouts handelt de `HttpClient` af (`api.md` sectie 1). Een ViewModel die met het token laadt, herlaadt na opnieuw inloggen: `session.nextLogins.collect { reload() }` in `init`.
 - **Focus is Android. Vóór iOS-werk: AI legt de foutafhandeling (welke exceptions Ktor/Darwin gooit) eerst opnieuw voor aan de gebruiker; niet zelf aanpassen.** (`//check` in `ErrorMessage.kt`.)
 
 ## 5. ViewModel per scherm; gedeeld alleen bij één onopgeslagen object

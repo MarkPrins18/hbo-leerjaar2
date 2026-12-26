@@ -157,11 +157,12 @@ private fun AddCarButton(onAddCar: () -> Unit) {
 }
 
 @Composable
-private fun RentalStatusChip(forRent: Boolean, modifier: Modifier = Modifier) {
+private fun RentalStatusChip(status: RentalStatus, modifier: Modifier = Modifier) {
     val colors = LocalAppColors.current
+    val forRent = status == RentalStatus.ForRent
 
     Chip(
-        text = stringResource(if (forRent) Res.string.my_cars_for_rent else Res.string.my_cars_no_terms),
+        text = stringResource(status.label),
         containerColor = if (forRent) colors.success else colors.warning,
         contentColor = if (forRent) colors.onSuccess else colors.onWarning,
         modifier = modifier
@@ -190,12 +191,12 @@ private fun MyCarRow(item: MyCarItem, onClick: () -> Unit, modifier: Modifier = 
         } else {
             PriceRow(item.terms.pricePerDay)
         }
-        RentalStatusChip(forRent = item.terms != null)
+        RentalStatusChip(item.rentalStatus)
     }
 }
 
 @Composable
-private fun MyCarSheet(
+internal fun MyCarSheet(
     item: MyCarItem,
     photoUrls: List<String>,
     currentPhoto: Int,
@@ -231,7 +232,7 @@ private fun ColumnScope.MyCarSheetContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
-        RentalStatusChip(forRent = item.terms != null)
+        RentalStatusChip(item.rentalStatus)
     }
     PhotoCarousel(photoUrls, currentPhoto, onPhotoChange, framed = false)
     CarChips(item.car, lastChip = item.car.color)
@@ -252,6 +253,13 @@ private fun CarSummaryCard(item: MyCarItem, modifier: Modifier = Modifier) {
         DetailRow(stringResource(car.energyType.capacityLabel), car.capacityText(), labelWidth = SheetLabelWidth)
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         SectionHeader(stringResource(Res.string.my_cars_rental))
+        if (item.rentalStatus == RentalStatus.NoLocation) {
+            Text(
+                text = stringResource(Res.string.my_cars_no_location_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         if (terms == null) {
             Text(
                 text = stringResource(Res.string.my_cars_no_terms),

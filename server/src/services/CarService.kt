@@ -33,11 +33,12 @@ class CarService(
     suspend fun getCarById(carId: Int): Car =
         carRepository.getCarById(carId) ?: throw carNotFound(carId)
 
-    /** With the rental terms, so the app does not need a request per car. */
+    /** With the rental terms and whether a location is known, so the app does not need a request per car. */
     suspend fun getCarsByOwner(userId: Int): List<MyCarResponse> {
         val cars = carRepository.getCarsByUserId(userId)
         val rentalTermsByCarId = getRentalTermsByCarId()
-        return cars.map { MyCarResponse(it, rentalTermsByCarId[it.id]) }
+        val locationsByCarId = locationRepository.getLatestLocationsByCarId()
+        return cars.map { MyCarResponse(it, rentalTermsByCarId[it.id], it.id in locationsByCarId) }
     }
 
     suspend fun getCarByLicensePlate(licensePlate: String): Car =

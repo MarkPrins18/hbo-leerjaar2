@@ -1,6 +1,8 @@
 package nl.carsharing.app.ui.util
 
 import nl.carsharing.app.ui.models.LocationPermissionState
+import nl.carsharing.app.ui.models.RideLocationIssue
+import org.maplibre.compose.location.LocationAccuracyAuthorization
 import org.maplibre.compose.location.LocationPermission
 
 // canRequest == false: iOS denied/restricted, or Android denied without rationale in this process.
@@ -13,4 +15,10 @@ internal fun LocationPermission.toPermissionState(): LocationPermissionState = w
         else -> LocationPermissionState.CanAsk
     }
     else -> LocationPermissionState.CanAsk
+}
+
+internal fun LocationPermission.toRideLocationIssue(): RideLocationIssue? = when {
+    this !is LocationPermission.Granted -> RideLocationIssue.NoAccess
+    accuracy == LocationAccuracyAuthorization.Approximate -> RideLocationIssue.Approximate
+    else -> null
 }

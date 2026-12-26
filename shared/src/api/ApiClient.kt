@@ -52,7 +52,7 @@ fun createApiClient(session: Session, baseUrl: String = DEFAULT_BASE_URL): HttpC
         requestTimeoutMillis = TIMEOUT_MILLIS
     }
     HttpResponseValidator {
-        // A rejected token (expired) logs out, so App leaves the logged-in screens. Only when the current token was
+        // A rejected token (expired) ends the session, so App opens the login screen. Only when the current token was
         // sent: login sends none (its 401 is a wrong password) and an older token must not end a newer session.
         handleResponseExceptionWithRequest { exception, request ->
             val token = session.token.value
@@ -61,7 +61,7 @@ fun createApiClient(session: Session, baseUrl: String = DEFAULT_BASE_URL): HttpC
                 exception is ClientRequestException &&
                 exception.response.status == HttpStatusCode.Unauthorized
             ) {
-                session.clear()
+                session.expire()
             }
         }
     }

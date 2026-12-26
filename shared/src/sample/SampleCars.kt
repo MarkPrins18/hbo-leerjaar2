@@ -97,9 +97,9 @@ internal object SampleCars {
     )
 
     val myCars = listOf(
-        MyCarItem(yaris, terms),
-        MyCarItem(tesla, teslaTerms),
-        MyCarItem(nexo, null)
+        MyCarItem(yaris, terms, hasLocation = true),
+        MyCarItem(tesla, teslaTerms, hasLocation = true),
+        MyCarItem(nexo, null, hasLocation = false)
     )
 
     val detailsForm = yarisCar.toCarDetailsForm(",")

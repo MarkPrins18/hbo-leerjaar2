@@ -71,7 +71,7 @@ Bron: docent Paul, `pjfmast/inventory-kmp-ktc` (`shared/test@jvm/ui/ItemCrudUiTe
 - Testnamen in het Nederlands tussen backticks; arrange / act / assert gescheiden door een witregel. De bloklayout van *Conventies* (fakes, lagen) geldt hier niet.
 
 ## Unit tests (app)
-- Alleen pure functies met echte logica of grenzen (validatie, mappers, regels in `ui/models`, `ui/util`); geen ViewModel, repository, fake of `@Composable`.
+- Alleen pure functies met echte logica of grenzen (validatie, mappers, regels in `ui/models`, `ui/util`); geen ViewModel, repository, fake of `@Composable`. `RideTracker` hoort hier ook bij: alleen rekenregels, zonder afhankelijkheden of klok.
 - In `shared/test@jvm/`, in dezelfde package en submap als de code, naast de UI-tests; één bestand per functie. Voorbeeld: `ui/models/CarImportFormErrorsTest.kt`.
 - Data uit `shared/src/sample/`, varianten met `.copy(...)`. Geef tijden en tijdzone mee, nooit de klok van de laptop.
 - De bloklayout van *Conventies* geldt hier niet.

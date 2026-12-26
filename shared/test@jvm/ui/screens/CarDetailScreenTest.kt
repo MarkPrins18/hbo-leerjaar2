@@ -58,6 +58,15 @@ class CarDetailScreenTest {
     }
 
     @Test
+    fun `eigen auto toont prijs en voorwaarden maar geen huurknop`() = runComposeUiTest {
+        setCarDetail(CarDetailUiState.Success(SampleCars.yaris, SampleCars.terms, ownCar = true))
+
+        onNodeWithText(getString(Res.string.detail_rental_terms)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.price_per_day)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.detail_rent)).assertDoesNotExist()
+    }
+
+    @Test
     fun `auto zonder huurvoorwaarden toont niet te huur en geen huurknop`() = runComposeUiTest {
         setCarDetail(CarDetailUiState.Success(SampleCars.nexo, terms = null))
 

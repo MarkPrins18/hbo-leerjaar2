@@ -20,6 +20,7 @@ import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MyReservationsScreenTest {
@@ -99,6 +100,23 @@ class MyReservationsScreenTest {
         onNodeWithText(getString(Res.string.my_reservations_cancel)).performScrollTo().performClick()
 
         assertEquals(upcoming.id, cancelledId)
+    }
+
+    @Test
+    fun `annuleringsdialoog annuleert pas na bevestigen`() = runComposeUiTest {
+        var confirmed = false
+        var dismissed = false
+        setContent {
+            CancelReservationDialog(upcoming, onConfirm = { confirmed = true }, onDismiss = { dismissed = true })
+        }
+
+        onNodeWithText(upcoming.carName, substring = true).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.my_reservations_cancel_keep)).performClick()
+        assertTrue(dismissed)
+        assertFalse(confirmed)
+
+        onNodeWithText(getString(Res.string.my_reservations_cancel_confirm)).performClick()
+        assertTrue(confirmed)
     }
 
     @Test

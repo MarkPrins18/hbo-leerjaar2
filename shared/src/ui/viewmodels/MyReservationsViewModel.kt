@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.api.RideRepository
+import nl.carsharing.app.api.Session
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.MyActiveRide
 import nl.carsharing.app.ui.models.MyReservationItem
@@ -42,7 +43,8 @@ sealed interface MyReservationsUiState {
 class MyReservationsViewModel(
     private val reservationRepository: ReservationRepository,
     private val rideRepository: RideRepository,
-    private val carRepository: CarRepository
+    private val carRepository: CarRepository,
+    private val session: Session
 ) : ViewModel() {
 
     val uiState: StateFlow<MyReservationsUiState>
@@ -55,6 +57,7 @@ class MyReservationsViewModel(
         viewModelScope.launch { reservationRepository.reservationChanges.collect { reload() } }
         viewModelScope.launch { rideRepository.rideChanges.collect { reload() } }
         viewModelScope.launch { carRepository.carChanges.collect { reload() } }
+        viewModelScope.launch { session.nextLogins.collect { reload() } }
     }
 
     fun refresh() {

@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.api.RideRepository
+import nl.carsharing.app.api.Session
 import nl.carsharing.app.ui.models.RideHistoryItem
 import nl.carsharing.app.ui.models.name
 import nl.carsharing.app.ui.models.toRideHistoryItem
@@ -28,7 +29,8 @@ sealed interface RideHistoryUiState {
 class RideHistoryViewModel(
     private val rideRepository: RideRepository,
     private val reservationRepository: ReservationRepository,
-    private val carRepository: CarRepository
+    private val carRepository: CarRepository,
+    private val session: Session
 ) : ViewModel() {
 
     val uiState: StateFlow<RideHistoryUiState>
@@ -40,6 +42,7 @@ class RideHistoryViewModel(
         refresh()
         viewModelScope.launch { rideRepository.rideChanges.collect { refresh() } }
         viewModelScope.launch { carRepository.carChanges.collect { refresh() } }
+        viewModelScope.launch { session.nextLogins.collect { refresh() } }
     }
 
     fun refresh() {

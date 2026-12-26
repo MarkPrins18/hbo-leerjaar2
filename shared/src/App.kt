@@ -89,10 +89,27 @@ private fun AppNavigation(settings: AppSettingsRepository, platform: PlatformSet
     val navigateLoggedIn: (Route) -> Unit = { route ->
         navigate(if (isLoggedIn()) route else Route.Login(redirect = route))
     }
+    // Emptied, not reset to their root: only a root that leaves the stack counts as popped,
+    // so the decorators clear its saved state and ViewModels and the next user gets a fresh screen
+    val clearLoggedInStacks: () -> Unit = {
+        tabStacks.getValue(NavigationTab.Rides).clear()
+        tabStacks.getValue(NavigationTab.Account).clear()
+        currentTab = NavigationTab.Search
+    }
+    val clearLoggedInScreens: () -> Unit = {
+        tabStacks.getValue(NavigationTab.Search).removeAll { it is Route.Reservation }
+        clearLoggedInStacks()
+    }
     val goBack: () -> Unit = {
         val stack = currentStack()
+        val leavingLogin = stack.lastOrNull() is Route.Login
         if (stack.size > 1) stack.removeLastOrNull()
         else if (currentTab != NavigationTab.Search) currentTab = NavigationTab.Search
+        // Not logged in again after the session expired: a logout after all
+        if (leavingLogin && session.expiredUserId != null) {
+            session.clear()
+            clearLoggedInScreens()
+        }
     }
     // Rides and Account are empty while logged out (see clearLoggedInStacks), so their root is added when shown
     val showTab: (NavigationTab) -> Unit = { tab ->
@@ -119,14 +136,13 @@ private fun AppNavigation(settings: AppSettingsRepository, platform: PlatformSet
         val redirect = stack.filterIsInstance<Route.Login>().last().redirect
         stack.removeAll { it is Route.Login || it is Route.Register }
         val tab = NavigationTab.entries.firstOrNull { it.root == redirect }
-        if (tab != null) showTabRoot(tab) else navigate(redirect)
-    }
-    // Emptied, not reset to their root: only a root that leaves the stack counts as popped,
-    // so the decorators clear its saved state and ViewModels and the next user gets a fresh screen
-    val clearLoggedInStacks: () -> Unit = {
-        tabStacks.getValue(NavigationTab.Rides).clear()
-        tabStacks.getValue(NavigationTab.Account).clear()
-        currentTab = NavigationTab.Search
+        val expiredUserId = session.expiredUserId
+        when {
+            // The screens still hold the data and input of the previous user
+            expiredUserId != null && expiredUserId != session.userId -> clearLoggedInScreens()
+            tab != null -> showTabRoot(tab)
+            else -> navigate(redirect)
+        }
     }
     val logout: () -> Unit = {
         session.clear()
@@ -135,17 +151,20 @@ private fun AppNavigation(settings: AppSettingsRepository, platform: PlatformSet
         clearLoggedInStacks()
     }
 
-    // Restored stacks may hold screens that need login (e.g. after process death): back to public Search
+    // Expired session: login on top of the current screen, which keeps its input for the same user.
+    // Otherwise restored stacks may hold screens that need login (e.g. after process death): back to public Search
     LaunchedEffect(loggedIn) {
-        if (!loggedIn) {
-            tabStacks.getValue(NavigationTab.Search).removeAll { it is Route.Reservation }
-            clearLoggedInStacks()
+        if (loggedIn) return@LaunchedEffect
+        val stack = currentStack()
+        when {
+            session.expiredUserId == null -> clearLoggedInScreens()
+            stack.none { it is Route.Login } -> stack.add(Route.Login(redirect = stack.last() as Route, expired = true))
         }
     }
 
     val entryProvider = entryProvider<NavKey> {
-        entry<Route.Login> {
-            LoginScreen(onLoggedIn = onLoggedIn, onRegisterClick = { navigate(Route.Register) })
+        entry<Route.Login> { route ->
+            LoginScreen(sessionExpired = route.expired, onLoggedIn = onLoggedIn, onRegisterClick = { navigate(Route.Register) })
         }
         entry<Route.Register> {
             RegisterScreen(onBack = goBack, onRegistered = onLoggedIn)
@@ -251,8 +270,12 @@ private fun AppNavigation(settings: AppSettingsRepository, platform: PlatformSet
         NavigationTab.Rides to rememberStackEntries(tabStacks.getValue(NavigationTab.Rides), entryProvider),
         NavigationTab.Account to rememberStackEntries(tabStacks.getValue(NavigationTab.Account), entryProvider),
     )
+    val expiredLoginIndex = currentStack().indexOfFirst { it is Route.Login && it.expired }
     // Search stays below the other tabs, so back on their root goes to Search
     val entries = when {
+        // The screens of the expired session stay in their stack, but the back gesture must not preview them
+        expiredLoginIndex > 0 ->
+            tabEntries.getValue(NavigationTab.Search).take(1) + tabEntries.getValue(currentTab).drop(expiredLoginIndex)
         currentTab == NavigationTab.Search -> tabEntries.getValue(NavigationTab.Search)
         else -> tabEntries.getValue(NavigationTab.Search) + tabEntries.getValue(currentTab)
     }

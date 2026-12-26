@@ -40,6 +40,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -125,9 +126,10 @@ private class FakeOwnedCarCostEstimator : CostEstimator {
     }
 }
 
-private class UnusedOwnedCarLocationRepository : LocationRepository {
+private class FakeOwnedCarLocationRepository(private vararg val locations: Location) : LocationRepository {
+    override suspend fun getLatestLocationsByCarId(): Map<Int, Location> = locations.associateBy { it.carId }
+
     override suspend fun getLatestLocationByCarId(carId: Int): Location? = TODO()
-    override suspend fun getLatestLocationsByCarId(): Map<Int, Location> = TODO()
     override suspend fun addLocation(carId: Int, latitude: Double, longitude: Double, timestamp: kotlin.time.Instant): Location = TODO()
 }
 
@@ -167,6 +169,9 @@ class CarChangeDtoValidationTest {
 class CarOwnershipServiceTest {
     private val carRepository = FakeOwnedCarRepository(testCar(), testCar().copy(id = CAR_WITHOUT_TERMS_ID))
     private val testRentalTerms = RentalTerms(id = 1, carId = CAR_ID, pricePerDay = 45.0, pickupLocation = "Grote Markt 1, Breda")
+    private val testLocation = Location(
+        id = 1, carId = CAR_ID, latitude = BREDA_LATITUDE, longitude = BREDA_LONGITUDE, speed = 0.0, timestamp = Instant.fromEpochSeconds(0)
+    )
 
     private val photoDirectory = Path(SystemTemporaryDirectory, "car-test-${Uuid.random()}")
     private val photoStorage = PhotoStorage(photoDirectory)
@@ -175,7 +180,7 @@ class CarOwnershipServiceTest {
 
     private fun service(carRepository: CarRepository, photoRepository: PhotoRepository = FakeOwnedCarPhotoRepository()) = CarService(
         carRepository,
-        UnusedOwnedCarLocationRepository(),
+        FakeOwnedCarLocationRepository(testLocation),
         photoRepository,
         photoStorage,
         FakeOwnedCarRentalTermsRepository(testRentalTerms),
@@ -268,6 +273,14 @@ class CarOwnershipServiceTest {
 
         assertEquals(testRentalTerms, myCars.getValue(CAR_ID).rentalTerms)
         assertNull(myCars.getValue(CAR_WITHOUT_TERMS_ID).rentalTerms)
+    }
+
+    @Test
+    fun `eigen auto's geven aan of er een locatie bekend is`() = runBlocking {
+        val myCars = service.getCarsByOwner(OWNER_ID).associateBy { it.car.id }
+
+        assertTrue(myCars.getValue(CAR_ID).hasLocation)
+        assertFalse(myCars.getValue(CAR_WITHOUT_TERMS_ID).hasLocation)
     }
 }
 

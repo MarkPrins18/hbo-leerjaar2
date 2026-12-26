@@ -21,9 +21,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.sample.SampleReservations
 import nl.carsharing.app.ui.util.DateTimeFormat
+import nl.carsharing.app.ui.util.formatDecimal
 import nl.carsharing.app.ui.viewmodels.ReservationUiState
 import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.getString
@@ -89,6 +91,39 @@ class ReservationScreenTest {
         setReservation(empty.copy(start = end, end = start))
 
         onNodeWithText(getString(Res.string.reservation_error_period)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.reservation_confirm)).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `geldige periode toont het aantal dagen en de totaalprijs`() = runComposeUiTest {
+        // Two hours longer than a day, so two started days of 45 euro
+        setReservation(filled.copy(end = LocalDateTime(end.date, LocalTime(end.hour + 2, 0))))
+        val total = formatDecimal(90.0, 2, getString(Res.string.decimal_separator))
+
+        onNodeWithText("2").performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.price_amount, total)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `zonder geldige periode staat er geen totaalprijs`() = runComposeUiTest {
+        setReservation(empty.copy(start = end, end = start))
+
+        onNodeWithText(getString(Res.string.reservation_total)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `precies 30 dagen mag`() = runComposeUiTest {
+        setReservation(filled.copy(end = LocalDateTime(2026, 12, 20, 10, 0)))
+
+        onNodeWithText(getString(Res.string.reservation_error_too_long, 30)).assertDoesNotExist()
+        onNodeWithText(getString(Res.string.reservation_confirm)).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun `langer dan 30 dagen toont de grens en zet de bevestigknop uit`() = runComposeUiTest {
+        setReservation(filled.copy(end = LocalDateTime(2026, 12, 20, 10, 1)))
+
+        onNodeWithText(getString(Res.string.reservation_error_too_long, 30)).performScrollTo().assertIsDisplayed()
         onNodeWithText(getString(Res.string.reservation_confirm)).performScrollTo().assertIsNotEnabled()
     }
 

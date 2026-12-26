@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -55,6 +56,8 @@ fun MyReservationsScreen(
         }
     }
 
+    var cancelId by rememberSaveable { mutableStateOf<Int?>(null) }
+
     val success = uiState as? MyReservationsUiState.Success
     val actionStatus = success?.actionStatus
     OpenUrlEffect(success?.routeUrl, viewModel::onRouteOpened, viewModel::onRouteFailed)
@@ -71,12 +74,22 @@ fun MyReservationsScreen(
         onViewRide = onViewRide,
         onRoute = viewModel::onRoute,
         onStartRide = viewModel::onStartRide,
-        onCancel = viewModel::onCancelReservation,
+        onCancel = { cancelId = it },
         onRetry = viewModel::refresh,
         onTabClick = onTabClick,
         modifier = modifier
     )
 
+    success?.reservations?.find { it.id == cancelId }?.let { reservation ->
+        CancelReservationDialog(
+            reservation = reservation,
+            onConfirm = {
+                cancelId = null
+                viewModel.onCancelReservation(reservation.id)
+            },
+            onDismiss = { cancelId = null }
+        )
+    }
     (actionStatus as? SubmitStatus.Error)?.let { ActionErrorDialog(it.message, viewModel::onActionErrorShown) }
     (success?.routeStatus as? SubmitStatus.Error)?.let { ActionErrorDialog(it.message, viewModel::onRouteErrorShown) }
 }
@@ -138,6 +151,35 @@ private fun MyReservationsList(
                 onCancel = { onCancel(reservation.id) }
             )
         }
+    }
+}
+
+@Composable
+internal fun CancelReservationDialog(
+    reservation: MyReservationItem,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AppDialog(onDismissRequest = onDismiss, modifier = modifier) {
+        CancelReservationDialogContent(reservation, onConfirm, onDismiss)
+    }
+}
+
+@Composable
+private fun ColumnScope.CancelReservationDialogContent(reservation: MyReservationItem, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    DialogTitle(stringResource(Res.string.my_reservations_cancel_title))
+    Text(
+        text = stringResource(
+            Res.string.my_reservations_cancel_text,
+            reservation.carName.ifBlank { stringResource(Res.string.car_unknown) },
+            formatWeekdayDateTime(reservation.start)
+        ),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        SecondaryButton(stringResource(Res.string.my_reservations_cancel_keep), onDismiss, Modifier.weight(1f))
+        SecondaryButton(stringResource(Res.string.my_reservations_cancel_confirm), onConfirm, Modifier.weight(1f))
     }
 }
 
@@ -322,6 +364,14 @@ private fun MyReservationsScreenPreview() {
             MyReservationsPreview(MyReservationsUiState.Loading, phone)
             MyReservationsPreview(MyReservationsUiState.Error(Res.string.error_network), phone)
         }
+    }
+}
+
+@Preview
+@Composable
+private fun CancelReservationPreview() {
+    CarSharingTheme {
+        DialogPreviewFrame { CancelReservationDialogContent(SampleReservations.mine[1], onConfirm = { }, onDismiss = { }) }
     }
 }
 

@@ -85,7 +85,11 @@ fun CarDetailContent(
                     )
                 } else {
                     RentalTermsCard(uiState.terms)
-                    RentRow(uiState.terms.pricePerDay, onRentClick)
+                    if (uiState.ownCar) {
+                        PriceRow(uiState.terms.pricePerDay, amountStyle = MaterialTheme.typography.titleLarge)
+                    } else {
+                        RentRow(uiState.terms.pricePerDay, onRentClick)
+                    }
                 }
             }
         }
@@ -162,6 +166,14 @@ private fun CarDetailElectricPreview() {
 private fun CarDetailNotForRentPreview() {
     CarSharingTheme {
         CarDetailPreview(CarDetailUiState.Success(SampleCars.nexo, terms = null))
+    }
+}
+
+@Preview
+@Composable
+private fun CarDetailOwnCarPreview() {
+    CarSharingTheme {
+        CarDetailPreview(CarDetailUiState.Success(SampleCars.yaris, SampleCars.terms, ownCar = true))
     }
 }
 

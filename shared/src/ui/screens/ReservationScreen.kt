@@ -108,6 +108,10 @@ private fun ReservationForm(
         if (uiState.periodInvalid) {
             FieldErrorText(stringResource(Res.string.reservation_error_period))
         }
+        if (uiState.periodTooLong) {
+            FieldErrorText(stringResource(Res.string.reservation_error_too_long, MAX_RESERVATION_DURATION.inWholeDays.toInt()))
+        }
+        uiState.price?.let { PriceCard(it, uiState.car.pricePerDay) }
         PrimaryButton(
             text = stringResource(Res.string.reservation_confirm),
             onClick = onConfirm,
@@ -129,6 +133,15 @@ private fun LabeledDateTimeField(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
         Text(label, style = MaterialTheme.typography.bodyMedium)
         DateTimeField(value = value, onValueChange = onValueChange, minDate = minDate)
+    }
+}
+
+@Composable
+private fun PriceCard(price: ReservationPrice, pricePerDay: Double, modifier: Modifier = Modifier) {
+    DetailCard(title = null, modifier = modifier) {
+        DetailRow(stringResource(Res.string.reservation_days), price.days.toString())
+        DetailRow(stringResource(Res.string.my_cars_price_per_day), formatMoney(pricePerDay))
+        DetailRow(stringResource(Res.string.reservation_total), formatMoney(price.total), bold = true)
     }
 }
 
