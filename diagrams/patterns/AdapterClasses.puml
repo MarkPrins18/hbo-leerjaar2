@@ -10,13 +10,14 @@ package "shared" #E8E0F5 {
         ProvideLanguage(languageCode, content)
         SystemBarsEffect(themeMode, dark)
         rememberTakePhoto(onPhoto, onPermissionDenied)
+        rememberTakePhoto(onPhoto, onPermissionDenied, onFailed)
     }
     EditCarScreen -right-> PlatformSettings : uses
 }
 
 package "androidApp" #E8E0F5 {
     class AndroidPlatformSettings <<Adapter>> {
-        rememberTakePhoto(...)
+        rememberTakePhoto(...): both variants
         -File.toUploadJpeg()
     }
 }
@@ -24,6 +25,7 @@ package "androidApp" #E8E0F5 {
 package "iosApp" #E8E0F5 {
     class IosPlatformSettings <<Adapter>> {
         rememberTakePhoto(...): does nothing yet
+        rememberTakePhoto(onFailed): interface default
     }
 }
 

@@ -30,6 +30,7 @@ package "contracts" #E8E0F5 {
         --
         Car (ICE / BEV / FCEV), Photo
         RentalTerms, Reservation, Ride
+        ProblemReport
     }
     class SharedRequests <<file>> {
         contracts.requests
@@ -38,6 +39,8 @@ package "contracts" #E8E0F5 {
         RentalTermsRequest, RideFinishRequest
         LoginRequest, RegisterRequest
         ReservationRequest, LocationRequest
+        ChangeEmailRequest, ChangePasswordRequest
+        DeleteAccountRequest, ProblemReportRequest
     }
     class SharedResponses <<file>> {
         contracts.responses
@@ -45,6 +48,7 @@ package "contracts" #E8E0F5 {
         LoginResponse, UserResponse
         FuelCostResponse, TcoResponse
         CarMapResponse, ErrorResponse, LocationResponse
+        MyCarResponse
     }
 }
 
@@ -66,7 +70,7 @@ package "routes" #DCEBFA {
         GET /cars/{id}
         GET /cars/license-plate/{licensePlate}
         <&lock-locked> GET /cars/mine
-        <&lock-locked> GET /cars/map
+        GET /cars/map
         <&lock-locked> POST /cars/import
         <&lock-locked> PATCH /cars/{id}
         <&lock-locked> DELETE /cars/{id}
@@ -78,7 +82,9 @@ package "routes" #DCEBFA {
         +photoRoutes(photoService)
         --
         <&lock-locked> POST /cars/{id}/photos
+        <&lock-locked> DELETE /photos/{id}
         GET /cars/{id}/photos
+        GET /cars/{id}/cover
         GET /photos/{id}
     }
     class RentalTermsRouting <<file>> {
@@ -111,10 +117,17 @@ package "routes" #DCEBFA {
     class UserRouting <<file>> {
         +userRoutes(userService, authService)
         --
-        GET /users
         POST /users/register
         POST /users/login
         <&lock-locked> GET /users/me
+        <&lock-locked> PATCH /users/me/email
+        <&lock-locked> PATCH /users/me/password
+        <&lock-locked> DELETE /users/me
+    }
+    class ProblemReportRouting <<file>> {
+        +problemReportRoutes(problemReportService)
+        --
+        <&lock-locked> POST /problem-reports
     }
 }
 
@@ -131,7 +144,7 @@ package "services" #DDF2DD {
         +getCars(filter): List<Car>
         +getCarMap(filter): List<CarMapResponse>
         +getCarById(carId): Car
-        +getCarsByOwner(userId): List<Car>
+        +getCarsByOwner(userId): List<MyCarResponse>
         +getCarByLicensePlate(licensePlate): Car
         +updateCar(carId, userId, change): Car
         +deleteCar(carId, userId)
@@ -166,7 +179,12 @@ package "services" #DDF2DD {
     class UserService <<service>> {
         +register(request): UserResponse
         +getUserResponse(userId): UserResponse
-        +getAllUserResponses(): List<UserResponse>
+        +changeEmail(userId, request): UserResponse
+        +changePassword(userId, request)
+        +deleteAccount(userId, request)
+    }
+    class ProblemReportService <<service>> {
+        +createProblemReport(userId, request): ProblemReport
     }
     together {
         class AuthService <<service>> {
@@ -178,7 +196,9 @@ package "services" #DDF2DD {
     }
     class Helpers <<file>> {
         CarValidation
-        CarLookup (getOwnedCar, callExternal)
+        CarLookup (requireCar, getOwnedCar,
+        checkLicensePlateAvailable, callExternal)
+        ReservationLookup (getOwnedReservation)
         CarFilter / CarFilterMatching / Distance
         FuelCost / TotalCostOfOwnership
         BonusPoints / ReservationPrice
@@ -209,6 +229,7 @@ package "config" #ECECEC {
         +save(fileName, bytes)
         +read(fileName): ByteArray?
         +delete(fileName)
+        +clear()
     }
 }
 
@@ -231,7 +252,6 @@ package "repositories" #FFF1D6 {
         +getFileNamesByCarId(carId): List<String>
     }
     interface RentalTermsRepository {
-        +carExists(carId): Boolean
         +getRentalTermsByCarId(carId): RentalTerms?
         +getAllRentalTerms(): List<RentalTerms>
         +saveRentalTerms(carId, request): RentalTerms
@@ -253,16 +273,19 @@ package "repositories" #FFF1D6 {
         +getRideById(rideId): Ride?
         +getRideInProgressByUserId(userId): Ride?
         +getRidesByUserId(userId): List<Ride>
-        +getTotalBonusPointsByUserId(userId): Int
-
         +finishRide(id, endTime, request, bonusPoints): Ride?
     }
     interface UserRepository {
         +findByEmail(email): User?
         +findById(userId): User?
-        +findAll(): List<User>
         +userExists(userId): Boolean
         +create(email, passwordHash): User
+        +updateEmail(userId, email): Boolean
+        +updatePasswordHash(userId, passwordHash): Boolean
+        +deleteUser(userId): List<String>?
+    }
+    interface ProblemReportRepository {
+        +createProblemReport(userId, type, summary, steps): ProblemReport
     }
 
     note "Each interface is implemented by\n<b>Exposed<Name>Repository</b> (Exposed + H2)" as ExposedNote
@@ -278,6 +301,7 @@ ReservationRouting --> ReservationService
 RideRouting --> RideService
 UserRouting --> UserService
 UserRouting --> AuthService
+ProblemReportRouting --> ProblemReportService
 
 CarService --> CarRepository
 CarService --> LocationRepository
@@ -304,7 +328,8 @@ ReservationService --> RentalTermsRepository
 RideService --> RideRepository
 RideService --> ReservationRepository
 UserService --> UserRepository
-UserService --> RideRepository
+UserService --> PhotoStorage
+ProblemReportService --> ProblemReportRepository
 
 AuthService --> UserRepository
 AuthService -> TokenService
@@ -315,6 +340,7 @@ RideRouting ..> SharedRequests
 ReservationRouting ..> SharedRequests
 UserRouting ..> SharedRequests
 UserRouting ..> SharedResponses
+ProblemReportRouting ..> SharedRequests
 CarService ..> SharedModels
 CarService ..> SharedRequests
 CarImportService ..> SharedModels
@@ -326,7 +352,6 @@ CarService ..> SharedResponses
 PhotoService ..> SharedModels
 RentalTermsService ..> SharedModels
 RentalTermsService ..> SharedRequests
-LocationService ..> SharedModels
 LocationService ..> SharedRequests
 LocationService ..> SharedResponses
 MapRouting ..> SharedRequests
@@ -337,6 +362,9 @@ RideService ..> SharedModels
 RideService ..> SharedRequests
 AuthService ..> SharedRequests
 UserService ..> SharedRequests
+UserService ..> SharedResponses
+ProblemReportService ..> SharedModels
+ProblemReportService ..> SharedRequests
 
 MainActivity ..> App
 

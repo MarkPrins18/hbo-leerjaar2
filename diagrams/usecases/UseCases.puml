@@ -106,7 +106,8 @@ note "Owner can also rent, but cannot\nreserve their own car (403).\nAfter addin
 Eigenaar .. N_Eigenaar
 
 legend bottom
-  Public (without token): POST /users/register, POST /users/login, GET /cars/map, GET /cars/{id},
+  Public (without token): POST /users/register, POST /users/login, GET /cars, GET /cars/map,
+  GET /cars/{id}, GET /cars/license-plate/{licensePlate},
   GET /cars/{id}/rental-terms, GET /cars/{id}/photos, GET /cars/{id}/cover, GET /photos/{id}
   Other calls require a Bearer token (401 without token)
   Open route (GET /cars/{id}/maps) opens the maps app from S06 or S07 (OpenRoute.puml)

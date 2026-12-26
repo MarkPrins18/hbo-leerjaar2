@@ -1,6 +1,6 @@
 @startsalt S11_CarFormScreen
 !include _phone.iuml
-title S11 – Wireframe: auto toevoegen en gegevens (CarFormScreen)
+title S11 – Wireframe: auto toevoegen en gegevens (CarFormScreen) met S11a foto verwijderen
 
 ' Compact photo carousel with a "+" tile on the right for adding a photo.
 !procedure $carousel_add($page, $total)
@@ -45,7 +45,7 @@ title S11 – Wireframe: auto toevoegen en gegevens (CarFormScreen)
 !endprocedure
 
 {
-$phones_begin2("S11 – variant A: auto toevoegen", "S11 – variant B: gegevens (na goedkeuring of via Bewerken)")
+$phones_begin3("S11 – variant A: auto toevoegen", "S11 – variant B: gegevens (na goedkeuring of via Bewerken)", "S11a – foto verwijderen (dialog)")
 $phone_top("Auto toevoegen", %true())
   $section("Stap 1 – kenteken controleren")
   Kenteken
@@ -75,6 +75,7 @@ $phone_bottom("Account")
 $phones_next()
 $phone_top("Toyota Yaris", %true())
   $carousel_add(1, 3)
+  [        <&trash> Foto verwijderen        ]
   { [ <&map-marker> Auto staat hier ] | $muted_text("51.5890, 4.7760") }
   $note("locatie via GPS van de telefoon")
   $section("Auto")
@@ -101,6 +102,17 @@ $phone_top("Toyota Yaris", %true())
   $note("scrollt verder: gewicht rijklaar, CO2-uitstoot, wegenbelasting")
   [                 Opslaan                 ]
 $phone_bottom("Account")
+$phones_next()
+$phone_top("Toyota Yaris", %true())
+  $scrim(172, "overlay op variant B")
+  $dialog_begin("Foto verwijderen")
+    Deze foto wordt definitief verwijderd.
+    Dit kan niet ongedaan worden gemaakt.
+    .
+    { [     Annuleren    ] | [ <&trash> Verwijderen ] }
+  $dialog_end()
+  $scrim(172, "")
+$phone_bottom("Account")
 $phones_end()
 }
 legend bottom
@@ -114,6 +126,7 @@ legend bottom
   * carService.updateCar — PATCH /cars/{id} (#3) — [Opslaan] met CarChangeDto, alleen gewijzigde velden; daarna S10
   * locationService.setLocation — PUT /cars/{id}/location (#3) — [Auto staat hier]: latitude/longitude van de GPS van de telefoon
   * photoService.uploadPhoto — POST /cars/{id}/photos (#4) — "+" tegel, multipart veld "photo", alleen JPEG, max 5 MB
+  * photoService.deletePhoto — DELETE /photos/{id} (#4) — [Foto verwijderen] (de getoonde foto), na bevestigen in S11a
   * photoService.getPhotos — GET /cars/{id}/photos (#4) en photoService.getPhotoData — GET /photos/{id} (#4)
   RDW-controle zonder de auto aan te maken: geen endpoint; aandrijving kiezen vóór de import: alleen in de app
   variant B: velden per type (brandstof: brandstof, tankinhoud, automaat; elektrisch: accucapaciteit kWh; waterstof: tankinhoud kg H2)

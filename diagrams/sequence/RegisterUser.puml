@@ -36,9 +36,15 @@ svc -> repo : create(email, passwordHash)
 repo -> db : INSERT INTO users
 db --> repo : id
 repo --> svc : User
-svc -> svc : user.toResponse(bonusPoints = 0)
+svc -> svc : user.toResponse() (bonusPoints = 0)
 svc --> rt : UserResponse
 rt --> app : 201 Created + UserResponse
-app --> g : account created
+app -> rt : POST /users/login {email, password}
+note right of rt
+  AuthService.login() (see #2)
+end note
+rt --> app : 200 OK + LoginResponse {token}
+app -> app : session.save(token)
+app --> g : account created, logged in
 
 @enduml

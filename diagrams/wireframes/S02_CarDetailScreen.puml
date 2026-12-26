@@ -32,6 +32,7 @@ legend bottom
   * photoService.getPhotoData — GET /photos/{id} (#4)
   * rentalTermsService.getRentalTerms — GET /cars/{id}/rental-terms (#5)
   elektrisch: Tankinhoud wordt Accucapaciteit (kWh), waterstof: Tankinhoud (kg H2); Automaat alleen bij brandstof
+  eigen auto: alleen de prijs, geen knop Huren
   [Huren]: niet ingelogd eerst S04 LoginScreen, daarna S03 ReservationScreen
 endlegend
 @endsalt

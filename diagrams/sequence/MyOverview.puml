@@ -18,7 +18,7 @@ end note
 app -> rt : GET /users/me
 rt -> svc : UserService.getUserResponse(userId)
 svc -> repo : UserRepository.findById(userId)
-repo -> db : SELECT FROM users WHERE id
+repo -> db : SELECT FROM users WHERE id\n(including bonus_points)
 db --> repo : 0 or 1 row
 repo --> svc : User?
 
@@ -27,11 +27,7 @@ group flow 1a [user no longer exists]
     rt --> app : 404 Not Found (StatusPages)
 end
 
-svc -> repo : RideRepository.getTotalBonusPointsByUserId(userId)
-repo -> db : SELECT SUM(bonus_points) FROM ride JOIN reservation\nWHERE user_id AND status = COMPLETED
-db --> repo : sum or NULL
-repo --> svc : Int (NULL = 0)
-svc -> svc : user.toResponse(bonusPoints)
+svc -> svc : user.toResponse()\n(bonusPoints = User.bonusPoints)
 svc --> rt : UserResponse
 rt --> app : 200 OK + UserResponse {id, email, bonusPoints}
 
@@ -41,8 +37,17 @@ svc -> repo : CarRepository.getCarsByUserId(userId)
 repo -> db : SELECT car + subtables WHERE user_id
 db --> repo : rows
 repo --> svc : List<Car>
-svc --> rt : List<Car>
-rt --> app : 200 OK + List<Car> (empty = [])
+svc -> repo : RentalTermsRepository.getAllRentalTerms()
+repo -> db : SELECT FROM rental_terms
+db --> repo : rows
+repo --> svc : List<RentalTerms>
+svc -> repo : LocationRepository.getLatestLocationsByCarId()
+repo -> db : SELECT location WHERE NOT EXISTS\n(newer row of the same car)
+db --> repo : newest row per car
+repo --> svc : Map<Int, Location>
+svc -> svc : per car: MyCarResponse\n(car, rentalTerms or null, hasLocation)
+svc --> rt : List<MyCarResponse>
+rt --> app : 200 OK + List<MyCarResponse> (empty = [])
 
 app -> rt : GET /reservations
 rt -> svc : ReservationService.getReservationsForUser(userId)
@@ -57,7 +62,7 @@ rt --> app : 200 OK + List<Reservation> (empty = [])
 app -> rt : GET /rides
 rt -> svc : RideService.getRides(userId)
 svc -> repo : RideRepository.getRidesByUserId(userId)
-repo -> db : SELECT ride JOIN reservation\nWHERE user_id ORDER BY start_time DESC
+repo -> db : SELECT ride JOIN reservation\nWHERE user_id ORDER BY start_time DESC, id DESC
 db --> repo : rows
 repo --> svc : List<Ride>
 svc --> rt : List<Ride>

@@ -104,6 +104,21 @@ package contracts.models {
         +avgDeceleration: Double?
         +bonusPoints: Int?
     }
+
+    enum ProblemReportType {
+        BUG
+        CRASH
+        SUGGESTION
+        OTHER
+    }
+
+    class ProblemReport <<data>> {
+        +id: Int
+        +type: ProblemReportType
+        +summary: String
+        +steps: String?
+        +createdAt: Instant
+    }
 }
 
 package models {
@@ -112,6 +127,7 @@ package models {
         +id: Int
         +email: String
         +passwordHash: String
+        +bonusPoints: Int
     }
 
     class Location <<data>> {
@@ -131,6 +147,8 @@ ICECar --> FuelType
 
 Reservation --> ReservationStatus
 Ride --> RideStatus
+ProblemReport --> ProblemReportType
+ProblemReport "*" --> "1" User : stored per user
 Car "*" --> "1" User : userId
 Reservation "*" --> "1" User : userId
 Reservation "*" --> "1" Car : carId

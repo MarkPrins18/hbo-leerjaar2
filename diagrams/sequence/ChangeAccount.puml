@@ -13,6 +13,7 @@ note right of rt
   All three routes are inside requireAuthentication { }:
   without a valid token the request stops with 401 (precondition: #2).
   The userId always comes from the token via call.authenticatedUserId().
+  If the user no longer exists, all three answer 404 Not Found.
 end note
 
 == Change email address (S08a1) ==

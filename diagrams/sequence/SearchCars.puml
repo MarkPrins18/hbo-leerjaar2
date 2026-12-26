@@ -14,15 +14,21 @@ database "H2 database" as db
 g -> app : search cars()
 app -> rt : GET /cars or /cars/map\n?maxPrice&maxDistanceKm&latitude&longitude&startTime&endTime
 note right of rt
-  /cars/map is inside requireAuthentication { }:
-  without a valid token 401. The fixed route /map
-  goes before /cars/{id} in Ktor, as does /mine.
+  Both routes are public (no token needed).
+  The fixed route /map goes before /cars/{id}
+  in Ktor, as does /mine.
 end note
 rt -> rt : toCarFilter()
+
+group flow 3b [filter value is not a number or not an ISO-8601 time]
+    rt --> app : 400 Bad Request (StatusPages)
+    app --> g : error message (step 2)
+end
+
 rt -> svc : getCars(filter) or getCarMap(filter)
 svc -> svc : filter.validate()
 
-group flow 3a [invalid filter value, or startTime/endTime not together or end not after start]
+group flow 3a [value out of range, maxDistanceKm/latitude/longitude not together,\nstartTime/endTime not together or end not after start]
     svc --> rt : throw ValidationException
     rt --> app : 400 Bad Request (StatusPages)
     app --> g : error message (step 2)
@@ -41,22 +47,22 @@ opt startTime and endTime given
     svc -> svc : leave out cars with an overlapping reservation
 end
 
-svc -> loc : getLatestLocationsByCarId()
-loc -> db : SELECT location WHERE NOT EXISTS\n(newer row of the same car)
-db --> loc : newest row per car
-loc --> svc : Map<Int, Location>
+opt getCarMap, or getCars with a price or distance filter
+    svc -> loc : getLatestLocationsByCarId()
+    loc -> db : SELECT location WHERE NOT EXISTS\n(newer row of the same car)
+    db --> loc : newest row per car
+    loc --> svc : Map<Int, Location>
 
-svc -> terms : getAllRentalTerms()
-terms -> db : SELECT rental_terms
-db --> terms : rows
-terms --> svc : List<RentalTerms>
+    svc -> terms : getAllRentalTerms()
+    terms -> db : SELECT rental_terms
+    db --> terms : rows
+    terms --> svc : List<RentalTerms>
 
-loop for each car
-    svc -> svc : filter.matches(locations[car.id], rentalTerms)
+    loop for each car
+        svc -> svc : filter.matches(locations[car.id], rentalTerms)
+    end
 end
 note right of svc
-  getCars skips locations and rental terms
-  when there is no price or distance filter.
   getCarMap makes a CarMapResponse per car
   (car, latitude, longitude, pricePerDay).
 end note

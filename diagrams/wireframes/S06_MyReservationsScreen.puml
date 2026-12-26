@@ -1,6 +1,6 @@
 @startsalt S06_MyReservationsScreen
 !include _phone.iuml
-title S06 – Wireframe: mijn reserveringen (MyReservationsScreen)
+title S06 – Wireframe: mijn reserveringen (MyReservationsScreen) met S06a reservering annuleren
 
 ' Reservation card: square photo left, car + status, period on two short lines, price; actions below.
 ' $buttons: "all" = Route, Start rit, Annuleren; "future" = Route, Annuleren; "" = none
@@ -21,7 +21,8 @@ title S06 – Wireframe: mijn reserveringen (MyReservationsScreen)
 }
 !endprocedure
 
-{+
+{
+$phones_begin2("S06 – MyReservationsScreen", "S06a – reservering annuleren (dialog)")
 $phone_top("Ritten", %false())
   $section("Lopende rit")
   $card_begin("")
@@ -30,12 +31,26 @@ $phone_top("Ritten", %false())
   $card_end()
   $note("alleen als er een lopende rit is; Bekijken: S07")
   ..
-  $section("Mijn reserveringen (3)")
+  $section("Mijn reserveringen (4)")
   $reservation_card("Toyota Yaris", $chip_dark("Bevestigd"), "vr 20 nov  10:00", "za 21 nov  10:00", "€ 45,00", "all")
   $reservation_card("Tesla Model 3", $chip_dark("Bevestigd"), "wo 2 dec  09:00", "vr 4 dec  18:00", "€ 158,00", "future")
   $reservation_card("Hyundai Nexo", $chip("Geannuleerd"), "ma 9 nov  08:00", "ma 9 nov  17:00", "€ 65,00", "")
-  $note("Start rit (binnen de periode): S07 · Route: Google Maps")
+  $reservation_card("Toyota Yaris", $chip("Verlopen"), "di 17 nov  09:00", "di 17 nov  18:00", "€ 45,00", "")
+  $note("Start rit: S07 · Route: Google Maps · Annuleren: S06a")
 $phone_bottom("Ritten")
+$phones_next()
+$phone_top("Ritten", %false())
+  $scrim(172, "overlay op S06")
+  $dialog_begin("Reservering annuleren")
+    Weet je zeker dat je de reservering van
+    Tesla Model 3 op wo 2 dec  09:00 wilt
+    annuleren?
+    .
+    { [     Behouden      ] | [   Ja, annuleren    ] }
+  $dialog_end()
+  $scrim(172, "")
+$phone_bottom("Ritten")
+$phones_end()
 }
 legend bottom
   Backendfuncties:
@@ -47,5 +62,7 @@ legend bottom
   * reservationService.cancelReservation — PATCH /reservations/{id}/cancel (#9) — alleen vóór de starttijd
   * rideService.startRide — POST /reservations/{id}/rides (#11) — alleen bij CONFIRMED en binnen de periode, daarna S07
   status-chip: ReservationStatus (PENDING, CONFIRMED, CANCELLED, COMPLETED)
+  Verlopen: alleen in de app (CONFIRMED, eindtijd voorbij, geen lopende rit); geen knoppen, onder de open reserveringen
+  S06a [Ja, annuleren]: annuleert de reservering; [Behouden]: dialoog dicht
 endlegend
 @endsalt

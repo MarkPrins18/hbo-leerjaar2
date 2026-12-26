@@ -17,7 +17,8 @@ $phone_top("Reserveren", %true())
   "dd-mm-jjjj uu:mm                         "
   .
   [         Reservering bevestigen          ]
-  $note("na bevestigen: S03a")
+  $note("periode ingevuld: eerst kaart met Aantal dagen,")
+  $note("Prijs per dag en Totaalprijs; na bevestigen: S03a")
 $phone_bottom("Zoeken")
 $phones_next()
 $phone_top("Reserveren", %true())

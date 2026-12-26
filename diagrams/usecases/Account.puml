@@ -108,7 +108,7 @@ end note
 
 legend bottom
   In the app only: language, theme, log out
-  Backend: GET /users/me and GET /rides (#13), GET/PUT /cars/{id}/rental-terms (#5)
+  Backend: GET /users/me, GET /cars/mine and GET /rides (#13), GET/PUT /cars/{id}/rental-terms (#5)
   PATCH /users/me/email, PATCH /users/me/password, DELETE /users/me (S08a, ChangeAccount.puml)
   POST /problem-reports (S08b, ReportProblem.puml)
 endlegend

@@ -44,17 +44,19 @@ end
 
 svc -> riderepo : startRideIfNoneInProgress(reservationId, now)
 note right of riderepo
-  One transaction: first the car, then the reservation
-  is locked, so two rides can never run
-  at the same time with the same car.
+  One transaction: first the car, then the reservation,
+  then the user is locked, so two rides can never run
+  at the same time with the same car or renter.
 end note
 riderepo -> db : SELECT car_id FROM reservation WHERE id
 riderepo -> db : SELECT FROM car WHERE id FOR UPDATE
 riderepo -> db : SELECT FROM reservation WHERE id FOR UPDATE
+riderepo -> db : SELECT FROM users WHERE id FOR UPDATE
 riderepo -> db : SELECT FROM ride JOIN reservation\nWHERE car_id AND status = IN_PROGRESS
+riderepo -> db : SELECT FROM ride JOIN reservation\nWHERE user_id AND status = IN_PROGRESS
 db --> riderepo : rows
 
-group flow 3b [a ride with this car is already running or the reservation is no longer CONFIRMED]
+group flow 3b [the car or the renter already has a ride in progress,\nor the reservation is no longer CONFIRMED]
     riderepo --> svc : null
     svc --> rt : throw ConflictException
     rt --> app : 409 Conflict (StatusPages)

@@ -4,6 +4,8 @@ title S07 – Wireframe: lopende rit (ActiveRideScreen) met S07a rit afronden en
 {
 $phones_begin3("S07 – ActiveRideScreen", "S07a – rit afronden (dialog)", "S07b – rit afgerond (dialog)")
 $phone_top("Lopende rit", %true())
+  $muted_text("Houd dit scherm open: alleen dan meten we")
+  $muted_text("je afstand en rijgedrag.")
   $card_begin("")
     { $hs(140)<color:$grey_icon><&dashboard*4></color> }
     { $hs(104)<size:56><b>48</b></size> | {
@@ -74,6 +76,7 @@ legend bottom
     S07b toont de teruggegeven Ride (endTime, status, distanceM, bonusPoints)
   snelheidsmeter, Rijtijd, Totale tijd, Afstand en Gem. snelheid: berekend in de app uit GPS en starttijd
   acceleratie en vertraging: berekend uit de GPS-snelheid; zonder GPS-locatie is afronden niet mogelijk
+  locatie uit: rode melding bovenaan 'Locatie staat uit op je telefoon. Zet locatie aan om je rit te meten en af te ronden.'
   S07b [Sluiten]: terug naar S06 MyReservationsScreen
 endlegend
 @endsalt

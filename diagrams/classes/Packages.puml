@@ -93,8 +93,8 @@ package "server" as server #ECECEC {
 ' Modules
 androidApp ..> shared : App(), PlatformSettings
 iosApp ..> shared : App(), PlatformSettings
-shared ..> contracts : api, ui.viewmodels,\nui.models, sample
-server ..> contracts : routes, services, repositories,\ntables, mappers, clients, models
+shared ..> contracts : api, ui.viewmodels,\nui.models, ui.screens, sample
+server ..> contracts : (root), routes, services, repositories,\ntables, mappers, clients, models
 
 ' shared
 s_root ..> s_dependencies
@@ -157,7 +157,8 @@ legend bottom
   Server, not drawn: routes → (root) for requireAuthentication { } and call.authenticatedUserId();
   mappers and clients → services for the exceptions from services/Exception.kt.
   Shared, not drawn: loose imports of shared types and constants, e.g. components/models → viewmodels (SubmitStatus,
-  LoadState, password rules), components/models/sample → api (serverUrl, coverUrl) and models → db (LastSearchEntity).
+  LoadState, password rules), components/models/sample → api (serverUrl, coverUrl), sample → viewmodels,
+  screens/util → data (ThemeMode) and models → db (LastSearchEntity).
   shared is common code only; androidApp and iosApp pass platform code via PlatformSettings and a database builder (db).
 endlegend
 

@@ -12,10 +12,14 @@ database "H2 database" as db
 
 loop as long as the active ride (S07) is open
     gps -> app : position (latitude, longitude, accuracy, speed, time)
-    app -> app : ActiveRideViewModel.onLocation() → RideTracker.onLocation():\nskip inaccurate fixes (> 30 m) and jumps (> 70 m/s),\nadd distance (steps from 5 m), average acceleration and\ndeceleration (0.3..10 m/s²), keep last position
+    app -> app : ActiveRideViewModel.onLocation() → RideTracker.onLocation():\nskip inaccurate fixes (> 30 m) and jumps (> 70 m/s),\nadd distance (steps from 5 m), average acceleration and\ndeceleration (0.3..10 m/s²), keep last position\n(a rough fix of 30..100 m only updates the parking spot)
 end
 
 g -> app : finish ride()
+note right of app
+  Without a GPS position nothing is sent:
+  the car would be parked at 0,0.
+end note
 app -> app : RideFinishRequest from RideTracker:\nstats.distanceM, summary.avgAcceleration,\nsummary.avgDeceleration, latitude, longitude
 app -> rt : PATCH /rides/{id}/finish {distanceM, avgAcceleration, avgDeceleration,\nlatitude, longitude}\nAuthorization: Bearer <token>
 note right of rt
