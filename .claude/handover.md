@@ -45,11 +45,14 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 
 8. Eindcontrole
 
-**Eindcontrole** (één keer, na alle rondes; besluit David 2026-12-26):
+**Eindcontrole** (na alle rondes; besluit David 2026-12-26):
 1. Volledige build (`.\kotlin.bat build`) en alle tests (`.\kotlin.bat test`), fouten herstellen tot alles groen is.
-2. Reviewer met frisse blik over `git diff 56a0978..HEAD`: bugs, vergeten aanroepers, statuscodes, app en server gelijk, teksten in NL en EN.
-3. Per punt nalopen of het echt is opgelost; `TODO.md` en `.claude`-documenten kloppen.
-4. Na herstel nog één keer build en tests, dan pushen.
+2. Twee reviewers met frisse blik, alleen lezen, tegelijk:
+   - **Wijzigingen:** `git diff 08322b5..HEAD` regel voor regel, met de omliggende code en alle aanroepers. Nieuwe bugs, vergeten plekken, app en server gelijk, teksten in NL en EN, en per punt of het echt is opgelost.
+   - **Hele app:** alle gebruikersreizen (huurder en eigenaar) en alle productiecode opnieuw, los van de lijst met bekende punten. Vooral de samenhang tussen de fixes: verlopen sessie, terug blokkeren, verversen, foto's, rit.
+3. De hoofdagent controleert elke bevinding in de code. Nieuwe bugs door deze wijzigingen worden hersteld; andere bevindingen gaan eerst naar David.
+4. `TODO.md` en de `.claude`-documenten kloppen.
+5. Na herstel nog één keer build en tests, dan pushen.
 
 ## Punten per ronde
 
