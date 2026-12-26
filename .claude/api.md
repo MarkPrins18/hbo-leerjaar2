@@ -121,7 +121,8 @@ loader.load({ message -> uiState.value = CarDetailUiState.Error(message) }, 404 
 | `updateLocation(id, lat, lon)` | `PUT /cars/{id}/location` | eigenaar | 400 = coördinaten buiten bereik. De positie leest `EditCarScreen` met MapLibre `rememberLocationState` (zoals S01); geen fix binnen 15 s → `form_location_error_unavailable` |
 | `routeUrl(id)` | `GET /cars/{id}/maps` | ja | Platte tekst (Google Maps-link). 404 = geen locatie bekend (`route_error_no_location`). Openen via `OpenUrlEffect` (`LocalUriHandler`, common Compose); geen app die hem opent → `route_error_open` |
 | `photos(id)` | `GET /cars/{id}/photos` | nee | `List<Photo>`; `url` is een serverpad (`/photos/{id}`) |
-| `uploadPhoto(id, jpeg)` | `POST /cars/{id}/photos` | eigenaar | `submitFormWithBinaryData`, veld `photo`, `image/jpeg`; `uploadTimeout()`. 413 = groter dan 5 MB (`car_photo_error_too_large`), 415 = geen JPEG (`car_photo_error_type`). De JPEG komt van `PlatformSettings.rememberTakePhoto` |
+| `uploadPhoto(id, jpeg)` | `POST /cars/{id}/photos` | eigenaar | `submitFormWithBinaryData`, veld `photo`, `image/jpeg`; `uploadTimeout()`. 413 = groter dan 5 MB (`car_photo_error_too_large`), 415 = geen JPEG (`car_photo_error_type`), 409 = maximaal 30 foto's bereikt (`car_photo_error_maximum`). De JPEG komt van `PlatformSettings.rememberTakePhoto` |
+| `deletePhoto(carId, photoId)` | `DELETE /photos/{id}` | eigenaar | 204; de rij en het bestand. Daarna `carChanges` en `forgetCover` (de cover-URL blijft gelijk, dus uit Coils geheugencache halen) |
 | `tco(id, annualKm)` | `GET /cars/{id}/tco` | eigenaar | `externalServiceTimeout()` (Gemini); zonder `annualKm` de serverdefault; 502 = Gemini faalt, 422 = verbruik/wegenbelasting nog onbekend (`cost_error_estimate_failed`) |
 | `fuelCost(id, distanceKm)` | `GET /cars/{id}/fuel-cost` | eigenaar | als bij `tco` |
 

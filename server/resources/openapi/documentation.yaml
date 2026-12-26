@@ -414,7 +414,7 @@ paths:
   /cars/{id}/photos:
     post:
       summary: Upload een foto van een auto
-      description: Alleen de ingelogde eigenaar van de auto mag een foto uploaden. Alleen JPEG, maximaal 5 MB.
+      description: Alleen de ingelogde eigenaar van de auto mag een foto uploaden. Alleen JPEG, maximaal 5 MB en maximaal 30 foto's per auto.
       operationId: uploadCarPhoto
       tags:
         - Photos
@@ -453,6 +453,12 @@ paths:
           $ref: "#/components/responses/NotCarOwner"
         "404":
           $ref: "#/components/responses/CarNotFound"
+        "409":
+          description: De auto heeft al het maximum van 30 foto's
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "413":
           description: Foto is groter dan 5 MB
           content:
@@ -542,6 +548,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Foto niet gevonden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      summary: Verwijder een foto
+      description: Alleen de ingelogde eigenaar van de auto. Verwijdert de rij en het bestand.
+      operationId: deletePhoto
+      tags:
+        - Photos
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Het id van de foto
+          schema:
+            type: integer
+            format: int32
+          example: 1
+      responses:
+        "204":
+          description: Foto verwijderd
+        "400":
+          description: Ongeldig foto-id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/NotCarOwner"
         "404":
           description: Foto niet gevonden
           content:

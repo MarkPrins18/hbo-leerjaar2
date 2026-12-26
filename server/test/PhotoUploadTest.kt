@@ -3,6 +3,7 @@ import contracts.requests.CarChangeDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.delete
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.get
@@ -15,6 +16,10 @@ import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -25,6 +30,7 @@ import contracts.models.Photo
 import contracts.models.VehicleType
 import repositories.CarRepository
 import repositories.PhotoRepository
+import services.ConflictException
 import services.FileTooLargeException
 import services.ForbiddenException
 import services.PhotoService
@@ -44,6 +50,7 @@ import kotlin.uuid.Uuid
 // ==================== Test data ====================
 
 private const val MAX_PHOTO_BYTES = 5 * 1024 * 1024
+private const val MAX_PHOTOS_PER_CAR = 30
 private const val OWNER_ID = 1
 private const val OTHER_USER_ID = 2
 private const val CAR_ID = 10
@@ -91,12 +98,24 @@ private class FakePhotoRepository(private val failOnCreate: Boolean = false) : P
 
     private val rows = mutableListOf<Row>()
 
-    override suspend fun createPhoto(carId: Int, fileName: String): Photo {
+    private var lastId = 0
+
+    override suspend fun createPhotoIfBelowLimit(carId: Int, fileName: String, maxPhotos: Int): Photo? {
         if (failOnCreate) throw IllegalStateException("Database niet bereikbaar")
-        val id = rows.size + 1
+        if (rows.count { it.photo.carId == carId } >= maxPhotos) return null
+        val id = ++lastId
         val photo = Photo(id, carId, "/photos/$id", Clock.System.now())
         rows += Row(photo, fileName)
         return photo
+    }
+
+    override suspend fun getPhoto(photoId: Int): Photo? =
+        rows.find { it.photo.id == photoId }?.photo
+
+    override suspend fun deletePhoto(photoId: Int): String? {
+        val row = rows.find { it.photo.id == photoId } ?: return null
+        rows -= row
+        return row.fileName
     }
 
     override suspend fun getPhotosByCarId(carId: Int): List<Photo> =
@@ -200,6 +219,47 @@ class PhotoServiceTest {
 
         assertFailsWith<IllegalStateException> { service.uploadPhoto(CAR_ID, OWNER_ID, photo) }
         assertEquals(0, storedFileCount())
+    }
+
+    @Test
+    fun `de dertigste foto mag nog, de volgende geeft ConflictException`() = runBlocking {
+        val service = service()
+        repeat(MAX_PHOTOS_PER_CAR) { service.uploadPhoto(CAR_ID, OWNER_ID, photo) }
+
+        assertFailsWith<ConflictException> { service.uploadPhoto(CAR_ID, OWNER_ID, photo) }
+        assertFailsWith<ConflictException> { service.checkUploadAllowed(CAR_ID, OWNER_ID) }
+        assertEquals(MAX_PHOTOS_PER_CAR, service.getPhotos(CAR_ID).size)
+        assertEquals(MAX_PHOTOS_PER_CAR, storedFileCount())
+    }
+
+    // ---------- deletePhoto ----------
+
+    @Test
+    fun `eigenaar verwijdert een foto met het bestand`() = runBlocking {
+        val service = service()
+        val first = service.uploadPhoto(CAR_ID, OWNER_ID, photo)
+        val second = service.uploadPhoto(CAR_ID, OWNER_ID, photo)
+
+        service.deletePhoto(first.id, OWNER_ID)
+
+        assertEquals(listOf(second), service.getPhotos(CAR_ID))
+        assertEquals(1, storedFileCount())
+    }
+
+    @Test
+    fun `verwijderen van een onbekende foto geeft ResourceNotFoundException`() = runBlocking {
+        assertFailsWith<ResourceNotFoundException> { service().deletePhoto(999, OWNER_ID) }
+        Unit
+    }
+
+    @Test
+    fun `verwijderen door niet-eigenaar geeft ForbiddenException en bewaart de foto`() = runBlocking {
+        val service = service()
+        val uploaded = service.uploadPhoto(CAR_ID, OWNER_ID, photo)
+
+        assertFailsWith<ForbiddenException> { service.deletePhoto(uploaded.id, OTHER_USER_ID) }
+        assertEquals(listOf(uploaded), service.getPhotos(CAR_ID))
+        assertEquals(1, storedFileCount())
     }
 
     // ---------- getPhotos ----------
@@ -353,6 +413,64 @@ class PhotoRoutesTest {
         val response = client.uploadPhoto(seedCarId, jpegOfSize(4 * MAX_PHOTO_BYTES), token)
 
         assertEquals(HttpStatusCode.PayloadTooLarge, response.status)
+    }
+
+    @Test
+    fun `upload boven het maximum aantal foto's geeft 409`() = e2eTest { client ->
+        val token = client.login(seedOwnerId)
+        // The seed car already has one photo
+        repeat(MAX_PHOTOS_PER_CAR - 1) {
+            assertEquals(HttpStatusCode.Created, client.uploadPhoto(seedCarId, photo, token).status)
+        }
+
+        assertEquals(HttpStatusCode.Conflict, client.uploadPhoto(seedCarId, photo, token).status)
+    }
+
+    @Test
+    fun `gelijktijdige uploads komen niet boven het maximum`() = e2eTest { client ->
+        val token = client.login(seedOwnerId)
+        // The seed car already has one photo, so there is room for two more
+        repeat(MAX_PHOTOS_PER_CAR - 3) { client.uploadPhoto(seedCarId, photo, token) }
+
+        val statuses = coroutineScope {
+            (1..6).map { async(Dispatchers.IO) { client.uploadPhoto(seedCarId, photo, token).status } }.awaitAll()
+        }
+
+        assertEquals(2, statuses.count { it == HttpStatusCode.Created }, "statuses: $statuses")
+        assertEquals(4, statuses.count { it == HttpStatusCode.Conflict }, "statuses: $statuses")
+        assertEquals(MAX_PHOTOS_PER_CAR, client.get("/cars/$seedCarId/photos").body<List<Photo>>().size)
+    }
+
+    // ---------- DELETE /photos/{id} ----------
+
+    @Test
+    fun `eigenaar verwijdert een foto en daarna geeft die 404`() = e2eTest { client ->
+        val token = client.login(seedOwnerId)
+
+        val response = client.delete("/photos/1") { bearerAuth(token) }
+
+        assertEquals(HttpStatusCode.NoContent, response.status)
+        assertEquals(HttpStatusCode.NotFound, client.get("/photos/1").status)
+        assertEquals(HttpStatusCode.NotFound, client.get("/cars/$seedCarId/cover").status)
+    }
+
+    @Test
+    fun `foto verwijderen zonder token geeft 401`() = e2eTest { client ->
+        assertEquals(HttpStatusCode.Unauthorized, client.delete("/photos/1").status)
+    }
+
+    @Test
+    fun `foto verwijderen door niet-eigenaar geeft 403`() = e2eTest { client ->
+        val token = client.login(OTHER_USER_ID)
+
+        assertEquals(HttpStatusCode.Forbidden, client.delete("/photos/1") { bearerAuth(token) }.status)
+    }
+
+    @Test
+    fun `onbekende foto verwijderen geeft 404`() = e2eTest { client ->
+        val token = client.login(seedOwnerId)
+
+        assertEquals(HttpStatusCode.NotFound, client.delete("/photos/999") { bearerAuth(token) }.status)
     }
 
     // ---------- GET /cars/{id}/photos ----------

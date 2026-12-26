@@ -23,6 +23,7 @@ fun Route.photoRoutes(
         post("/cars/{id}/photos") {
             val carId = call.parameters.getOrFail<Int>("id")
             val userId = call.authenticatedUserId()
+            photoService.checkUploadAllowed(carId, userId)
 
             var data: ByteArray? = null
             call.receiveMultipart().forEachPart { part ->
@@ -40,6 +41,14 @@ fun Route.photoRoutes(
             )
 
             call.respond(HttpStatusCode.Created, photo)
+        }
+        delete("/photos/{id}") {
+            val photoId = call.parameters.getOrFail<Int>("id")
+            val userId = call.authenticatedUserId()
+
+            photoService.deletePhoto(photoId, userId)
+
+            call.respond(HttpStatusCode.NoContent)
         }
     }
     get("/cars/{id}/photos") {

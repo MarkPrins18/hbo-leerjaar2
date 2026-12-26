@@ -22,11 +22,11 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 | A | 1, 2, 4, 6, 8, 9, 10 en 5 (TODO) | hoofdmodel | klaar |
 | B | 14, 15, 16, 22 (TODO), 29 (TODO) | sonnet | klaar |
 | C | 30, 31, 32, 35, 40.1 | sonnet | klaar (ongebouwd) |
-| D | 38, 40.5 | sonnet | bezig |
+| D | 38, 40.5 | sonnet | klaar (ongebouwd) |
 | E | 11, 12, 13, 24, 25 | sonnet | klaar (ongebouwd) |
 | F | 27, 28 | sonnet | klaar (ongebouwd) |
 | G1 | 23, 26, 37 en 40.2 (rit starten, kostenschatting) | sonnet | klaar (ongebouwd) |
-| G2 | 36 en 40.2 (probleemmelding, e-mailhint); na D en F | sonnet | open |
+| G2 | 36 en 40.2 (probleemmelding, e-mailhint); ook: app houdt upload bij 30 foto's zelf tegen | sonnet | bezig |
 | H | 34 | haiku | open |
 | I | 33 | haiku | open |
 | J | 19, in vier delen: J1 t/m J4 | haiku | open |
@@ -115,3 +115,4 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 - 2026-12-26: ronde E klaar, ongebouwd. Ronde G gesplitst; G1 gestart.
 - 2026-12-26: ronde F klaar, ongebouwd. Beperking bij 27 en 28: na een procesherstart is het token weg en leegt `App.kt` de ingelogde schermen, dus de bewaarde invoer komt pas terug als het token ook bewaard wordt (staat in `TODO.md`). J4 gestart (haiku).
 - 2026-12-26: ronde G1 klaar, ongebouwd. J1 gestart (haiku). `edit.py` in de root is een hulpscript van ronde D: niet committen, na D verwijderen.
+- 2026-12-26: ronde D klaar, ongebouwd (app-deel zit in commit `66c0e8c`). G2 gestart. Op een toestel controleren: omslagfoto ververst na verwijderen.

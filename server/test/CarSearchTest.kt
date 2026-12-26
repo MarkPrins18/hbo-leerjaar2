@@ -146,7 +146,9 @@ private class FakeSearchRentalTermsRepository(vararg rentalTerms: RentalTerms) :
 }
 
 private class UnusedSearchPhotoRepository : PhotoRepository {
-    override suspend fun createPhoto(carId: Int, fileName: String): Photo = TODO()
+    override suspend fun createPhotoIfBelowLimit(carId: Int, fileName: String, maxPhotos: Int): Photo? = TODO()
+    override suspend fun getPhoto(photoId: Int): Photo? = TODO()
+    override suspend fun deletePhoto(photoId: Int): String? = TODO()
     override suspend fun getPhotosByCarId(carId: Int): List<Photo> = TODO()
     override suspend fun getFileName(photoId: Int): String? = TODO()
     override suspend fun getFileNamesByCarId(carId: Int): List<String> = TODO()
