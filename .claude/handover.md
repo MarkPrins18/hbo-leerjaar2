@@ -20,7 +20,7 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 | Ronde | Punten | Model | Status |
 |---|---|---|---|
 | A | 1, 2, 4, 6, 8, 9, 10 en 5 (TODO) | hoofdmodel | bezig |
-| B | 14, 15, 16, 22 (TODO), 29 (TODO) | sonnet | bezig |
+| B | 14, 15, 16, 22 (TODO), 29 (TODO) | sonnet | klaar |
 | C | 30, 31, 32, 35, 40.1 | sonnet | open |
 | D | 38, 40.5 | sonnet | open |
 | E | 11, 12, 13, 24, 25 | sonnet | open |
@@ -61,7 +61,7 @@ Lopen er twee code-rondes naast elkaar, dan bouwt en test elke agent alleen zijn
 - **40.1** `ReservationService.cancelReservation` en `ExposedReservationRepository.updateStatus`: controle en annulering in één transactie, volgens het patroon in `decisions.md` (*Overlap- en ritcontrole in de repository*). Test erbij in de stijl van `ConcurrencyTest.kt`.
 
 ### D: foto's
-- **38** `DELETE /photos/{id}` met eigendomscontrole; verwijdert rij en bestand. Knop met bevestiging in Auto bewerken. Ook `documentation.yaml` en servertests.
+- **38** `DELETE /photos/{id}` met eigendomscontrole; verwijdert rij en bestand. Knop met bevestiging in Auto bewerken. Ook `documentation.yaml`, servertests en de use case in `diagrams/usecases/UseCases.puml`.
 - **40.5** Maximaal 30 foto's per auto, op de server gecontroleerd vóórdat de upload wordt ingelezen, samen met de eigendomscontrole (`routes/PhotoRouting.kt:23-40`). Duidelijke melding in de app.
 
 ### E: zoeken en inloggen
@@ -100,3 +100,4 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 
 ## Logboek
 - 2026-12-26: ronde A en B gestart.
+- 2026-12-26: ronde B klaar; beide diagrammen gerenderd en bekeken. `UseCases.puml` is nog Nederlands (J4).
