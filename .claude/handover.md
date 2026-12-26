@@ -25,7 +25,7 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 | D | 38, 40.5 | sonnet | bezig |
 | E | 11, 12, 13, 24, 25 | sonnet | klaar (ongebouwd) |
 | F | 27, 28 | sonnet | klaar (ongebouwd) |
-| G1 | 23, 26, 37 en 40.2 (rit starten, kostenschatting) | sonnet | bezig |
+| G1 | 23, 26, 37 en 40.2 (rit starten, kostenschatting) | sonnet | klaar (ongebouwd) |
 | G2 | 36 en 40.2 (probleemmelding, e-mailhint); na D en F | sonnet | open |
 | H | 34 | haiku | open |
 | I | 33 | haiku | open |
@@ -114,3 +114,4 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 - 2026-12-26: ronde C klaar, ongebouwd. Ronde D gestart.
 - 2026-12-26: ronde E klaar, ongebouwd. Ronde G gesplitst; G1 gestart.
 - 2026-12-26: ronde F klaar, ongebouwd. Beperking bij 27 en 28: na een procesherstart is het token weg en leegt `App.kt` de ingelogde schermen, dus de bewaarde invoer komt pas terug als het token ook bewaard wordt (staat in `TODO.md`). J4 gestart (haiku).
+- 2026-12-26: ronde G1 klaar, ongebouwd. J1 gestart (haiku). `edit.py` in de root is een hulpscript van ronde D: niet committen, na D verwijderen.

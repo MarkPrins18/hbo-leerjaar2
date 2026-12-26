@@ -163,32 +163,35 @@ private fun TcoResult(tco: TcoDetail, modifier: Modifier = Modifier) {
             secondLabel = stringResource(Res.string.cost_road_tax_per_year),
             secondValue = formatMoney(tco.annualRoadTax, 0)
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(Res.string.cost_total_per_month),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = formatMoney(tco.monthlyTotal, 2),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        SummaryLine(stringResource(Res.string.cost_total_per_month), formatMoney(tco.monthlyTotal, 2))
     }
 }
 
 @Composable
 private fun FuelCostResult(fuelCost: FuelCostDetail, priceLabel: StringResource, modifier: Modifier = Modifier) {
-    StatRow(
-        firstLabel = stringResource(Res.string.cost_estimated),
-        firstValue = formatMoney(fuelCost.estimatedCost, 2),
-        secondLabel = stringResource(priceLabel),
-        secondValue = formatMoney(fuelCost.pricePerUnit, 2),
-        emphasizeFirst = true,
-        modifier = modifier
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        StatRow(
+            firstLabel = stringResource(Res.string.cost_estimated),
+            firstValue = formatMoney(fuelCost.estimatedCost, 2),
+            secondLabel = stringResource(priceLabel),
+            secondValue = formatMoney(fuelCost.pricePerUnit, 2),
+            emphasizeFirst = true
+        )
+        fuelCost.costPerKm?.let { SummaryLine(stringResource(Res.string.cost_fuel_per_km), formatMoney(it, 3)) }
+    }
+}
+
+@Composable
+private fun SummaryLine(label: String, value: String, modifier: Modifier = Modifier) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Text(text = value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+    }
 }
 
 private val previewState = CarCostUiState(

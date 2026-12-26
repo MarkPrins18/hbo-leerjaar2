@@ -99,7 +99,11 @@ fun TcoResponse.toTcoDetail(): TcoDetail = TcoDetail(
 )
 
 // The unit of the price follows from the car's EnergyType (DriveType.priceLabel), not from the unit text.
-fun FuelCostResponse.toFuelCostDetail(): FuelCostDetail = FuelCostDetail(estimatedCost, pricePerUnit)
+fun FuelCostResponse.toFuelCostDetail(): FuelCostDetail = FuelCostDetail(
+    estimatedCost = estimatedCost,
+    pricePerUnit = pricePerUnit,
+    costPerKm = if (distanceKm > 0) estimatedCost / distanceKm else null
+)
 
 fun CarImportForm.toCarDto(): CarDto {
     val capacity = capacity.toDecimalOrNull()

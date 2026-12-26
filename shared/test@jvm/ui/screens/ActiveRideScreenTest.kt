@@ -83,6 +83,13 @@ class ActiveRideScreenTest {
     }
 
     @Test
+    fun `tijdens een rit staat er dat het scherm open moet blijven`() = runComposeUiTest {
+        setActiveRide(riding)
+
+        onNodeWithText(getString(Res.string.active_ride_keep_open)).assertIsDisplayed()
+    }
+
+    @Test
     fun `tijdens laden staat er een laadindicator`() = runComposeUiTest {
         setActiveRide(ActiveRideUiState.Loading)
 

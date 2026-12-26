@@ -100,7 +100,12 @@ class CarRepository(private val client: HttpClient) {
 
     suspend fun photos(carId: Int): List<Photo> = client.get("cars/$carId/photos").body()
 
-    /** [jpeg] must be a JPEG of at most 5 MB (otherwise 415/413). */
+    suspend fun deletePhoto(carId: Int, photoId: Int) {
+        client.delete("photos/$photoId")
+        carChanges.emit(carId)
+    }
+
+    /** [jpeg] must be a JPEG of at most 5 MB (otherwise 415/413); 409 when the car has the maximum number of photos. */
     suspend fun uploadPhoto(carId: Int, jpeg: ByteArray): Photo = client.submitFormWithBinaryData(
         url = "cars/$carId/photos",
         formData = formData {

@@ -21,8 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
+import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import nl.carsharing.app.api.coverUrl
@@ -79,6 +82,7 @@ fun PhotoListRow(
                         model = ImageRequest.Builder(LocalPlatformContext.current)
                             .data(coverUrl(carId))
                             .diskCachePolicy(CachePolicy.DISABLED)
+                            .memoryCacheKey(coverUrl(carId))
                             .build(),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
@@ -91,4 +95,9 @@ fun PhotoListRow(
         }
         footer?.invoke(this)
     }
+}
+
+/** The cover URL stays the same after a photo is deleted, so Coil would keep showing the old one from memory. */
+fun forgetCover(context: PlatformContext, carId: Int) {
+    SingletonImageLoader.get(context).memoryCache?.remove(MemoryCache.Key(coverUrl(carId)))
 }

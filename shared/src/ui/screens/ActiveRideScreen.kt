@@ -189,6 +189,11 @@ private fun ActiveRideBody(
             .padding(ScreenContentPadding)
     ) {
         locationIssue?.let { LocationIssueNotice(it, onAllowLocation) }
+        Text(
+            text = stringResource(Res.string.active_ride_keep_open),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         SpeedCard(stats.speedKmh)
         StatRow(
             firstLabel = stringResource(Res.string.active_ride_stat_driving_time),

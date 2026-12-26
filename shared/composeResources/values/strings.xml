@@ -161,6 +161,9 @@
     <string name="car_error_plate_exists">Dit kenteken is al geregistreerd</string>
     <string name="car_photo_error_too_large">De foto is te groot (max. 5 MB)</string>
     <string name="car_photo_error_type">Alleen JPEG-foto's zijn toegestaan</string>
+    <string name="car_photo_error_maximum">Het maximum van 30 foto's is bereikt. Verwijder eerst een foto.</string>
+    <string name="form_delete_photo">Foto verwijderen</string>
+    <string name="form_delete_photo_text">Deze foto wordt definitief verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
     <string name="car_import_error_invalid">Controleer het kenteken (bijv. AB-123-C) en de capaciteit</string>
     <string name="car_import_error_rdw_rejected">Geen voertuig gevonden bij de RDW, of de gekozen aandrijving klopt niet</string>
     <string name="car_import_error_rdw_unavailable">De RDW is nu niet bereikbaar, probeer het later opnieuw</string>
@@ -178,10 +181,11 @@
     <string name="cost_distance">Afstand (km)</string>
     <string name="cost_distance_placeholder">100</string>
     <string name="cost_estimated">Geschatte kosten</string>
+    <string name="cost_fuel_per_km">Brandstofkosten per km</string>
     <string name="cost_price_per_litre">Prijs per liter</string>
     <string name="cost_price_per_kwh">Prijs per kWh</string>
     <string name="cost_price_per_kg">Prijs per kg</string>
-    <string name="cost_error_estimate_failed">Verbruik of wegenbelasting onbekend en schatten lukt nu niet, probeer het later opnieuw</string>
+    <string name="cost_error_estimate_failed">Verbruik of wegenbelasting onbekend en schatten lukt nu niet. Vul ze zelf in bij Auto bewerken of probeer het later opnieuw.</string>
     <!-- S04/S05 login en registreren -->
     <string name="login_title">Inloggen</string>
     <string name="login_subtitle">Log in om een auto te huren of te verhuren</string>
@@ -278,6 +282,7 @@
     <string name="active_ride_speed_unit">km/u</string>
     <string name="active_ride_speed_value">%1$d km/u</string>
     <string name="active_ride_finish">Rit afronden</string>
+    <string name="active_ride_keep_open">Houd dit scherm open: alleen dan meten we je afstand en rijgedrag.</string>
     <string name="active_ride_started_until">Gestart om %1$s · reservering tot %2$d %3$s %4$s</string>
     <string name="active_ride_park_hint">Parkeer de auto en rond daarna de rit af.</string>
     <string name="active_ride_measured">gemeten via GPS/sensoren (alleen-lezen)</string>
@@ -406,7 +411,7 @@
     <string name="reservation_error_overlap">Deze auto is in deze periode al gereserveerd.</string>
     <string name="my_reservations_empty">Nog geen reserveringen</string>
     <string name="my_reservations_error_cancel">Annuleren is niet meer mogelijk voor deze reservering.</string>
-    <string name="my_reservations_error_start">Je kunt deze rit nu niet starten.</string>
+    <string name="my_reservations_error_start">Je kunt deze rit nu niet starten. Misschien rijdt de vorige huurder nog, heb je zelf al een lopende rit of is de reservering nu niet actief.</string>
     <string name="active_ride_none">Je hebt geen lopende rit</string>
     <string name="active_ride_error_conflict">Deze rit is al afgerond.</string>
     <string name="active_ride_error_finish">Rit afronden is mislukt, probeer het opnieuw.</string>

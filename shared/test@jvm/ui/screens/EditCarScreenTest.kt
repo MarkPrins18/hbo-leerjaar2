@@ -39,15 +39,18 @@ class EditCarScreenTest {
         uiState: EditCarUiState,
         locationStatus: SubmitStatus = SubmitStatus.Idle,
         onAddPhoto: () -> Unit = { },
+        onDeletePhoto: (String) -> Unit = { },
+        currentPhoto: Int = 0,
         onSetLocation: () -> Unit = { }
     ) {
         setContent {
             EditCarContent(
                 uiState = uiState,
                 onFormChange = { },
-                currentPhoto = 0,
+                currentPhoto = currentPhoto,
                 onPhotoChange = { },
                 onAddPhoto = onAddPhoto,
+                onDeletePhoto = onDeletePhoto,
                 onSetLocation = onSetLocation,
                 locationStatus = locationStatus,
                 onSave = { },
@@ -195,6 +198,33 @@ class EditCarScreenTest {
     }
 
     // ---------- Photo ----------
+
+    @Test
+    fun `zonder foto's is er niets te verwijderen`() = runComposeUiTest {
+        setEditCar(success())
+
+        onNodeWithText(getString(Res.string.form_delete_photo)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `foto verwijderen geeft de foto in beeld door`() = runComposeUiTest {
+        var deleted: String? = null
+        setEditCar(success().copy(photoUrls = listOf("a", "b")), currentPhoto = 1, onDeletePhoto = { deleted = it })
+
+        onNodeWithText(getString(Res.string.form_delete_photo)).performScrollTo().performClick()
+
+        assertEquals("b", deleted)
+    }
+
+    @Test
+    fun `na het verwijderen van de laatste foto in de lijst wordt de vorige gekozen`() = runComposeUiTest {
+        var deleted: String? = null
+        setEditCar(success().copy(photoUrls = listOf("a")), currentPhoto = 1, onDeletePhoto = { deleted = it })
+
+        onNodeWithText(getString(Res.string.form_delete_photo)).performScrollTo().performClick()
+
+        assertEquals("a", deleted)
+    }
 
     @Test
     fun `foto toevoegen roept onAddPhoto aan`() = runComposeUiTest {

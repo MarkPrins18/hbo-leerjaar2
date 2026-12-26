@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import contracts.models.Car
+import contracts.models.Photo
 import contracts.responses.LocationResponse
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -34,6 +35,7 @@ sealed interface EditCarUiState {
         val status: SubmitStatus = SubmitStatus.Idle,
         // Separate from status: a successful save closes the screen, a successful upload does not
         val photoStatus: SubmitStatus = SubmitStatus.Idle,
+        val photoDeleteStatus: SubmitStatus = SubmitStatus.Idle,
         val locationStatus: SubmitStatus = SubmitStatus.Idle
     ) : EditCarUiState {
         val errors: CarDetailsErrors = form.errors(original)
@@ -57,6 +59,9 @@ class EditCarViewModel(
 
     private val loader = Loader(viewModelScope)
 
+    // The state only holds URLs (what the carousel needs); deleting needs the id
+    private val photoIds = mutableMapOf<String, Int>()
+
     init { refresh() }
 
     fun refresh() {
@@ -66,7 +71,7 @@ class EditCarViewModel(
                 val photos = async { carRepository.photos(carId) }
                 val car = carRepository.getCar(carId)
                 val form = savedStateHandle.getJson(FORM) ?: car.toCarDetailsForm(decimalSeparator)
-                EditCarUiState.Success(form, car, photos.await().map { it.toPhotoUrl() })
+                EditCarUiState.Success(form, car, photos.await().map { it.toUrlAndRememberId() })
             }
         }
     }
@@ -120,14 +125,43 @@ class EditCarViewModel(
 
         viewModelScope.launch {
             var url: String? = null
-            val status = submit(413 to Res.string.car_photo_error_too_large, 415 to Res.string.car_photo_error_type) {
-                url = carRepository.uploadPhoto(carId, jpeg).toPhotoUrl()
+            val status = submit(
+                409 to Res.string.car_photo_error_maximum,
+                413 to Res.string.car_photo_error_too_large,
+                415 to Res.string.car_photo_error_type
+            ) {
+                url = carRepository.uploadPhoto(carId, jpeg).toUrlAndRememberId()
             }
             uiState.update {
                 if (it is EditCarUiState.Success) it.copy(photoUrls = it.photoUrls + listOfNotNull(url), photoStatus = status) else it
             }
         }
     }
+
+    fun onDeletePhoto(url: String) {
+        val state = uiState.value
+        if (state !is EditCarUiState.Success || state.photoDeleteStatus == SubmitStatus.Loading) return
+        val photoId = photoIds[url] ?: return
+        uiState.value = state.copy(photoDeleteStatus = SubmitStatus.Loading)
+
+        viewModelScope.launch {
+            val status = submit { carRepository.deletePhoto(carId, photoId) }
+            uiState.update {
+                if (it !is EditCarUiState.Success) return@update it
+                val photoUrls = if (status == SubmitStatus.Success) it.photoUrls - url else it.photoUrls
+                // A "maximum reached" message no longer applies after a delete
+                val photoStatus = if (status == SubmitStatus.Success) it.photoStatus.clearedError() else it.photoStatus
+                it.copy(photoUrls = photoUrls, photoStatus = photoStatus, photoDeleteStatus = status)
+            }
+        }
+    }
+
+    /** Called when the delete dialog closes, so the next one opens without an old result. */
+    fun onPhotoDeleteHandled() {
+        uiState.update { if (it is EditCarUiState.Success) it.copy(photoDeleteStatus = SubmitStatus.Idle) else it }
+    }
+
+    private fun Photo.toUrlAndRememberId(): String = toPhotoUrl().also { photoIds[it] = id }
 
     /** Called after navigating away on [SubmitStatus.Success], so the navigation does not fire again. */
     fun onNavigated() {

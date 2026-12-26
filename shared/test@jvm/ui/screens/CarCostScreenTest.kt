@@ -18,6 +18,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.sample.SampleCarCosts
 import nl.carsharing.app.sample.SampleCars
+import nl.carsharing.app.ui.util.formatDecimal
 import nl.carsharing.app.ui.viewmodels.CarCostUiState
 import nl.carsharing.app.ui.viewmodels.LoadState
 import org.jetbrains.compose.resources.getString
@@ -115,6 +116,24 @@ class CarCostScreenTest {
         onNodeWithText(getString(Res.string.cost_error_estimate_failed)).performScrollTo().assertIsDisplayed()
         onNodeWithText(getString(Res.string.cost_estimated)).assertDoesNotExist()
         onNodeWithText(getString(Res.string.cost_total_per_year)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `toont de brandstofkosten per km over de berekende afstand`() = runComposeUiTest {
+        setContent { CarCostTestContent(loadedState.copy(distanceKm = "250")) }
+        val perKm = formatDecimal(0.0798, 3, getString(Res.string.decimal_separator), getString(Res.string.grouping_separator))
+
+        onNodeWithText(getString(Res.string.cost_fuel_per_km)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.price_amount, perKm)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `zonder afstand geen brandstofkosten per km`() = runComposeUiTest {
+        val fuelCost = SampleCarCosts.fuelCost.copy(costPerKm = null)
+        setContent { CarCostTestContent(loadedState.copy(fuelCost = LoadState.Success(fuelCost))) }
+
+        onNodeWithText(getString(Res.string.cost_estimated)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.cost_fuel_per_km)).assertDoesNotExist()
     }
 
     @Test
