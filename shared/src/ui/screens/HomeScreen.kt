@@ -210,6 +210,15 @@ fun HomeContent(
                 item { LastSearchRow(lastSearch, onRestoreLastSearch) }
             }
             item { HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant) }
+            if (uiState.distancesFromFallback) {
+                item {
+                    Text(
+                        text = stringResource(Res.string.home_distances_from_fallback),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             when (val cars = uiState.cars) {
                 LoadState.Loading -> item { LoadingIndicator() }
                 is LoadState.Error -> item { LoadError(cars.message, onRetry) }
@@ -510,7 +519,8 @@ private fun HomePreview(
 private val previewState = HomeUiState(
     lastSearch = SampleSearch.lastSearch,
     searchedFilters = SampleSearch.lastSearch,
-    cars = LoadState.Success(SampleCars.all)
+    cars = LoadState.Success(SampleCars.all),
+    distancesFromFallback = false
 )
 
 @Composable

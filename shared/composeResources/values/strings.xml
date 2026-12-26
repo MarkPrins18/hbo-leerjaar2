@@ -42,6 +42,7 @@
     <string name="home_location_continue">Doorgaan</string>
     <string name="home_my_location">Mijn locatie</string>
     <string name="home_location_unavailable">Locatie niet beschikbaar</string>
+    <string name="home_distances_from_fallback">Afstanden vanaf Breda</string>
     <string name="home_location_off_title">Geen toegang tot locatie</string>
     <string name="home_location_off_text">De app heeft geen toegang tot je locatie. Zet locatie aan bij de app in de instellingen van je telefoon om auto's bij jou in de buurt te zien.</string>
     <string name="price_amount">€ %1$s</string>
@@ -389,14 +390,15 @@
     <string name="rental_terms_not_for_rent">Niet te huur</string>
     <string name="rental_terms_price">Prijs</string>
     <string name="rental_terms_price_per_day">Prijs per dag</string>
+    <string name="rental_terms_price_per_day_placeholder">45,00</string>
     <string name="rental_terms_pickup">Ophalen</string>
     <string name="rental_terms_return">Inleveren</string>
     <string name="rental_terms_optional">Optioneel</string>
     <string name="rental_terms_location">Locatie</string>
+    <string name="rental_terms_location_placeholder">Hoofdstraat 1, Breda</string>
     <string name="rental_terms_from">Vanaf</string>
     <string name="rental_terms_until">Tot</string>
     <string name="rental_terms_time_placeholder">uu:mm</string>
-    <string name="rental_terms_error_price">Vul een prijs groter dan 0 in</string>
     <string name="rental_terms_error_time_format">Gebruik een geldige tijd, bijv. 08:00</string>
     <string name="rental_terms_error_time_pair">Vul beide tijden in, of laat beide leeg</string>
     <string name="rental_terms_error_time_order">De eindtijd moet na de begintijd liggen</string>

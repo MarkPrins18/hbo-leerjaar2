@@ -8,9 +8,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.api.ReservationRepository
+import nl.carsharing.app.api.RideRepository
 import nl.carsharing.app.data.AppSettingsRepository
 import nl.carsharing.app.db.LastSearchRepository
 import nl.carsharing.app.resources.*
@@ -19,9 +23,11 @@ import nl.carsharing.app.ui.models.FieldError
 import nl.carsharing.app.ui.models.SearchFilters
 import nl.carsharing.app.ui.models.matchesQuery
 import nl.carsharing.app.ui.models.toCarListItem
+import nl.carsharing.app.ui.models.withoutExpiredPeriod
 import nl.carsharing.app.ui.util.distanceKm
 import nl.carsharing.app.ui.util.toDecimalOrNull
 import org.jetbrains.compose.resources.StringResource
+import kotlin.time.Clock
 
 // cars: the search result filtered on query. The search runs in init, so Empty always means
 // "no cars match", never "not searched yet".
@@ -33,6 +39,8 @@ data class HomeUiState(
     val lastSearch: SearchFilters? = null,
     val searchedFilters: SearchFilters = SearchFilters(),
     val cars: LoadState<List<CarListItem>> = LoadState.Loading,
+    // The distances of the shown cars are measured from Breda instead of a GPS position
+    val distancesFromFallback: Boolean = true,
     val locationRationaleHandled: Boolean = false
 ) {
     // Same rules as CarFilter.validate() on the server, so its 400 is never the feedback.
@@ -68,6 +76,8 @@ private const val FILTERED_RESEARCH_DISTANCE_KM = 0.05
 
 class HomeViewModel(
     private val carRepository: CarRepository,
+    private val reservationRepository: ReservationRepository,
+    private val rideRepository: RideRepository,
     private val lastSearchRepository: LastSearchRepository,
     private val settingsRepository: AppSettingsRepository,
     private val savedStateHandle: SavedStateHandle
@@ -77,8 +87,9 @@ class HomeViewModel(
         field = MutableStateFlow(
             HomeUiState(
                 query = savedStateHandle[QUERY] ?: "",
-                filters = savedStateHandle.getJson(FILTERS) ?: SearchFilters(),
-                searchedFilters = savedStateHandle.getJson(SEARCHED_FILTERS) ?: SearchFilters(),
+                filters = savedStateHandle.getJson<SearchFilters>(FILTERS)?.withoutExpiredPeriod(currentDateTime()) ?: SearchFilters(),
+                searchedFilters = savedStateHandle.getJson<SearchFilters>(SEARCHED_FILTERS)?.withoutExpiredPeriod(currentDateTime())
+                    ?: SearchFilters(),
                 locationRationaleHandled = settingsRepository.locationRationaleHandled
             )
         )
@@ -94,15 +105,22 @@ class HomeViewModel(
     init {
         viewModelScope.launch {
             val last = lastSearchRepository.getLastSearchStream().first()
-            val searched = savedStateHandle.getJson<SearchFilters>(SEARCHED_FILTERS) ?: last ?: SearchFilters()
-            uiState.update { it.copy(lastSearch = last, searchedFilters = searched) }
-            search(searched)
+            uiState.update { it.copy(lastSearch = last?.restorable()) }
+            // Not the last search: after a new start no filters are active until the user restores them
+            search(uiState.value.searchedFilters)
         }
         viewModelScope.launch { carRepository.carChanges.collect { refresh() } }
+        // Availability changed; without Loading, so the list stays until the new one arrives
+        viewModelScope.launch { reservationRepository.reservationChanges.collect { reload() } }
+        viewModelScope.launch { rideRepository.rideChanges.collect { reload() } }
     }
 
     fun refresh() {
         search(uiState.value.searchedFilters)
+    }
+
+    private fun reload() {
+        search(uiState.value.searchedFilters, showLoading = false)
     }
 
     fun onQueryChange(query: String) {
@@ -135,7 +153,7 @@ class HomeViewModel(
         this.longitude = longitude
         // Before the first search (init still reads Room) that search picks up this location itself.
         // Without Loading: the list or map stays until the new distances arrive.
-        if (searchStarted) search(uiState.value.searchedFilters, showLoading = false)
+        if (searchStarted) reload()
     }
 
     // The screen asks the system itself (MapLibre); this only remembers the answer across app starts.
@@ -145,8 +163,19 @@ class HomeViewModel(
     }
 
     fun onRestoreLastSearch() {
-        uiState.value.lastSearch?.let { onFiltersChange(it) }
+        // Checked again: the period may have expired while the screen was open
+        val restored = uiState.value.lastSearch?.restorable()
+        uiState.update { it.copy(lastSearch = restored) }
+        if (restored == null) return
+        onFiltersChange(restored)
+        onSearch()
     }
+
+    /** `null` when nothing is left to restore, so the screen does not offer it. */
+    private fun SearchFilters.restorable(): SearchFilters? =
+        withoutExpiredPeriod(currentDateTime()).takeIf { it.hasValues }
+
+    private fun currentDateTime(): LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
 
     private fun search(filters: SearchFilters, showLoading: Boolean = true) {
         searchStarted = true
@@ -155,6 +184,7 @@ class HomeViewModel(
             val timeZone = TimeZone.currentSystemDefault()
             val latitude = latitude
             val longitude = longitude
+            val fromFallback = !hasGpsLocation
             val cars = carRepository.searchCars(
                 latitude = latitude,
                 longitude = longitude,
@@ -163,6 +193,7 @@ class HomeViewModel(
                 startTime = filters.startTime?.toInstant(timeZone),
                 endTime = filters.endTime?.toInstant(timeZone)
             ).mapNotNull { it.toCarListItem(latitude, longitude) }
+            uiState.update { it.copy(distancesFromFallback = fromFallback) }
             showFoundCars(LoadState.Success(cars))
         }
     }

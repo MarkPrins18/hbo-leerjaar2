@@ -30,6 +30,7 @@ fun LoginScreen(
     sessionExpired: Boolean = false,
     onLoggedIn: () -> Unit = { },
     onRegisterClick: () -> Unit = { },
+    onBack: () -> Unit = { },
     viewModel: LoginViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -48,6 +49,7 @@ fun LoginScreen(
         onTogglePasswordVisible = viewModel::onTogglePasswordVisible,
         onLogin = viewModel::onLogin,
         onRegisterClick = onRegisterClick,
+        onBack = onBack,
         modifier = modifier,
         sessionExpired = sessionExpired
     )
@@ -61,10 +63,11 @@ fun LoginContent(
     onTogglePasswordVisible: () -> Unit,
     onLogin: () -> Unit,
     onRegisterClick: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     sessionExpired: Boolean = false
 ) {
-    AuthFrame(stringResource(Res.string.app_title), modifier) {
+    AuthFrame(stringResource(Res.string.app_title), modifier, onBack) {
         Spacer(Modifier.height(8.dp))
         Text(
             text = stringResource(Res.string.login_title),
@@ -126,6 +129,7 @@ private fun LoginPreviewSingle(uiState: LoginUiState, modifier: Modifier = Modif
         onTogglePasswordVisible = { },
         onLogin = { },
         onRegisterClick = { },
+        onBack = { },
         modifier = modifier
     )
 }

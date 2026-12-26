@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -31,7 +32,8 @@ class LoginScreenTest {
     private fun ComposeUiTest.setLogin(
         uiState: LoginUiState,
         onLogin: () -> Unit = { },
-        onRegisterClick: () -> Unit = { }
+        onRegisterClick: () -> Unit = { },
+        onBack: () -> Unit = { }
     ) {
         setContent {
             LoginContent(
@@ -40,7 +42,8 @@ class LoginScreenTest {
                 onPasswordChange = { },
                 onTogglePasswordVisible = { },
                 onLogin = onLogin,
-                onRegisterClick = onRegisterClick
+                onRegisterClick = onRegisterClick,
+                onBack = onBack
             )
         }
     }
@@ -66,7 +69,8 @@ class LoginScreenTest {
                 onPasswordChange = { uiState = uiState.copy(password = it) },
                 onTogglePasswordVisible = { },
                 onLogin = { },
-                onRegisterClick = { }
+                onRegisterClick = { },
+                onBack = { }
             )
         }
 
@@ -93,6 +97,7 @@ class LoginScreenTest {
                 onTogglePasswordVisible = { },
                 onLogin = { },
                 onRegisterClick = { },
+                onBack = { },
                 sessionExpired = true
             )
         }
@@ -109,6 +114,16 @@ class LoginScreenTest {
         loginButton(getString(Res.string.login_button)).performClick()
 
         assertTrue(loggedIn)
+    }
+
+    @Test
+    fun `terugpijl roept onBack aan`() = runComposeUiTest {
+        var back = false
+        setLogin(LoginUiState(), onBack = { back = true })
+
+        onNodeWithContentDescription(getString(Res.string.detail_back)).performClick()
+
+        assertTrue(back)
     }
 
     @Test

@@ -202,6 +202,27 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `zonder laatste zoekopdracht staat er geen herstelknop`() = runComposeUiTest {
+        setHome(HomeUiState(cars = LoadState.Empty))
+
+        onNodeWithText(getString(Res.string.home_last_search)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `zonder GPS-positie staat boven de lijst dat afstanden vanaf Breda zijn`() = runComposeUiTest {
+        setHome(HomeUiState(cars = LoadState.Success(SampleCars.all)))
+
+        onNodeWithText(getString(Res.string.home_distances_from_fallback)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `met GPS-positie staat de tekst over Breda er niet`() = runComposeUiTest {
+        setHome(HomeUiState(cars = LoadState.Success(SampleCars.all), distancesFromFallback = false))
+
+        onNodeWithText(getString(Res.string.home_distances_from_fallback)).assertDoesNotExist()
+    }
+
+    @Test
     fun `kaartknop toont Kaart en roept onToggleMap aan`() = runComposeUiTest {
         var mapToggled = false
         setHome(HomeUiState(cars = LoadState.Empty), onToggleMap = { mapToggled = true })

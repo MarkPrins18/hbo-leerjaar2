@@ -164,7 +164,12 @@ private fun AppNavigation(settings: AppSettingsRepository, platform: PlatformSet
 
     val entryProvider = entryProvider<NavKey> {
         entry<Route.Login> { route ->
-            LoginScreen(sessionExpired = route.expired, onLoggedIn = onLoggedIn, onRegisterClick = { navigate(Route.Register) })
+            LoginScreen(
+                sessionExpired = route.expired,
+                onLoggedIn = onLoggedIn,
+                onRegisterClick = { navigate(Route.Register) },
+                onBack = goBack
+            )
         }
         entry<Route.Register> {
             RegisterScreen(onBack = goBack, onRegistered = onLoggedIn)

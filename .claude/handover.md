@@ -23,9 +23,10 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 | B | 14, 15, 16, 22 (TODO), 29 (TODO) | sonnet | klaar |
 | C | 30, 31, 32, 35, 40.1 | sonnet | klaar (ongebouwd) |
 | D | 38, 40.5 | sonnet | bezig |
-| E | 11, 12, 13, 24, 25 | sonnet | bezig |
+| E | 11, 12, 13, 24, 25 | sonnet | klaar (ongebouwd) |
 | F | 27, 28 | sonnet | bezig |
-| G | 23, 26, 36, 37, 40.2 | sonnet | open |
+| G1 | 23, 26, 37 en 40.2 (rit starten, kostenschatting) | sonnet | bezig |
+| G2 | 36 en 40.2 (probleemmelding, e-mailhint); na D en F | sonnet | open |
 | H | 34 | haiku | open |
 | I | 33 | haiku | open |
 | J | 19, in vier delen: J1 t/m J4 | haiku | open |
@@ -111,3 +112,4 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 - 2026-12-26: ronde C en E gestart.
 - 2026-12-26: ronde F gestart. Vanaf nu geen builds per ronde, alleen de eindcontrole.
 - 2026-12-26: ronde C klaar, ongebouwd. Ronde D gestart.
+- 2026-12-26: ronde E klaar, ongebouwd. Ronde G gesplitst; G1 gestart.
