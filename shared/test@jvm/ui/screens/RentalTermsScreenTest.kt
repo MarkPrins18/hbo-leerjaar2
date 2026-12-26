@@ -74,10 +74,28 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `prijs van nul toont een fout en zet de opslaanknop uit`() = runComposeUiTest {
+    fun `prijs van nul toont het toegestane bereik en zet de opslaanknop uit`() = runComposeUiTest {
         setRentalTerms(filled.copy(form = SampleRentalTerms.form.copy(pricePerDay = "0")))
 
-        onNodeWithText(getString(Res.string.rental_terms_error_price)).performScrollTo().assertIsDisplayed()
+        val separator = getString(Res.string.decimal_separator)
+        val error = getString(Res.string.form_error_range, "0${separator}01", "999999${separator}99")
+        onNodeWithText(error).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.common_save)).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `te lange ophaallocatie toont een fout en zet de opslaanknop uit`() = runComposeUiTest {
+        setRentalTerms(filled.copy(form = SampleRentalTerms.form.copy(pickupLocation = "a".repeat(256))))
+
+        onNodeWithText(getString(Res.string.form_error_too_long, 255)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.common_save)).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `leeggemaakte ophaallocatie van een te huur auto is verplicht`() = runComposeUiTest {
+        setRentalTerms(filled.copy(form = SampleRentalTerms.form.copy(pickupLocation = "")))
+
+        onNodeWithText(getString(Res.string.form_error_required)).performScrollTo().assertIsDisplayed()
         onNodeWithText(getString(Res.string.common_save)).performScrollTo().assertIsNotEnabled()
     }
 

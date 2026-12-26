@@ -1,5 +1,6 @@
 package nl.carsharing.app.ui.viewmodels
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import contracts.models.RideStatus
@@ -83,7 +84,8 @@ class AccountViewModel(
     private val accountRepository: AccountRepository,
     private val rideRepository: RideRepository,
     private val carRepository: CarRepository,
-    private val session: Session
+    private val session: Session,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     val uiState: StateFlow<AccountUiState>
@@ -117,11 +119,16 @@ class AccountViewModel(
                     carCount = cars.await().size
                 )
             }
-            uiState.update { (it as? AccountUiState.Success)?.copy(account = account) ?: AccountUiState.Success(account) }
+            uiState.update {
+                (it as? AccountUiState.Success)?.copy(account = account)
+                    ?: AccountUiState.Success(account, changeEmail = savedChangeEmail(), problemReport = savedProblemReport())
+            }
         }
     }
 
     fun onDialogChange() {
+        clearSavedEmail()
+        clearSavedProblemReport()
         updateSuccess {
             it.copy(
                 changeEmail = ChangeEmailForm(),
@@ -133,6 +140,7 @@ class AccountViewModel(
     }
 
     fun onNewEmailChange(email: String) {
+        savedStateHandle[NEW_EMAIL] = email
         updateSuccess { it.copy(changeEmail = it.changeEmail.copy(newEmail = email, status = it.changeEmail.status.clearedError())) }
     }
 
@@ -151,6 +159,7 @@ class AccountViewModel(
         viewModelScope.launch {
             val status = submit(403 to Res.string.account_error_wrong_password, 409 to Res.string.auth_error_email_taken) {
                 val user = accountRepository.changeEmail(form.newEmail.trim(), form.password)
+                clearSavedEmail()
                 updateSuccess { it.copy(account = it.account.copy(email = user.email)) }
             }
             updateSuccess { it.copy(changeEmail = it.changeEmail.copy(status = status)) }
@@ -221,14 +230,17 @@ class AccountViewModel(
     }
 
     fun onProblemTypeChange(type: ProblemType) {
+        savedStateHandle[PROBLEM_TYPE] = type.name
         updateSuccess { it.copy(problemReport = it.problemReport.copy(type = type, status = it.problemReport.status.clearedError())) }
     }
 
     fun onProblemSummaryChange(summary: String) {
+        savedStateHandle[PROBLEM_SUMMARY] = summary
         updateSuccess { it.copy(problemReport = it.problemReport.copy(summary = summary, status = it.problemReport.status.clearedError())) }
     }
 
     fun onProblemStepsChange(steps: String) {
+        savedStateHandle[PROBLEM_STEPS] = steps
         updateSuccess { it.copy(problemReport = it.problemReport.copy(steps = steps, status = it.problemReport.status.clearedError())) }
     }
 
@@ -238,11 +250,38 @@ class AccountViewModel(
         updateSuccess { it.copy(problemReport = it.problemReport.copy(status = SubmitStatus.Loading)) }
         viewModelScope.launch {
             val status = submit { accountRepository.reportProblem(form.toProblemReportRequest()) }
+            if (status == SubmitStatus.Success) clearSavedProblemReport()
             updateSuccess { it.copy(problemReport = it.problemReport.copy(status = status)) }
         }
     }
 
     private fun updateSuccess(transform: (AccountUiState.Success) -> AccountUiState.Success) {
         uiState.update { if (it is AccountUiState.Success) transform(it) else it }
+    }
+
+    // Passwords are never saved, so after a restore they have to be typed again
+    private fun savedChangeEmail() = ChangeEmailForm(newEmail = savedStateHandle[NEW_EMAIL] ?: "")
+
+    private fun savedProblemReport() = ProblemReportForm(
+        type = savedStateHandle.get<String>(PROBLEM_TYPE)?.let(ProblemType::valueOf) ?: ProblemType.Bug,
+        summary = savedStateHandle[PROBLEM_SUMMARY] ?: "",
+        steps = savedStateHandle[PROBLEM_STEPS] ?: ""
+    )
+
+    private fun clearSavedEmail() {
+        savedStateHandle.remove<String>(NEW_EMAIL)
+    }
+
+    private fun clearSavedProblemReport() {
+        savedStateHandle.remove<String>(PROBLEM_TYPE)
+        savedStateHandle.remove<String>(PROBLEM_SUMMARY)
+        savedStateHandle.remove<String>(PROBLEM_STEPS)
+    }
+
+    private companion object {
+        const val NEW_EMAIL = "newEmail"
+        const val PROBLEM_TYPE = "problemType"
+        const val PROBLEM_SUMMARY = "problemSummary"
+        const val PROBLEM_STEPS = "problemSteps"
     }
 }

@@ -89,7 +89,7 @@ fun CarDetailsForm.errors(original: Car): CarDetailsErrors = CarDetailsErrors(
 
 private fun requiredError(required: Boolean): FieldError? = if (required) FieldError.Required else null
 
-private fun textError(text: String, maxLength: Int, required: Boolean): FieldError? = when {
+internal fun textError(text: String, maxLength: Int, required: Boolean): FieldError? = when {
     text.isBlank() -> requiredError(required)
     text.trim().length > maxLength -> FieldError.TooLong(maxLength)
     else -> null
@@ -107,7 +107,7 @@ private fun wholeNumberError(text: String, range: IntRange, required: Boolean): 
     return if (number in range) null else FieldError.OutOfRange(range.first.toDouble(), range.last.toDouble())
 }
 
-private fun decimalError(text: String, range: ClosedFloatingPointRange<Double>, required: Boolean): FieldError? {
+internal fun decimalError(text: String, range: ClosedFloatingPointRange<Double>, required: Boolean): FieldError? {
     if (text.isBlank()) return requiredError(required)
     val number = text.toDecimalOrNull() ?: return FieldError.NotANumber
     return if (number in range) null else FieldError.OutOfRange(range.start, range.endInclusive)

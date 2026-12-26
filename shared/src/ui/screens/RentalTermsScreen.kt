@@ -17,6 +17,7 @@ import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.sample.SampleRentalTerms
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.util.text
 import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
@@ -29,7 +30,8 @@ fun RentalTermsScreen(
     onBack: () -> Unit = { },
     onSaved: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { },
-    viewModel: RentalTermsViewModel = koinViewModel { parametersOf(carId) }
+    decimalSeparator: String = stringResource(Res.string.decimal_separator),
+    viewModel: RentalTermsViewModel = koinViewModel { parametersOf(carId, decimalSeparator) }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val status = (uiState as? RentalTermsUiState.Success)?.status
@@ -96,24 +98,28 @@ private fun RentalTermsFields(
 
         SectionHeader(stringResource(Res.string.rental_terms_price), Modifier.padding(top = 8.dp))
         DetailCard(title = null) {
-            TextFormRow(stringResource(Res.string.rental_terms_price_per_day), form.pricePerDay, number = true) { value ->
+            TextFormRow(
+                stringResource(Res.string.rental_terms_price_per_day),
+                form.pricePerDay,
+                number = true,
+                placeholder = stringResource(Res.string.rental_terms_price_per_day_placeholder),
+                error = uiState.errors.pricePerDay?.text()
+            ) { value ->
                 onFormChange(form.copy(pricePerDay = value.filter { it.isDigit() || it == ',' || it == '.' }))
             }
-        }
-        if (form.pricePerDay.isNotEmpty() && !form.priceIsValid()) {
-            ErrorText(stringResource(Res.string.rental_terms_error_price))
         }
 
         SectionHeader(stringResource(Res.string.rental_terms_pickup), Modifier.padding(top = 8.dp))
         LocationCard(
             location = form.pickupLocation,
+            locationError = uiState.errors.pickupLocation?.text(),
             start = form.pickupTimeStart,
             end = form.pickupTimeEnd,
             onLocationChange = { onFormChange(form.copy(pickupLocation = it)) },
             onStartChange = { onFormChange(form.copy(pickupTimeStart = it)) },
             onEndChange = { onFormChange(form.copy(pickupTimeEnd = it)) }
         )
-        form.pickupTimeError()?.let { ErrorText(stringResource(it.message)) }
+        form.pickupTimeError()?.let { FieldErrorText(stringResource(it.message)) }
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -125,13 +131,14 @@ private fun RentalTermsFields(
         }
         LocationCard(
             location = form.returnLocation,
+            locationError = uiState.errors.returnLocation?.text(),
             start = form.returnTimeStart,
             end = form.returnTimeEnd,
             onLocationChange = { onFormChange(form.copy(returnLocation = it)) },
             onStartChange = { onFormChange(form.copy(returnTimeStart = it)) },
             onEndChange = { onFormChange(form.copy(returnTimeEnd = it)) }
         )
-        form.returnTimeError()?.let { ErrorText(stringResource(it.message)) }
+        form.returnTimeError()?.let { FieldErrorText(stringResource(it.message)) }
 
         PrimaryButton(
             text = stringResource(Res.string.common_save),
@@ -146,6 +153,7 @@ private fun RentalTermsFields(
 @Composable
 private fun LocationCard(
     location: String,
+    locationError: String?,
     start: String,
     end: String,
     onLocationChange: (String) -> Unit,
@@ -154,7 +162,13 @@ private fun LocationCard(
     modifier: Modifier = Modifier
 ) {
     DetailCard(title = null, modifier = modifier) {
-        TextFormRow(stringResource(Res.string.rental_terms_location), location, onValueChange = onLocationChange)
+        TextFormRow(
+            stringResource(Res.string.rental_terms_location),
+            location,
+            placeholder = stringResource(Res.string.rental_terms_location_placeholder),
+            error = locationError,
+            onValueChange = onLocationChange
+        )
         FormRow(stringResource(Res.string.rental_terms_from)) { fieldModifier ->
             TimeField(start, onStartChange, fieldModifier)
         }
@@ -172,16 +186,6 @@ private fun TimeField(value: String, onValueChange: (String) -> Unit, modifier: 
         placeholder = stringResource(Res.string.rental_terms_time_placeholder),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         visualTransformation = TimeVisualTransformation,
-        modifier = modifier
-    )
-}
-
-@Composable
-private fun ErrorText(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = LocalAppColors.current.errorText,
         modifier = modifier
     )
 }
