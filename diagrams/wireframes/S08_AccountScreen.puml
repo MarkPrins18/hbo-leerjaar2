@@ -191,6 +191,7 @@ legend bottom
   * userService.deleteAccount — DELETE /users/me — S08a3: DeleteAccountRequest; actieve reservering of lopende rit = 409
   * problemReportService.createProblemReport — POST /problem-reports — S08b: ProblemReportRequest (soort, omschrijving, stappen)
   alle endpoints op dit scherm vereisen inloggen; bij S08a1, S08a2 en S08a3 geeft een onjuist wachtwoord 403
+  account niet geladen (foutmelding met [Opnieuw proberen]): Thema, Taal en [Uitloggen] blijven bruikbaar
   na S08a1 en S08a2 blijft de gebruiker ingelogd
   S08a [Sluiten] en S08b [Annuleren]/[Versturen]: terug naar S08; S08a1–S08a3 [Annuleren]/[Opslaan]: terug naar S08a,
     S08a3 [Verwijderen]: uitgelogd, naar S01

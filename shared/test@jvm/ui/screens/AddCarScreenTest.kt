@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -22,12 +23,13 @@ import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AddCarScreenTest {
 
     @Test
-    fun `kenteken typen werkt het formulier bij`() = runComposeUiTest {
+    fun `typing license plate updates the form`() = runComposeUiTest {
         var form by mutableStateOf(SampleCars.importForm)
         setContent {
             AddCarContent(AddCarUiState(form), onFormChange = { form = it }, onCheck = { }, onBack = { }, onTabClick = { })
@@ -40,7 +42,7 @@ class AddCarScreenTest {
     }
 
     @Test
-    fun `ongeldig kenteken toont fout en zet de controleerknop uit`() = runComposeUiTest {
+    fun `invalid license plate shows error and disables the check button`() = runComposeUiTest {
         var form by mutableStateOf(SampleCars.importForm)
         setContent {
             AddCarContent(AddCarUiState(form), onFormChange = { form = it }, onCheck = { }, onBack = { }, onTabClick = { })
@@ -53,7 +55,7 @@ class AddCarScreenTest {
     }
 
     @Test
-    fun `leeg formulier heeft de controleerknop uit`() = runComposeUiTest {
+    fun `empty form disables the check button`() = runComposeUiTest {
         setContent {
             AddCarContent(AddCarUiState(CarImportForm()), onFormChange = { }, onCheck = { }, onBack = { }, onTabClick = { })
         }
@@ -62,7 +64,7 @@ class AddCarScreenTest {
     }
 
     @Test
-    fun `volledig formulier controleren roept onCheck aan`() = runComposeUiTest {
+    fun `complete form check calls onCheck`() = runComposeUiTest {
         var checked = false
         setContent {
             AddCarContent(AddCarUiState(SampleCars.importForm), onFormChange = { }, onCheck = { checked = true }, onBack = { }, onTabClick = { })
@@ -74,7 +76,7 @@ class AddCarScreenTest {
     }
 
     @Test
-    fun `tijdens controleren is de knop uit en staat er een laadindicator`() = runComposeUiTest {
+    fun `during check the button is disabled and a loading indicator is shown`() = runComposeUiTest {
         setContent {
             AddCarContent(AddCarUiState(SampleCars.importForm, status = SubmitStatus.Loading), onFormChange = { }, onCheck = { }, onBack = { }, onTabClick = { })
         }
@@ -84,7 +86,7 @@ class AddCarScreenTest {
     }
 
     @Test
-    fun `fout bij controleren toont de melding`() = runComposeUiTest {
+    fun `check error shows the message`() = runComposeUiTest {
         setContent {
             AddCarContent(
                 AddCarUiState(SampleCars.importForm, status = SubmitStatus.Error(Res.string.car_error_plate_exists)),
@@ -93,5 +95,17 @@ class AddCarScreenTest {
         }
 
         onNodeWithText(getString(Res.string.car_error_plate_exists)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `during check back arrow does nothing`() = runComposeUiTest {
+        var back = false
+        setContent {
+            AddCarContent(AddCarUiState(SampleCars.importForm, status = SubmitStatus.Loading), onFormChange = { }, onCheck = { }, onBack = { back = true }, onTabClick = { })
+        }
+
+        onNodeWithContentDescription(getString(Res.string.detail_back)).performClick()
+
+        assertFalse(back)
     }
 }

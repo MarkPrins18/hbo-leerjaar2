@@ -22,6 +22,7 @@ $phone_top("Rent my car", %false())
   [                 Zoeken                  ]
   { <&action-undo> $link("Laatste zoekopdracht") | $muted_text("max € 50, 10 km, 20-11 10:00") }
   ..
+  $note("zonder eigen locatie: tekst 'Afstanden vanaf Breda'")
   $section("Beschikbare auto's (3)")
   $card_photo_begin()
     <b>Toyota Yaris</b>

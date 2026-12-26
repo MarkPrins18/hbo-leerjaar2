@@ -13,6 +13,9 @@ interface ReservationRepository {
     suspend fun getReservedCarIds(startTime: Instant, endTime: Instant): Set<Int>
 
     suspend fun getReservationById(id: Int): Reservation?
-    suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation?
+
+    /** Locks the reservation, checks that it is still active and not started, and cancels in one transaction. Returns null otherwise. */
+    suspend fun cancelReservationIfNotStarted(id: Int): Reservation?
+
     suspend fun getReservationsByUserId(userId: Int): List<Reservation>
 }

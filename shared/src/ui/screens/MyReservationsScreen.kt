@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -33,7 +34,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-private val NowTickInterval = 30.seconds
+private val NowTickInterval = 5.seconds
 
 // Fixed moment for the previews: the first reservation is running, the second one is still to come
 private val previewNow = LocalDateTime(2026, 11, 20, 12, 0).toInstant(TimeZone.currentSystemDefault())
@@ -47,13 +48,15 @@ fun MyReservationsScreen(
     viewModel: MyReservationsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // Ticks so [Start rit] appears and [Annuleren] disappears while the screen stays open
+    // Ticks so the start-ride button appears and the cancel button disappears while the screen stays open
     val now by produceState(Clock.System.now()) {
         while (true) {
             delay(NowTickInterval)
             value = Clock.System.now()
         }
     }
+
+    var cancelId by rememberSaveable { mutableStateOf<Int?>(null) }
 
     val success = uiState as? MyReservationsUiState.Success
     val actionStatus = success?.actionStatus
@@ -71,12 +74,22 @@ fun MyReservationsScreen(
         onViewRide = onViewRide,
         onRoute = viewModel::onRoute,
         onStartRide = viewModel::onStartRide,
-        onCancel = viewModel::onCancelReservation,
+        onCancel = { cancelId = it },
         onRetry = viewModel::refresh,
         onTabClick = onTabClick,
         modifier = modifier
     )
 
+    success?.reservations?.find { it.id == cancelId }?.let { reservation ->
+        CancelReservationDialog(
+            reservation = reservation,
+            onConfirm = {
+                cancelId = null
+                viewModel.onCancelReservation(reservation.id)
+            },
+            onDismiss = { cancelId = null }
+        )
+    }
     (actionStatus as? SubmitStatus.Error)?.let { ActionErrorDialog(it.message, viewModel::onActionErrorShown) }
     (success?.routeStatus as? SubmitStatus.Error)?.let { ActionErrorDialog(it.message, viewModel::onRouteErrorShown) }
 }
@@ -126,7 +139,7 @@ private fun MyReservationsList(
         item(key = "reservations-header") {
             SectionHeader(stringResource(Res.string.my_reservations_list, uiState.reservations.size))
         }
-        items(uiState.reservations, key = { it.id }) { reservation ->
+        items(uiState.reservations.sortedForDisplay(now), key = { it.id }) { reservation ->
             ReservationCard(
                 reservation = reservation,
                 now = now,
@@ -138,6 +151,35 @@ private fun MyReservationsList(
                 onCancel = { onCancel(reservation.id) }
             )
         }
+    }
+}
+
+@Composable
+internal fun CancelReservationDialog(
+    reservation: MyReservationItem,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AppDialog(onDismissRequest = onDismiss, modifier = modifier) {
+        CancelReservationDialogContent(reservation, onConfirm, onDismiss)
+    }
+}
+
+@Composable
+private fun ColumnScope.CancelReservationDialogContent(reservation: MyReservationItem, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    DialogTitle(stringResource(Res.string.my_reservations_cancel_title))
+    Text(
+        text = stringResource(
+            Res.string.my_reservations_cancel_text,
+            reservation.carName.ifBlank { stringResource(Res.string.car_unknown) },
+            formatWeekdayDateTime(reservation.start)
+        ),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        SecondaryButton(stringResource(Res.string.my_reservations_cancel_keep), onDismiss, Modifier.weight(1f))
+        SecondaryButton(stringResource(Res.string.my_reservations_cancel_confirm), onConfirm, Modifier.weight(1f))
     }
 }
 
@@ -175,10 +217,8 @@ private fun ActiveRideCard(ride: MyActiveRide, onView: () -> Unit, modifier: Mod
             Chip(stringResource(Res.string.my_reservations_status_active), emphasized = true)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            MutedText(
                 text = stringResource(Res.string.my_reservations_started_at, formatTime(ride.startedAt)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
             SecondaryButton(stringResource(Res.string.my_reservations_view), onView)
@@ -202,12 +242,14 @@ private fun ReservationCard(
     val end = formatWeekdayDateTime(reservation.end)
     val canStart = !riding && reservation.canStart(now)
     val canCancel = reservation.canCancel(now)
+    val status = reservation.displayStatus(now)
+    val open = reservation.isOpen && status != MyReservationStatus.Expired
 
     PhotoListRow(
         carId = reservation.carId,
         onClick = null,
         modifier = modifier,
-        footer = if (reservation.isOpen && (onRoute != null || canStart || canCancel)) {
+        footer = if (open && (onRoute != null || canStart || canCancel)) {
             { ReservationActions(canStart, canCancel, actionsEnabled, onRoute, onStartRide, onCancel) }
         } else null
     ) {
@@ -218,7 +260,7 @@ private fun ReservationCard(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f, fill = false)
             )
-            ReservationStatusChip(reservation.status)
+            ReservationStatusChip(status)
             if (busy) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
         }
         DateLine(AppIcons.DateRange, start, stringResource(Res.string.my_reservations_from, start))
@@ -283,6 +325,7 @@ private fun ReservationStatusChip(status: MyReservationStatus, modifier: Modifie
             MyReservationStatus.Confirmed -> Res.string.my_reservations_status_confirmed
             MyReservationStatus.Cancelled -> Res.string.my_reservations_status_cancelled
             MyReservationStatus.Completed -> Res.string.my_reservations_status_completed
+            MyReservationStatus.Expired -> Res.string.my_reservations_status_expired
         }
     )
 
@@ -322,6 +365,14 @@ private fun MyReservationsScreenPreview() {
             MyReservationsPreview(MyReservationsUiState.Loading, phone)
             MyReservationsPreview(MyReservationsUiState.Error(Res.string.error_network), phone)
         }
+    }
+}
+
+@Preview
+@Composable
+private fun CancelReservationPreview() {
+    CarSharingTheme {
+        DialogPreviewFrame { CancelReservationDialogContent(SampleReservations.mine[1], onConfirm = { }, onDismiss = { }) }
     }
 }
 

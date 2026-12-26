@@ -1,83 +1,88 @@
 @startuml MyOverview
-title Sequentiediagram #13: eigen gegevens ophalen (GET /users/me, /cars/mine, /reservations, /rides, /rides/active)
+title Sequence diagram #13: get own data (GET /users/me, /cars/mine, /reservations, /rides, /rides/active)
 
-actor Gebruiker as g
-participant "Android-app" as app
+actor User as g
+participant "Android app" as app
 participant "Routes" as rt
 participant "Services" as svc
 participant "Repositories" as repo
-database "H2-database" as db
+database "H2 database" as db
 
-g -> app : open mijn overzicht()
+g -> app : open my overview()
 note right of rt
-  Alle vijf de routes staan in requireAuthentication { }:
-  zonder geldig token stopt de request met 401 (preconditie: #2).
-  De userId komt altijd uit het token via call.authenticatedUserId().
+  All five routes are inside requireAuthentication { }:
+  without a valid token the request stops with 401 (precondition: #2).
+  The userId always comes from the token via call.authenticatedUserId().
 end note
 
 app -> rt : GET /users/me
 rt -> svc : UserService.getUserResponse(userId)
 svc -> repo : UserRepository.findById(userId)
-repo -> db : SELECT FROM users WHERE id
-db --> repo : 0 of 1 rij
+repo -> db : SELECT FROM users WHERE id\n(including bonus_points)
+db --> repo : 0 or 1 row
 repo --> svc : User?
 
-group flow 1a [gebruiker bestaat niet meer]
+group flow 1a [user no longer exists]
     svc --> rt : throw ResourceNotFoundException
     rt --> app : 404 Not Found (StatusPages)
 end
 
-svc -> repo : RideRepository.getTotalBonusPointsByUserId(userId)
-repo -> db : SELECT SUM(bonus_points) FROM ride JOIN reservation\nWHERE user_id AND status = COMPLETED
-db --> repo : som of NULL
-repo --> svc : Int (NULL = 0)
-svc -> svc : user.toResponse(bonusPoints)
+svc -> svc : user.toResponse()\n(bonusPoints = User.bonusPoints)
 svc --> rt : UserResponse
 rt --> app : 200 OK + UserResponse {id, email, bonusPoints}
 
 app -> rt : GET /cars/mine
 rt -> svc : CarService.getCarsByOwner(userId)
 svc -> repo : CarRepository.getCarsByUserId(userId)
-repo -> db : SELECT car + subtabellen WHERE user_id
-db --> repo : rijen
+repo -> db : SELECT car + subtables WHERE user_id
+db --> repo : rows
 repo --> svc : List<Car>
-svc --> rt : List<Car>
-rt --> app : 200 OK + List<Car> (leeg = [])
+svc -> repo : RentalTermsRepository.getAllRentalTerms()
+repo -> db : SELECT FROM rental_terms
+db --> repo : rows
+repo --> svc : List<RentalTerms>
+svc -> repo : LocationRepository.getLatestLocationsByCarId()
+repo -> db : SELECT location WHERE NOT EXISTS\n(newer row of the same car)
+db --> repo : newest row per car
+repo --> svc : Map<Int, Location>
+svc -> svc : per car: MyCarResponse\n(car, rentalTerms or null, hasLocation)
+svc --> rt : List<MyCarResponse>
+rt --> app : 200 OK + List<MyCarResponse> (empty = [])
 
 app -> rt : GET /reservations
 rt -> svc : ReservationService.getReservationsForUser(userId)
 svc -> repo : ReservationRepository.getReservationsByUserId(userId)
 repo -> db : SELECT FROM reservation WHERE user_id
-db --> repo : rijen
+db --> repo : rows
 repo --> svc : List<Reservation>
 svc -> svc : sortedBy { startTime }
 svc --> rt : List<Reservation>
-rt --> app : 200 OK + List<Reservation> (leeg = [])
+rt --> app : 200 OK + List<Reservation> (empty = [])
 
 app -> rt : GET /rides
 rt -> svc : RideService.getRides(userId)
 svc -> repo : RideRepository.getRidesByUserId(userId)
-repo -> db : SELECT ride JOIN reservation\nWHERE user_id ORDER BY start_time DESC
-db --> repo : rijen
+repo -> db : SELECT ride JOIN reservation\nWHERE user_id ORDER BY start_time DESC, id DESC
+db --> repo : rows
 repo --> svc : List<Ride>
 svc --> rt : List<Ride>
-rt --> app : 200 OK + List<Ride>, nieuwste eerst (leeg = [])
+rt --> app : 200 OK + List<Ride>, newest first (empty = [])
 
 app -> rt : GET /rides/active
 rt -> svc : RideService.getActiveRide(userId)
 svc -> repo : RideRepository.getRideInProgressByUserId(userId)
 repo -> db : SELECT ride JOIN reservation\nWHERE user_id AND status = IN_PROGRESS
-db --> repo : 0 of 1 rij
+db --> repo : 0 or 1 row
 repo --> svc : Ride?
 
 svc --> rt : Ride?
 
-alt lopende rit
+alt active ride
     rt --> app : 200 OK + Ride
-else flow 4a [geen lopende rit]
-    rt --> app : 204 No Content (geen body)
+else flow 4a [no active ride]
+    rt --> app : 204 No Content (no body)
 end
-app --> g : toont profiel met saldo, auto's,\nreserveringen, ritten en lopende rit
+app --> g : shows profile with balance, cars,\nreservations, rides and active ride
 
 
 

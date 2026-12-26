@@ -1,5 +1,5 @@
 @startuml Packages
-title Packagediagram: modules en packages van het hele systeem
+title Package diagram: modules and packages of the whole system
 
 hide empty members
 
@@ -93,8 +93,8 @@ package "server" as server #ECECEC {
 ' Modules
 androidApp ..> shared : App(), PlatformSettings
 iosApp ..> shared : App(), PlatformSettings
-shared ..> contracts : api, ui.viewmodels,\nui.models, sample
-server ..> contracts : routes, services, repositories,\ntables, mappers, clients, models
+shared ..> contracts : api, ui.viewmodels,\nui.models, ui.screens, sample
+server ..> contracts : (root), routes, services, repositories,\ntables, mappers, clients, models
 
 ' shared
 s_root ..> s_dependencies
@@ -152,13 +152,14 @@ v_config ..> v_clients
 v_config ..> v_tables
 
 legend bottom
-  Doorgetrokken pijl: de lagen van de server, Route → Service → Repository (routes kennen alleen services).
-  Gestippelde pijl: import ("gebruikt"). De pijlen naar contracts staan op moduleniveau; het label noemt de packages die contracts importeren.
-  Server, niet getekend: routes → (root) voor requireAuthentication { } en call.authenticatedUserId();
-  mappers en clients → services voor de exceptions uit services/Exception.kt.
-  Shared, niet getekend: losse imports van gedeelde types en constanten, o.a. components/models → viewmodels (SubmitStatus,
-  LoadState, wachtwoordregels), components/models/sample → api (serverUrl, coverUrl) en models → db (LastSearchEntity).
-  shared is alleen common code; androidApp en iosApp geven platformcode mee via PlatformSettings en een databasebuilder (db).
+  Solid arrow: the layers of the server, Route → Service → Repository (routes only know services).
+  Dotted arrow: import ("uses"). The arrows to contracts are at module level; the label names the packages that import contracts.
+  Server, not drawn: routes → (root) for requireAuthentication { } and call.authenticatedUserId();
+  mappers and clients → services for the exceptions from services/Exception.kt.
+  Shared, not drawn: loose imports of shared types and constants, e.g. components/models → viewmodels (SubmitStatus,
+  LoadState, password rules), components/models/sample → api (serverUrl, coverUrl), sample → viewmodels,
+  screens/util → data (ThemeMode) and models → db (LastSearchEntity).
+  shared is common code only; androidApp and iosApp pass platform code via PlatformSettings and a database builder (db).
 endlegend
 
 @enduml

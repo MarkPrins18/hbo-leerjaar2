@@ -1,0 +1,106 @@
+@startuml AppSearchCars
+title App sequence: search cars with GPS, Breda as fallback (S01)
+
+actor User as u
+participant "GPS\n(MapLibre LocationState)" as gps
+participant "HomeScreen" as scr
+participant "HomeViewModel" as vm
+participant "CarRepository" as repo
+participant "HttpClient\n(Ktor)" as http
+participant "Server" as srv
+
+== Open the screen ==
+
+scr -> vm : koinViewModel()
+note right of vm
+  latitude/longitude start at Breda (FALLBACK_LATITUDE/LONGITUDE),
+  hasGpsLocation = false. init first reads the last search (Room).
+end note
+vm -> vm : search(searchedFilters)\ncars = LoadState.Loading
+vm -> repo : searchCars(latitude, longitude, maxPrice, maxDistanceKm,\nstartTime, endTime)
+repo -> http : get("cars/map")
+note right of http
+  latitude and longitude are only sent
+  together with maxDistanceKm
+end note
+http -> srv : GET /cars/map
+srv --> http : 200 + List<CarMapResponse>
+http --> repo : body()
+repo --> vm : List<CarMapResponse>
+vm -> vm : mapNotNull { it.toCarListItem(latitude, longitude) }\n(distance computed in the app)
+vm --> scr : uiState: cars = Success or Empty,\ndistancesFromFallback = true
+scr --> u : list, "distances measured from Breda"
+
+== Location permission and GPS position ==
+
+u -> scr : open map or "My location"
+scr -> scr : decideLocationAction(trigger, permission,\nlocationRationaleHandled)
+opt not asked yet
+    scr --> u : explanation dialog (S01a)
+    u -> scr : Continue
+    scr -> gps : requestPermission()
+end
+
+alt permission granted and a position arrives
+    gps --> scr : lastLocation.position
+    scr -> vm : onLocationChange(latitude, longitude)
+    vm -> vm : first fix, or moved >= 200 m\n(>= 50 m with a distance filter)
+note right of vm
+  While the distances are still from Breda (that search failed),
+  a position searches again at most once per 10 s
+  (FALLBACK_RETRY_INTERVAL), also without moving.
+  A running search is not cancelled by a new position.
+end note
+    vm -> repo : searchCars(...) without Loading
+    repo -> http : get("cars/map")
+    http -> srv : GET /cars/map
+    srv --> http : 200 + List<CarMapResponse>
+    http --> repo : body()
+    repo --> vm : List<CarMapResponse>
+    vm --> scr : new distances, distancesFromFallback = false
+else "Not now", denied, blocked or GPS off
+    scr --> u : the search keeps using Breda
+    note right of scr
+      Blocked: dialog with a link to the settings (S01b).
+      GPS off or no fix: nothing changes.
+    end note
+end
+
+== Search with filters ==
+
+u -> scr : change filters, "Search"
+scr -> vm : onFiltersChange(filters), onSearch()
+note right of vm
+  Ignored while canSearch is false
+  (negative number, incomplete or reversed period).
+  Filters with values are stored as last search (Room).
+end note
+vm -> repo : searchCars(...)
+repo -> http : get("cars/map")
+http -> srv : GET /cars/map
+
+alt success
+    srv --> http : 200 + List<CarMapResponse>
+    http --> repo : body()
+    repo --> vm : List<CarMapResponse>
+    vm --> scr : cars = Success or Empty
+else no connection or timeout
+    http --> repo : throws IOException / timeout exception
+    repo --> vm : exception
+    vm -> vm : Loader: errorMessage(e)
+    vm --> scr : cars = Error(error_network or error_timeout)
+    scr --> u : message with "Retry" -> refresh()
+else server error (expectSuccess)
+    srv --> http : 4xx / 5xx
+    http --> repo : throws ResponseException
+    repo --> vm : exception
+    vm -> vm : Loader: errorMessage(e)
+    vm --> scr : cars = Error(message)
+end
+
+note over vm
+  A new search cancels the running one (Loader). A failed search without Loading
+  (new position or changed data) keeps a list that is already shown.
+end note
+
+@enduml

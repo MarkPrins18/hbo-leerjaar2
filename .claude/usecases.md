@@ -76,7 +76,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
 - **Voorwaarde:** ingelogd; de auto bestaat, is niet van de huurder en heeft huurvoorwaarden.
 - **Hoofdstappen:**
   1. De app toont auto, kenteken en prijs per dag.
-  2. De gebruiker kiest starttijd en eindtijd.
+  2. De gebruiker kiest starttijd en eindtijd; de app toont de totaalprijs.
   3. De gebruiker bevestigt de reservering.
   4. De server valideert, controleert overlap en berekent de prijs.
   5. De app toont de bevestiging (**Bevestiging bekijken**).
@@ -117,8 +117,9 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
 - **Voorwaarde:** eigen reservering, open (PENDING of CONFIRMED) en de starttijd ligt in de toekomst.
 - **Hoofdstappen:**
   1. De gebruiker tikt "Annuleren" op de reservering.
-  2. De app stuurt het verzoek.
-  3. De kaart toont de status "Geannuleerd".
+  2. De app vraagt om bevestiging.
+  3. De gebruiker bevestigt; de app stuurt het verzoek.
+  4. De kaart toont de status "Geannuleerd".
 - **Foutscenario:** annuleren kan niet meer (starttijd verstreken of al geannuleerd, 409): "Annuleren is niet meer mogelijk voor deze reservering." De lijst ververst stil, zodat de reservering haar actuele status toont.
 - **Nacondities:** reservering CANCELLED; tijdsblok vrij.
 
@@ -133,7 +134,7 @@ Voor het ontwikkeldocument. Details (API-calls, alle foutscenario's, businessreg
   2. De gebruiker tikt "Start rit".
   3. De server maakt de rit aan (IN_PROGRESS).
   4. De app opent S07.
-- **Foutscenario:** niet startbaar (buiten de periode, niet bevestigd of de auto is al in gebruik, 409): "Je kunt deze rit nu niet starten."
+- **Foutscenario:** niet startbaar (buiten de periode, niet bevestigd, al een eigen lopende rit of de vorige huurder rijdt nog, 409): "Je kunt deze rit nu niet starten. Misschien rijdt de vorige huurder nog, heb je zelf al een lopende rit of is de reservering nu niet actief."
 - **Nacondities:** er is een lopende rit.
 
 ## Lopende rit bekijken
@@ -210,7 +211,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Hoofdscenario:**
   1. De app laadt parallel de auto en de huurvoorwaarden (Loading).
   2. Het scherm toont auto, kenteken en prijs per dag.
-  3. De gebruiker vult starttijd en eindtijd in.
+  3. De gebruiker vult starttijd en eindtijd in; bij een geldige periode toont het scherm de totaalprijs.
   4. "Reservering bevestigen" is actief zolang beide tijden gevuld zijn, eind > start en er niet al verstuurd wordt (`canConfirm`).
   5. De gebruiker bevestigt; de app zet `submitting` en stuurt `POST /reservations`.
   6. De server valideert, controleert overlap, berekent de prijs en antwoordt 201 met de `Reservation` (status CONFIRMED, `totalPrice`).
@@ -255,7 +256,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Hoofdscenario:**
   1. De app laadt parallel `GET /reservations` en `GET /rides/active` (Loading).
   2. Per unieke auto volgt `GET /cars/{id}` voor de naam.
-  3. De lijst wordt gesorteerd voor weergave (`sortedForDisplay`).
+  3. De lijst wordt gesorteerd voor weergave (`sortedForDisplay`): open reserveringen eerst. Een bevestigde reservering waarvan de eindtijd voorbij is en waarop geen rit loopt, toont "Verlopen", heeft geen knoppen en staat bij de gesloten reserveringen (alleen in de app; op de server blijft ze CONFIRMED).
   4. Bij een lopende rit staat bovenaan "Lopende rit" met auto, "Gestart om hh:mm", "Bezig" en "Bekijken" (→ S07, **Lopende rit bekijken**).
   5. Elke kaart toont auto, statuschip, periode en prijs, met knoppen volgens **Reservering annuleren** en **Rit starten**.
   6. Na een wijziging (reservering aangemaakt of geannuleerd, rit gestart of afgerond, auto gewijzigd) ververst de ViewModel stil via de changes-flows: de oude lijst blijft staan, ook bij een fout.
@@ -276,7 +277,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 - **Pre:** eigen reservering, open (PENDING of CONFIRMED) en `now < start` (`canCancel`).
 - **Hoofdscenario:**
   1. "Annuleren" staat alleen bij open reserveringen vóór de starttijd.
-  2. De gebruiker tikt erop; `busyReservationId` wordt gezet (knoppen uit, een tweede actie wordt genegeerd).
+  2. De gebruiker tikt erop en bevestigt in de dialoog; `busyReservationId` wordt gezet (knoppen uit, een tweede actie wordt genegeerd).
   3. De app stuurt `PATCH /reservations/{id}/cancel`; de server antwoordt 200 met status CANCELLED.
   4. De app vervangt de kaart door het antwoord (chip "Geannuleerd", geen knoppen) en sorteert opnieuw.
 - **Alternatief en fout:**
@@ -306,7 +307,7 @@ Per use case: uitgebreid scenario, alle foutscenario's, API-calls (request-flow)
 
 | Situatie | Server | Melding |
 |---|---|---|
-| Niet CONFIRMED, buiten periode, auto al in gebruik, andere gebruiker, 422 | 409, 403, 422 | "Je kunt deze rit nu niet starten." |
+| Niet CONFIRMED, buiten periode, al een lopende rit, vorige huurder rijdt nog, andere gebruiker, 422 | 409, 403, 422 | "Je kunt deze rit nu niet starten. Misschien rijdt de vorige huurder nog, heb je zelf al een lopende rit of is de reservering nu niet actief." |
 | Reservering onbekend | 404 | Standaard servermelding |
 | 401, netwerkfout | 401 | Standaardmeldingen |
 

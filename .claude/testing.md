@@ -27,7 +27,9 @@ Begin bij de laagste laag waar het gedrag zit. Test een regel niet opnieuw in ee
 - Controleer het type exception uit `services/Exception.kt`, niet de foutmelding.
 
 ## Laag 2: services met fakes
-- Repositories zijn interfaces: schrijf een `Fake...Repository` in het testbestand die data in het geheugen houdt.
+- Repositories zijn interfaces: schrijf een `Fake...Repository` die data in het geheugen houdt.
+- Gedeelde testdata en gelijke fakes staan in `server/test/TestData.kt`: `testCar(...)` en `iceCar(...)` (standaardwaarden = de Tesla / VW uit de tests), `FakeCarRepository` (alleen `getCarById`), `FakeUserExistsRepository`, `FakeStoredRentalTermsRepository` en `FakeCostEstimator`. Gebruik die met parameters, en maak er geen kopie van in een testbestand.
+- Een fake met eigen gedrag (eigen state, eigen foutpad of eigen tellers) blijft in het testbestand, met een naam die het bestand voorspelbaar maakt, bijvoorbeeld `FakeOwnedCarRepository`. Let op: twee klassen met dezelfde naam in dezelfde package botsen, ook als één `private` is.
 - Implementeer alleen de methodes die de test gebruikt; de rest is `TODO()`, zodat onverwacht gebruik direct faalt.
 - Foutpaden simuleer je met een vlag in de fake, bijvoorbeeld `FakePhotoRepository(failOnCreate = true)`.
 - `PhotoStorage` is een class: geef hem een unieke tijdelijke map (`Path(SystemTemporaryDirectory, "...-${Uuid.random()}")`) en ruim op in `@AfterTest`.
@@ -68,19 +70,19 @@ Bron: docent Paul, `pjfmast/inventory-kmp-ktc` (`shared/test@jvm/ui/ItemCrudUiTe
   - Invoervelden zonder testTag: `hasSetTextAction()` (+ `hasText(waarde)`), of op volgorde `onAllNodes(hasSetTextAction())[i]`. De placeholder is een aparte Text-node.
   - Scrollende inhoud: `performScrollTo()`; in een `LazyColumn`: `performScrollToNode(...)`.
 - Draaien: `.\kotlin.bat test -m shared`; één class: `.\kotlin.bat test -m shared --include-classes=nl.carsharing.app.ui.screens.CarDetailScreenTest`.
-- Testnamen in het Nederlands tussen backticks; arrange / act / assert gescheiden door een witregel. De bloklayout van *Conventies* (fakes, lagen) geldt hier niet.
+- Testnamen in het Engels tussen backticks, bv. `` `overlapping reservation returns 409` ``; arrange / act / assert gescheiden door een witregel. De bloklayout van *Conventies* (fakes, lagen) geldt hier niet.
 
 ## Unit tests (app)
-- Alleen pure functies met echte logica of grenzen (validatie, mappers, regels in `ui/models`, `ui/util`); geen ViewModel, repository, fake of `@Composable`.
+- Alleen pure functies met echte logica of grenzen (validatie, mappers, regels in `ui/models`, `ui/util`); geen ViewModel, repository, fake of `@Composable`. `RideTracker` hoort hier ook bij: alleen rekenregels, zonder afhankelijkheden of klok.
 - In `shared/test@jvm/`, in dezelfde package en submap als de code, naast de UI-tests; één bestand per functie. Voorbeeld: `ui/models/CarImportFormErrorsTest.kt`.
 - Data uit `shared/src/sample/`, varianten met `.copy(...)`. Geef tijden en tijdzone mee, nooit de klok van de laptop.
 - De bloklayout van *Conventies* geldt hier niet.
 
 ## Conventies
-- Testnamen in het Nederlands tussen backticks; ze beschrijven gedrag: `` `upload door niet-eigenaar geeft ForbiddenException` ``.
+- Testnamen in het Engels tussen backticks; ze beschrijven gedrag in korte zinnen: `` `upload by non-owner throws ForbiddenException` ``.
 - Eén testbestand per functionaliteit, ingedeeld in blokken met een kop:
-  1. `// ==================== Test data ====================`: constanten en helpers zoals `testCar()`
-  2. `// ==================== Fakes ====================`
+  1. `// ==================== Test data ====================`: constanten en helpers die alleen dit bestand gebruikt (gedeelde auto's staan in `TestData.kt`)
+  2. `// ==================== Fakes ====================`: alleen fakes met eigen gedrag; gelijke fakes staan in `TestData.kt`
   3. `// ==================== 1. Validation: ... ====================`: een testclass per laag
   4. `// ==================== 2. Service: ... ====================`, met `// ---------- functie ----------` per servicefunctie
   5. `// ==================== 3. E2E: ... ====================`, met `// ---------- METHOD /pad ----------` per route

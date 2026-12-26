@@ -43,7 +43,9 @@ fun PhotoCarousel(
 ) {
     val shape = MaterialTheme.shapes.extraSmall
     val photoCount = photoUrls.size
-    val url = photoUrls.getOrNull(currentPhoto)
+    // The list can shrink (photo deleted) while the caller still has the old index
+    val shownPhoto = currentPhoto.coerceIn(0, (photoCount - 1).coerceAtLeast(0))
+    val url = photoUrls.getOrNull(shownPhoto)
 
     Column(
         modifier = modifier
@@ -56,7 +58,7 @@ fun PhotoCarousel(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CarouselArrow("‹", stringResource(Res.string.detail_photo_previous), enabled = photoCount > 1) {
-                onPhotoChange((currentPhoto - 1 + photoCount) % photoCount)
+                onPhotoChange((shownPhoto - 1 + photoCount) % photoCount)
             }
             Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).aspectRatio(1f).clip(shape)) {
                 // Previews have no network; Coil would show the loading slot there forever
@@ -75,20 +77,18 @@ fun PhotoCarousel(
                 }
             }
             CarouselArrow("›", stringResource(Res.string.detail_photo_next), enabled = photoCount > 1) {
-                onPhotoChange((currentPhoto + 1) % photoCount)
+                onPhotoChange((shownPhoto + 1) % photoCount)
             }
         }
         if (photoCount > 0) {
             Box(Modifier.fillMaxWidth()) {
                 Text(
-                    text = List(photoCount) { if (it == currentPhoto) "●" else "○" }.joinToString(" "),
+                    text = List(photoCount) { if (it == shownPhoto) "●" else "○" }.joinToString(" "),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.align(Alignment.Center)
                 )
-                Text(
-                    text = stringResource(Res.string.detail_photo_page, currentPhoto + 1, photoCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                MutedText(
+                    text = stringResource(Res.string.detail_photo_page, shownPhoto + 1, photoCount),
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }

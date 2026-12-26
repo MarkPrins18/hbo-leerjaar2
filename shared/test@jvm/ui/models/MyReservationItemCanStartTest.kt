@@ -15,19 +15,19 @@ class MyReservationItemCanStartTest {
     private val end = reservation.end.toInstant(zone)
 
     @Test
-    fun `rit kan starten van het eerste tot en met het laatste moment`() {
+    fun `ride can start from the first through the last moment`() {
         assertTrue(reservation.canStart(start, zone))
         assertTrue(reservation.canStart(end, zone))
     }
 
     @Test
-    fun `rit kan niet starten net voor of net na de periode`() {
+    fun `ride cannot start just before or just after the period`() {
         assertFalse(reservation.canStart(start - 1.seconds, zone))
         assertFalse(reservation.canStart(end + 1.seconds, zone))
     }
 
     @Test
-    fun `geannuleerde reservering kan niet starten`() {
+    fun `cancelled reservation cannot start`() {
         val cancelled = reservation.copy(status = MyReservationStatus.Cancelled)
 
         assertFalse(cancelled.canStart(start, zone))

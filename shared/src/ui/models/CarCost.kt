@@ -10,5 +10,6 @@ data class TcoDetail(
 
 data class FuelCostDetail(
     val estimatedCost: Double,
-    val pricePerUnit: Double
+    val pricePerUnit: Double,
+    val costPerKm: Double?
 )

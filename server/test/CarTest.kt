@@ -40,6 +40,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -67,25 +68,6 @@ private const val BEV_CAR_PLATE = "R003BJ"
 private const val BREDA_LATITUDE = 51.5853
 private const val BREDA_LONGITUDE = 4.7946
 
-private fun testCar(roadTaxPerQuarter: Double? = 100.0): BEVCar = BEVCar(
-    id = CAR_ID,
-    userId = OWNER_ID,
-    licensePlate = "AB-123-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = roadTaxPerQuarter,
-    batteryCapacityKWh = 60.0
-)
-
 // ==================== Fakes ====================
 
 private class FakeOwnedCarRepository(vararg cars: BEVCar, private val inUseCarIds: Set<Int> = emptySet()) : CarRepository {
@@ -110,7 +92,9 @@ private class FakeOwnedCarRepository(vararg cars: BEVCar, private val inUseCarId
 private class FakeOwnedCarPhotoRepository(private val fileNames: List<String> = emptyList()) : PhotoRepository {
     override suspend fun getFileNamesByCarId(carId: Int): List<String> = fileNames
 
-    override suspend fun createPhoto(carId: Int, fileName: String): Photo = TODO()
+    override suspend fun createPhotoIfBelowLimit(carId: Int, fileName: String, maxPhotos: Int): Photo? = TODO()
+    override suspend fun getPhoto(photoId: Int): Photo? = TODO()
+    override suspend fun deletePhoto(photoId: Int): String? = TODO()
     override suspend fun getPhotosByCarId(carId: Int): List<Photo> = TODO()
     override suspend fun getFileName(photoId: Int): String? = TODO()
 }
@@ -125,9 +109,10 @@ private class FakeOwnedCarCostEstimator : CostEstimator {
     }
 }
 
-private class UnusedOwnedCarLocationRepository : LocationRepository {
+private class FakeOwnedCarLocationRepository(private vararg val locations: Location) : LocationRepository {
+    override suspend fun getLatestLocationsByCarId(): Map<Int, Location> = locations.associateBy { it.carId }
+
     override suspend fun getLatestLocationByCarId(carId: Int): Location? = TODO()
-    override suspend fun getLatestLocationsByCarId(): Map<Int, Location> = TODO()
     override suspend fun addLocation(carId: Int, latitude: Double, longitude: Double, timestamp: kotlin.time.Instant): Location = TODO()
 }
 
@@ -137,7 +122,7 @@ private class UnusedOwnedCarReservationRepository : ReservationRepository {
     ): Reservation? = TODO()
     override suspend fun getReservedCarIds(startTime: Instant, endTime: Instant): Set<Int> = TODO()
     override suspend fun getReservationById(id: Int): Reservation? = TODO()
-    override suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation? = TODO()
+    override suspend fun cancelReservationIfNotStarted(id: Int): Reservation? = TODO()
     override suspend fun getReservationsByUserId(userId: Int): List<Reservation> = TODO()
 }
 
@@ -157,16 +142,19 @@ class CarChangeDtoValidationTest {
     // ---------- licensePlate ----------
 
     @Test
-    fun `kenteken van 1 teken geeft ValidationException`() {
-        assertFailsWith<ValidationException> { CarChangeDto(licensePlate = "x").validate(testCar()) }
+    fun `license plate of 1 character throws ValidationException`() {
+        assertFailsWith<ValidationException> { CarChangeDto(licensePlate = "x").validate(testCar(roadTaxPerQuarter = 100.0)) }
     }
 }
 
 // ==================== 2. Service: CarService ownership ====================
 
 class CarOwnershipServiceTest {
-    private val carRepository = FakeOwnedCarRepository(testCar(), testCar().copy(id = CAR_WITHOUT_TERMS_ID))
+    private val carRepository = FakeOwnedCarRepository(testCar(roadTaxPerQuarter = 100.0), testCar(roadTaxPerQuarter = 100.0).copy(id = CAR_WITHOUT_TERMS_ID))
     private val testRentalTerms = RentalTerms(id = 1, carId = CAR_ID, pricePerDay = 45.0, pickupLocation = "Grote Markt 1, Breda")
+    private val testLocation = Location(
+        id = 1, carId = CAR_ID, latitude = BREDA_LATITUDE, longitude = BREDA_LONGITUDE, speed = 0.0, timestamp = Instant.fromEpochSeconds(0)
+    )
 
     private val photoDirectory = Path(SystemTemporaryDirectory, "car-test-${Uuid.random()}")
     private val photoStorage = PhotoStorage(photoDirectory)
@@ -175,7 +163,7 @@ class CarOwnershipServiceTest {
 
     private fun service(carRepository: CarRepository, photoRepository: PhotoRepository = FakeOwnedCarPhotoRepository()) = CarService(
         carRepository,
-        UnusedOwnedCarLocationRepository(),
+        FakeOwnedCarLocationRepository(testLocation),
         photoRepository,
         photoStorage,
         FakeOwnedCarRentalTermsRepository(testRentalTerms),
@@ -191,7 +179,7 @@ class CarOwnershipServiceTest {
     // ---------- updateCar ----------
 
     @Test
-    fun `eigenaar kan zijn auto wijzigen`() = runBlocking {
+    fun `owner can update their car`() = runBlocking {
         val updated = service.updateCar(CAR_ID, OWNER_ID, CarChangeDto(color = "Rood"))
 
         assertEquals("Rood", updated.color)
@@ -199,14 +187,14 @@ class CarOwnershipServiceTest {
     }
 
     @Test
-    fun `wijzigen door niet-eigenaar geeft ForbiddenException en wijzigt niets`() = runBlocking {
+    fun `update by non-owner throws ForbiddenException and changes nothing`() = runBlocking {
         assertFailsWith<ForbiddenException> { service.updateCar(CAR_ID, OTHER_USER_ID, CarChangeDto(color = "Rood")) }
 
         assertEquals("Wit", carRepository.cars[CAR_ID]?.color)
     }
 
     @Test
-    fun `wijzigen van onbekende auto geeft ResourceNotFoundException`() = runBlocking {
+    fun `update of unknown car throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.updateCar(999, OWNER_ID, CarChangeDto(color = "Rood")) }
         Unit
     }
@@ -214,14 +202,14 @@ class CarOwnershipServiceTest {
     // ---------- deleteCar ----------
 
     @Test
-    fun `eigenaar kan zijn auto verwijderen`() = runBlocking {
+    fun `owner can delete their car`() = runBlocking {
         service.deleteCar(CAR_ID, OWNER_ID)
 
         assertNull(carRepository.cars[CAR_ID])
     }
 
     @Test
-    fun `verwijderen haalt ook de fotobestanden van de auto weg`() = runBlocking {
+    fun `delete also removes the photo files of the car`() = runBlocking {
         photoStorage.save("car10.jpg", byteArrayOf(1, 2, 3))
         val service = service(carRepository, FakeOwnedCarPhotoRepository(listOf("car10.jpg")))
 
@@ -231,7 +219,7 @@ class CarOwnershipServiceTest {
     }
 
     @Test
-    fun `verwijderen door niet-eigenaar geeft ForbiddenException en verwijdert niets`() = runBlocking {
+    fun `delete by non-owner throws ForbiddenException and deletes nothing`() = runBlocking {
         assertFailsWith<ForbiddenException> { service.deleteCar(CAR_ID, OTHER_USER_ID) }
 
         assertNotNull(carRepository.cars[CAR_ID])
@@ -239,14 +227,14 @@ class CarOwnershipServiceTest {
     }
 
     @Test
-    fun `verwijderen van onbekende auto geeft ResourceNotFoundException`() = runBlocking {
+    fun `delete of unknown car throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.deleteCar(999, OWNER_ID) }
         Unit
     }
 
     @Test
-    fun `verwijderen van een auto die in gebruik is geeft ConflictException en verwijdert niets`() = runBlocking {
-        val carRepository = FakeOwnedCarRepository(testCar(), inUseCarIds = setOf(CAR_ID))
+    fun `delete of a car in use throws ConflictException and deletes nothing`() = runBlocking {
+        val carRepository = FakeOwnedCarRepository(testCar(roadTaxPerQuarter = 100.0), inUseCarIds = setOf(CAR_ID))
 
         assertFailsWith<ConflictException> { service(carRepository).deleteCar(CAR_ID, OWNER_ID) }
 
@@ -257,17 +245,25 @@ class CarOwnershipServiceTest {
     // ---------- getCarsByOwner ----------
 
     @Test
-    fun `eigenaar krijgt alleen zijn eigen auto's`() = runBlocking {
+    fun `owner only gets their own cars`() = runBlocking {
         assertEquals(listOf(CAR_ID, CAR_WITHOUT_TERMS_ID), service.getCarsByOwner(OWNER_ID).map { it.car.id })
         assertEquals(emptyList(), service.getCarsByOwner(OTHER_USER_ID))
     }
 
     @Test
-    fun `eigen auto's bevatten de huurvoorwaarden, null zonder voorwaarden`() = runBlocking {
+    fun `own cars include rental terms, null without terms`() = runBlocking {
         val myCars = service.getCarsByOwner(OWNER_ID).associateBy { it.car.id }
 
         assertEquals(testRentalTerms, myCars.getValue(CAR_ID).rentalTerms)
         assertNull(myCars.getValue(CAR_WITHOUT_TERMS_ID).rentalTerms)
+    }
+
+    @Test
+    fun `own cars show whether a location is known`() = runBlocking {
+        val myCars = service.getCarsByOwner(OWNER_ID).associateBy { it.car.id }
+
+        assertTrue(myCars.getValue(CAR_ID).hasLocation)
+        assertFalse(myCars.getValue(CAR_WITHOUT_TERMS_ID).hasLocation)
     }
 }
 
@@ -276,20 +272,20 @@ class CarOwnershipServiceTest {
 class CarCostDataServiceTest {
     private val costEstimator = FakeOwnedCarCostEstimator()
 
-    private fun service(car: BEVCar = testCar()) = CarCostService(costEstimator, FakeOwnedCarRepository(car))
+    private fun service(car: BEVCar = testCar(roadTaxPerQuarter = 100.0)) = CarCostService(costEstimator, FakeOwnedCarRepository(car))
 
     // ---------- fillMissingCostData ----------
 
     @Test
-    fun `eigenaar krijgt een complete auto ongewijzigd terug`() = runBlocking {
+    fun `owner gets a complete car back unchanged`() = runBlocking {
         val car = service().fillMissingCostData(CAR_ID, OWNER_ID)
 
-        assertEquals(testCar(), car)
+        assertEquals(testCar(roadTaxPerQuarter = 100.0), car)
         assertEquals(0, costEstimator.calls)
     }
 
     @Test
-    fun `kostengegevens aanvullen door niet-eigenaar geeft ForbiddenException`() = runBlocking {
+    fun `adding cost data by non-owner throws ForbiddenException`() = runBlocking {
         val service = service(testCar(roadTaxPerQuarter = null))
 
         assertFailsWith<ForbiddenException> { service.fillMissingCostData(CAR_ID, OTHER_USER_ID) }
@@ -297,7 +293,7 @@ class CarCostDataServiceTest {
     }
 
     @Test
-    fun `kostengegevens voor onbekende auto geeft ResourceNotFoundException`() = runBlocking {
+    fun `cost data for unknown car throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service().fillMissingCostData(999, OWNER_ID) }
         Unit
     }
@@ -329,7 +325,7 @@ class CarRoutesTest {
     // ---------- GET /cars ----------
 
     @Test
-    fun `zonder filter komen alle seedauto's terug`() = e2eTest { client ->
+    fun `without filter all seed cars are returned`() = e2eTest { client ->
         val response = client.get("/cars")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -340,7 +336,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `filter op maxPrice geeft alleen auto's met een prijs tot en met het maximum`() = e2eTest { client ->
+    fun `maxPrice filter returns only cars with a price up to and including the maximum`() = e2eTest { client ->
         val response = client.get("/cars?maxPrice=45")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -348,7 +344,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `filter op afstand geeft alleen auto's binnen de straal`() = e2eTest { client ->
+    fun `distance filter returns only cars within the radius`() = e2eTest { client ->
         val response = client.get("/cars?maxDistanceKm=10&latitude=$BREDA_LATITUDE&longitude=$BREDA_LONGITUDE")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -356,7 +352,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `filters op prijs en afstand worden gecombineerd`() = e2eTest { client ->
+    fun `price and distance filters are combined`() = e2eTest { client ->
         val response = client.get("/cars?maxPrice=50&maxDistanceKm=10&latitude=$BREDA_LATITUDE&longitude=$BREDA_LONGITUDE")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -364,24 +360,24 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `maxPrice die geen getal is geeft 400`() = e2eTest { client ->
+    fun `maxPrice that is not a number returns 400`() = e2eTest { client ->
         assertEquals(HttpStatusCode.BadRequest, client.get("/cars?maxPrice=abc").status)
     }
 
     @Test
-    fun `negatieve maxPrice geeft 400`() = e2eTest { client ->
+    fun `negative maxPrice returns 400`() = e2eTest { client ->
         assertEquals(HttpStatusCode.BadRequest, client.get("/cars?maxPrice=-1").status)
     }
 
     @Test
-    fun `afstand zonder coordinaten geeft 400`() = e2eTest { client ->
+    fun `distance without coordinates returns 400`() = e2eTest { client ->
         assertEquals(HttpStatusCode.BadRequest, client.get("/cars?maxDistanceKm=10").status)
     }
 
     // ---------- GET /cars/{id} ----------
 
     @Test
-    fun `auto ophalen op id`() = e2eTest { client ->
+    fun `get car by id`() = e2eTest { client ->
         val car = client.get("/cars/$ICE_CAR_ID").run {
             assertEquals(HttpStatusCode.OK, status)
             assertIs<ICECar>(body<Car>())
@@ -391,19 +387,19 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `onbekend auto-id geeft 404`() = e2eTest { client ->
+    fun `unknown car id returns 404`() = e2eTest { client ->
         assertEquals(HttpStatusCode.NotFound, client.get("/cars/999").status)
     }
 
     @Test
-    fun `ongeldig auto-id geeft 400`() = e2eTest { client ->
+    fun `invalid car id returns 400`() = e2eTest { client ->
         assertEquals(HttpStatusCode.BadRequest, client.get("/cars/abc").status)
     }
 
     // ---------- GET /cars/mine ----------
 
     @Test
-    fun `eigen auto's opvragen geeft 200 met alleen de auto's van de ingelogde gebruiker`() = e2eTest { client ->
+    fun `own cars request returns 200 with only the cars of the logged-in user`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         val response = client.get("/cars/mine") { bearerAuth(token) }
@@ -416,7 +412,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `eigen auto's opvragen zonder token geeft 401 en botst niet met cars id`() = e2eTest { client ->
+    fun `own cars request without token returns 401 and does not clash with cars id`() = e2eTest { client ->
         val response = client.get("/cars/mine")
 
         assertEquals(HttpStatusCode.Unauthorized, response.status)
@@ -426,7 +422,7 @@ class CarRoutesTest {
     // ---------- GET /cars/license-plate/{licensePlate} ----------
 
     @Test
-    fun `auto ophalen op kenteken`() = e2eTest { client ->
+    fun `get car by license plate`() = e2eTest { client ->
         val response = client.get("/cars/license-plate/$ICE_CAR_PLATE")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -436,7 +432,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `kenteken met streepjes en kleine letters wordt genormaliseerd`() = e2eTest { client ->
+    fun `license plate with dashes and lowercase letters is normalized`() = e2eTest { client ->
         val response = client.get("/cars/license-plate/ks-711-f")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -444,14 +440,14 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `onbekend kenteken geeft 404`() = e2eTest { client ->
+    fun `unknown license plate returns 404`() = e2eTest { client ->
         assertEquals(HttpStatusCode.NotFound, client.get("/cars/license-plate/XX999X").status)
     }
 
     // ---------- PATCH /cars/{id} ----------
 
     @Test
-    fun `wijziging wordt teruggegeven en opgeslagen`() = e2eTest { client ->
+    fun `update is returned and saved`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         val response = client.patchCar(ICE_CAR_ID, CarChangeDto(color = "ROOD", seats = 2), token)
@@ -467,12 +463,12 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `wijzigen zonder token geeft 401`() = e2eTest { client ->
+    fun `update without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.patchCar(ICE_CAR_ID, CarChangeDto(color = "ROOD")).status)
     }
 
     @Test
-    fun `wijzigen door niet-eigenaar geeft 403 en wijzigt niets`() = e2eTest { client ->
+    fun `update by non-owner returns 403 and changes nothing`() = e2eTest { client ->
         val token = client.login(OTHER_USER_ID)
 
         val response = client.patchCar(ICE_CAR_ID, CarChangeDto(color = "ROOD"), token)
@@ -482,7 +478,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `eigenaar meesturen bij wijzigen geeft 400`() = e2eTest { client ->
+    fun `sending owner in update returns 400`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         val response = client.patch("/cars/$ICE_CAR_ID") {
@@ -496,14 +492,14 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `auto mag zijn eigen kenteken houden`() = e2eTest { client ->
+    fun `car may keep its own license plate`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.OK, client.patchCar(ICE_CAR_ID, CarChangeDto(licensePlate = ICE_CAR_PLATE), token).status)
     }
 
     @Test
-    fun `geldig nieuw kenteken wordt genormaliseerd opgeslagen`() = e2eTest { client ->
+    fun `valid new license plate is saved normalized`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         val response = client.patchCar(ICE_CAR_ID, CarChangeDto(licensePlate = "ab-12-3c"), token)
@@ -513,7 +509,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `ongeldig kenteken geeft 400 en wijzigt niets`() = e2eTest { client ->
+    fun `invalid license plate returns 400 and changes nothing`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         val response = client.patch("/cars/$ICE_CAR_ID") {
@@ -527,28 +523,28 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `kenteken van een andere auto geeft 409`() = e2eTest { client ->
+    fun `license plate of another car returns 409`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.Conflict, client.patchCar(ICE_CAR_ID, CarChangeDto(licensePlate = BEV_CAR_PLATE), token).status)
     }
 
     @Test
-    fun `batterijcapaciteit op een brandstofauto geeft 400`() = e2eTest { client ->
+    fun `battery capacity on a fuel car returns 400`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.BadRequest, client.patchCar(ICE_CAR_ID, CarChangeDto(batteryCapacityKWh = 50.0), token).status)
     }
 
     @Test
-    fun `waarde buiten het bereik geeft 400`() = e2eTest { client ->
+    fun `value outside range returns 400`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.BadRequest, client.patchCar(ICE_CAR_ID, CarChangeDto(seats = 10), token).status)
     }
 
     @Test
-    fun `wijzigen van onbekende auto geeft 404`() = e2eTest { client ->
+    fun `update of unknown car returns 404`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.NotFound, client.patchCar(999, CarChangeDto(color = "ROOD"), token).status)
@@ -558,7 +554,7 @@ class CarRoutesTest {
 
     // Seed: car 1 only has a completed reservation and ride, which do not block deleting
     @Test
-    fun `verwijderen haalt de auto en zijn gekoppelde gegevens weg`() = e2eTest { client ->
+    fun `delete removes the car and its linked data`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
         val photo = client.post("/cars/$ICE_CAR_ID/photos") {
             bearerAuth(token)
@@ -580,7 +576,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `verwijderen met een toekomstige reservering van een huurder geeft 409 en verwijdert niets`() = e2eTest { client ->
+    fun `delete with a future reservation by a renter returns 409 and deletes nothing`() = e2eTest { client ->
         val renterToken = client.login(OTHER_USER_ID)
         val reservation = client.post("/reservations") {
             bearerAuth(renterToken)
@@ -600,7 +596,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `verwijderen tijdens een lopende rit geeft 409 en verwijdert niets`() = e2eTest { client ->
+    fun `delete during an ongoing ride returns 409 and deletes nothing`() = e2eTest { client ->
         val renterToken = client.login(OTHER_USER_ID)
         val reservation = insertReservation(Clock.System.now() - 1.hours, Clock.System.now() + 1.hours)
         val ride = client.post("/reservations/${reservation.id}/rides") { bearerAuth(renterToken) }
@@ -615,7 +611,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `verwijderen met een bevestigde reservering die al voorbij is geeft 204`() = e2eTest { client ->
+    fun `delete with confirmed reservation that is already past returns 204`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
         insertReservation(Clock.System.now() - 2.hours, Clock.System.now() - 1.hours)
 
@@ -626,12 +622,12 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `verwijderen zonder token geeft 401`() = e2eTest { client ->
+    fun `delete without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.delete("/cars/$ICE_CAR_ID").status)
     }
 
     @Test
-    fun `verwijderen door niet-eigenaar geeft 403 en verwijdert niets`() = e2eTest { client ->
+    fun `delete by non-owner returns 403 and deletes nothing`() = e2eTest { client ->
         val token = client.login(OTHER_USER_ID)
 
         val response = client.delete("/cars/$ICE_CAR_ID") { bearerAuth(token) }
@@ -641,14 +637,14 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `verwijderen van onbekende auto geeft 404`() = e2eTest { client ->
+    fun `delete of unknown car returns 404`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.NotFound, client.delete("/cars/999") { bearerAuth(token) }.status)
     }
 
     @Test
-    fun `ongeldig auto-id bij verwijderen geeft 400`() = e2eTest { client ->
+    fun `invalid car id on delete returns 400`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.BadRequest, client.delete("/cars/abc") { bearerAuth(token) }.status)
@@ -657,7 +653,7 @@ class CarRoutesTest {
     // ---------- POST /cars/{id}/cost-data ----------
 
     @Test
-    fun `auto met alle kostengegevens wordt ongewijzigd teruggegeven`() = e2eTest { client ->
+    fun `car with all cost data is returned unchanged`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
         client.patchCar(ICE_CAR_ID, CarChangeDto(roadTaxPerQuarter = 150.0), token)
 
@@ -670,19 +666,19 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `kostengegevens zonder token geeft 401`() = e2eTest { client ->
+    fun `cost data without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.post("/cars/$ICE_CAR_ID/cost-data").status)
     }
 
     @Test
-    fun `kostengegevens door niet-eigenaar geeft 403`() = e2eTest { client ->
+    fun `cost data by non-owner returns 403`() = e2eTest { client ->
         val token = client.login(OTHER_USER_ID)
 
         assertEquals(HttpStatusCode.Forbidden, client.post("/cars/$ICE_CAR_ID/cost-data") { bearerAuth(token) }.status)
     }
 
     @Test
-    fun `kostengegevens voor onbekende auto geeft 404`() = e2eTest { client ->
+    fun `cost data for unknown car returns 404`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.NotFound, client.post("/cars/999/cost-data") { bearerAuth(token) }.status)
@@ -692,26 +688,26 @@ class CarRoutesTest {
     // Only the paths that fail before the RDW is called; a successful import needs the live RDW API.
 
     @Test
-    fun `importeren zonder token geeft 401`() = e2eTest { client ->
+    fun `import without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.importCar(CarDto(licensePlate = "AB123C")).status)
     }
 
     @Test
-    fun `bestaand kenteken importeren geeft 409`() = e2eTest { client ->
+    fun `importing existing license plate returns 409`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.Conflict, client.importCar(CarDto(licensePlate = "ks-711-f"), token).status)
     }
 
     @Test
-    fun `negatieve tankinhoud importeren geeft 400`() = e2eTest { client ->
+    fun `negative fuel tank capacity import returns 400`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.BadRequest, client.importCar(CarDto(licensePlate = "AB123C", tankCapacityL = -1.0), token).status)
     }
 
     @Test
-    fun `eigenaar meesturen bij importeren geeft 400`() = e2eTest { client ->
+    fun `sending owner when importing returns 400`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         val response = client.post("/cars/import") {
@@ -724,14 +720,14 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `ongeldig kenteken importeren geeft 400 zonder de RDW te vragen`() = e2eTest { client ->
+    fun `invalid license plate import returns 400 without asking RDW`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.BadRequest, client.importCar(CarDto(licensePlate = "!!"), token).status)
     }
 
     @Test
-    fun `ongeldige JSON geeft 400 als ErrorResponse met een Nederlandse melding`() = e2eTest { client ->
+    fun `invalid JSON returns 400 as ErrorResponse with a Dutch message`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         val response = client.post("/cars/import") {
@@ -748,7 +744,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `body zonder JSON-content-type geeft 415`() = e2eTest { client ->
+    fun `body without JSON content type returns 415`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         val response = client.post("/cars/import") {
@@ -761,7 +757,7 @@ class CarRoutesTest {
     }
 
     @Test
-    fun `import zonder kenteken geeft 400`() = e2eTest { client ->
+    fun `import without license plate returns 400`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         val response = client.post("/cars/import") {

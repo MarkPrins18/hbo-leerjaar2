@@ -30,6 +30,10 @@ fun SearchFilters.toLastSearchEntity() = LastSearchEntity(
     endTime = endTime?.toString()
 )
 
+// The server refuses a reservation that starts in the past, so such a period is not worth restoring.
+fun SearchFilters.withoutExpiredPeriod(now: LocalDateTime): SearchFilters =
+    if (startTime != null && startTime <= now) copy(startTime = null, endTime = null) else this
+
 data class CarListItem(
     val id: Int,
     val name: String,

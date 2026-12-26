@@ -9,12 +9,10 @@ import contracts.models.BEVCar
 import contracts.models.Car
 import contracts.models.FuelType
 import contracts.models.ICECar
-import models.User
 import contracts.models.VehicleType
 import models.rdw.RdwFuelDto
 import models.rdw.RdwVehicleDto
 import repositories.CarRepository
-import repositories.UserRepository
 import services.CarImportService
 import services.ConflictException
 import services.ExternalServiceException
@@ -94,17 +92,6 @@ private class FakeImportCarRepository(vararg cars: Car) : CarRepository {
     override suspend fun deleteCar(carId: Int): Boolean = TODO()
 }
 
-private class FakeImportUserRepository(private vararg val userIds: Int) : UserRepository {
-    override suspend fun userExists(userId: Int): Boolean = userId in userIds
-
-    override suspend fun findByEmail(email: String): User? = TODO()
-    override suspend fun findById(userId: Int): User? = TODO()
-    override suspend fun create(email: String, passwordHash: String): User = TODO()
-    override suspend fun updateEmail(userId: Int, email: String): Boolean = TODO()
-    override suspend fun updatePasswordHash(userId: Int, passwordHash: String): Boolean = TODO()
-    override suspend fun deleteUser(userId: Int): List<String>? = TODO()
-}
-
 private class FakeVehicleRegistry(
     private val vehicle: RdwVehicleDto? = rdwVehicle(),
     private val fail: Boolean = false,
@@ -128,32 +115,32 @@ private class FakeVehicleRegistry(
 
 class CarDtoValidationTest {
     @Test
-    fun `kenteken van 6 letters en cijfers is geldig`() {
+    fun `license plate of 6 letters and digits is valid`() {
         importRequest("AB123C").validate()
     }
 
     @Test
-    fun `kenteken met streepjes en kleine letters is geldig`() {
+    fun `license plate with dashes and lowercase letters is valid`() {
         importRequest("ab-12-3c").validate()
     }
 
     @Test
-    fun `kenteken van 5 tekens geeft ValidationException`() {
+    fun `license plate of 5 characters throws ValidationException`() {
         assertFailsWith<ValidationException> { importRequest("AB123").validate() }
     }
 
     @Test
-    fun `kenteken van 7 tekens geeft ValidationException`() {
+    fun `license plate of 7 characters throws ValidationException`() {
         assertFailsWith<ValidationException> { importRequest("AB123CD").validate() }
     }
 
     @Test
-    fun `kenteken met speciale tekens geeft ValidationException`() {
+    fun `license plate with special characters throws ValidationException`() {
         assertFailsWith<ValidationException> { importRequest("AB!23C").validate() }
     }
 
     @Test
-    fun `leeg kenteken geeft ValidationException`() {
+    fun `empty license plate throws ValidationException`() {
         assertFailsWith<ValidationException> { importRequest(" - ").validate() }
     }
 }
@@ -168,7 +155,7 @@ class RdwCarMapperTest {
         rdwVehicle().toCar(fuels.toList(), id = 1, userId = USER_ID, trim = null, tankCapacityL = tankCapacityL, automaticTransmission = false)
 
     @Test
-    fun `benzineauto wordt een ICE-auto op benzine`() {
+    fun `petrol car becomes an ICE car on petrol`() {
         val car = toCar(fuel("1", "Benzine", "6.5"))
 
         assertIs<ICECar>(car)
@@ -178,7 +165,7 @@ class RdwCarMapperTest {
     }
 
     @Test
-    fun `plug-in hybride neemt de niet-elektrische rij`() {
+    fun `plug-in hybrid takes the non-electric range`() {
         val car = toCar(fuel("1", "Elektriciteit", "15.0"), fuel("2", "Benzine", "1.2"))
 
         assertIs<ICECar>(car)
@@ -187,17 +174,17 @@ class RdwCarMapperTest {
     }
 
     @Test
-    fun `ICE-auto zonder tankinhoud geeft UnprocessableException`() {
+    fun `ICE car without fuel tank capacity throws UnprocessableException`() {
         assertFailsWith<UnprocessableException> { toCar(fuel("1", "Diesel"), tankCapacityL = null) }
     }
 
     @Test
-    fun `niet-ondersteunde brandstof geeft UnprocessableException`() {
+    fun `unsupported fuel throws UnprocessableException`() {
         assertFailsWith<UnprocessableException> { toCar(fuel("1", "CNG")) }
     }
 
     @Test
-    fun `ontbrekend RDW-veld geeft UnprocessableException`() {
+    fun `missing RDW field throws UnprocessableException`() {
         val vehicles = listOf(
             rdwVehicle().copy(brand = null),
             rdwVehicle().copy(model = null),
@@ -214,7 +201,7 @@ class RdwCarMapperTest {
     }
 
     @Test
-    fun `RDW-antwoord zonder merk wordt nog ingelezen`() {
+    fun `RDW response without brand is still imported`() {
         val vehicle = Json.decodeFromString<RdwVehicleDto>("""{"kenteken": "$LICENSE_PLATE"}""")
 
         assertEquals(null, vehicle.brand)
@@ -227,12 +214,12 @@ class CarImportServiceTest {
     private val carRepository = FakeImportCarRepository(existingCar())
 
     private fun service(vehicleRegistry: VehicleRegistry = FakeVehicleRegistry()) =
-        CarImportService(vehicleRegistry, carRepository, FakeImportUserRepository(USER_ID))
+        CarImportService(vehicleRegistry, carRepository, FakeUserExistsRepository(USER_ID))
 
     // ---------- importCar ----------
 
     @Test
-    fun `auto wordt met de RDW-gegevens opgeslagen voor de ingelogde gebruiker`() = runBlocking {
+    fun `car is saved with RDW data for the logged-in user`() = runBlocking {
         val car = service().importCar(importRequest(licensePlate = "ab-123-c"), USER_ID)
 
         val bev = assertIs<BEVCar>(car)
@@ -246,7 +233,7 @@ class CarImportServiceTest {
     }
 
     @Test
-    fun `onbekend kenteken bij de RDW geeft UnprocessableException`() = runBlocking {
+    fun `unknown license plate at RDW throws UnprocessableException`() = runBlocking {
         val service = service(FakeVehicleRegistry(vehicle = null))
 
         assertFailsWith<UnprocessableException> { service.importCar(importRequest(), USER_ID) }
@@ -254,7 +241,7 @@ class CarImportServiceTest {
     }
 
     @Test
-    fun `RDW onbereikbaar geeft ExternalServiceException`() = runBlocking {
+    fun `RDW unreachable throws ExternalServiceException`() = runBlocking {
         val service = service(FakeVehicleRegistry(fail = true))
 
         assertFailsWith<ExternalServiceException> { service.importCar(importRequest(), USER_ID) }
@@ -262,7 +249,7 @@ class CarImportServiceTest {
     }
 
     @Test
-    fun `benzineauto met accucapaciteit geeft ValidationException`() = runBlocking {
+    fun `petrol car with battery capacity throws ValidationException`() = runBlocking {
         val petrol = RdwFuelDto(LICENSE_PLATE, "1", "Benzine", "6.5")
         val service = service(FakeVehicleRegistry(fuels = listOf(petrol)))
         val request = CarDto(licensePlate = LICENSE_PLATE, tankCapacityL = 50.0, automaticTransmission = false, batteryCapacityKWh = 75.0)
@@ -272,7 +259,7 @@ class CarImportServiceTest {
     }
 
     @Test
-    fun `eigen ApiException binnen een externe aanroep blijft behouden`()= runBlocking {
+    fun `own ApiException inside an external call is preserved`()= runBlocking {
         assertFailsWith<UnprocessableException> {
             callExternal<Unit>("RDW") { throw UnprocessableException("Onbekend kenteken") }
         }
@@ -280,7 +267,7 @@ class CarImportServiceTest {
     }
 
     @Test
-    fun `bestaand kenteken geeft ConflictException zonder de RDW te vragen`() = runBlocking {
+    fun `existing license plate throws ConflictException without asking RDW`() = runBlocking {
         val vehicleRegistry = FakeVehicleRegistry()
 
         assertFailsWith<ConflictException> {
@@ -290,7 +277,7 @@ class CarImportServiceTest {
     }
 
     @Test
-    fun `onbekende gebruiker geeft ResourceNotFoundException zonder de RDW te vragen`() = runBlocking {
+    fun `unknown user throws ResourceNotFoundException without asking RDW`() = runBlocking {
         val vehicleRegistry = FakeVehicleRegistry()
 
         assertFailsWith<ResourceNotFoundException> { service(vehicleRegistry).importCar(importRequest(), UNKNOWN_USER_ID) }

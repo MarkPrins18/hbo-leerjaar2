@@ -164,11 +164,7 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose:
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false)
         )
-        Text(
-            text = ride.licensePlate,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = ride.licensePlate)
         Chip(stringResource(Res.string.my_reservations_status_completed), emphasized = true)
     }
     HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
@@ -193,7 +189,7 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose:
         labelWidth = DialogLabelWidth
     )
     DetailRow(
-        label = stringResource(Res.string.active_ride_stat_avg_speed),
+        label = stringResource(Res.string.ride_history_avg_speed),
         value = stringResource(Res.string.active_ride_speed_value, ride.avgSpeedKmh),
         labelWidth = DialogLabelWidth
     )

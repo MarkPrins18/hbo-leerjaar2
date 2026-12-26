@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.api.RideRepository
+import nl.carsharing.app.api.Session
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.ActiveRideDetails
 import nl.carsharing.app.ui.models.ActiveRideStats
@@ -48,7 +49,8 @@ class ActiveRideViewModel(
     private val rideRepository: RideRepository,
     private val reservationRepository: ReservationRepository,
     private val carRepository: CarRepository,
-    private val tracker: RideTracker
+    private val tracker: RideTracker,
+    private val session: Session
 ) : ViewModel() {
 
     val uiState: StateFlow<ActiveRideUiState>
@@ -60,9 +62,12 @@ class ActiveRideViewModel(
         refresh()
         viewModelScope.launch {
             carRepository.carChanges.collect {
-                // A refresh would replace the finish in progress or its result (S07b)
-                val state = uiState.value
-                if (state !is ActiveRideUiState.Success || (state.finishStatus != SubmitStatus.Loading && state.result == null)) refresh()
+                if (canReload()) refresh()
+            }
+        }
+        viewModelScope.launch {
+            session.nextLogins.collect {
+                if (uiState.value !is ActiveRideUiState.Success) refresh() else if (canReload()) reload()
             }
         }
         viewModelScope.launch {
@@ -91,6 +96,15 @@ class ActiveRideViewModel(
     fun refresh() {
         uiState.value = ActiveRideUiState.Loading
         loader.load({ message -> uiState.value = ActiveRideUiState.Error(message) }) { uiState.value = fetch() }
+    }
+
+    // Without Loading: on failure the ride stays
+    private fun reload() = loader.load({ }) { uiState.value = fetch() }
+
+    // A reload would replace the finish in progress or its result (S07b)
+    private fun canReload(): Boolean {
+        val state = uiState.value
+        return state !is ActiveRideUiState.Success || (state.finishStatus != SubmitStatus.Loading && state.result == null)
     }
 
     private suspend fun fetch(): ActiveRideUiState {
@@ -136,10 +150,10 @@ class ActiveRideViewModel(
         uiState.update { if (it is ActiveRideUiState.Success) it.copy(finishStatus = it.finishStatus.clearedError()) else it }
     }
 
-    /** A failed finish can still have finished the ride (lost answer, 409). Without Loading: on failure the ride stays. */
+    /** A failed finish can still have finished the ride (lost answer, 409). */
     fun onFinishDialogClosed() {
         val state = uiState.value
-        if (state is ActiveRideUiState.Success && state.finishStatus is SubmitStatus.Error) loader.load({ }) { uiState.value = fetch() }
+        if (state is ActiveRideUiState.Success && state.finishStatus is SubmitStatus.Error) reload()
     }
 
     fun onConfirmFinish() {

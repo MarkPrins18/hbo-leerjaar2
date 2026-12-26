@@ -36,6 +36,7 @@
     <string name="home_location_continue">Continue</string>
     <string name="home_my_location">My location</string>
     <string name="home_location_unavailable">Location unavailable</string>
+    <string name="home_distances_from_fallback">Distances from Breda</string>
     <string name="home_location_off_title">No access to location</string>
     <string name="home_location_off_text">The app has no access to your location. Turn on location for the app in your phone settings to see cars near you.</string>
     <string name="price_amount">€%1$s</string>
@@ -68,6 +69,8 @@
     <string name="my_cars_no_price">no price yet</string>
     <string name="my_cars_for_rent">For rent</string>
     <string name="my_cars_no_terms">No terms</string>
+    <string name="my_cars_no_location">No location</string>
+    <string name="my_cars_no_location_hint">Renters only see this car once you set its location via Edit.</string>
     <string name="my_cars_add">+ Add car</string>
     <string name="my_cars_rental">Rental</string>
     <string name="my_cars_price_per_day">Price per day</string>
@@ -129,6 +132,11 @@
     <string name="car_error_plate_exists">This licence plate is already registered</string>
     <string name="car_photo_error_too_large">The photo is too large (max. 5 MB)</string>
     <string name="car_photo_error_type">Only JPEG photos are allowed</string>
+    <string name="car_photo_error_maximum">The maximum of 30 photos has been reached. Delete a photo first.</string>
+    <string name="car_photo_error_camera">Taking the photo failed. Check that your phone has a camera app and try again.</string>
+    <string name="car_photo_error_session">Your session expired. The photo was not saved; take it again after logging in.</string>
+    <string name="form_delete_photo">Delete photo</string>
+    <string name="form_delete_photo_text">This photo will be permanently deleted. This cannot be undone.</string>
     <string name="car_import_error_invalid">Check the licence plate (e.g. AB-123-C) and the capacity</string>
     <string name="car_import_error_rdw_rejected">No vehicle found at the RDW, or the chosen drive does not match</string>
     <string name="car_import_error_rdw_unavailable">The RDW cannot be reached right now, please try again later</string>
@@ -144,10 +152,11 @@
     <string name="cost_usage">Usage costs</string>
     <string name="cost_distance">Distance (km)</string>
     <string name="cost_estimated">Estimated cost</string>
+    <string name="cost_fuel_per_km">Fuel cost per km</string>
     <string name="cost_price_per_litre">Price per litre</string>
     <string name="cost_price_per_kwh">Price per kWh</string>
     <string name="cost_price_per_kg">Price per kg</string>
-    <string name="cost_error_estimate_failed">Consumption or road tax unknown and cannot be estimated right now, please try again later</string>
+    <string name="cost_error_estimate_failed">Consumption or road tax unknown and cannot be estimated right now. Enter them yourself under Edit car or try again later.</string>
     <!-- S04/S05 login en registreren -->
     <string name="login_title">Log in</string>
     <string name="login_subtitle">Log in to rent a car or to rent out yours</string>
@@ -183,8 +192,11 @@
     <string name="reservation_status">Status</string>
     <string name="reservation_status_confirmed">Confirmed</string>
     <string name="reservation_total">Total price</string>
+    <string name="reservation_days">Number of days</string>
     <string name="reservation_to_rides">To my rides</string>
     <string name="reservation_error_period">The end time must be after the start time.</string>
+    <string name="reservation_error_too_long">You can reserve for at most %1$d days.</string>
+    <string name="reservation_error_own_car">This is your own car, you cannot reserve it.</string>
 
     <string name="my_reservations_active_ride">Ride in progress</string>
     <string name="my_reservations_status_active">Active</string>
@@ -195,6 +207,7 @@
     <string name="my_reservations_status_confirmed">Confirmed</string>
     <string name="my_reservations_status_cancelled">Cancelled</string>
     <string name="my_reservations_status_completed">Completed</string>
+    <string name="my_reservations_status_expired">Expired</string>
     <string name="my_reservations_total">total</string>
     <string name="my_reservations_route">Route</string>
     <string name="route_error_no_location">This car has no known location yet.</string>
@@ -203,6 +216,10 @@
     <string name="my_reservations_until">Until %1$s</string>
     <string name="my_reservations_start_ride">Start ride</string>
     <string name="my_reservations_cancel">Cancel</string>
+    <string name="my_reservations_cancel_title">Cancel reservation</string>
+    <string name="my_reservations_cancel_text">Are you sure you want to cancel the reservation of %1$s on %2$s?</string>
+    <string name="my_reservations_cancel_keep">Keep</string>
+    <string name="my_reservations_cancel_confirm">Yes, cancel</string>
     <string-array name="my_reservations_weekdays">
         <item>Mon</item>
         <item>Tue</item>
@@ -234,6 +251,7 @@
     <string name="active_ride_speed_unit">km/h</string>
     <string name="active_ride_speed_value">%1$d km/h</string>
     <string name="active_ride_finish">Finish ride</string>
+    <string name="active_ride_keep_open">Keep this screen open: only then are your distance and driving behaviour measured.</string>
     <string name="active_ride_started_until">Started at %1$s · reservation until %3$s %2$d, %4$s</string>
     <string name="active_ride_park_hint">Park the car and then finish the ride.</string>
     <string name="active_ride_measured">measured via GPS/sensors (read-only)</string>
@@ -241,6 +259,13 @@
     <string name="active_ride_avg_deceleration">Avg. deceleration</string>
     <string name="active_ride_parking_spot">Parking spot</string>
     <string name="active_ride_no_location">No GPS location yet. Wait until your location is known to finish the ride.</string>
+    <string name="active_ride_location_off">Without access to your location we cannot measure your ride and you cannot finish it.</string>
+    <string name="active_ride_location_approximate">The app only gets your approximate location. Your precise location is needed to measure and finish your ride.</string>
+    <string name="active_ride_location_disabled">Location is turned off on your phone. Turn it on to measure and finish your ride.</string>
+    <string name="active_ride_location_allow">Allow location</string>
+    <string name="active_ride_location_off_settings">Turn on location for the app in your phone settings to measure and finish your ride.</string>
+    <string name="active_ride_location_approximate_title">Precise location needed</string>
+    <string name="active_ride_location_approximate_settings">Turn on precise location for the app in your phone settings to measure and finish your ride.</string>
     <string name="active_ride_finish_confirm">Confirm finishing ride</string>
     <string name="active_ride_finished">Ride finished</string>
     <string name="active_ride_ended_at">Ended</string>
@@ -256,6 +281,7 @@
     <string name="ride_history_date_label">Date</string>
     <string name="ride_history_time_label">Start – end</string>
     <string name="ride_history_duration_label">Duration</string>
+    <string name="ride_history_avg_speed">Avg. over total time</string>
 
     <string name="common_close">Close</string>
     <string name="common_save">Save</string>
@@ -293,7 +319,7 @@
     <string name="account_current_email">Current: %1$s</string>
     <string name="account_new_email">New email address</string>
     <string name="account_confirm_password">Password (to confirm)</string>
-    <string name="account_email_hint">After the change you log in again with your new email address.</string>
+    <string name="account_email_hint">You stay logged in. Next time you log in with your new email address.</string>
     <string name="account_current_password">Current password</string>
     <string name="account_new_password">New password</string>
     <string name="account_repeat_password">Repeat new password</string>
@@ -332,6 +358,7 @@
     <string name="rental_terms_not_for_rent">Not for rent</string>
     <string name="rental_terms_price">Price</string>
     <string name="rental_terms_price_per_day">Price per day</string>
+    <string name="rental_terms_price_per_day_placeholder">45.00</string>
     <string name="rental_terms_pickup">Pick-up</string>
     <string name="rental_terms_return">Return</string>
     <string name="rental_terms_optional">Optional</string>
@@ -339,7 +366,6 @@
     <string name="rental_terms_from">From</string>
     <string name="rental_terms_until">Until</string>
     <string name="rental_terms_time_placeholder">hh:mm</string>
-    <string name="rental_terms_error_price">Enter a price above 0</string>
     <string name="rental_terms_error_time_format">Use a valid time, e.g. 08:00</string>
     <string name="rental_terms_error_time_pair">Fill in both times, or leave both empty</string>
     <string name="rental_terms_error_time_order">The end time must be after the start time</string>
@@ -347,7 +373,7 @@
     <string name="reservation_error_overlap">This car is already reserved in this period.</string>
     <string name="my_reservations_empty">No reservations yet</string>
     <string name="my_reservations_error_cancel">This reservation can no longer be cancelled.</string>
-    <string name="my_reservations_error_start">You cannot start this ride now.</string>
+    <string name="my_reservations_error_start">You cannot start this ride now. The previous renter may still be driving, you may already have a ride in progress or the reservation is not active now.</string>
     <string name="active_ride_none">You have no ride in progress</string>
     <string name="active_ride_error_conflict">This ride is already finished.</string>
     <string name="active_ride_error_finish">Finishing the ride failed, please try again.</string>

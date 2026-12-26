@@ -28,13 +28,11 @@ import services.CarFilter
 import services.CarService
 import services.ValidationException
 import services.validate
-import contracts.models.BEVCar
 import contracts.models.Car
 import contracts.models.Photo
 import contracts.models.RentalTerms
 import contracts.models.Reservation
 import contracts.models.ReservationStatus
-import contracts.models.VehicleType
 import contracts.requests.CarChangeDto
 import contracts.requests.RentalTermsRequest
 import contracts.responses.CarMapResponse
@@ -47,7 +45,6 @@ import kotlin.uuid.Uuid
 
 // ==================== Test data ====================
 
-private const val OWNER_ID = 1
 private const val FREE_CAR_ID = 10
 private const val RESERVED_CAR_ID = 11
 private const val BARE_CAR_ID = 12 // no location and no rental terms
@@ -65,25 +62,6 @@ private fun testLocation(carId: Int) = Location(
     longitude = LONGITUDE,
     speed = null,
     timestamp = Instant.parse("2099-02-28T12:00:00Z")
-)
-
-private fun testCar(id: Int): Car = BEVCar(
-    id = id,
-    userId = OWNER_ID,
-    licensePlate = "AB-12$id-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = null,
-    batteryCapacityKWh = 60.0
 )
 
 // ==================== Fakes ====================
@@ -113,7 +91,7 @@ private class FakeSearchReservationRepository(private val reservedCarIds: Set<In
         carId: Int, userId: Int, startTime: Instant, endTime: Instant, status: ReservationStatus, totalPrice: Double
     ): Reservation? = TODO()
     override suspend fun getReservationById(id: Int): Reservation? = TODO()
-    override suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation? = TODO()
+    override suspend fun cancelReservationIfNotStarted(id: Int): Reservation? = TODO()
     override suspend fun getReservationsByUserId(userId: Int): List<Reservation> = TODO()
 }
 
@@ -146,7 +124,9 @@ private class FakeSearchRentalTermsRepository(vararg rentalTerms: RentalTerms) :
 }
 
 private class UnusedSearchPhotoRepository : PhotoRepository {
-    override suspend fun createPhoto(carId: Int, fileName: String): Photo = TODO()
+    override suspend fun createPhotoIfBelowLimit(carId: Int, fileName: String, maxPhotos: Int): Photo? = TODO()
+    override suspend fun getPhoto(photoId: Int): Photo? = TODO()
+    override suspend fun deletePhoto(photoId: Int): String? = TODO()
     override suspend fun getPhotosByCarId(carId: Int): List<Photo> = TODO()
     override suspend fun getFileName(photoId: Int): String? = TODO()
     override suspend fun getFileNamesByCarId(carId: Int): List<String> = TODO()
@@ -157,27 +137,27 @@ private class UnusedSearchPhotoRepository : PhotoRepository {
 class CarAvailabilityFilterValidationTest {
 
     @Test
-    fun `startTime en endTime samen is geldig`() {
+    fun `startTime and endTime together is valid`() {
         CarFilter(startTime = periodStart, endTime = periodEnd).validate()
     }
 
     @Test
-    fun `alleen startTime geeft ValidationException`() {
+    fun `only startTime throws ValidationException`() {
         assertFailsWith<ValidationException> { CarFilter(startTime = periodStart).validate() }
     }
 
     @Test
-    fun `alleen endTime geeft ValidationException`() {
+    fun `only endTime throws ValidationException`() {
         assertFailsWith<ValidationException> { CarFilter(endTime = periodEnd).validate() }
     }
 
     @Test
-    fun `eind voor begin geeft ValidationException`() {
+    fun `end before start throws ValidationException`() {
         assertFailsWith<ValidationException> { CarFilter(startTime = periodEnd, endTime = periodStart).validate() }
     }
 
     @Test
-    fun `eind gelijk aan begin geeft ValidationException`() {
+    fun `end equal to start throws ValidationException`() {
         assertFailsWith<ValidationException> { CarFilter(startTime = periodStart, endTime = periodStart).validate() }
     }
 }
@@ -193,7 +173,7 @@ class CarSearchServiceTest {
     private val locationRepository = FakeSearchLocationRepository(testLocation(FREE_CAR_ID))
 
     private val service = CarService(
-        FakeSearchCarRepository(testCar(FREE_CAR_ID), testCar(RESERVED_CAR_ID), testCar(BARE_CAR_ID)),
+        FakeSearchCarRepository(testCar(FREE_CAR_ID, licensePlate = "AB-12$FREE_CAR_ID-C"), testCar(RESERVED_CAR_ID, licensePlate = "AB-12$RESERVED_CAR_ID-C"), testCar(BARE_CAR_ID, licensePlate = "AB-12$BARE_CAR_ID-C")),
         locationRepository,
         UnusedSearchPhotoRepository(),
         PhotoStorage(Path(SystemTemporaryDirectory, "car-search-test-${Uuid.random()}")),
@@ -204,7 +184,7 @@ class CarSearchServiceTest {
     // ---------- getCarMap ----------
 
     @Test
-    fun `kaart geeft per auto de laatste positie en de prijs per dag`() = runBlocking {
+    fun `map returns per car the last position and price per day`() = runBlocking {
         val markers = service.getCarMap(CarFilter())
 
         val marker = markers.single { it.car.id == FREE_CAR_ID }
@@ -216,28 +196,28 @@ class CarSearchServiceTest {
     }
 
     @Test
-    fun `auto zonder locatie en huurvoorwaarden staat op de kaart zonder positie en prijs`() = runBlocking {
+    fun `car without location and rental terms is on the map without position and price`() = runBlocking {
         val marker = service.getCarMap(CarFilter()).single { it.car.id == BARE_CAR_ID }
 
-        assertEquals(CarMapResponse(testCar(BARE_CAR_ID), null, null, null), marker)
+        assertEquals(CarMapResponse(testCar(BARE_CAR_ID, licensePlate = "AB-12$BARE_CAR_ID-C"), null, null, null), marker)
     }
 
     @Test
-    fun `kaart laat gereserveerde auto weg bij een tijdvak`() = runBlocking {
+    fun `map leaves out reserved car for a time window`() = runBlocking {
         val markers = service.getCarMap(CarFilter(startTime = periodStart, endTime = periodEnd))
 
         assertEquals(listOf(FREE_CAR_ID, BARE_CAR_ID), markers.map { it.car.id })
     }
 
     @Test
-    fun `kaart past de prijsfilter toe`() = runBlocking {
+    fun `map applies the price filter`() = runBlocking {
         val markers = service.getCarMap(CarFilter(maxPrice = PRICE_PER_DAY))
 
         assertEquals(listOf(FREE_CAR_ID), markers.map { it.car.id })
     }
 
     @Test
-    fun `kaart met ongeldig tijdvak geeft ValidationException`() = runBlocking {
+    fun `map with invalid time window throws ValidationException`() = runBlocking {
         assertFailsWith<ValidationException> { service.getCarMap(CarFilter(startTime = periodEnd, endTime = periodStart)) }
         Unit
     }
@@ -245,7 +225,7 @@ class CarSearchServiceTest {
     // ---------- getCars ----------
 
     @Test
-    fun `gereserveerde auto valt weg bij een tijdvak`() = runBlocking {
+    fun `reserved car is left out for a time window`() = runBlocking {
         val cars = service.getCars(CarFilter(startTime = periodStart, endTime = periodEnd))
 
         assertEquals(listOf(FREE_CAR_ID, BARE_CAR_ID), cars.map { it.id })
@@ -253,7 +233,7 @@ class CarSearchServiceTest {
     }
 
     @Test
-    fun `zonder tijdvak komen alle auto's terug zonder reserveringen op te vragen`() = runBlocking {
+    fun `without time window all cars are returned without querying reservations`() = runBlocking {
         val cars = service.getCars(CarFilter())
 
         assertEquals(listOf(FREE_CAR_ID, RESERVED_CAR_ID, BARE_CAR_ID), cars.map { it.id })
@@ -261,7 +241,7 @@ class CarSearchServiceTest {
     }
 
     @Test
-    fun `afstandsfilter haalt alle locaties in een keer op`() = runBlocking {
+    fun `distance filter fetches all locations at once`() = runBlocking {
         val cars = service.getCars(CarFilter(maxDistanceKm = 1.0, latitude = LATITUDE, longitude = LONGITUDE))
 
         assertEquals(listOf(FREE_CAR_ID), cars.map { it.id })
@@ -269,7 +249,7 @@ class CarSearchServiceTest {
     }
 
     @Test
-    fun `ongeldig tijdvak geeft ValidationException`() = runBlocking {
+    fun `invalid time window throws ValidationException`() = runBlocking {
         assertFailsWith<ValidationException> { service.getCars(CarFilter(startTime = periodStart)) }
         Unit
     }
@@ -297,7 +277,7 @@ class CarSearchRoutesTest {
     // ---------- GET /cars ----------
 
     @Test
-    fun `auto met een actieve reservering in het tijdvak valt weg`() = e2eTest { client ->
+    fun `car with an active reservation in the window is left out`() = e2eTest { client ->
         val response = client.get("/cars?$reservedDay")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -305,7 +285,7 @@ class CarSearchRoutesTest {
     }
 
     @Test
-    fun `geannuleerde reservering blokkeert de auto niet`() = e2eTest { client ->
+    fun `cancelled reservation does not block the car`() = e2eTest { client ->
         val response = client.get("/cars?$cancelledDay")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -313,7 +293,7 @@ class CarSearchRoutesTest {
     }
 
     @Test
-    fun `tijdvak wordt gecombineerd met de andere filters`() = e2eTest { client ->
+    fun `time window is combined with the other filters`() = e2eTest { client ->
         // maxPrice=45 alone gives car 4 and 6
         val response = client.get("/cars?maxPrice=45&$reservedDay")
 
@@ -322,7 +302,7 @@ class CarSearchRoutesTest {
     }
 
     @Test
-    fun `afstandsfilter gebruikt de nieuwste locatie na het verplaatsen van een auto`() = e2eTest { client ->
+    fun `distance filter uses the newest location after moving a car`() = e2eTest { client ->
         val token = client.login(utrechtSeedCarId)
         client.putLocation(utrechtSeedCarId, token)
 
@@ -334,7 +314,7 @@ class CarSearchRoutesTest {
     }
 
     @Test
-    fun `tijdstip dat geen ISO-8601 is geeft 400`() = e2eTest { client ->
+    fun `time that is not ISO-8601 returns 400`() = e2eTest { client ->
         val response = client.get("/cars?startTime=morgen&endTime=2099-01-15T00:00:00Z")
 
         assertEquals(HttpStatusCode.BadRequest, response.status)
@@ -343,7 +323,7 @@ class CarSearchRoutesTest {
     // ---------- GET /cars/map ----------
 
     @Test
-    fun `kaart geeft alle auto's met laatste positie en prijs`() = e2eTest { client ->
+    fun `map returns all cars with last position and price`() = e2eTest { client ->
         val token = client.login(2)
 
         val response = client.get("/cars/map") { bearerAuth(token) }
@@ -360,7 +340,7 @@ class CarSearchRoutesTest {
     }
 
     @Test
-    fun `kaart toont de nieuwe positie na het verplaatsen van een auto`() = e2eTest { client ->
+    fun `map shows new position after moving a car`() = e2eTest { client ->
         val token = client.login(utrechtSeedCarId)
         client.putLocation(utrechtSeedCarId, token)
 
@@ -373,7 +353,7 @@ class CarSearchRoutesTest {
     }
 
     @Test
-    fun `kaart toont een auto zonder locatie zonder positie`() = e2eTest { client ->
+    fun `map shows car without location without position`() = e2eTest { client ->
         val token = client.login(2)
         suspendTransaction { LocationTable.deleteWhere { LocationTable.carId eq 8 } }
 
@@ -386,7 +366,7 @@ class CarSearchRoutesTest {
     }
 
     @Test
-    fun `kaart met tijdvak laat de gereserveerde auto weg`() = e2eTest { client ->
+    fun `map with time window leaves out reserved car`() = e2eTest { client ->
         val token = client.login(2)
 
         val response = client.get("/cars/map?$reservedDay") { bearerAuth(token) }
@@ -396,7 +376,7 @@ class CarSearchRoutesTest {
     }
 
     @Test
-    fun `kaart werkt zonder token en botst niet met cars id`() = e2eTest { client ->
+    fun `map works without token and does not clash with cars id`() = e2eTest { client ->
         val response = client.get("/cars/map")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -404,7 +384,7 @@ class CarSearchRoutesTest {
     }
 
     @Test
-    fun `kaart met eind voor begin geeft 400`() = e2eTest { client ->
+    fun `map with end before start returns 400`() = e2eTest { client ->
         val token = client.login(2)
 
         val response = client.get("/cars/map?startTime=2099-01-16T00:00:00Z&endTime=2099-01-15T00:00:00Z") { bearerAuth(token) }
@@ -415,7 +395,7 @@ class CarSearchRoutesTest {
     // ---------- LocationRepository.getLatestLocationsByCarId ----------
 
     @Test
-    fun `bulkquery geeft per auto dezelfde laatste locatie als de query per auto`() = e2eTest { client ->
+    fun `bulk query returns the same last location per car as the per-car query`() = e2eTest { client ->
         client.login(1)
         val repository = ExposedLocationRepository()
         val timestamp = Instant.parse("2099-01-01T12:00:00Z")

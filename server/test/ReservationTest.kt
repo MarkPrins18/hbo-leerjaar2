@@ -11,19 +11,11 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import kotlinx.coroutines.runBlocking
-import models.User
-import repositories.CarRepository
-import repositories.RentalTermsRepository
 import contracts.models.RentalTerms
 import contracts.requests.RentalTermsRequest
-import contracts.requests.CarChangeDto
-import contracts.models.BEVCar
-import contracts.models.Car
 import contracts.models.Reservation
 import contracts.models.ReservationStatus
-import contracts.models.VehicleType
 import repositories.ReservationRepository
-import repositories.UserRepository
 import contracts.requests.ReservationRequest
 import services.ConflictException
 import services.ForbiddenException
@@ -58,59 +50,7 @@ private val end = Instant.parse("2099-03-01T17:00:00Z")
 private fun request(carId: Int = CAR_ID, startTime: Instant = start, endTime: Instant = end) =
     ReservationRequest(carId, startTime, endTime)
 
-private fun testCar(id: Int = CAR_ID): Car = BEVCar(
-    id = id,
-    userId = OWNER_ID,
-    licensePlate = "AB-123-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = null,
-    batteryCapacityKWh = 60.0
-)
-
 // ==================== Fakes ====================
-
-private class FakeReservationCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.associateBy { it.id }
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
-
-private class FakeReservationUserRepository(private vararg val userIds: Int) : UserRepository {
-    override suspend fun userExists(userId: Int): Boolean = userId in userIds
-
-    override suspend fun findByEmail(email: String): User? = TODO()
-    override suspend fun findById(userId: Int): User? = TODO()
-    override suspend fun create(email: String, passwordHash: String): User = TODO()
-    override suspend fun updateEmail(userId: Int, email: String): Boolean = TODO()
-    override suspend fun updatePasswordHash(userId: Int, passwordHash: String): Boolean = TODO()
-    override suspend fun deleteUser(userId: Int): List<String>? = TODO()
-}
-
-private class FakeReservationRentalTermsRepository(vararg rentalTerms: RentalTerms) : RentalTermsRepository {
-    private val rentalTerms = rentalTerms.associateBy { it.carId }
-
-    override suspend fun getRentalTermsByCarId(carId: Int): RentalTerms? = rentalTerms[carId]
-
-    override suspend fun saveRentalTerms(carId: Int, request: RentalTermsRequest): RentalTerms = TODO()
-    override suspend fun getAllRentalTerms(): List<RentalTerms> = TODO()
-}
 
 private class FakeReservationRepository : ReservationRepository {
     private val reservations = mutableListOf<Reservation>()
@@ -132,10 +72,14 @@ private class FakeReservationRepository : ReservationRepository {
 
     override suspend fun getReservationById(id: Int): Reservation? = reservations.find { it.id == id }
 
-    override suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation? {
-        val index = reservations.indexOfFirst { it.id == id }
+    override suspend fun cancelReservationIfNotStarted(id: Int): Reservation? {
+        val index = reservations.indexOfFirst {
+            it.id == id &&
+                it.status in listOf(ReservationStatus.PENDING, ReservationStatus.CONFIRMED) &&
+                it.startTime > Clock.System.now()
+        }
         if (index == -1) return null
-        reservations[index] = reservations[index].copy(status = status)
+        reservations[index] = reservations[index].copy(status = ReservationStatus.CANCELLED)
         return reservations[index]
     }
 
@@ -149,27 +93,27 @@ private class FakeReservationRepository : ReservationRepository {
 
 class TotalPriceTest {
     @Test
-    fun `precies 24 uur is een dag`() {
+    fun `exactly 24 hours is one day`() {
         assertEquals(89.0, calculateTotalPrice(PRICE_PER_DAY, start, start + 24.hours))
     }
 
     @Test
-    fun `24 uur en 1 minuut zijn twee begonnen dagen`() {
+    fun `24 hours and 1 minute are two started days`() {
         assertEquals(178.0, calculateTotalPrice(PRICE_PER_DAY, start, start + 24.hours + 1.minutes))
     }
 
     @Test
-    fun `1 uur kost een hele dag`() {
+    fun `1 hour costs a full day`() {
         assertEquals(89.0, calculateTotalPrice(PRICE_PER_DAY, start, start + 1.hours))
     }
 
     @Test
-    fun `prijs wordt afgerond op centen`() {
+    fun `price is rounded to cents`() {
         assertEquals(99.99, calculateTotalPrice(33.33, start, start + 72.hours))
     }
 
     @Test
-    fun `30 dagen tegen de hoogste dagprijs past in de prijskolom`() {
+    fun `30 days at the highest day price fits in the price column`() {
         assertEquals(29_999_999.7, calculateTotalPrice(999_999.99, start, start + 30.days))
     }
 }
@@ -180,32 +124,32 @@ class ReservationValidationTest {
     private val now = Instant.parse("2099-02-01T12:00:00Z")
 
     @Test
-    fun `reservering in de toekomst is geldig`() {
+    fun `reservation in the future is valid`() {
         request().validate(now)
     }
 
     @Test
-    fun `starttijd gelijk aan nu geeft ValidationException`() {
+    fun `start time equal to now throws ValidationException`() {
         assertFailsWith<ValidationException> { request(startTime = now).validate(now) }
     }
 
     @Test
-    fun `eindtijd gelijk aan starttijd geeft ValidationException`() {
+    fun `end time equal to start time throws ValidationException`() {
         assertFailsWith<ValidationException> { request(endTime = start).validate(now) }
     }
 
     @Test
-    fun `eindtijd voor de starttijd geeft ValidationException`() {
+    fun `end time before start time throws ValidationException`() {
         assertFailsWith<ValidationException> { request(endTime = start - 1.hours).validate(now) }
     }
 
     @Test
-    fun `reservering van precies 30 dagen is geldig`() {
+    fun `reservation of exactly 30 days is valid`() {
         request(endTime = start + 30.days).validate(now)
     }
 
     @Test
-    fun `reservering langer dan 30 dagen geeft ValidationException`() {
+    fun `reservation longer than 30 days throws ValidationException`() {
         assertFailsWith<ValidationException> { request(endTime = start + 30.days + 1.milliseconds).validate(now) }
     }
 }
@@ -216,9 +160,9 @@ class ReservationServiceTest {
     private val repository = FakeReservationRepository()
     private val service = ReservationService(
         repository,
-        FakeReservationCarRepository(testCar(), testCar(CAR_WITHOUT_TERMS_ID)),
-        FakeReservationUserRepository(RENTER_ID, OTHER_USER_ID, OWNER_ID),
-        FakeReservationRentalTermsRepository(
+        FakeCarRepository(testCar(ownerId = OWNER_ID), testCar(CAR_WITHOUT_TERMS_ID, ownerId = OWNER_ID)),
+        FakeUserExistsRepository(RENTER_ID, OTHER_USER_ID, OWNER_ID),
+        FakeStoredRentalTermsRepository(
             RentalTerms(id = 1, carId = CAR_ID, pricePerDay = PRICE_PER_DAY, pickupLocation = "Breda")
         )
     )
@@ -226,7 +170,7 @@ class ReservationServiceTest {
     // ---------- createReservation ----------
 
     @Test
-    fun `reservering komt op naam van de ingelogde gebruiker`() = runBlocking {
+    fun `reservation is for the logged-in user`() = runBlocking {
         val reservation = service.createReservation(RENTER_ID, request())
 
         assertEquals(RENTER_ID, reservation.userId)
@@ -234,38 +178,38 @@ class ReservationServiceTest {
     }
 
     @Test
-    fun `reservering krijgt de prijs per begonnen dag`() = runBlocking {
+    fun `reservation gets the price per started day`() = runBlocking {
         val reservation = service.createReservation(RENTER_ID, request(endTime = start + 25.hours))
 
         assertEquals(178.0, reservation.totalPrice)
     }
 
     @Test
-    fun `auto zonder huurvoorwaarden geeft UnprocessableException en reserveert niets`() = runBlocking {
+    fun `car without rental terms throws UnprocessableException and reserves nothing`() = runBlocking {
         assertFailsWith<UnprocessableException> { service.createReservation(RENTER_ID, request(carId = CAR_WITHOUT_TERMS_ID)) }
         assertEquals(0, repository.count())
     }
 
     @Test
-    fun `eindtijd niet na de starttijd geeft ValidationException en reserveert niets`() = runBlocking {
+    fun `end time not after start time throws ValidationException and reserves nothing`() = runBlocking {
         assertFailsWith<ValidationException> { service.createReservation(RENTER_ID, request(endTime = start)) }
         assertEquals(0, repository.count())
     }
 
     @Test
-    fun `onbekende auto geeft ResourceNotFoundException`() = runBlocking {
+    fun `unknown car throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.createReservation(RENTER_ID, request(carId = 999)) }
         Unit
     }
 
     @Test
-    fun `onbekende gebruiker geeft ResourceNotFoundException`() = runBlocking {
+    fun `unknown user throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.createReservation(999, request()) }
         Unit
     }
 
     @Test
-    fun `overlappend tijdsblok geeft ConflictException`() = runBlocking {
+    fun `overlapping time slot throws ConflictException`() = runBlocking {
         service.createReservation(RENTER_ID, request())
 
         assertFailsWith<ConflictException> { service.createReservation(OTHER_USER_ID, request()) }
@@ -273,7 +217,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    fun `eigen auto reserveren geeft ForbiddenException`() = runBlocking {
+    fun `reserving own car throws ForbiddenException`() = runBlocking {
         assertFailsWith<ForbiddenException> { service.createReservation(OWNER_ID, request()) }
         assertEquals(0, repository.count())
     }
@@ -281,7 +225,7 @@ class ReservationServiceTest {
     // ---------- cancelReservation ----------
 
     @Test
-    fun `huurder kan zijn eigen reservering annuleren`() = runBlocking {
+    fun `renter can cancel own reservation`() = runBlocking {
         val reservation = service.createReservation(RENTER_ID, request())
 
         val cancelled = service.cancelReservation(reservation.id, RENTER_ID)
@@ -290,7 +234,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    fun `annuleren door een andere gebruiker geeft ForbiddenException`() = runBlocking {
+    fun `cancelling by another user throws ForbiddenException`() = runBlocking {
         val reservation = service.createReservation(RENTER_ID, request())
 
         assertFailsWith<ForbiddenException> { service.cancelReservation(reservation.id, OTHER_USER_ID) }
@@ -298,13 +242,13 @@ class ReservationServiceTest {
     }
 
     @Test
-    fun `onbekende reservering annuleren geeft ResourceNotFoundException`() = runBlocking {
+    fun `cancelling unknown reservation throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.cancelReservation(999, RENTER_ID) }
         Unit
     }
 
     @Test
-    fun `al geannuleerde reservering annuleren geeft ConflictException`() = runBlocking {
+    fun `cancelling an already cancelled reservation throws ConflictException`() = runBlocking {
         val reservation = service.createReservation(RENTER_ID, request())
         service.cancelReservation(reservation.id, RENTER_ID)
 
@@ -313,7 +257,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    fun `annuleren nadat de starttijd verstreken is geeft ConflictException`() = runBlocking {
+    fun `cancelling after the start time has passed throws ConflictException`() = runBlocking {
         val now = Clock.System.now()
         // The service only accepts future reservations, so put a started one in the fake directly
         val started = repository.createReservationIfAvailable(CAR_ID, RENTER_ID, now - 1.hours, now + 1.hours, ReservationStatus.CONFIRMED, 89.0)!!
@@ -325,7 +269,7 @@ class ReservationServiceTest {
     // ---------- getReservationsForUser ----------
 
     @Test
-    fun `gebruiker krijgt alleen zijn eigen reserveringen, gesorteerd op starttijd`() = runBlocking {
+    fun `user only gets own reservations sorted by start time`() = runBlocking {
         val later = service.createReservation(RENTER_ID, request())
         val earlier = service.createReservation(
             RENTER_ID, request(startTime = Instant.parse("2098-03-01T09:00:00Z"), endTime = Instant.parse("2098-03-01T17:00:00Z"))
@@ -340,7 +284,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    fun `gebruiker zonder reserveringen krijgt een lege lijst`() = runBlocking {
+    fun `user without reservations gets an empty list`() = runBlocking {
         assertEquals(emptyList<Reservation>(), service.getReservationsForUser(OTHER_USER_ID))
     }
 }
@@ -373,7 +317,7 @@ class ReservationRoutesTest {
     // ---------- POST /reservations ----------
 
     @Test
-    fun `reserveren met token geeft 201 op naam van de ingelogde gebruiker en 8 uur kost een dag huur`() = e2eTest { client ->
+    fun `reserving with token returns 201 for the logged-in user and 8 hours cost one day rental`() = e2eTest { client ->
         val token = client.login(otherUserId)
 
         val response = client.reserve(validBody, token)
@@ -385,7 +329,7 @@ class ReservationRoutesTest {
     }
 
     @Test
-    fun `auto zonder huurvoorwaarden reserveren geeft 422`() = e2eTest { client ->
+    fun `reserving car without rental terms returns 422`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val body = """{ "carId": $carWithoutTermsId, "startTime": "2099-03-01T09:00:00Z", "endTime": "2099-03-01T17:00:00Z" }"""
 
@@ -393,7 +337,7 @@ class ReservationRoutesTest {
     }
 
     @Test
-    fun `eindtijd niet na de starttijd geeft 400`() = e2eTest { client ->
+    fun `end time not after start time returns 400`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val body = """{ "carId": 1, "startTime": "2099-03-01T09:00:00Z", "endTime": "2099-03-01T09:00:00Z" }"""
 
@@ -401,7 +345,7 @@ class ReservationRoutesTest {
     }
 
     @Test
-    fun `reservering van 30 dagen tegen de hoogste dagprijs geeft 201`() = e2eTest { client ->
+    fun `reservation of 30 days at the highest day price returns 201`() = e2eTest { client ->
         client.put("/cars/1/rental-terms") {
             bearerAuth(client.login(seedOwnerOfCar1))
             contentType(ContentType.Application.Json)
@@ -417,12 +361,12 @@ class ReservationRoutesTest {
     }
 
     @Test
-    fun `reserveren zonder token geeft 401`() = e2eTest { client ->
+    fun `reserving without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.reserve(validBody).status)
     }
 
     @Test
-    fun `userId meesturen in de body geeft 400`() = e2eTest { client ->
+    fun `sending userId in body returns 400`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val body = """{ "carId": 1, "userId": 3, "startTime": "2099-03-01T09:00:00Z", "endTime": "2099-03-01T17:00:00Z" }"""
 
@@ -430,14 +374,14 @@ class ReservationRoutesTest {
     }
 
     @Test
-    fun `eigen auto reserveren geeft 403`() = e2eTest { client ->
+    fun `reserving own car returns 403`() = e2eTest { client ->
         val token = client.login(seedOwnerOfCar1)
 
         assertEquals(HttpStatusCode.Forbidden, client.reserve(validBody, token).status)
     }
 
     @Test
-    fun `overlappende reservering geeft 409`() = e2eTest { client ->
+    fun `overlapping reservation returns 409`() = e2eTest { client ->
         client.reserve(validBody, client.login(otherUserId))
         val thirdUserToken = client.login(thirdUserId)
 
@@ -445,7 +389,7 @@ class ReservationRoutesTest {
     }
 
     @Test
-    fun `tijdsblok van een geannuleerde reservering kan opnieuw gereserveerd worden`() = e2eTest { client ->
+    fun `time slot of a cancelled reservation can be reserved again`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val cancelled = client.reserve(validBody, token).body<Reservation>()
         client.cancel(cancelled.id, token)
@@ -454,7 +398,7 @@ class ReservationRoutesTest {
     }
 
     @Test
-    fun `aansluitende reserveringen op dezelfde auto geven allemaal 201`() = e2eTest { client ->
+    fun `back-to-back reservations on the same car all return 201`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val morning = """{ "carId": 1, "startTime": "2099-03-01T09:00:00Z", "endTime": "2099-03-01T12:00:00Z" }"""
         val afternoon = """{ "carId": 1, "startTime": "2099-03-01T12:00:00Z", "endTime": "2099-03-01T15:00:00Z" }"""
@@ -468,7 +412,7 @@ class ReservationRoutesTest {
     // ---------- GET /reservations ----------
 
     @Test
-    fun `eigen reserveringen opvragen geeft 200 gesorteerd op starttijd`() = e2eTest { client ->
+    fun `fetching own reservations returns 200 sorted by start time`() = e2eTest { client ->
         val token = client.login(seedRenterId)
 
         val response = client.get("/reservations") { bearerAuth(token) }
@@ -479,14 +423,14 @@ class ReservationRoutesTest {
     }
 
     @Test
-    fun `reserveringen opvragen zonder token geeft 401`() = e2eTest { client ->
+    fun `fetching reservations without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.get("/reservations").status)
     }
 
     // ---------- PATCH /reservations/{id}/cancel ----------
 
     @Test
-    fun `huurder annuleert zijn reservering en krijgt 200`() = e2eTest { client ->
+    fun `renter cancels own reservation and gets 200`() = e2eTest { client ->
         val token = client.login(seedRenterId)
 
         val response = client.cancel(seedReservationId, token)
@@ -496,12 +440,12 @@ class ReservationRoutesTest {
     }
 
     @Test
-    fun `annuleren zonder token geeft 401`() = e2eTest { client ->
+    fun `cancelling without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.cancel(seedReservationId).status)
     }
 
     @Test
-    fun `reservering van een ander annuleren geeft 403`() = e2eTest { client ->
+    fun `cancelling reservation of another returns 403`() = e2eTest { client ->
         val token = client.login(otherUserId)
 
         assertEquals(HttpStatusCode.Forbidden, client.cancel(seedReservationId, token).status)

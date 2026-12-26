@@ -24,13 +24,12 @@ import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.util.text
 import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
 
 private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Theme, Language }
-
-private val sampleAccountState = AccountUiState.Success(SampleAccount.summary)
 
 @Composable
 fun AccountScreen(
@@ -76,6 +75,34 @@ fun AccountScreen(
             onLogout()
         }
     }
+    // Theme and language are stored on the phone, so they also work when the account did not load
+    when (dialog) {
+        AccountDialog.Theme -> ChoiceDialog(
+            title = stringResource(Res.string.account_theme),
+            hint = stringResource(Res.string.theme_hint),
+            options = ThemeMode.entries,
+            selected = themeMode,
+            label = { it.label },
+            onConfirm = {
+                onThemeModeChange(it)
+                showDialog(null)
+            },
+            onDismiss = { showDialog(null) }
+        )
+        AccountDialog.Language -> ChoiceDialog(
+            title = stringResource(Res.string.account_language),
+            hint = stringResource(Res.string.language_hint),
+            options = AppLanguage.entries,
+            selected = language,
+            label = { it.label },
+            onConfirm = {
+                onLanguageChange(it)
+                showDialog(null)
+            },
+            onDismiss = { showDialog(null) }
+        )
+        else -> { }
+    }
     if (state != null) {
         when (dialog) {
             AccountDialog.Options -> AccountOptionsDialog(
@@ -120,31 +147,7 @@ fun AccountScreen(
                 onConfirm = viewModel::onReportProblem,
                 onDismiss = { if (state.problemReport.status != SubmitStatus.Loading) showDialog(null) }
             )
-            AccountDialog.Theme -> ChoiceDialog(
-                title = stringResource(Res.string.account_theme),
-                hint = stringResource(Res.string.theme_hint),
-                options = ThemeMode.entries,
-                selected = themeMode,
-                label = { it.label },
-                onConfirm = {
-                    onThemeModeChange(it)
-                    showDialog(null)
-                },
-                onDismiss = { showDialog(null) }
-            )
-            AccountDialog.Language -> ChoiceDialog(
-                title = stringResource(Res.string.account_language),
-                hint = stringResource(Res.string.language_hint),
-                options = AppLanguage.entries,
-                selected = language,
-                label = { it.label },
-                onConfirm = {
-                    onLanguageChange(it)
-                    showDialog(null)
-                },
-                onDismiss = { showDialog(null) }
-            )
-            null -> { }
+            else -> { }
         }
     }
 }
@@ -168,9 +171,12 @@ fun AccountContent(
     ScreenScaffold(stringResource(Res.string.account_title), NavigationTab.Account, onTabClick, modifier) { bodyModifier ->
         when (uiState) {
             AccountUiState.Loading -> LoadingIndicator(bodyModifier)
-            // TODO: keep the theme and language choice reachable when the account does not load (also the dialogs above, now only shown in Success)
-            is AccountUiState.Error -> Column(bodyModifier.padding(ScreenContentPadding)) {
+            is AccountUiState.Error -> Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = bodyModifier.padding(ScreenContentPadding)
+            ) {
                 LoadError(uiState.message, onRetry, Modifier.weight(1f))
+                AppearanceRows(themeMode, language, onThemeClick, onLanguageClick)
                 SecondaryButton(
                     text = stringResource(Res.string.account_logout),
                     onClick = onLogout,
@@ -217,21 +223,7 @@ private fun AccountDetails(
     ) {
         ProfileRow(account.email, onEditAccountClick)
 
-        SectionHeader(stringResource(Res.string.account_section_appearance), Modifier.padding(top = 8.dp))
-        MenuRow(
-            icon = AppIcons.DarkMode,
-            label = stringResource(Res.string.account_theme),
-            onClick = onThemeClick,
-            value = stringResource(themeMode.label)
-        )
-
-        SectionHeader(stringResource(Res.string.account_language), Modifier.padding(top = 8.dp))
-        MenuRow(
-            icon = AppIcons.Language,
-            label = stringResource(Res.string.account_language),
-            onClick = onLanguageClick,
-            value = stringResource(language.label)
-        )
+        AppearanceRows(themeMode, language, onThemeClick, onLanguageClick)
 
         SectionHeader(stringResource(Res.string.account_section_your_cars), Modifier.padding(top = 8.dp))
         MenuRow(AppIcons.Key, stringResource(Res.string.account_my_cars, account.carCount), onMyCarsClick)
@@ -264,6 +256,30 @@ private fun AccountDetails(
 }
 
 @Composable
+private fun ColumnScope.AppearanceRows(
+    themeMode: ThemeMode,
+    language: AppLanguage,
+    onThemeClick: () -> Unit,
+    onLanguageClick: () -> Unit
+) {
+    SectionHeader(stringResource(Res.string.account_section_appearance), Modifier.padding(top = 8.dp))
+    MenuRow(
+        icon = AppIcons.DarkMode,
+        label = stringResource(Res.string.account_theme),
+        onClick = onThemeClick,
+        value = stringResource(themeMode.label)
+    )
+
+    SectionHeader(stringResource(Res.string.account_language), Modifier.padding(top = 8.dp))
+    MenuRow(
+        icon = AppIcons.Language,
+        label = stringResource(Res.string.account_language),
+        onClick = onLanguageClick,
+        value = stringResource(language.label)
+    )
+}
+
+@Composable
 private fun ProfileRow(email: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -291,11 +307,7 @@ private fun ProfileRow(email: String, onClick: () -> Unit, modifier: Modifier = 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = stringResource(Res.string.account_edit_details),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            MutedText(text = stringResource(Res.string.account_edit_details))
         }
         Icon(AppIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -322,7 +334,7 @@ private fun MenuRow(
         Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         if (value != null) {
-            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MutedText(value)
             Spacer(Modifier.width(4.dp))
         }
         Icon(
@@ -349,7 +361,7 @@ internal fun AccountOptionsDialog(
         confirmButton = { SecondaryButton(stringResource(Res.string.common_close), onDismiss) },
         modifier = modifier
     ) {
-        Text(email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MutedText(email)
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         DialogOptionRow(AppIcons.Mail, stringResource(Res.string.account_change_email), onChangeEmailClick)
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
@@ -390,11 +402,7 @@ internal fun ChangeEmailDialog(
         },
         modifier = modifier
     ) {
-        Text(
-            text = stringResource(Res.string.account_current_email, currentEmail),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = stringResource(Res.string.account_current_email, currentEmail))
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         Text(stringResource(Res.string.account_new_email), style = MaterialTheme.typography.bodyMedium)
         CompactTextField(
@@ -404,11 +412,7 @@ internal fun ChangeEmailDialog(
             modifier = Modifier.fillMaxWidth()
         )
         if (form.emailInvalid) {
-            Text(
-                text = stringResource(Res.string.account_email_invalid),
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalAppColors.current.errorText
-            )
+            FieldErrorText(stringResource(Res.string.account_email_invalid))
         }
         Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(form.password, onPasswordChange, form.passwordVisible, onTogglePasswordVisible, Modifier.fillMaxWidth())
@@ -487,11 +491,7 @@ internal fun DeleteAccountDialog(
         modifier = modifier
     ) {
         Text(stringResource(Res.string.account_delete_warning), style = MaterialTheme.typography.bodyMedium)
-        Text(
-            text = stringResource(Res.string.account_delete_restriction),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = stringResource(Res.string.account_delete_restriction))
         Spacer(Modifier.height(4.dp))
         Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(form.password, onPasswordChange, form.passwordVisible, onTogglePasswordVisible, Modifier.fillMaxWidth())
@@ -529,18 +529,27 @@ internal fun ReportProblemDialog(
         },
         modifier = modifier
     ) {
-        Text(
-            text = stringResource(Res.string.report_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = stringResource(Res.string.report_intro))
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         Text(stringResource(Res.string.report_type), style = MaterialTheme.typography.bodyMedium)
         ChoiceChips(ProblemType.entries, form.type, onTypeChange) { stringResource(it.label) }
         Text(stringResource(Res.string.report_summary), style = MaterialTheme.typography.bodyMedium)
-        CompactTextField(value = form.summary, onValueChange = onSummaryChange, modifier = Modifier.fillMaxWidth())
+        CompactTextField(
+            value = form.summary,
+            onValueChange = onSummaryChange,
+            isError = form.summaryError != null,
+            modifier = Modifier.fillMaxWidth()
+        )
+        form.summaryError?.let { FieldErrorText(it.text()) }
         Text(stringResource(Res.string.report_steps), style = MaterialTheme.typography.bodyMedium)
-        CompactTextField(value = form.steps, onValueChange = onStepsChange, minLines = 3, modifier = Modifier.fillMaxWidth())
+        CompactTextField(
+            value = form.steps,
+            onValueChange = onStepsChange,
+            minLines = 3,
+            isError = form.stepsError != null,
+            modifier = Modifier.fillMaxWidth()
+        )
+        form.stepsError?.let { FieldErrorText(it.text()) }
         SubmitFeedback(form.status)
     }
 }
@@ -578,11 +587,7 @@ internal fun <T : Enum<T>> ChoiceDialog(
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
     ) {
-        Text(
-            text = hint,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = hint)
         Column(Modifier.selectableGroup()) {
             options.forEachIndexed { index, option ->
                 if (index > 0) HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
@@ -672,7 +677,7 @@ private fun AccountScreenPreview() {
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
         ) {
-            AccountPreviewPhone(sampleAccountState)
+            AccountPreviewPhone(SampleAccount.state)
             AccountPreviewPhone(AccountUiState.Loading)
             AccountPreviewPhone(AccountUiState.Error(Res.string.error_network))
         }
@@ -684,7 +689,7 @@ private fun AccountScreenPreview() {
 private fun AccountScreenDarkPreview() {
     CarSharingTheme(darkTheme = true) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)) {
-            AccountPreviewPhone(sampleAccountState, themeMode = ThemeMode.Dark)
+            AccountPreviewPhone(SampleAccount.state, themeMode = ThemeMode.Dark)
         }
     }
 }

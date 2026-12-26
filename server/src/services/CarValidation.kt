@@ -26,6 +26,7 @@ private val TANK_CAPACITY_L = 0.01..9999.99
 private val BATTERY_CAPACITY_KWH = 0.01..99999.99
 private val TANK_CAPACITY_KG_H2 = 0.01..9999.99
 internal const val MAX_PHOTO_BYTES = 5 * 1024 * 1024
+internal const val MAX_PHOTOS_PER_CAR = 30
 private const val LOCATION_MAX_LENGTH = 255
 private val PRICE_PER_DAY = 0.01..999999.99
 private val DISTANCE_KM = 0.0..1_000_000.0

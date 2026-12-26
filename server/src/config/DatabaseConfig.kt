@@ -21,5 +21,5 @@ fun Application.connectToDatabase() {
         exec("SELECT 1")
     }
 
-    log.info("Succesvol verbonden met database '$databaseUrl' als gebruiker '$databaseUser'.")
+    log.info("Connected to database '$databaseUrl' as user '$databaseUser'.")
 }

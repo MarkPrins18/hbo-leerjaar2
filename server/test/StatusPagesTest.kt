@@ -14,7 +14,7 @@ class StatusPagesRoutesTest {
     // ---------- unknown route ----------
 
     @Test
-    fun `onbekende route geeft 404 als ErrorResponse`() = e2eTest { client ->
+    fun `unknown route returns 404 as ErrorResponse`() = e2eTest { client ->
         val response = client.get("/bestaat-niet")
 
         assertEquals(HttpStatusCode.NotFound, response.status)
@@ -24,7 +24,7 @@ class StatusPagesRoutesTest {
     // ---------- wrong method ----------
 
     @Test
-    fun `verkeerde methode op een bestaande route geeft 405 als ErrorResponse`() = e2eTest { client ->
+    fun `wrong method on existing route returns 405 as ErrorResponse`() = e2eTest { client ->
         val token = client.login(1)
 
         val response = client.put("/users/me") { bearerAuth(token) }
@@ -39,7 +39,7 @@ class StatusPagesRoutesTest {
     // ---------- ResourceNotFoundException ----------
 
     @Test
-    fun `ResourceNotFoundException houdt zijn eigen melding`() = e2eTest { client ->
+    fun `ResourceNotFoundException keeps its own message`() = e2eTest { client ->
         val response = client.get("/cars/999")
 
         assertEquals(HttpStatusCode.NotFound, response.status)

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -31,7 +32,8 @@ class LoginScreenTest {
     private fun ComposeUiTest.setLogin(
         uiState: LoginUiState,
         onLogin: () -> Unit = { },
-        onRegisterClick: () -> Unit = { }
+        onRegisterClick: () -> Unit = { },
+        onBack: () -> Unit = { }
     ) {
         setContent {
             LoginContent(
@@ -40,7 +42,8 @@ class LoginScreenTest {
                 onPasswordChange = { },
                 onTogglePasswordVisible = { },
                 onLogin = onLogin,
-                onRegisterClick = onRegisterClick
+                onRegisterClick = onRegisterClick,
+                onBack = onBack
             )
         }
     }
@@ -50,14 +53,14 @@ class LoginScreenTest {
         onNode(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
 
     @Test
-    fun `lege velden zetten de inlogknop uit`() = runComposeUiTest {
+    fun `empty fields disable the login button`() = runComposeUiTest {
         setLogin(LoginUiState())
 
         loginButton(getString(Res.string.login_button)).assertIsNotEnabled()
     }
 
     @Test
-    fun `beide velden invullen zet de inlogknop aan`() = runComposeUiTest {
+    fun `filling in both fields enables the login button`() = runComposeUiTest {
         var uiState by mutableStateOf(LoginUiState())
         setContent {
             LoginContent(
@@ -66,7 +69,8 @@ class LoginScreenTest {
                 onPasswordChange = { uiState = uiState.copy(password = it) },
                 onTogglePasswordVisible = { },
                 onLogin = { },
-                onRegisterClick = { }
+                onRegisterClick = { },
+                onBack = { }
             )
         }
 
@@ -77,14 +81,33 @@ class LoginScreenTest {
     }
 
     @Test
-    fun `fout bij inloggen toont de melding`() = runComposeUiTest {
+    fun `login error shows the message`() = runComposeUiTest {
         setLogin(filled.copy(status = SubmitStatus.Error(Res.string.auth_error_invalid_credentials)))
 
         onNodeWithText(getString(Res.string.auth_error_invalid_credentials)).assertIsDisplayed()
     }
 
     @Test
-    fun `inloggen roept onLogin aan`() = runComposeUiTest {
+    fun `expired session shows why you need to log in again`() = runComposeUiTest {
+        setContent {
+            LoginContent(
+                uiState = LoginUiState(),
+                onEmailChange = { },
+                onPasswordChange = { },
+                onTogglePasswordVisible = { },
+                onLogin = { },
+                onRegisterClick = { },
+                onBack = { },
+                sessionExpired = true
+            )
+        }
+
+        onNodeWithText(getString(Res.string.error_unauthorized)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.login_subtitle)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `log in calls onLogin`() = runComposeUiTest {
         var loggedIn = false
         setLogin(filled, onLogin = { loggedIn = true })
 
@@ -94,7 +117,17 @@ class LoginScreenTest {
     }
 
     @Test
-    fun `registreren roept onRegisterClick aan`() = runComposeUiTest {
+    fun `back arrow calls onBack`() = runComposeUiTest {
+        var back = false
+        setLogin(LoginUiState(), onBack = { back = true })
+
+        onNodeWithContentDescription(getString(Res.string.detail_back)).performClick()
+
+        assertTrue(back)
+    }
+
+    @Test
+    fun `register calls onRegisterClick`() = runComposeUiTest {
         var registerClicked = false
         setLogin(LoginUiState(), onRegisterClick = { registerClicked = true })
 

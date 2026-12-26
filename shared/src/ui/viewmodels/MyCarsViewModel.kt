@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.api.Session
 import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.my_cars_delete_in_use
 import nl.carsharing.app.ui.models.MyCarItem
@@ -26,7 +27,7 @@ sealed interface MyCarsUiState {
     data class Error(val message: StringResource) : MyCarsUiState
 }
 
-class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
+class MyCarsViewModel(private val carRepository: CarRepository, private val session: Session) : ViewModel() {
 
     val uiState: StateFlow<MyCarsUiState>
         field = MutableStateFlow<MyCarsUiState>(MyCarsUiState.Loading)
@@ -37,6 +38,12 @@ class MyCarsViewModel(private val carRepository: CarRepository) : ViewModel() {
     init {
         refresh()
         viewModelScope.launch { carRepository.carChanges.collect { reload() } }
+        viewModelScope.launch {
+            session.nextLogins.collect {
+                val state = uiState.value
+                if (state is MyCarsUiState.Success || state == MyCarsUiState.Empty) reload() else refresh()
+            }
+        }
     }
 
     fun refresh() {

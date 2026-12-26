@@ -21,7 +21,7 @@ In deze app:
 | Reserveringshistorie, favoriete auto's/locaties, cache van serverdata | Room | slides dia 14 |
 | Thema en taal (**gebouwd**) | key-value: multiplatform-settings (`-no-arg`), precies als dia 16: `private val settings: Settings = Settings()` in `AppSettingsRepository`, keys als `const val`. `Settings` zit **niet** in Koin | slides dia 16 |
 | Andere losse instelling of vlag ("uitleg al gezien") | key-value, zelfde manier | slides dia 5, 16 |
-| JWT in `Session` (`//check`, les 12) | key-value, geen Room. Opslaan van een token is een beveiligingskeuze: eerst voorleggen. | projectkeuze |
+| JWT in `Session` (**gebouwd**) | key-value, geen Room (`decisions.md`) | projectkeuze |
 
 - Geen Room voor één waarde; geen key-value voor een lijst objecten (geen JSON-lijst in een `String`-key).
 - Room is geen eis uit `requirements.md`; de slides noemen het als toepassing voor de proftaak (dia 14).

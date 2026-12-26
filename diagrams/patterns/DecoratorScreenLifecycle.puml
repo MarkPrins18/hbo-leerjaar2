@@ -2,32 +2,32 @@
 !include _style.iuml
 hide footbox
 
-actor Huurder as user
+actor Renter as user
 participant "App.kt\n<<Client>>" as app
 participant "Navigation 3\n(NavDisplay)" as nav
 participant "SaveableState-\nHolderNavEntry-\nDecorator" as state
 participant "ViewModel-\nStoreNavEntry-\nDecorator" as store
 participant "CarDetailScreen\n(in NavEntry)" as screen
 
-== Openen ==
-user -> app : tikt op een auto
-app -> nav : CarDetail\nop de stack
+== Opening ==
+user -> app : taps a car
+app -> nav : CarDetail\non the stack
 nav -> state : Content()
 state -> store : Content()
 store -> screen : Content()
-screen -> store : vraagt ViewModel
-store --> screen : nieuwe ViewModel
+screen -> store : requests ViewModel
+store --> screen : new ViewModel
 
-== Ander scherm erbovenop ==
-user -> app : tikt op Huren
-app -> nav : Reservation\nop de stack
-note over state, store : CarDetail staat nog op de stack:\nstate en ViewModel blijven bewaard
+== Another screen on top ==
+user -> app : taps "Huren"
+app -> nav : Reservation\non the stack
+note over state, store : CarDetail is still on the stack:\nstate and ViewModel are kept
 
-== Terug naar Zoeken ==
-user -> app : gaat terug
-app -> nav : CarDetail\nvan de stack
+== Back to Search ==
+user -> app : goes back
+app -> nav : CarDetail\nfrom the stack
 nav -> store : onPop(contentKey)
-store -> store : ViewModel opruimen
+store -> store : clean up ViewModel
 nav -> state : onPop(contentKey)
-state -> state : state wissen
+state -> state : clear state
 @enduml

@@ -71,11 +71,7 @@ fun RegisterContent(
             modifier = Modifier.fillMaxWidth()
         )
         if (uiState.emailInvalid) {
-            Text(
-                text = stringResource(Res.string.account_email_invalid),
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalAppColors.current.errorText
-            )
+            FieldErrorText(stringResource(Res.string.account_email_invalid))
         }
         Text(stringResource(Res.string.auth_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(

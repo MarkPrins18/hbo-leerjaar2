@@ -85,39 +85,39 @@ class UserValidationTest {
     // ---------- email ----------
 
     @Test
-    fun `geldig e-mailadres en wachtwoord worden geaccepteerd`() {
+    fun `valid email and password are accepted`() {
         registerRequest().validate()
     }
 
     @Test
-    fun `e-mailadres met spaties eromheen wordt geaccepteerd`() {
+    fun `email with surrounding spaces is accepted`() {
         registerRequest(email = "  nieuw@carshare.nl  ").validate()
     }
 
     @Test
-    fun `e-mailadres zonder apenstaartje geeft ValidationException`() {
+    fun `email without at sign throws ValidationException`() {
         assertFailsWith<ValidationException> { registerRequest(email = "nieuw.carshare.nl").validate() }
     }
 
     @Test
-    fun `e-mailadres zonder domeinextensie geeft ValidationException`() {
+    fun `email without domain extension throws ValidationException`() {
         assertFailsWith<ValidationException> { registerRequest(email = "nieuw@carshare").validate() }
     }
 
     @Test
-    fun `leeg e-mailadres geeft ValidationException`() {
+    fun `empty email throws ValidationException`() {
         assertFailsWith<ValidationException> { registerRequest(email = "").validate() }
     }
 
     @Test
-    fun `e-mailadres van precies 255 tekens is toegestaan`() {
+    fun `email of exactly 255 characters is allowed`() {
         val email = "a".repeat(255 - EMAIL_DOMAIN.length) + EMAIL_DOMAIN
 
         registerRequest(email = email).validate()
     }
 
     @Test
-    fun `e-mailadres van 256 tekens geeft ValidationException`() {
+    fun `email of 256 characters throws ValidationException`() {
         val email = "a".repeat(256 - EMAIL_DOMAIN.length) + EMAIL_DOMAIN
 
         assertFailsWith<ValidationException> { registerRequest(email = email).validate() }
@@ -126,56 +126,56 @@ class UserValidationTest {
     // ---------- password ----------
 
     @Test
-    fun `wachtwoord van precies 8 tekens is toegestaan`() {
+    fun `password of exactly 8 characters is allowed`() {
         registerRequest(password = "Welkom1!").validate()
     }
 
     @Test
-    fun `wachtwoord van 7 tekens geeft ValidationException`() {
+    fun `password of 7 characters throws ValidationException`() {
         assertFailsWith<ValidationException> { registerRequest(password = "Welko1!").validate() }
     }
 
     @Test
-    fun `leeg wachtwoord geeft ValidationException`() {
+    fun `empty password throws ValidationException`() {
         assertFailsWith<ValidationException> { registerRequest(password = "").validate() }
     }
 
     @Test
-    fun `wachtwoord zonder hoofdletter geeft ValidationException`() {
+    fun `password without uppercase letter throws ValidationException`() {
         assertFailsWith<ValidationException> { registerRequest(password = "welkom123!").validate() }
     }
 
     @Test
-    fun `wachtwoord zonder kleine letter geeft ValidationException`() {
+    fun `password without lowercase letter throws ValidationException`() {
         assertFailsWith<ValidationException> { registerRequest(password = "WELKOM123!").validate() }
     }
 
     @Test
-    fun `wachtwoord zonder cijfer geeft ValidationException`() {
+    fun `password without digit throws ValidationException`() {
         assertFailsWith<ValidationException> { registerRequest(password = "Welkomwelkom!").validate() }
     }
 
     @Test
-    fun `wachtwoord zonder speciaal teken geeft ValidationException`() {
+    fun `password without special character throws ValidationException`() {
         assertFailsWith<ValidationException> { registerRequest(password = "Welkom1234").validate() }
     }
 
     @Test
-    fun `wachtwoord van precies 72 bytes is toegestaan`() {
+    fun `password of exactly 72 bytes is allowed`() {
         val password = "Aa1!" + "a".repeat(68)
 
         registerRequest(password = password).validate()
     }
 
     @Test
-    fun `wachtwoord van 73 bytes geeft ValidationException`() {
+    fun `password of 73 bytes throws ValidationException`() {
         val password = "Aa1!" + "a".repeat(69)
 
         assertFailsWith<ValidationException> { registerRequest(password = password).validate() }
     }
 
     @Test
-    fun `wachtwoord onder 72 tekens maar boven 72 bytes geeft ValidationException`() {
+    fun `password under 72 characters but over 72 bytes throws ValidationException`() {
         // 'é' is two bytes in UTF-8: 4 + 35 * 2 = 74 bytes in 39 characters
         val password = "Aa1!" + "é".repeat(35)
 
@@ -193,7 +193,7 @@ class UserRegistrationServiceTest {
     // ---------- register ----------
 
     @Test
-    fun `registreren maakt een gebruiker met genormaliseerd e-mailadres en gehasht wachtwoord`() = runBlocking {
+    fun `register creates user with normalized email and hashed password`() = runBlocking {
         val response = service.register(registerRequest(email = "  Nieuw@CarShare.nl "))
 
         val stored = repository.findByEmail("nieuw@carshare.nl")!!
@@ -204,19 +204,19 @@ class UserRegistrationServiceTest {
     }
 
     @Test
-    fun `registreren met een bestaand e-mailadres geeft ConflictException`() = runBlocking {
+    fun `register with existing email throws ConflictException`() = runBlocking {
         assertFailsWith<ConflictException> { service.register(registerRequest(email = EXISTING_EMAIL)) }
         assertEquals(1, repository.count())
     }
 
     @Test
-    fun `bestaand e-mailadres met hoofdletters geeft ook ConflictException`() = runBlocking {
+    fun `existing email in uppercase also throws ConflictException`() = runBlocking {
         assertFailsWith<ConflictException> { service.register(registerRequest(email = "Eigenaar1@CarShare.NL")) }
         assertEquals(1, repository.count())
     }
 
     @Test
-    fun `registreren met een zwak wachtwoord geeft ValidationException zonder gebruiker aan te maken`() = runBlocking {
+    fun `register with weak password throws ValidationException without creating user`() = runBlocking {
         assertFailsWith<ValidationException> { service.register(registerRequest(password = "zwak")) }
         assertEquals(1, repository.count())
     }
@@ -229,27 +229,27 @@ class AuthServiceTest {
     // ---------- login ----------
 
     @Test
-    fun `inloggen met juist wachtwoord geeft een token voor die gebruiker`() = runBlocking {
+    fun `log in with correct password returns token for that user`() = runBlocking {
         val token = service.login(LoginRequest(EXISTING_EMAIL, VALID_PASSWORD))
 
         assertEquals(EXISTING_USER_ID.toString(), tokenService.verifier.verify(token).subject)
     }
 
     @Test
-    fun `inloggen met e-mailadres in hoofdletters en spaties werkt`() = runBlocking {
+    fun `log in with email in uppercase and spaces works`() = runBlocking {
         val token = service.login(LoginRequest(" EIGENAAR1@carshare.nl ", VALID_PASSWORD))
 
         assertEquals(EXISTING_USER_ID.toString(), tokenService.verifier.verify(token).subject)
     }
 
     @Test
-    fun `inloggen met fout wachtwoord geeft UnauthorizedException`() = runBlocking {
+    fun `log in with wrong password throws UnauthorizedException`() = runBlocking {
         assertFailsWith<UnauthorizedException> { service.login(LoginRequest(EXISTING_EMAIL, "Fout123!")) }
         Unit
     }
 
     @Test
-    fun `inloggen met onbekend e-mailadres geeft UnauthorizedException`() = runBlocking {
+    fun `log in with unknown email throws UnauthorizedException`() = runBlocking {
         assertFailsWith<UnauthorizedException> { service.login(LoginRequest("onbekend@carshare.nl", VALID_PASSWORD)) }
         Unit
     }
@@ -278,7 +278,7 @@ class AuthRoutesTest {
     // ---------- POST /users/register ----------
 
     @Test
-    fun `registreren geeft 201 met id en e-mail`() = e2eTest { client ->
+    fun `register returns 201 with id and email`() = e2eTest { client ->
         val response = client.register(registerBody())
 
         assertEquals(HttpStatusCode.Created, response.status)
@@ -286,7 +286,7 @@ class AuthRoutesTest {
     }
 
     @Test
-    fun `registreren met ongeldig e-mailadres geeft 400 als ErrorResponse`() = e2eTest { client ->
+    fun `register with invalid email returns 400 as ErrorResponse`() = e2eTest { client ->
         val response = client.register(registerBody(email = "geen-email"))
 
         assertEquals(HttpStatusCode.BadRequest, response.status)
@@ -294,12 +294,12 @@ class AuthRoutesTest {
     }
 
     @Test
-    fun `registreren zonder wachtwoord geeft 400`() = e2eTest { client ->
+    fun `register without password returns 400`() = e2eTest { client ->
         assertEquals(HttpStatusCode.BadRequest, client.register("""{ "email": "$newEmail" }""").status)
     }
 
     @Test
-    fun `registreren met een bestaand e-mailadres geeft 409 als ErrorResponse`() = e2eTest { client ->
+    fun `register with existing email returns 409 as ErrorResponse`() = e2eTest { client ->
         val response = client.register(registerBody(email = EXISTING_EMAIL))
 
         assertEquals(HttpStatusCode.Conflict, response.status)
@@ -309,7 +309,7 @@ class AuthRoutesTest {
     // ---------- POST /users/login ----------
 
     @Test
-    fun `geregistreerde gebruiker logt in en kan met het token zichzelf opvragen`() = e2eTest { client ->
+    fun `registered user logs in and can fetch self with token`() = e2eTest { client ->
         val registered = client.register(registerBody()).body<UserResponse>()
 
         val login = client.loginWith(newEmail, VALID_PASSWORD)
@@ -323,7 +323,7 @@ class AuthRoutesTest {
     }
 
     @Test
-    fun `inloggen met fout wachtwoord geeft 401 als ErrorResponse`() = e2eTest { client ->
+    fun `log in with wrong password returns 401 as ErrorResponse`() = e2eTest { client ->
         val response = client.loginWith(EXISTING_EMAIL, "Fout123!")
 
         assertEquals(HttpStatusCode.Unauthorized, response.status)
@@ -331,7 +331,7 @@ class AuthRoutesTest {
     }
 
     @Test
-    fun `inloggen als onbekende gebruiker geeft 401 als ErrorResponse`() = e2eTest { client ->
+    fun `log in as unknown user returns 401 as ErrorResponse`() = e2eTest { client ->
         val response = client.loginWith("onbekend@carshare.nl", VALID_PASSWORD)
 
         assertEquals(HttpStatusCode.Unauthorized, response.status)
@@ -341,14 +341,14 @@ class AuthRoutesTest {
     // ---------- GET /users/me with a JWT ----------
 
     @Test
-    fun `geldig token van de server zelf geeft 200`() = e2eTest { client ->
+    fun `valid token from the server itself returns 200`() = e2eTest { client ->
         val token = tokenService().createToken(existingUser())
 
         assertEquals(HttpStatusCode.OK, client.get("/users/me") { bearerAuth(token) }.status)
     }
 
     @Test
-    fun `token gesigneerd met een ander secret geeft 401 als ErrorResponse`() = e2eTest { client ->
+    fun `token signed with another secret returns 401 as ErrorResponse`() = e2eTest { client ->
         val token = tokenService(secret = "ander-secret-dat-de-server-niet-kent-0123456789").createToken(existingUser())
 
         val response = client.get("/users/me") { bearerAuth(token) }
@@ -358,7 +358,7 @@ class AuthRoutesTest {
     }
 
     @Test
-    fun `verlopen token geeft 401 als ErrorResponse`() = e2eTest { client ->
+    fun `expired token returns 401 as ErrorResponse`() = e2eTest { client ->
         val token = tokenService(expirationMinutes = -1).createToken(existingUser())
 
         val response = client.get("/users/me") { bearerAuth(token) }

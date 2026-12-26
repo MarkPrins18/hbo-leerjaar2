@@ -17,13 +17,13 @@ class CarImportService(
         carRepository.checkLicensePlateAvailable(request.licensePlate)
         checkUserExists(userId)
 
-        val voertuig = callExternal("RDW") { vehicleRegistry.getVehicle(request.licensePlate) }
+        val vehicle = callExternal("RDW") { vehicleRegistry.getVehicle(request.licensePlate) }
             ?: throw UnprocessableException("Geen voertuig gevonden bij de RDW voor kenteken ${request.licensePlate}")
 
-        val brandstoffen = callExternal("RDW") { vehicleRegistry.getFuel(request.licensePlate) }
+        val fuels = callExternal("RDW") { vehicleRegistry.getFuel(request.licensePlate) }
 
-        val car = voertuig.toCar(
-            brandstoffen = brandstoffen,
+        val car = vehicle.toCar(
+            fuels = fuels,
             id = 0,
             userId = userId,
             trim = request.trim,

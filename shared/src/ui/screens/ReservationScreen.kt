@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,7 +75,9 @@ fun ReservationContent(
     modifier: Modifier = Modifier,
     today: LocalDate = currentDate()
 ) {
-    ScreenScaffold(stringResource(Res.string.reservation_title), NavigationTab.Search, onTabClick, modifier, onBack) { bodyModifier ->
+    ScreenScaffold(stringResource(Res.string.reservation_title), NavigationTab.Search, onTabClick, modifier, onBack,
+        busy = (uiState as? ReservationUiState.Success)?.status == SubmitStatus.Loading
+    ) { bodyModifier ->
         when (uiState) {
             ReservationUiState.Loading -> LoadingIndicator(bodyModifier)
             is ReservationUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
@@ -108,6 +109,10 @@ private fun ReservationForm(
         if (uiState.periodInvalid) {
             FieldErrorText(stringResource(Res.string.reservation_error_period))
         }
+        if (uiState.periodTooLong) {
+            FieldErrorText(stringResource(Res.string.reservation_error_too_long, MAX_RESERVATION_DURATION.inWholeDays.toInt()))
+        }
+        uiState.price?.let { PriceCard(it, uiState.car.pricePerDay) }
         PrimaryButton(
             text = stringResource(Res.string.reservation_confirm),
             onClick = onConfirm,
@@ -133,14 +138,18 @@ private fun LabeledDateTimeField(
 }
 
 @Composable
+private fun PriceCard(price: ReservationPrice, pricePerDay: Double, modifier: Modifier = Modifier) {
+    DetailCard(title = null, modifier = modifier) {
+        DetailRow(stringResource(Res.string.reservation_days), price.days.toString())
+        DetailRow(stringResource(Res.string.my_cars_price_per_day), formatMoney(pricePerDay))
+        DetailRow(stringResource(Res.string.reservation_total), formatMoney(price.total), bold = true)
+    }
+}
+
+@Composable
 private fun CarHeader(car: ReservationCar, modifier: Modifier = Modifier) {
     PhotoListRow(car.id, onClick = null, modifier = modifier) {
-        Text(text = car.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-        Text(
-            text = car.licensePlate,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        CarTitle(car.name, car.licensePlate)
         PriceRow(car.pricePerDay)
     }
 }

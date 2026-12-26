@@ -3,6 +3,7 @@ package nl.carsharing.app.ui.viewmodels
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,8 +12,16 @@ import nl.carsharing.app.ui.models.ActiveRideStats
 import nl.carsharing.app.ui.models.ActiveRideSummary
 import nl.carsharing.app.ui.util.distanceKm
 
+// A fix is stamped by the phone and the ride start by the server; their clocks may differ this much
+private val CLOCK_MARGIN = 2.minutes
+// Without a newer usable fix the car no longer counts as moving
+private val SPEED_TIMEOUT = 5.seconds
 // A fix less accurate than this can place the car on the wrong street
 private const val MAX_ACCURACY_M = 30.0
+// Good enough to find the car back, not to measure with
+private const val MAX_PARKING_ACCURACY_M = 100.0
+// A less accurate fix does not replace an accurate parking spot that is newer than this
+private val KEEP_ACCURATE_SPOT = 1.minutes
 // Same limit as the server (MAX_RIDE_SPEED_M_PER_S): a faster jump between two fixes is a GPS error
 private const val MAX_SPEED_M_PER_S = 70.0
 // GPS wanders a few meters while standing still; shorter steps are not counted as distance
@@ -41,6 +50,9 @@ class RideTracker {
     private var drivingTime = Duration.ZERO
     private var anchor: Fix? = null
     private var last: Fix? = null
+    // Age of the last fix, counted from the tick that saw it: its own time comes from another clock than [tick]'s
+    private var newFix = false
+    private var fixReceivedAt: Instant? = null
     private var accelerationSum = 0.0
     private var accelerationCount = 0
     private var decelerationSum = 0.0
@@ -48,13 +60,16 @@ class RideTracker {
 
     /** Starts measuring [rideId]; the values of an earlier ride are cleared, those of the same ride are kept. */
     fun start(rideId: Int, startTime: Instant) {
-        if (this.rideId == rideId) return
+        // Ride ids are reused after a server restart, so the start time has to match too
+        if (this.rideId == rideId && this.startTime == startTime) return
         this.rideId = rideId
         this.startTime = startTime
         distanceM = 0.0
         drivingTime = Duration.ZERO
         anchor = null
         last = null
+        newFix = false
+        fixReceivedAt = null
         accelerationSum = 0.0
         accelerationCount = 0
         decelerationSum = 0.0
@@ -65,7 +80,13 @@ class RideTracker {
 
     /** [speedMps] is the speed the GPS reports, or null when it has none (then it follows from the previous fix). */
     fun onLocation(latitude: Double, longitude: Double, accuracyM: Double?, speedMps: Double?, measuredAt: Instant) {
-        if (rideId == null || (accuracyM != null && accuracyM > MAX_ACCURACY_M)) return
+        val rideStart = startTime ?: return
+        // MapLibre first sends the last known location, which can be hours old
+        if (measuredAt < rideStart - CLOCK_MARGIN) return
+        if (accuracyM != null && accuracyM > MAX_ACCURACY_M) {
+            if (accuracyM <= MAX_PARKING_ACCURACY_M) parkRoughly(latitude, longitude, measuredAt)
+            return
+        }
         val previous = last
         val gap = previous?.let { measuredAt - it.time }
         if (gap != null && gap <= Duration.ZERO) return
@@ -76,6 +97,7 @@ class RideTracker {
         val speed = speedMps ?: seconds?.let { stepM / it } ?: 0.0
         val fix = Fix(latitude, longitude, speed, measuredAt)
         last = fix
+        newFix = true
 
         val start = anchor
         if (start == null) {
@@ -107,10 +129,25 @@ class RideTracker {
         )
     }
 
+    // Only the parking spot: the distance, speed and acceleration keep following the accurate fixes
+    private fun parkRoughly(latitude: Double, longitude: Double, measuredAt: Instant) {
+        val accurateAt = last?.time
+        if (accurateAt != null && measuredAt - accurateAt < KEEP_ACCURATE_SPOT) return
+        summary.value = summary.value.copy(latitude = latitude, longitude = longitude)
+    }
+
     /** Updates the total time; called every second while the ride is shown. */
     fun tick(now: Instant) {
         val start = startTime ?: return
-        stats.value = stats.value.copy(totalTime = (now - start).coerceAtLeast(Duration.ZERO))
+        if (newFix) {
+            fixReceivedAt = now
+            newFix = false
+        }
+        val stale = fixReceivedAt?.let { now - it > SPEED_TIMEOUT } == true
+        stats.value = stats.value.copy(
+            speedKmh = if (stale) 0 else stats.value.speedKmh,
+            totalTime = (now - start).coerceAtLeast(Duration.ZERO)
+        )
     }
 
     private fun addAcceleration(acceleration: Double) {

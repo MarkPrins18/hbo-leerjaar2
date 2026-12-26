@@ -5,8 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
+import nl.carsharing.app.api.Session
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.CarDetail
 import nl.carsharing.app.ui.models.FuelCostDetail
@@ -37,6 +40,7 @@ private fun String.toKmOrNull(): Double? = toDecimalOrNull()?.takeIf { it > 0 &&
 class CarCostViewModel(
     private val carId: Int,
     private val carRepository: CarRepository,
+    private val session: Session,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -52,16 +56,23 @@ class CarCostViewModel(
     private val tcoLoader = Loader(viewModelScope)
     private val fuelCostLoader = Loader(viewModelScope)
 
-    init { refresh() }
+    init {
+        refresh()
+        viewModelScope.launch { session.nextLogins.collect { refresh() } }
+    }
 
     // Calculations start only after the car loaded: on a load error the screen shows no results anyway.
     fun refresh() {
-        uiState.update { it.copy(car = LoadState.Loading) }
+        fuelCostLoader.cancel()
+        uiState.update { it.copy(car = LoadState.Loading, fuelCost = null) }
         carLoader.load({ message -> uiState.update { it.copy(car = LoadState.Error(message)) } }, 404 to Res.string.car_detail_error_not_found) {
             val car = carRepository.getCar(carId).toCarDetail()
             uiState.update { it.copy(car = LoadState.Success(car)) }
             onCalculateTco()
-            onCalculateFuelCost()
+            // One after the other: for missing data both would make the server ask Gemini
+            uiState.first { it.tco != LoadState.Loading }
+            // Not null: the user already asked for it in the meantime
+            if (uiState.value.fuelCost == null) onCalculateFuelCost()
         }
     }
 

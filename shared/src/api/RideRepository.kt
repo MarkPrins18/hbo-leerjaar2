@@ -7,10 +7,7 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -34,8 +31,7 @@ class RideRepository(private val client: HttpClient) {
     // Also on failure: a 409 or a lost answer can still mean the ride is finished
     suspend fun finish(rideId: Int, request: RideFinishRequest): Ride = try {
         client.patch("rides/$rideId/finish") {
-            contentType(ContentType.Application.Json)
-            setBody(request)
+            jsonBody(request)
         }.body()
     } finally {
         rideChanges.emit(rideId)

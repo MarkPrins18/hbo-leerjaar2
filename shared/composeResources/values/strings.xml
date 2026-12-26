@@ -42,6 +42,7 @@
     <string name="home_location_continue">Doorgaan</string>
     <string name="home_my_location">Mijn locatie</string>
     <string name="home_location_unavailable">Locatie niet beschikbaar</string>
+    <string name="home_distances_from_fallback">Afstanden vanaf Breda</string>
     <string name="home_location_off_title">Geen toegang tot locatie</string>
     <string name="home_location_off_text">De app heeft geen toegang tot je locatie. Zet locatie aan bij de app in de instellingen van je telefoon om auto's bij jou in de buurt te zien.</string>
     <string name="price_amount">€ %1$s</string>
@@ -79,6 +80,8 @@
     <string name="my_cars_no_price">nog geen prijs</string>
     <string name="my_cars_for_rent">Te huur</string>
     <string name="my_cars_no_terms">Geen voorwaarden</string>
+    <string name="my_cars_no_location">Locatie ontbreekt</string>
+    <string name="my_cars_no_location_hint">Huurders zien deze auto pas als je de locatie instelt via Bewerken.</string>
     <string name="my_cars_add">+ Auto toevoegen</string>
     <string name="my_cars_rental">Verhuur</string>
     <string name="my_cars_price_per_day">Prijs per dag</string>
@@ -158,6 +161,11 @@
     <string name="car_error_plate_exists">Dit kenteken is al geregistreerd</string>
     <string name="car_photo_error_too_large">De foto is te groot (max. 5 MB)</string>
     <string name="car_photo_error_type">Alleen JPEG-foto's zijn toegestaan</string>
+    <string name="car_photo_error_maximum">Het maximum van 30 foto's is bereikt. Verwijder eerst een foto.</string>
+    <string name="car_photo_error_camera">De foto is niet gelukt. Controleer of je telefoon een camera-app heeft en probeer het opnieuw.</string>
+    <string name="car_photo_error_session">Je sessie is verlopen. De foto is niet opgeslagen; maak hem na het inloggen opnieuw.</string>
+    <string name="form_delete_photo">Foto verwijderen</string>
+    <string name="form_delete_photo_text">Deze foto wordt definitief verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
     <string name="car_import_error_invalid">Controleer het kenteken (bijv. AB-123-C) en de capaciteit</string>
     <string name="car_import_error_rdw_rejected">Geen voertuig gevonden bij de RDW, of de gekozen aandrijving klopt niet</string>
     <string name="car_import_error_rdw_unavailable">De RDW is nu niet bereikbaar, probeer het later opnieuw</string>
@@ -175,10 +183,11 @@
     <string name="cost_distance">Afstand (km)</string>
     <string name="cost_distance_placeholder">100</string>
     <string name="cost_estimated">Geschatte kosten</string>
+    <string name="cost_fuel_per_km">Brandstofkosten per km</string>
     <string name="cost_price_per_litre">Prijs per liter</string>
     <string name="cost_price_per_kwh">Prijs per kWh</string>
     <string name="cost_price_per_kg">Prijs per kg</string>
-    <string name="cost_error_estimate_failed">Verbruik of wegenbelasting onbekend en schatten lukt nu niet, probeer het later opnieuw</string>
+    <string name="cost_error_estimate_failed">Verbruik of wegenbelasting onbekend en schatten lukt nu niet. Vul ze zelf in bij Auto bewerken of probeer het later opnieuw.</string>
     <!-- S04/S05 login en registreren -->
     <string name="login_title">Inloggen</string>
     <string name="login_subtitle">Log in om een auto te huren of te verhuren</string>
@@ -215,9 +224,12 @@
     <string name="reservation_status">Status</string>
     <string name="reservation_status_confirmed">Bevestigd</string>
     <string name="reservation_total">Totaalprijs</string>
+    <string name="reservation_days">Aantal dagen</string>
     <string name="reservation_to_rides">Naar mijn ritten</string>
     <string name="reservation_car_name">%1$s (%2$s)</string>
     <string name="reservation_error_period">De eindtijd moet na de starttijd liggen.</string>
+    <string name="reservation_error_too_long">Je kunt maximaal %1$d dagen reserveren.</string>
+    <string name="reservation_error_own_car">Dit is je eigen auto, die kun je niet reserveren.</string>
 
     <string name="my_reservations_active_ride">Lopende rit</string>
     <string name="my_reservations_status_active">Bezig</string>
@@ -228,6 +240,7 @@
     <string name="my_reservations_status_confirmed">Bevestigd</string>
     <string name="my_reservations_status_cancelled">Geannuleerd</string>
     <string name="my_reservations_status_completed">Afgerond</string>
+    <string name="my_reservations_status_expired">Verlopen</string>
     <string name="my_reservations_total">totaal</string>
     <string name="my_reservations_route">Route</string>
     <string name="route_error_no_location">Er is nog geen locatie van deze auto bekend.</string>
@@ -236,6 +249,10 @@
     <string name="my_reservations_until">Tot %1$s</string>
     <string name="my_reservations_start_ride">Start rit</string>
     <string name="my_reservations_cancel">Annuleren</string>
+    <string name="my_reservations_cancel_title">Reservering annuleren</string>
+    <string name="my_reservations_cancel_text">Weet je zeker dat je de reservering van %1$s op %2$s wilt annuleren?</string>
+    <string name="my_reservations_cancel_keep">Behouden</string>
+    <string name="my_reservations_cancel_confirm">Ja, annuleren</string>
     <string name="my_reservations_date_time">%1$s %2$d %3$s  %4$s</string>
     <string-array name="my_reservations_weekdays">
         <item>ma</item>
@@ -268,6 +285,7 @@
     <string name="active_ride_speed_unit">km/u</string>
     <string name="active_ride_speed_value">%1$d km/u</string>
     <string name="active_ride_finish">Rit afronden</string>
+    <string name="active_ride_keep_open">Houd dit scherm open: alleen dan meten we je afstand en rijgedrag.</string>
     <string name="active_ride_started_until">Gestart om %1$s · reservering tot %2$d %3$s %4$s</string>
     <string name="active_ride_park_hint">Parkeer de auto en rond daarna de rit af.</string>
     <string name="active_ride_measured">gemeten via GPS/sensoren (alleen-lezen)</string>
@@ -278,6 +296,13 @@
     <string name="active_ride_parking_spot">Parkeerplek</string>
     <string name="active_ride_coordinates">%1$s, %2$s</string>
     <string name="active_ride_no_location">Nog geen GPS-locatie. Wacht tot je locatie bekend is om de rit af te ronden.</string>
+    <string name="active_ride_location_off">Zonder toegang tot je locatie kunnen we je rit niet meten en kun je hem niet afronden.</string>
+    <string name="active_ride_location_approximate">De app krijgt alleen je geschatte locatie. Om je rit te meten en af te ronden is je precieze locatie nodig.</string>
+    <string name="active_ride_location_disabled">Locatie staat uit op je telefoon. Zet locatie aan om je rit te meten en af te ronden.</string>
+    <string name="active_ride_location_allow">Locatie toestaan</string>
+    <string name="active_ride_location_off_settings">Zet locatie aan bij de app in de instellingen van je telefoon om je rit te meten en af te ronden.</string>
+    <string name="active_ride_location_approximate_title">Precieze locatie nodig</string>
+    <string name="active_ride_location_approximate_settings">Zet precieze locatie aan bij de app in de instellingen van je telefoon om je rit te meten en af te ronden.</string>
     <string name="active_ride_finish_confirm">Rit afronden bevestigen</string>
     <string name="active_ride_finished">Rit afgerond</string>
     <string name="active_ride_ended_at">Beëindigd</string>
@@ -298,6 +323,7 @@
     <string name="ride_history_date_label">Datum</string>
     <string name="ride_history_time_label">Start – einde</string>
     <string name="ride_history_duration_label">Duur</string>
+    <string name="ride_history_avg_speed">Gem. over totale tijd</string>
 
     <string name="common_close">Sluiten</string>
     <string name="common_save">Opslaan</string>
@@ -335,7 +361,7 @@
     <string name="account_current_email">Huidig: %1$s</string>
     <string name="account_new_email">Nieuw e-mailadres</string>
     <string name="account_confirm_password">Wachtwoord (ter bevestiging)</string>
-    <string name="account_email_hint">Na het wijzigen log je opnieuw in met je nieuwe e-mailadres.</string>
+    <string name="account_email_hint">Je blijft ingelogd. De volgende keer log je in met je nieuwe e-mailadres.</string>
     <string name="account_current_password">Huidig wachtwoord</string>
     <string name="account_new_password">Nieuw wachtwoord</string>
     <string name="account_repeat_password">Herhaal nieuw wachtwoord</string>
@@ -374,14 +400,15 @@
     <string name="rental_terms_not_for_rent">Niet te huur</string>
     <string name="rental_terms_price">Prijs</string>
     <string name="rental_terms_price_per_day">Prijs per dag</string>
+    <string name="rental_terms_price_per_day_placeholder">45,00</string>
     <string name="rental_terms_pickup">Ophalen</string>
     <string name="rental_terms_return">Inleveren</string>
     <string name="rental_terms_optional">Optioneel</string>
     <string name="rental_terms_location">Locatie</string>
+    <string name="rental_terms_location_placeholder">Hoofdstraat 1, Breda</string>
     <string name="rental_terms_from">Vanaf</string>
     <string name="rental_terms_until">Tot</string>
     <string name="rental_terms_time_placeholder">uu:mm</string>
-    <string name="rental_terms_error_price">Vul een prijs groter dan 0 in</string>
     <string name="rental_terms_error_time_format">Gebruik een geldige tijd, bijv. 08:00</string>
     <string name="rental_terms_error_time_pair">Vul beide tijden in, of laat beide leeg</string>
     <string name="rental_terms_error_time_order">De eindtijd moet na de begintijd liggen</string>
@@ -389,7 +416,7 @@
     <string name="reservation_error_overlap">Deze auto is in deze periode al gereserveerd.</string>
     <string name="my_reservations_empty">Nog geen reserveringen</string>
     <string name="my_reservations_error_cancel">Annuleren is niet meer mogelijk voor deze reservering.</string>
-    <string name="my_reservations_error_start">Je kunt deze rit nu niet starten.</string>
+    <string name="my_reservations_error_start">Je kunt deze rit nu niet starten. Misschien rijdt de vorige huurder nog, heb je zelf al een lopende rit of is de reservering nu niet actief.</string>
     <string name="active_ride_none">Je hebt geen lopende rit</string>
     <string name="active_ride_error_conflict">Deze rit is al afgerond.</string>
     <string name="active_ride_error_finish">Rit afronden is mislukt, probeer het opnieuw.</string>

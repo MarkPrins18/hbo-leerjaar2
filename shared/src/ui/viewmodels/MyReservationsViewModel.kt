@@ -11,11 +11,11 @@ import kotlinx.coroutines.launch
 import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.ReservationRepository
 import nl.carsharing.app.api.RideRepository
+import nl.carsharing.app.api.Session
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.MyActiveRide
 import nl.carsharing.app.ui.models.MyReservationItem
 import nl.carsharing.app.ui.models.name
-import nl.carsharing.app.ui.models.sortedForDisplay
 import nl.carsharing.app.ui.models.toMyActiveRide
 import nl.carsharing.app.ui.models.toMyReservationItem
 import org.jetbrains.compose.resources.StringResource
@@ -42,7 +42,8 @@ sealed interface MyReservationsUiState {
 class MyReservationsViewModel(
     private val reservationRepository: ReservationRepository,
     private val rideRepository: RideRepository,
-    private val carRepository: CarRepository
+    private val carRepository: CarRepository,
+    private val session: Session
 ) : ViewModel() {
 
     val uiState: StateFlow<MyReservationsUiState>
@@ -55,6 +56,12 @@ class MyReservationsViewModel(
         viewModelScope.launch { reservationRepository.reservationChanges.collect { reload() } }
         viewModelScope.launch { rideRepository.rideChanges.collect { reload() } }
         viewModelScope.launch { carRepository.carChanges.collect { reload() } }
+        viewModelScope.launch {
+            session.nextLogins.collect {
+                val state = uiState.value
+                if (state is MyReservationsUiState.Success || state == MyReservationsUiState.Empty) reload() else refresh()
+            }
+        }
     }
 
     fun refresh() {
@@ -89,9 +96,10 @@ class MyReservationsViewModel(
         val ride = rideRequest.await()
         val cars = carRepository.carsById(reservations.map { it.carId })
 
-        val items = reservations
-            .map { it.toMyReservationItem(cars[it.carId]?.name.orEmpty()) }
-            .sortedForDisplay()
+        // The screen sorts, because a reservation can expire while it is open
+        val items = reservations.map {
+            it.toMyReservationItem(cars[it.carId]?.name.orEmpty()).copy(rideInProgress = it.id == ride?.reservationId)
+        }
         val active = ride?.let { r ->
             val carId = reservations.firstOrNull { it.id == r.reservationId }?.carId
             r.toMyActiveRide(cars[carId]?.name.orEmpty())
@@ -107,7 +115,6 @@ class MyReservationsViewModel(
                 if (state !is MyReservationsUiState.Success) return@update state
                 val reservations = state.reservations
                     .map { if (it.id == reservationId) cancelled.toMyReservationItem(it.carName) else it }
-                    .sortedForDisplay()
                 state.copy(reservations = reservations)
             }
         }

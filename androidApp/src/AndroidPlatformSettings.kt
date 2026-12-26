@@ -70,23 +70,30 @@ object AndroidPlatformSettings : PlatformSettings {
     // killed while the camera was open. CAMERA is declared and asked at the tap (runtime-permission workflow, Les 13);
     // once declared, ACTION_IMAGE_CAPTURE throws a SecurityException without it, so the camera opens only after a grant.
     @Composable
-    override fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit, onPermissionDenied: () -> Unit): () -> Unit {
+    override fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit, onPermissionDenied: () -> Unit): () -> Unit =
+        rememberTakePhoto(onPhoto, onPermissionDenied, onFailed = { })
+
+    @Composable
+    override fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit, onPermissionDenied: () -> Unit, onFailed: () -> Unit): () -> Unit {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val currentOnPhoto by rememberUpdatedState(onPhoto)
         val currentOnPermissionDenied by rememberUpdatedState(onPermissionDenied)
+        val currentOnFailed by rememberUpdatedState(onFailed)
         val file = remember { File(context.cacheDir, "photos/camera.jpg").apply { parentFile?.mkdirs() } }
         val uri = remember { FileProvider.getUriForFile(context, PHOTO_AUTHORITY, file) }
         val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
             if (saved) scope.launch {
-                withContext(Dispatchers.Default) { file.toUploadJpeg() }?.let(currentOnPhoto)
+                // Any failure to read or convert it (also out of memory) is one message for the user
+                val jpeg = withContext(Dispatchers.Default) { runCatching { file.toUploadJpeg() }.getOrNull() }
+                if (jpeg != null) currentOnPhoto(jpeg) else currentOnFailed()
             }
         }
         fun openCamera() {
             try {
                 camera.launch(uri)
             } catch (e: ActivityNotFoundException) {
-                // No camera app on this device: nothing happens
+                currentOnFailed()
             }
         }
         // Also when the system no longer shows its dialog ("don't ask again"): then the answer is false right away

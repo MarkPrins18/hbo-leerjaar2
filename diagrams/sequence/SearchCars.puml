@@ -1,74 +1,80 @@
 @startuml SearchCars
-title Sequentiediagram #8: auto's zoeken en filteren (GET /cars en GET /cars/map)
+title Sequence diagram #8: search and filter cars (GET /cars and GET /cars/map)
 
-actor Huurder as g
-participant "Android-app" as app
+actor Renter as g
+participant "Android app" as app
 participant "carRoutes" as rt
 participant "CarService" as svc
 participant "CarRepository" as car
 participant "LocationRepository" as loc
 participant "RentalTermsRepository" as terms
 participant "ReservationRepository" as res
-database "H2-database" as db
+database "H2 database" as db
 
-g -> app : zoek auto's()
-app -> rt : GET /cars of /cars/map\n?maxPrice&maxDistanceKm&latitude&longitude&startTime&endTime
+g -> app : search cars()
+app -> rt : GET /cars or /cars/map\n?maxPrice&maxDistanceKm&latitude&longitude&startTime&endTime
 note right of rt
-  /cars/map staat in requireAuthentication { }:
-  zonder geldig token 401. De vaste route /map
-  gaat in Ktor voor /cars/{id}, net als /mine.
+  Both routes are public (no token needed).
+  The fixed route /map goes before /cars/{id}
+  in Ktor, as does /mine.
 end note
 rt -> rt : toCarFilter()
-rt -> svc : getCars(filter) of getCarMap(filter)
+
+group flow 3b [filter value is not a number or not an ISO-8601 time]
+    rt --> app : 400 Bad Request (StatusPages)
+    app --> g : error message (step 2)
+end
+
+rt -> svc : getCars(filter) or getCarMap(filter)
 svc -> svc : filter.validate()
 
-group flow 3a [ongeldige filterwaarde, of startTime/endTime niet samen of eind niet na begin]
+group flow 3a [value out of range, maxDistanceKm/latitude/longitude not together,\nstartTime/endTime not together or end not after start]
     svc --> rt : throw ValidationException
     rt --> app : 400 Bad Request (StatusPages)
-    app --> g : foutmelding (stap 2)
+    app --> g : error message (step 2)
 end
 
 svc -> car : getAllCars()
-car -> db : SELECT car + subtabellen
-db --> car : rijen
+car -> db : SELECT car + subtables
+db --> car : rows
 car --> svc : List<Car>
 
-opt startTime en endTime opgegeven
+opt startTime and endTime given
     svc -> res : getReservedCarIds(startTime, endTime)
     res -> db : SELECT car_id FROM reservation\n(PENDING/CONFIRMED + overlap)
-    db --> res : rijen
+    db --> res : rows
     res --> svc : Set<Int>
-    svc -> svc : auto's met een overlappende reservering weglaten
+    svc -> svc : leave out cars with an overlapping reservation
 end
 
-svc -> loc : getLatestLocationsByCarId()
-loc -> db : SELECT location WHERE NOT EXISTS\n(nieuwere rij van dezelfde auto)
-db --> loc : nieuwste rij per auto
-loc --> svc : Map<Int, Location>
+opt getCarMap, or getCars with a price or distance filter
+    svc -> loc : getLatestLocationsByCarId()
+    loc -> db : SELECT location WHERE NOT EXISTS\n(newer row of the same car)
+    db --> loc : newest row per car
+    loc --> svc : Map<Int, Location>
 
-svc -> terms : getAllRentalTerms()
-terms -> db : SELECT rental_terms
-db --> terms : rijen
-terms --> svc : List<RentalTerms>
+    svc -> terms : getAllRentalTerms()
+    terms -> db : SELECT rental_terms
+    db --> terms : rows
+    terms --> svc : List<RentalTerms>
 
-loop voor elke auto
-    svc -> svc : filter.matches(locations[car.id], rentalTerms)
+    loop for each car
+        svc -> svc : filter.matches(locations[car.id], rentalTerms)
+    end
 end
 note right of svc
-  getCars slaat locaties en huurvoorwaarden over
-  als er geen prijs- of afstandsfilter is.
-  getCarMap maakt per auto een CarMapResponse
+  getCarMap makes a CarMapResponse per car
   (car, latitude, longitude, pricePerDay).
 end note
 
-group flow 4a [geen auto voldoet aan de filters]
-    svc --> rt : lege List<Car>
+group flow 4a [no car matches the filters]
+    svc --> rt : empty List<Car>
     rt --> app : 200 OK + []
-    app --> g : geen auto's (stap 2)
+    app --> g : no cars (step 2)
 end
 
-svc --> rt : gefilterde List<Car> of List<CarMapResponse>
-rt --> app : 200 OK + List<Car> of List<CarMapResponse>
-app --> g : lijst of kaart
+svc --> rt : filtered List<Car> or List<CarMapResponse>
+rt --> app : 200 OK + List<Car> or List<CarMapResponse>
+app --> g : list or map
 
 @enduml

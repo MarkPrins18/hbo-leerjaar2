@@ -11,6 +11,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.LocalPlatformContext
 import contracts.models.VehicleType
 import contracts.responses.LocationResponse
 import nl.carsharing.app.resources.*
@@ -28,7 +29,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlinx.coroutines.delay
 import org.maplibre.compose.location.rememberLocationState
-import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import kotlin.time.Duration.Companion.seconds
 
 private val FuelTypes = EnergyType.entries.filter { it.isFuel }
@@ -50,8 +50,12 @@ fun EditCarScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
     var showCameraOff by rememberSaveable { mutableStateOf(false) }
-    val settingsLauncher = rememberSystemSettingsLauncher()
-    val takePhoto = platform.rememberTakePhoto(viewModel::onPhotoTaken, onPermissionDenied = { showCameraOff = true })
+    var photoToDelete by rememberSaveable { mutableStateOf<String?>(null) }
+    val takePhoto = platform.rememberTakePhoto(
+        viewModel::onPhotoTaken,
+        onPermissionDenied = { showCameraOff = true },
+        onFailed = viewModel::onPhotoFailed
+    )
 
     // Same location source as S01 (HomeScreen): reads only with permission and never asks by itself
     val locationState = rememberLocationState()
@@ -114,49 +118,59 @@ fun EditCarScreen(
         }
     }
 
+    val context = LocalPlatformContext.current
+    // Lists behind this screen must not keep showing a deleted cover photo
+    LaunchedEffect(success?.photoUrls) { forgetCover(context, carId) }
+
+    fun closeDeleteDialog() {
+        photoToDelete = null
+        viewModel.onPhotoDeleteHandled()
+    }
+    val deleteStatus = success?.photoDeleteStatus
+    LaunchedEffect(deleteStatus) {
+        if (deleteStatus == SubmitStatus.Success) closeDeleteDialog()
+    }
+
     EditCarContent(
         uiState = uiState,
         onFormChange = viewModel::onFormChange,
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
-        onAddPhoto = takePhoto,
+        onAddPhoto = { if (viewModel.onAddPhoto()) takePhoto() },
         locationStatus = locationStatus,
         onSetLocation = ::onSetLocation,
         onSave = viewModel::onSave,
         onRetry = viewModel::refresh,
         onBack = onBack,
         onTabClick = onTabClick,
-        modifier = modifier
+        modifier = modifier,
+        onDeletePhoto = { photoToDelete = it }
     )
+
+    photoToDelete?.let { url ->
+        if (success != null) {
+            // While the request runs the dialog stays open, so its result is not lost
+            val dismiss = { if (success.photoDeleteStatus != SubmitStatus.Loading) closeDeleteDialog() }
+            AppDialog(onDismissRequest = dismiss) {
+                DeletePhotoDialogContent(success.photoDeleteStatus, { viewModel.onDeletePhoto(url) }, dismiss)
+            }
+        }
+    }
 
     // Gracefully degrade (AIP dia 25): the form keeps working without photos; same dialog as S01b for location.
     if (showCameraOff) {
-        AppDialog(onDismissRequest = { showCameraOff = false }) {
-            PermissionOffContent(
-                title = stringResource(Res.string.form_camera_off_title),
-                text = stringResource(Res.string.form_camera_off_text),
-                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
-                onClose = { showCameraOff = false },
-                onOpenSettings = {
-                    showCameraOff = false
-                    settingsLauncher.openApplicationSettings()
-                }
-            )
-        }
+        PermissionOffDialog(
+            title = stringResource(Res.string.form_camera_off_title),
+            text = stringResource(Res.string.form_camera_off_text),
+            onClose = { showCameraOff = false }
+        )
     }
     if (showLocationOff) {
-        AppDialog(onDismissRequest = { showLocationOff = false }) {
-            PermissionOffContent(
-                title = stringResource(Res.string.home_location_off_title),
-                text = stringResource(Res.string.form_location_off_text),
-                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
-                onClose = { showLocationOff = false },
-                onOpenSettings = {
-                    showLocationOff = false
-                    settingsLauncher.openApplicationSettings()
-                }
-            )
-        }
+        PermissionOffDialog(
+            title = stringResource(Res.string.home_location_off_title),
+            text = stringResource(Res.string.form_location_off_text),
+            onClose = { showLocationOff = false }
+        )
     }
 }
 
@@ -173,15 +187,20 @@ fun EditCarContent(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onTabClick: (NavigationTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDeletePhoto: (String) -> Unit = { }
 ) {
     val title = (uiState as? EditCarUiState.Success)?.original?.name ?: stringResource(Res.string.detail_car)
-    ScreenScaffold(title, NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
+    val success = uiState as? EditCarUiState.Success
+    ScreenScaffold(title, NavigationTab.Account, onTabClick, modifier, onBack, success?.busy == true) { bodyModifier ->
         when (uiState) {
             EditCarUiState.Loading -> LoadingIndicator(bodyModifier)
             is EditCarUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
             is EditCarUiState.Success ->
-                EditCarForm(uiState, onFormChange, currentPhoto, onPhotoChange, onAddPhoto, locationStatus, onSetLocation, onSave, bodyModifier)
+                EditCarForm(
+                    uiState, onFormChange, currentPhoto, onPhotoChange, onAddPhoto, onDeletePhoto,
+                    locationStatus, onSetLocation, onSave, bodyModifier
+                )
         }
     }
 }
@@ -193,6 +212,7 @@ private fun EditCarForm(
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
     onAddPhoto: () -> Unit,
+    onDeletePhoto: (String) -> Unit,
     locationStatus: SubmitStatus,
     onSetLocation: () -> Unit,
     onSave: () -> Unit,
@@ -205,10 +225,22 @@ private fun EditCarForm(
             .padding(ScreenContentPadding)
     ) {
         val photoModifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
+        // Saving closes the screen, which would break off a photo or location request started now
+        val saving = uiState.status == SubmitStatus.Loading
         PhotoCarousel(uiState.photoUrls, currentPhoto, onPhotoChange, photoModifier)
-        AddPhotoTile(onAddPhoto, uiState.photoStatus != SubmitStatus.Loading, photoModifier.fillMaxWidth())
+        // The photo in view; same clamping as the carousel
+        uiState.photoUrls.getOrNull(currentPhoto.coerceAtMost(uiState.photoUrls.lastIndex))?.let { url ->
+            SecondaryButton(
+                text = stringResource(Res.string.form_delete_photo),
+                onClick = { onDeletePhoto(url) },
+                icon = AppIcons.Delete,
+                enabled = !saving,
+                modifier = photoModifier.fillMaxWidth()
+            )
+        }
+        AddPhotoTile(onAddPhoto, !saving && uiState.photoStatus != SubmitStatus.Loading, photoModifier.fillMaxWidth())
         SubmitFeedback(uiState.photoStatus, Modifier.align(Alignment.CenterHorizontally))
-        LocationRow(uiState.location, onSetLocation, enabled = locationStatus != SubmitStatus.Loading)
+        LocationRow(uiState.location, onSetLocation, enabled = !saving && locationStatus != SubmitStatus.Loading)
         SubmitFeedback(locationStatus)
         CarSection(uiState.form, uiState.errors, onFormChange)
         DriveSection(uiState.form, uiState.errors, onFormChange)
@@ -392,16 +424,29 @@ private fun LocationRow(
         )
         if (location != null) {
             Spacer(Modifier.width(8.dp))
-            Text(
+            MutedText(
                 text = stringResource(
                     Res.string.form_coordinates,
                     formatDecimal(location.latitude, 4, "."),
                     formatDecimal(location.longitude, 4, ".")
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             )
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.DeletePhotoDialogContent(status: SubmitStatus, onConfirm: () -> Unit, onCancel: () -> Unit) {
+    DialogTitle(stringResource(Res.string.form_delete_photo))
+    Text(
+        text = stringResource(Res.string.form_delete_photo_text),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    SubmitFeedback(status)
+    val idle = status != SubmitStatus.Loading
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        SecondaryButton(stringResource(Res.string.dialog_cancel), onCancel, Modifier.weight(1f), enabled = idle)
+        SecondaryButton(stringResource(Res.string.my_cars_delete), onConfirm, Modifier.weight(1f), icon = AppIcons.Delete, enabled = idle)
     }
 }
 
@@ -456,6 +501,19 @@ private fun EditCarScreenCameraOffPreview() {
                     onClose = { },
                     onOpenSettings = { }
                 )
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun EditCarScreenDeletePhotoPreview() {
+    CarSharingTheme {
+        Box {
+            EditCarPreviewSingle()
+            DialogPreviewFrame {
+                DeletePhotoDialogContent(SubmitStatus.Idle, onConfirm = { }, onCancel = { })
             }
         }
     }

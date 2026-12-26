@@ -2,7 +2,7 @@
 !include _phone.iuml
 title S04 – Wireframe: inloggen (LoginScreen)
 {+
-$phone_top("Rent my car", %false())
+$phone_top("Rent my car", %true())
   .
   <size:20><b>Inloggen</b></size>
   $muted_text("Log in om een auto te huren of te verhuren")
@@ -16,6 +16,9 @@ $phone_top("Rent my car", %false())
   [                Inloggen                 ]
   .
   Nog geen account? $link("Registreren")
+  .
+  $note("sessie verlopen: i.p.v. de ondertitel in rood")
+  $note("'Je sessie is verlopen, log opnieuw in'")
 $phone_bottom("")
 }
 legend bottom

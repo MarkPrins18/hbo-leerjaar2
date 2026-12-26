@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.carsharing.app.resources.*
@@ -22,7 +23,7 @@ import kotlin.test.assertTrue
 class MyCarsScreenTest {
 
     @Test
-    fun `toont alle auto's met aantal en verhuurstatus`() = runComposeUiTest {
+    fun `shows all cars with count and rental status`() = runComposeUiTest {
         setContent {
             MyCarsContent(MyCarsUiState.Success(SampleCars.myCars), onRetry = { }, onCarClick = { }, onAddCar = { }, onBack = { }, onTabClick = { })
         }
@@ -35,7 +36,31 @@ class MyCarsScreenTest {
     }
 
     @Test
-    fun `klikken op een auto roept onCarClick aan met zijn id`() = runComposeUiTest {
+    fun `car with terms but without location shows location missing instead of rentable`() = runComposeUiTest {
+        val car = SampleCars.myCars.first().copy(hasLocation = false)
+        setContent {
+            MyCarsContent(MyCarsUiState.Success(listOf(car)), onRetry = { }, onCarClick = { }, onAddCar = { }, onBack = { }, onTabClick = { })
+        }
+
+        onNodeWithText(getString(Res.string.my_cars_no_location)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.my_cars_for_rent)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `detail panel explains the location still needs to be set`() = runComposeUiTest {
+        val car = SampleCars.myCars.first().copy(hasLocation = false)
+        setContent {
+            MyCarSheet(
+                car, photoUrls = emptyList(), currentPhoto = 0,
+                onPhotoChange = { }, onDismiss = { }, onEdit = { }, onRentalTerms = { }, onCosts = { }, onDelete = { }
+            )
+        }
+
+        onNodeWithText(getString(Res.string.my_cars_no_location_hint)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `clicking a car calls onCarClick with its id`() = runComposeUiTest {
         var clickedId: Int? = null
         setContent {
             MyCarsContent(MyCarsUiState.Success(SampleCars.myCars), onRetry = { }, onCarClick = { clickedId = it }, onAddCar = { }, onBack = { }, onTabClick = { })
@@ -47,7 +72,7 @@ class MyCarsScreenTest {
     }
 
     @Test
-    fun `knop auto toevoegen onder de lijst roept onAddCar aan`() = runComposeUiTest {
+    fun `add car button below the list calls onAddCar`() = runComposeUiTest {
         var addClicked = false
         setContent {
             MyCarsContent(MyCarsUiState.Success(SampleCars.myCars), onRetry = { }, onCarClick = { }, onAddCar = { addClicked = true }, onBack = { }, onTabClick = { })
@@ -61,7 +86,7 @@ class MyCarsScreenTest {
     }
 
     @Test
-    fun `zonder auto's staat er een melding en kun je een auto toevoegen`() = runComposeUiTest {
+    fun `without cars shows a message and lets you add a car`() = runComposeUiTest {
         var addClicked = false
         setContent {
             MyCarsContent(MyCarsUiState.Empty, onRetry = { }, onCarClick = { }, onAddCar = { addClicked = true }, onBack = { }, onTabClick = { })
@@ -74,7 +99,7 @@ class MyCarsScreenTest {
     }
 
     @Test
-    fun `tijdens laden staat er een laadindicator`() = runComposeUiTest {
+    fun `while loading shows a loading indicator`() = runComposeUiTest {
         setContent {
             MyCarsContent(MyCarsUiState.Loading, onRetry = { }, onCarClick = { }, onAddCar = { }, onBack = { }, onTabClick = { })
         }
@@ -83,7 +108,7 @@ class MyCarsScreenTest {
     }
 
     @Test
-    fun `fout toont melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
+    fun `error shows message and retry calls onRetry`() = runComposeUiTest {
         var retried = false
         setContent {
             MyCarsContent(MyCarsUiState.Error(Res.string.error_network), onRetry = { retried = true }, onCarClick = { }, onAddCar = { }, onBack = { }, onTabClick = { })

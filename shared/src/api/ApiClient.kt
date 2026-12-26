@@ -9,8 +9,11 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.DefaultJson
 import io.ktor.serialization.kotlinx.json.json
 
@@ -25,6 +28,9 @@ fun serverUrl(path: String): String = DEFAULT_BASE_URL.trimEnd('/') + "/" + path
 
 /** JPEG of the car's first photo; 404 (Coil shows the error placeholder) when it has none. */
 fun coverUrl(carId: Int): String = serverUrl("cars/$carId/cover")
+
+/** Emitted by a change flow when a failed create has no id; no screen shows this one. */
+const val UNKNOWN_ID = -1
 
 // Explicit, because the engines differ (OkHttp reads for 10 s, Darwin waits 60 s)
 private const val CONNECT_TIMEOUT_MILLIS = 10_000L
@@ -52,7 +58,7 @@ fun createApiClient(session: Session, baseUrl: String = DEFAULT_BASE_URL): HttpC
         requestTimeoutMillis = TIMEOUT_MILLIS
     }
     HttpResponseValidator {
-        // A rejected token (expired) logs out, so App leaves the logged-in screens. Only when the current token was
+        // A rejected token (expired) ends the session, so App opens the login screen. Only when the current token was
         // sent: login sends none (its 401 is a wrong password) and an older token must not end a newer session.
         handleResponseExceptionWithRequest { exception, request ->
             val token = session.token.value
@@ -61,7 +67,7 @@ fun createApiClient(session: Session, baseUrl: String = DEFAULT_BASE_URL): HttpC
                 exception is ClientRequestException &&
                 exception.response.status == HttpStatusCode.Unauthorized
             ) {
-                session.clear()
+                session.expire()
             }
         }
     }
@@ -69,6 +75,11 @@ fun createApiClient(session: Session, baseUrl: String = DEFAULT_BASE_URL): HttpC
         url(baseUrl.trimEnd('/') + "/")
         session.token.value?.let { bearerAuth(it) }
     }
+}
+
+inline fun <reified T> HttpRequestBuilder.jsonBody(body: T) {
+    contentType(ContentType.Application.Json)
+    setBody(body)
 }
 
 /** For an endpoint where the server first calls an external service (RDW, Gemini). */

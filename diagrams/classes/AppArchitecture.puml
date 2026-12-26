@@ -1,0 +1,169 @@
+@startuml AppArchitecture
+title Class diagram of the app: reserving a car (Screen to ApiClient) and the shared parts
+
+top to bottom direction
+hide empty members
+
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam ArrowColor #5B6573
+skinparam ArrowThickness 1.1
+skinparam packageBorderColor #8A94A6
+skinparam packageFontSize 15
+skinparam classBorderColor #8A94A6
+skinparam classBackgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam classStereotypeFontSize 10
+skinparam classStereotypeFontColor #5B6573
+skinparam legendBackgroundColor #FFFFFF
+skinparam legendBorderColor #8A94A6
+
+package "androidApp / iosApp" #E8E0F5 {
+    class AndroidPlatformSettings <<object>>
+    class IosPlatformSettings <<object>>
+}
+
+package "shared: app and platform" #ECECEC {
+    class App <<file>> {
+        +App(platform, databaseBuilder)
+        starts Koin, shows the screens
+    }
+    interface PlatformSettings {
+        +ProvideLanguage(languageCode, content)
+        +SystemBarsEffect(themeMode, dark)
+        +rememberTakePhoto(onPhoto, onPermissionDenied)
+        +rememberTakePhoto(onPhoto, onPermissionDenied, onFailed)
+    }
+}
+
+package "shared: dependencies (Koin)" #F7DEE6 {
+    class coreModule <<module>> {
+        single HttpClient
+        single Session
+        singleOf AppSettingsRepository
+    }
+    class reservationModule <<module>> {
+        singleOf ReservationRepository
+        viewModelOf ReservationViewModel
+        viewModelOf MyReservationsViewModel
+    }
+    class carModule <<module>> {
+        singleOf CarRepository
+        ...
+    }
+}
+
+package "shared: ui" #DCEBFA {
+    class ReservationScreen <<Composable>> {
+        +ReservationScreen(carId, ..., viewModel)
+        +ReservationContent(uiState, callbacks)
+    }
+    class ReservationViewModel <<ViewModel>> {
+        +uiState: StateFlow<ReservationUiState>
+        +refresh()
+        +onStartChange(start)
+        +onEndChange(end)
+        +onConfirm()
+        +onNavigated()
+    }
+    class Loader {
+        +load(onError, messages, request)
+        +cancel()
+    }
+    interface ReservationUiState <<sealed>>
+    class Loading <<data object>>
+    class Success <<data class>> {
+        car: ReservationCar
+        start, end: LocalDateTime?
+        status: SubmitStatus
+        confirmation: ReservationConfirmation?
+        price: ReservationPrice?
+        canConfirm: Boolean
+    }
+    class Error <<data class>> {
+        message: StringResource
+    }
+    interface SubmitStatus <<sealed>> {
+        Idle / Loading / Success / Error
+    }
+}
+
+package "shared: api" #DDF2DD {
+    class CarRepository {
+        +getCar(carId): Car
+        +rentalTerms(carId): RentalTerms?
+    }
+    class ReservationRepository {
+        +reservationChanges: SharedFlow<Int>
+        +mine(): List<Reservation>
+        +create(request): Reservation
+        +cancel(id): Reservation
+    }
+    class ApiClient <<file>> {
+        +createApiClient(session, baseUrl): HttpClient
+    }
+    class HttpClient <<Ktor>>
+    class Settings <<multiplatform-settings>> {
+        key-value storage
+    }
+    class Session {
+        +token: StateFlow<String?>
+        +userId: Int?
+        +expiredUserId: Int?
+        +nextLogins: Flow<String>
+        +save(token)
+        +clear()
+        +expire()
+    }
+}
+
+package "contracts" #FFF1D6 {
+    class Contracts <<file>> {
+        Car, RentalTerms, Reservation
+        ReservationRequest
+    }
+}
+
+PlatformSettings <|.. AndroidPlatformSettings
+PlatformSettings <|.. IosPlatformSettings
+App --> PlatformSettings : receives
+App ..> coreModule : appModules
+App ..> reservationModule
+App ..> carModule
+App --> Session : observes token
+App ..> ReservationScreen : navigation
+
+ReservationScreen --> ReservationViewModel : koinViewModel
+ReservationScreen ..> ReservationUiState : renders
+ReservationViewModel --> ReservationUiState : holds
+ReservationViewModel --> Loader
+
+ReservationUiState <|.. Loading
+ReservationUiState <|.. Success
+ReservationUiState <|.. Error
+Success --> SubmitStatus
+
+ReservationViewModel --> CarRepository
+ReservationViewModel --> ReservationRepository
+
+CarRepository --> HttpClient
+ReservationRepository --> HttpClient
+ApiClient ..> HttpClient : creates
+ApiClient --> Session : bearer token, expire() on 401
+Session --> Settings : keeps the token
+
+CarRepository ..> Contracts
+ReservationRepository ..> Contracts
+
+legend bottom
+  Constructor injection: Koin (koin.md) builds the repositories and ViewModels; carId is a parameter of the ViewModel,
+  SavedStateHandle keeps the chosen period.
+  reservationChanges is also emitted when create or cancel fails.
+  The repositories are classes without an interface; the only platform abstraction is PlatformSettings.
+endlegend
+@enduml

@@ -79,7 +79,7 @@ fun RentalTerms.toRentalTermsDetail(): RentalTermsDetail = RentalTermsDetail(
     returnClose = returnTimeEnd
 )
 
-fun MyCarResponse.toMyCarItem(): MyCarItem = MyCarItem(car.toCarDetail(), rentalTerms?.toRentalTermsDetail())
+fun MyCarResponse.toMyCarItem(): MyCarItem = MyCarItem(car.toCarDetail(), rentalTerms?.toRentalTermsDetail(), hasLocation)
 
 /** `null` without a price (no rental terms, so not rentable) or without a location (no distance). */
 fun CarMapResponse.toCarListItem(fromLatitude: Double, fromLongitude: Double): CarListItem? {
@@ -99,7 +99,11 @@ fun TcoResponse.toTcoDetail(): TcoDetail = TcoDetail(
 )
 
 // The unit of the price follows from the car's EnergyType (DriveType.priceLabel), not from the unit text.
-fun FuelCostResponse.toFuelCostDetail(): FuelCostDetail = FuelCostDetail(estimatedCost, pricePerUnit)
+fun FuelCostResponse.toFuelCostDetail(): FuelCostDetail = FuelCostDetail(
+    estimatedCost = estimatedCost,
+    pricePerUnit = pricePerUnit,
+    costPerKm = if (distanceKm > 0) estimatedCost / distanceKm else null
+)
 
 fun CarImportForm.toCarDto(): CarDto {
     val capacity = capacity.toDecimalOrNull()

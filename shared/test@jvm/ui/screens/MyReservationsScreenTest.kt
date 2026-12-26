@@ -20,6 +20,7 @@ import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MyReservationsScreenTest {
@@ -54,7 +55,7 @@ class MyReservationsScreenTest {
     }
 
     @Test
-    fun `toont de lopende rit en het aantal reserveringen`() = runComposeUiTest {
+    fun `shows the ongoing ride and the count of reservations`() = runComposeUiTest {
         setMyReservations(withRide)
 
         // SectionHeader shows its text in capitals.
@@ -65,7 +66,7 @@ class MyReservationsScreenTest {
     }
 
     @Test
-    fun `bekijken van de lopende rit roept onViewRide aan met het id van de rit`() = runComposeUiTest {
+    fun `viewing the ongoing ride calls onViewRide with the id of the ride`() = runComposeUiTest {
         var viewedId: Int? = null
         setMyReservations(withRide, onViewRide = { viewedId = it })
 
@@ -75,14 +76,14 @@ class MyReservationsScreenTest {
     }
 
     @Test
-    fun `tijdens een lopende rit is er geen knop start rit`() = runComposeUiTest {
+    fun `during an ongoing ride there is no start ride button`() = runComposeUiTest {
         setMyReservations(withRide)
 
         onNodeWithText(getString(Res.string.my_reservations_start_ride)).assertDoesNotExist()
     }
 
     @Test
-    fun `start rit roept onStartRide aan met het id van de lopende reservering`() = runComposeUiTest {
+    fun `start ride calls onStartRide with the id of the ongoing reservation`() = runComposeUiTest {
         var startedId: Int? = null
         setMyReservations(withoutRide, onStartRide = { startedId = it })
 
@@ -92,7 +93,7 @@ class MyReservationsScreenTest {
     }
 
     @Test
-    fun `annuleren roept onCancel aan met het id van de komende reservering`() = runComposeUiTest {
+    fun `cancel calls onCancel with the id of the upcoming reservation`() = runComposeUiTest {
         var cancelledId: Int? = null
         setMyReservations(withoutRide, onCancel = { cancelledId = it })
 
@@ -102,7 +103,24 @@ class MyReservationsScreenTest {
     }
 
     @Test
-    fun `route roept onRoute aan met het id van de auto`() = runComposeUiTest {
+    fun `cancel dialog only cancels after confirming`() = runComposeUiTest {
+        var confirmed = false
+        var dismissed = false
+        setContent {
+            CancelReservationDialog(upcoming, onConfirm = { confirmed = true }, onDismiss = { dismissed = true })
+        }
+
+        onNodeWithText(upcoming.carName, substring = true).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.my_reservations_cancel_keep)).performClick()
+        assertTrue(dismissed)
+        assertFalse(confirmed)
+
+        onNodeWithText(getString(Res.string.my_reservations_cancel_confirm)).performClick()
+        assertTrue(confirmed)
+    }
+
+    @Test
+    fun `route calls onRoute with the id of the car`() = runComposeUiTest {
         var routedCarId: Int? = null
         setMyReservations(withoutRide, onRoute = { routedCarId = it })
 
@@ -112,7 +130,7 @@ class MyReservationsScreenTest {
     }
 
     @Test
-    fun `tijdens het ophalen van de route staan de knoppen uit`() = runComposeUiTest {
+    fun `while fetching the route the buttons are disabled`() = runComposeUiTest {
         setMyReservations(withoutRide.copy(routeStatus = SubmitStatus.Loading))
 
         onAllNodesWithText(getString(Res.string.my_reservations_route))[1].performScrollTo().assertIsNotEnabled()
@@ -120,7 +138,7 @@ class MyReservationsScreenTest {
     }
 
     @Test
-    fun `tijdens een actie staan de knoppen uit`() = runComposeUiTest {
+    fun `during an action the buttons are disabled`() = runComposeUiTest {
         setMyReservations(withoutRide.copy(busyReservationId = upcoming.id))
 
         onNodeWithText(getString(Res.string.my_reservations_start_ride)).performScrollTo().assertIsNotEnabled()
@@ -128,21 +146,21 @@ class MyReservationsScreenTest {
     }
 
     @Test
-    fun `lege lijst toont nog geen reserveringen`() = runComposeUiTest {
+    fun `empty list shows no reservations yet`() = runComposeUiTest {
         setMyReservations(MyReservationsUiState.Empty)
 
         onNodeWithText(getString(Res.string.my_reservations_empty)).assertIsDisplayed()
     }
 
     @Test
-    fun `laden toont een voortgangsindicator`() = runComposeUiTest {
+    fun `loading shows a progress indicator`() = runComposeUiTest {
         setMyReservations(MyReservationsUiState.Loading)
 
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
     }
 
     @Test
-    fun `fout toont de melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
+    fun `error shows the message and retry calls onRetry`() = runComposeUiTest {
         var retried = false
         setMyReservations(MyReservationsUiState.Error(Res.string.error_network), onRetry = { retried = true })
 

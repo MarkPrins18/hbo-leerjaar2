@@ -1,5 +1,7 @@
 package nl.carsharing.app.ui.viewmodels
 
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.StringResource
 
@@ -14,7 +16,10 @@ sealed interface SubmitStatus {
 /** Editing the form hides an old error message. */
 internal fun SubmitStatus.clearedError(): SubmitStatus = if (this is SubmitStatus.Error) SubmitStatus.Idle else this
 
-/** Runs [block] and turns its outcome into [SubmitStatus.Success] or [SubmitStatus.Error] (see [errorMessage]). */
+/**
+ * Runs [block] and turns its outcome into [SubmitStatus.Success] or [SubmitStatus.Error] (see [errorMessage]),
+ * or [SubmitStatus.Idle] when the session expired.
+ */
 internal suspend fun submit(
     vararg messages: Pair<Int, StringResource>,
     block: suspend () -> Unit
@@ -24,5 +29,7 @@ internal suspend fun submit(
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
-    SubmitStatus.Error(errorMessage(e, *messages))
+    // An expired session opens the login screen, which says so; after logging in the form must not show it still
+    val expired = e is ClientRequestException && e.response.status == HttpStatusCode.Unauthorized && messages.none { it.first == 401 }
+    if (expired) SubmitStatus.Idle else SubmitStatus.Error(errorMessage(e, *messages))
 }

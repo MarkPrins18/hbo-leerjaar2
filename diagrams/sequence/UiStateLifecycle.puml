@@ -1,0 +1,51 @@
+@startuml UiStateLifecycle
+title State diagram: UiState of a screen that loads data
+
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam ArrowColor #5B6573
+skinparam ArrowThickness 1.1
+skinparam stateBorderColor #8A94A6
+skinparam stateBackgroundColor #FFFFFF
+skinparam legendBackgroundColor #FFFFFF
+skinparam legendBorderColor #8A94A6
+hide empty description
+
+state Loading
+state Success #DDF2DD
+state Empty : only for lists
+state Error #F7DEE6 : message + "Retry"
+
+[*] --> Loading : ViewModel init:\nrefresh()
+
+Loading --> Success : data loaded
+Loading --> Empty : loaded, no items
+Loading --> Error : request failed
+
+Error --> Loading : "Retry" or logged\nin again: refresh()
+
+Success --> Success : silent reload:\nnew data, or keep the old data\nwhen it fails
+Success --> Empty : silent reload:\nno items left
+Empty --> Success : silent reload:\nnew items
+Empty --> Empty : silent reload fails
+
+legend bottom
+  A silent reload keeps the current content on screen (no spinner). It starts after a change signal from a
+  repository (carChanges, reservationChanges, rideChanges), and after logging in again (session.nextLogins)
+  from Success or Empty. From Error or Loading, logging in again calls refresh().
+
+  Differences per screen:
+  • My cars and My reservations work as drawn; a change signal in Error reloads without a spinner
+    and can end in Success or Empty. Account does the same, without Empty.
+  • Ride history and Car costs have no silent reload: they go through Loading again, also after logging in.
+  • Active ride has NoActiveRide instead of Empty; a changed car goes through Loading, a silent reload (after
+    logging in again, or after a failed finish) keeps the ride when it fails.
+  • Home keeps one screen state with cars: LoadState (Loading, Success, Empty, Error); searching again
+    or a changed car goes through Loading; a new GPS position, reservation or ride reloads silently.
+    The text search also switches Success/Empty.
+  • Forms (login, register, add car) have a SubmitStatus (Idle, Loading, Success, Error) instead.
+endlegend
+
+@enduml

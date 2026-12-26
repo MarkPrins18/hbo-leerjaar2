@@ -13,11 +13,11 @@ fun Application.syncDatabaseSchema() {
         if (resetSchema) {
             SchemaUtils.drop(*allTables.toTypedArray())
             photoStorage().clear()
-            log.warn("Database schema verwijderd omdat database.reset-schema=true is.")
+            log.warn("Database schema dropped because database.reset-schema=true.")
         }
 
         SchemaUtils.create(*allTables.toTypedArray())
     }
 
-    log.info("Database-transactie succesvol uitgevoerd en schema gecontroleerd.")
+    log.info("Database transaction succeeded and schema checked.")
 }

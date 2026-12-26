@@ -18,8 +18,7 @@ class ReservationService(
 ) {
     suspend fun createReservation(userId: Int, request: ReservationRequest): Reservation {
         request.validate(Clock.System.now())
-        val car = carRepository.getCarById(request.carId)
-            ?: throw carNotFound(request.carId)
+        val car = carRepository.requireCar(request.carId)
 
         if (car.userId == userId) {
             throw ForbiddenException("Je kunt je eigen auto niet reserveren")
@@ -40,20 +39,21 @@ class ReservationService(
         reservationRepository.getReservationsByUserId(userId).sortedBy { it.startTime }
 
     suspend fun cancelReservation(id: Int, userId: Int): Reservation {
-        val reservation = reservationRepository.getReservationById(id)
-            ?: throw ResourceNotFoundException("Reservering", id)
+        checkCancellable(reservationRepository.getOwnedReservation(id, userId))
 
-        if (reservation.userId != userId) {
-            throw ForbiddenException()
-        }
+        reservationRepository.cancelReservationIfNotStarted(id)?.let { return it }
 
+        // Changed between the check and the update; read again for the right error
+        checkCancellable(reservationRepository.getOwnedReservation(id, userId))
+        throw ConflictException("Reservering $id kan niet meer worden geannuleerd")
+    }
+
+    private fun checkCancellable(reservation: Reservation) {
         if (reservation.status !in ACTIVE_RESERVATION_STATUSES) {
-            throw ConflictException("Reservering $id is al ${reservation.status}")
+            throw ConflictException("Reservering ${reservation.id} is al ${reservation.status}")
         }
         if (reservation.startTime <= Clock.System.now()) {
-            throw ConflictException("Starttijd van reservering $id is al verstreken")
+            throw ConflictException("Starttijd van reservering ${reservation.id} is al verstreken")
         }
-        return reservationRepository.updateStatus(id, ReservationStatus.CANCELLED)
-            ?: throw ResourceNotFoundException("Reservering", id)
     }
 }

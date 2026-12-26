@@ -93,24 +93,24 @@ class AccountValidationTest {
     // ---------- ChangeEmailRequest ----------
 
     @Test
-    fun `geldig nieuw e-mailadres met spaties eromheen wordt geaccepteerd`() {
+    fun `valid new email with surrounding spaces is accepted`() {
         ChangeEmailRequest("  nieuw@carshare.nl ", PASSWORD).validate()
     }
 
     @Test
-    fun `ongeldig nieuw e-mailadres geeft ValidationException`() {
+    fun `invalid new email throws ValidationException`() {
         assertFailsWith<ValidationException> { ChangeEmailRequest("nieuw.carshare.nl", PASSWORD).validate() }
     }
 
     // ---------- ChangePasswordRequest ----------
 
     @Test
-    fun `sterk nieuw wachtwoord wordt geaccepteerd`() {
+    fun `strong new password is accepted`() {
         ChangePasswordRequest(PASSWORD, NEW_PASSWORD).validate()
     }
 
     @Test
-    fun `nieuw wachtwoord volgt dezelfde regels als registreren`() {
+    fun `new password follows the same rules as register`() {
         assertFailsWith<ValidationException> { ChangePasswordRequest(PASSWORD, "zwak").validate() }
     }
 }
@@ -133,12 +133,12 @@ class UserServiceTest {
     // ---------- getUserResponse ----------
 
     @Test
-    fun `gebruiker ophalen geeft id, e-mail en het opgeslagen saldo`() = runBlocking {
+    fun `fetching user returns id, email and stored balance`() = runBlocking {
         assertEquals(UserResponse(USER_ID, "eigenaar$USER_ID@carshare.nl", 48), service.getUserResponse(USER_ID))
     }
 
     @Test
-    fun `onbekende gebruiker geeft ResourceNotFoundException`() = runBlocking {
+    fun `unknown user throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.getUserResponse(999) }
         Unit
     }
@@ -146,7 +146,7 @@ class UserServiceTest {
     // ---------- changeEmail ----------
 
     @Test
-    fun `e-mailadres wijzigen slaat het genormaliseerde adres op`() = runBlocking {
+    fun `changing email saves the normalized address`() = runBlocking {
         val repository = FakeUserRepository(testUser(bonusPoints = 48))
 
         val response = service(repository).changeEmail(USER_ID, ChangeEmailRequest("  Nieuw@CarShare.nl ", PASSWORD))
@@ -156,14 +156,14 @@ class UserServiceTest {
     }
 
     @Test
-    fun `e-mailadres wijzigen naar het eigen adres mag`() = runBlocking {
+    fun `changing email to own address is allowed`() = runBlocking {
         val response = service.changeEmail(USER_ID, ChangeEmailRequest("eigenaar$USER_ID@carshare.nl", PASSWORD))
 
         assertEquals("eigenaar$USER_ID@carshare.nl", response.email)
     }
 
     @Test
-    fun `e-mailadres wijzigen naar een adres van een ander geeft ConflictException`() = runBlocking {
+    fun `changing email to another address throws ConflictException`() = runBlocking {
         val repository = FakeUserRepository(testUser(), testUser(OTHER_USER_ID))
 
         assertFailsWith<ConflictException> {
@@ -173,7 +173,7 @@ class UserServiceTest {
     }
 
     @Test
-    fun `e-mailadres wijzigen met een onjuist wachtwoord geeft ForbiddenException en wijzigt niets`() = runBlocking {
+    fun `changing email with wrong password throws ForbiddenException and changes nothing`() = runBlocking {
         val repository = FakeUserRepository(testUser())
 
         assertFailsWith<ForbiddenException> {
@@ -183,13 +183,13 @@ class UserServiceTest {
     }
 
     @Test
-    fun `e-mailadres wijzigen naar een ongeldig adres geeft ValidationException`() = runBlocking {
+    fun `changing email to invalid address throws ValidationException`() = runBlocking {
         assertFailsWith<ValidationException> { service.changeEmail(USER_ID, ChangeEmailRequest("nieuw@", PASSWORD)) }
         Unit
     }
 
     @Test
-    fun `e-mailadres wijzigen van een onbekende gebruiker geeft ResourceNotFoundException`() = runBlocking {
+    fun `changing email of unknown user throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.changeEmail(999, ChangeEmailRequest("nieuw@carshare.nl", PASSWORD)) }
         Unit
     }
@@ -197,7 +197,7 @@ class UserServiceTest {
     // ---------- changePassword ----------
 
     @Test
-    fun `wachtwoord wijzigen slaat een hash van het nieuwe wachtwoord op`() = runBlocking {
+    fun `changing password saves a hash of the new password`() = runBlocking {
         val repository = FakeUserRepository(testUser())
 
         service(repository).changePassword(USER_ID, ChangePasswordRequest(PASSWORD, NEW_PASSWORD))
@@ -206,7 +206,7 @@ class UserServiceTest {
     }
 
     @Test
-    fun `wachtwoord wijzigen met een onjuist huidig wachtwoord geeft ForbiddenException en wijzigt niets`() = runBlocking {
+    fun `changing password with wrong current password throws ForbiddenException and changes nothing`() = runBlocking {
         val repository = FakeUserRepository(testUser())
 
         assertFailsWith<ForbiddenException> {
@@ -216,7 +216,7 @@ class UserServiceTest {
     }
 
     @Test
-    fun `wachtwoord wijzigen naar een zwak wachtwoord geeft ValidationException en wijzigt niets`() = runBlocking {
+    fun `changing password to weak password throws ValidationException and changes nothing`() = runBlocking {
         val repository = FakeUserRepository(testUser())
 
         assertFailsWith<ValidationException> { service(repository).changePassword(USER_ID, ChangePasswordRequest(PASSWORD, "zwak")) }
@@ -226,7 +226,7 @@ class UserServiceTest {
     // ---------- deleteAccount ----------
 
     @Test
-    fun `account verwijderen verwijdert de gebruiker en de fotobestanden van zijn auto's`() = runBlocking {
+    fun `deleting account removes the user and the photo files of their cars`() = runBlocking {
         storage.save("auto.jpg", byteArrayOf(1))
         val repository = FakeUserRepository(testUser(), photoFileNames = listOf("auto.jpg"))
 
@@ -237,7 +237,7 @@ class UserServiceTest {
     }
 
     @Test
-    fun `account verwijderen met een onjuist wachtwoord geeft ForbiddenException en verwijdert niets`() = runBlocking {
+    fun `deleting account with wrong password throws ForbiddenException and deletes nothing`() = runBlocking {
         storage.save("auto.jpg", byteArrayOf(1))
         val repository = FakeUserRepository(testUser(), photoFileNames = listOf("auto.jpg"))
 
@@ -247,7 +247,7 @@ class UserServiceTest {
     }
 
     @Test
-    fun `account in gebruik verwijderen geeft ConflictException en laat de fotobestanden staan`() = runBlocking {
+    fun `deleting account in use throws ConflictException and keeps the photo files`() = runBlocking {
         storage.save("auto.jpg", byteArrayOf(1))
         val repository = FakeUserRepository(testUser(), inUse = true, photoFileNames = listOf("auto.jpg"))
 
@@ -257,7 +257,7 @@ class UserServiceTest {
     }
 
     @Test
-    fun `account van een onbekende gebruiker verwijderen geeft ResourceNotFoundException`() = runBlocking {
+    fun `deleting account of unknown user throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.deleteAccount(999, DeleteAccountRequest(PASSWORD)) }
         Unit
     }
@@ -270,7 +270,7 @@ class UserRoutesTest {
     // ---------- GET /users/me ----------
 
     @Test
-    fun `eigen gebruiker opvragen geeft 200 met id en e-mail van de ingelogde gebruiker`() = e2eTest { client ->
+    fun `own user returns 200 with id and email of the logged-in user`() = e2eTest { client ->
         val token = client.login(OTHER_USER_ID)
 
         val response = client.get("/users/me") { bearerAuth(token) }
@@ -280,7 +280,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `saldo van de seedgebruiker is de som van de bonuspunten van zijn afgeronde seedritten`() = e2eTest { client ->
+    fun `balance of seed user is the sum of bonus points of their finished seed rides`() = e2eTest { client ->
         // Seed: user 3 has ride 1 with 48 points, user 1 ride 2 with 0 points
         val token = client.login(3)
 
@@ -290,7 +290,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `saldo stijgt na het afronden van een rustige rit`() = e2eTest { client ->
+    fun `balance rises after finishing a calm ride`() = e2eTest { client ->
         val token = client.login(OTHER_USER_ID)
         val now = Clock.System.now()
         val reservation = ExposedReservationRepository().createReservationIfAvailable(
@@ -310,7 +310,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `saldo blijft staan nadat de auto van de afgeronde rit is verwijderd`() = e2eTest { client ->
+    fun `balance remains after the car of the finished ride is deleted`() = e2eTest { client ->
         // Seed: car 1 belongs to user 1; deleting it also deletes its completed rides
         val token = client.login(OTHER_USER_ID)
         val ownerToken = client.login(USER_ID)
@@ -334,7 +334,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `lopende rit telt niet mee in het saldo`() = e2eTest { client ->
+    fun `ongoing ride does not count in the balance`() = e2eTest { client ->
         // Seed: reservation 4 belongs to user 3, who already has 48 points
         val token = client.login(3)
         ExposedRideRepository().startRideIfNoneInProgress(4, Clock.System.now())!!
@@ -345,14 +345,14 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `eigen gebruiker opvragen zonder token geeft 401`() = e2eTest { client ->
+    fun `own user without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.get("/users/me").status)
     }
 
     // ---------- GET /users ----------
 
     @Test
-    fun `lijst van alle gebruikers is niet opvraagbaar`() = e2eTest { client ->
+    fun `list of all users is not retrievable`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.get("/users") { bearerAuth(token) }
@@ -363,7 +363,7 @@ class UserRoutesTest {
     // ---------- PATCH /users/me/email ----------
 
     @Test
-    fun `e-mailadres wijzigen geeft 200 en daarna log je in met het nieuwe adres`() = e2eTest { client ->
+    fun `changing email returns 200 and then you log in with the new address`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.patch("/users/me/email") {
@@ -379,7 +379,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `e-mailadres wijzigen naar een bestaand adres geeft 409`() = e2eTest { client ->
+    fun `changing email to existing address returns 409`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.patch("/users/me/email") {
@@ -392,7 +392,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `e-mailadres wijzigen met een onjuist wachtwoord geeft 403 en geen 401`() = e2eTest { client ->
+    fun `changing email with wrong password returns 403 and not 401`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.patch("/users/me/email") {
@@ -405,7 +405,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `e-mailadres wijzigen naar een ongeldig adres geeft 400`() = e2eTest { client ->
+    fun `changing email to invalid address returns 400`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.patch("/users/me/email") {
@@ -418,7 +418,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `e-mailadres wijzigen zonder token geeft 401`() = e2eTest { client ->
+    fun `changing email without token returns 401`() = e2eTest { client ->
         val response = client.patch("/users/me/email") {
             contentType(ContentType.Application.Json)
             setBody(ChangeEmailRequest("nieuw@carshare.nl", SEED_PASSWORD))
@@ -430,7 +430,7 @@ class UserRoutesTest {
     // ---------- PATCH /users/me/password ----------
 
     @Test
-    fun `wachtwoord wijzigen geeft 204 en daarna log je in met het nieuwe wachtwoord`() = e2eTest { client ->
+    fun `changing password returns 204 and then you log in with the new password`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.patch("/users/me/password") {
@@ -445,7 +445,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `wachtwoord wijzigen met een onjuist huidig wachtwoord geeft 403`() = e2eTest { client ->
+    fun `changing password with wrong current password returns 403`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.patch("/users/me/password") {
@@ -458,7 +458,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `wachtwoord wijzigen naar een zwak wachtwoord geeft 400`() = e2eTest { client ->
+    fun `changing password to weak password returns 400`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.patch("/users/me/password") {
@@ -473,7 +473,7 @@ class UserRoutesTest {
     // ---------- DELETE /users/me ----------
 
     @Test
-    fun `account verwijderen geeft 204 en verwijdert de gebruiker met zijn auto's`() = e2eTest { client ->
+    fun `deleting account returns 204 and removes the user with their cars`() = e2eTest { client ->
         // Seed: user 3 owns cars 3 and 6 and rents car 4 (reservation 4); cancelling that leaves nothing active
         val token = client.login(3)
         client.patch("/reservations/4/cancel") { bearerAuth(token) }
@@ -494,7 +494,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `account verwijderen met een eigen reservering als huurder geeft 409`() = e2eTest { client ->
+    fun `deleting account with own reservation as renter returns 409`() = e2eTest { client ->
         // Seed: user 4 has a PENDING reservation on car 5
         val token = client.login(4)
 
@@ -509,7 +509,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `account verwijderen met een gereserveerde eigen auto geeft 409`() = e2eTest { client ->
+    fun `deleting account with a reserved own car returns 409`() = e2eTest { client ->
         // Seed: user 2 owns car 5, reserved by user 4; user 2 rents nothing that is still active
         val token = client.login(OTHER_USER_ID)
 
@@ -524,7 +524,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `account verwijderen met een onjuist wachtwoord geeft 403`() = e2eTest { client ->
+    fun `deleting account with wrong password returns 403`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.delete("/users/me") {
@@ -537,7 +537,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `account verwijderen zonder wachtwoord geeft 400`() = e2eTest { client ->
+    fun `deleting account without password returns 400`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.delete("/users/me") {
@@ -550,7 +550,7 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `account verwijderen zonder token geeft 401`() = e2eTest { client ->
+    fun `deleting account without token returns 401`() = e2eTest { client ->
         val response = client.delete("/users/me") {
             contentType(ContentType.Application.Json)
             setBody(DeleteAccountRequest(SEED_PASSWORD))

@@ -1,106 +1,110 @@
 @startuml FinishRide
-title Sequentiediagram #12: rit afronden (PATCH /rides/{id}/finish)
+title Sequence diagram #12: finish ride (PATCH /rides/{id}/finish)
 
-actor Huurder as g
-participant "GPS (toestel)" as gps
-participant "Android-app" as app
+actor Renter as g
+participant "GPS (device)" as gps
+participant "Android app" as app
 participant "rideRoutes" as rt
 participant "RideService" as svc
 participant "RideRepository" as riderepo
 participant "ReservationRepository" as resrepo
-database "H2-database" as db
+database "H2 database" as db
 
-loop zolang de lopende rit (S07) open staat
-    gps -> app : positie (latitude, longitude, nauwkeurigheid, snelheid, tijd)
-    app -> app : ActiveRideViewModel.onLocation() → RideTracker.onLocation():\nonnauwkeurige fixes (> 30 m) en sprongen (> 70 m/s) overslaan,\nafstand optellen (stappen vanaf 5 m), versnelling en\nvertraging middelen (0,3..10 m/s²), laatste positie bewaren
+loop as long as the active ride (S07) is open
+    gps -> app : position (latitude, longitude, accuracy, speed, time)
+    app -> app : ActiveRideViewModel.onLocation() → RideTracker.onLocation():\nskip inaccurate fixes (> 30 m) and jumps (> 70 m/s),\nadd distance (steps from 5 m), average acceleration and\ndeceleration (0.3..10 m/s²), keep last position\n(a rough fix of 30..100 m only updates the parking spot)
 end
 
-g -> app : rit beëindigen()
-app -> app : RideFinishRequest uit RideTracker:\nstats.distanceM, summary.avgAcceleration,\nsummary.avgDeceleration, latitude, longitude
+g -> app : finish ride()
+note right of app
+  Without a GPS position nothing is sent:
+  the car would be parked at 0,0.
+end note
+app -> app : RideFinishRequest from RideTracker:\nstats.distanceM, summary.avgAcceleration,\nsummary.avgDeceleration, latitude, longitude
 app -> rt : PATCH /rides/{id}/finish {distanceM, avgAcceleration, avgDeceleration,\nlatitude, longitude}\nAuthorization: Bearer <token>
 note right of rt
-  requireAuthentication { }: zonder geldig token
-  stopt de request hier met 401 (preconditie: #2)
+  requireAuthentication { }: without a valid token
+  the request stops here with 401 (precondition: #2)
 end note
 rt -> rt : call.authenticatedUserId()
 rt -> svc : finishRide(rideId, userId, request)
 svc -> riderepo : getRideById(rideId)
 riderepo -> db : SELECT FROM ride WHERE id
-db --> riderepo : 0 of 1 rij
+db --> riderepo : 0 or 1 row
 riderepo --> svc : Ride?
 
-group flow 8a [rit bestaat niet]
+group flow 8a [ride does not exist]
     svc --> rt : throw ResourceNotFoundException
     rt --> app : 404 Not Found (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
 svc -> resrepo : getReservationById(ride.reservationId)
 resrepo -> db : SELECT FROM reservation WHERE id
-db --> resrepo : 1 rij
+db --> resrepo : 1 row
 resrepo --> svc : Reservation
 
-group flow 8b [rit hoort bij een reservering van een andere gebruiker]
+group flow 8b [ride belongs to a reservation of another user]
     svc --> rt : throw ForbiddenException
     rt --> app : 403 Forbidden (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
-svc -> svc : request.validate(elapsedSeconds = nu - ride.startTime) (CarValidation.kt):\ndistanceM, avgAcceleration en avgDeceleration eindig en niet negatief,\ndistanceM <= 6000 km en <= elapsedSeconds × 70 m/s,\nlatitude -90..90 en longitude -180..180?
+svc -> svc : request.validate(elapsedSeconds = now - ride.startTime) (CarValidation.kt):\ndistanceM, avgAcceleration and avgDeceleration finite and not negative,\ndistanceM <= 6000 km and <= elapsedSeconds × 70 m/s,\nlatitude -90..90 and longitude -180..180?
 
-group flow 7a [ongeldig getal, negatieve waarde, afstand te groot (6000 km of voor de duur van de rit) of ongeldige coördinaten]
+group flow 7a [invalid number, negative value, distance too large (6000 km or more than the ride duration allows) or invalid coordinates]
     svc --> rt : throw ValidationException
     rt --> app : 400 Bad Request (StatusPages)
-    app --> g : foutmelding (stap 6)
+    app --> g : error message (step 6)
 end
 
-group flow 8c [rit is al afgerond]
+group flow 8c [ride is already finished]
     svc --> rt : throw ConflictException
     rt --> app : 409 Conflict (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
 svc -> svc : calculateBonusPoints(distanceM,\navgAcceleration, avgDeceleration)
-svc -> riderepo : finishRide(rideId, nu, request, bonusPoints)
+svc -> riderepo : finishRide(rideId, now, request, bonusPoints)
 note right of riderepo
-  Alles hieronder in één suspendTransaction:
-  lukt een stap niet, dan wordt niets opgeslagen.
+  Everything below runs in one suspendTransaction:
+  if one step fails, nothing is saved.
 end note
 riderepo -> db : UPDATE ride (COMPLETED)\nWHERE id AND status = IN_PROGRESS
-db --> riderepo : aantal bijgewerkte rijen
+db --> riderepo : number of updated rows
 
-group flow 9a [rit is intussen al afgerond (0 rijen bijgewerkt)]
+group flow 9a [ride was already finished in the meantime (0 rows updated)]
     riderepo --> svc : null
     svc --> rt : throw ConflictException
     rt --> app : 409 Conflict (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
-riderepo -> db : SELECT van de rij
-db --> riderepo : 1 rij
+riderepo -> db : SELECT of the row
+db --> riderepo : 1 row
 riderepo -> db : SELECT car_id, user_id FROM reservation WHERE id
 db --> riderepo : car_id, user_id
 riderepo -> db : UPDATE reservation SET status = COMPLETED\nWHERE id = ride.reservationId
 note right of db
-  Op een COMPLETED reservering start geen
-  nieuwe rit meer (409) en annuleren geeft 409.
+  No new ride can be started on a COMPLETED reservation (409),
+  and cancelling it gives 409.
 end note
 
 riderepo -> db : UPDATE users SET bonus_points = bonus_points + bonusPoints\nWHERE id = reservation.user_id
 note right of db
-  Het saldo staat bij de gebruiker en blijft dus
-  staan als de auto met zijn ritten wordt verwijderd.
+  The balance belongs to the user and stays
+  when the car with its rides is deleted.
 end note
 
-riderepo -> db : INSERT INTO location\n(car_id, latitude, longitude, speed = 0, nu)
+riderepo -> db : INSERT INTO location\n(car_id, latitude, longitude, speed = 0, now)
 note right of db
-  De nieuwste rij geldt als huidige locatie
+  The newest row counts as the current location
   (getLatestLocationByCarId).
 end note
 riderepo --> svc : Ride
 
 svc --> rt : Ride
 rt --> app : 200 OK + Ride
-app --> g : toont bonuspunten, reservering is afgerond
+app --> g : shows bonus points, reservation is finished
 
 @enduml

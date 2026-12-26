@@ -1,4 +1,3 @@
-import contracts.requests.CarChangeDto
 import contracts.requests.RentalTermsRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -13,7 +12,6 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalTime
 import contracts.models.*
-import repositories.CarRepository
 import repositories.RentalTermsRepository
 import services.ForbiddenException
 import services.RentalTermsService
@@ -44,39 +42,7 @@ private val storedRentalTerms = RentalTerms(
     pickupLocation = "Grote Markt 1, Breda"
 )
 
-private fun testCar(id: Int = CAR_ID): Car = BEVCar(
-    id = id,
-    userId = OWNER_ID,
-    licensePlate = "AB-123-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = null,
-    batteryCapacityKWh = 60.0
-)
-
 // ==================== Fakes ====================
-
-private class FakeRentalTermsCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.associateBy { it.id }
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
 
 private class FakeRentalTermsRepository : RentalTermsRepository {
     val saved = mutableMapOf<Int, RentalTerms>()
@@ -89,41 +55,32 @@ private class FakeRentalTermsRepository : RentalTermsRepository {
     override suspend fun getAllRentalTerms(): List<RentalTerms> = TODO()
 }
 
-private class FakeStoredRentalTermsRepository(vararg rentalTerms: RentalTerms) : RentalTermsRepository {
-    private val rentalTerms = rentalTerms.associateBy { it.carId }
-
-    override suspend fun getRentalTermsByCarId(carId: Int): RentalTerms? = rentalTerms[carId]
-
-    override suspend fun saveRentalTerms(carId: Int, request: RentalTermsRequest): RentalTerms = TODO()
-    override suspend fun getAllRentalTerms(): List<RentalTerms> = TODO()
-}
-
 // ==================== 2. Service: RentalTermsService ====================
 
 class RentalTermsServiceTest {
     private val rentalTermsRepository = FakeRentalTermsRepository()
-    private val service = RentalTermsService(rentalTermsRepository, FakeRentalTermsCarRepository(testCar()))
+    private val service = RentalTermsService(rentalTermsRepository, FakeCarRepository(testCar()))
 
     private val lookupService = RentalTermsService(
         FakeStoredRentalTermsRepository(storedRentalTerms),
-        FakeRentalTermsCarRepository(testCar(), testCar(CAR_WITHOUT_TERMS))
+        FakeCarRepository(testCar(), testCar(CAR_WITHOUT_TERMS))
     )
 
     // ---------- getRentalTerms ----------
 
     @Test
-    fun `getRentalTerms geeft de verhuurvoorwaarden van de auto`() = runBlocking {
+    fun `getRentalTerms returns the rental terms of the car`() = runBlocking {
         assertEquals(storedRentalTerms, lookupService.getRentalTerms(CAR_ID))
     }
 
     @Test
-    fun `getRentalTerms voor onbekende auto geeft ResourceNotFoundException`() = runBlocking {
+    fun `getRentalTerms for unknown car throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { lookupService.getRentalTerms(999) }
         Unit
     }
 
     @Test
-    fun `getRentalTerms voor auto zonder verhuurvoorwaarden geeft ResourceNotFoundException`() = runBlocking {
+    fun `getRentalTerms for car without rental terms throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { lookupService.getRentalTerms(CAR_WITHOUT_TERMS) }
         Unit
     }
@@ -131,7 +88,7 @@ class RentalTermsServiceTest {
     // ---------- setRentalTerms ----------
 
     @Test
-    fun `eigenaar kan verhuurvoorwaarden instellen`() = runBlocking {
+    fun `owner can set rental terms`() = runBlocking {
         val result = service.setRentalTerms(CAR_ID, OWNER_ID, validRequest)
 
         assertEquals(60.0, result.pricePerDay)
@@ -139,20 +96,20 @@ class RentalTermsServiceTest {
     }
 
     @Test
-    fun `niet-eigenaar geeft ForbiddenException en slaat niets op`() = runBlocking {
+    fun `non-owner throws ForbiddenException and saves nothing`() = runBlocking {
         assertFailsWith<ForbiddenException> { service.setRentalTerms(CAR_ID, OTHER_USER_ID, validRequest) }
 
         assertNull(rentalTermsRepository.saved[CAR_ID])
     }
 
     @Test
-    fun `onbekende auto geeft ResourceNotFoundException`() = runBlocking {
+    fun `unknown car throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.setRentalTerms(999, OWNER_ID, validRequest) }
         Unit
     }
 
     @Test
-    fun `ongeldige prijs geeft ValidationException en slaat niets op`() = runBlocking {
+    fun `invalid price throws ValidationException and saves nothing`() = runBlocking {
         assertFailsWith<ValidationException> { service.setRentalTerms(CAR_ID, OWNER_ID, validRequest.copy(pricePerDay = 0.0)) }
 
         assertNull(rentalTermsRepository.saved[CAR_ID])
@@ -172,7 +129,7 @@ class RentalTermsRoutesTest {
     // ---------- GET /cars/{id}/rental-terms ----------
 
     @Test
-    fun `verhuurvoorwaarden ophalen kan zonder token`() = e2eTest { client ->
+    fun `fetching rental terms works without token`() = e2eTest { client ->
         val response = client.get("/cars/$SEED_CAR_ID/rental-terms")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -180,7 +137,7 @@ class RentalTermsRoutesTest {
     }
 
     @Test
-    fun `ophaal- en inlevertijden komen terug zoals ze zijn opgeslagen`() = e2eTest { client ->
+    fun `pickup and return times are returned as they are saved`() = e2eTest { client ->
         val response = client.get("/cars/$SEED_CAR_ID/rental-terms")
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -195,7 +152,7 @@ class RentalTermsRoutesTest {
     // ---------- PUT /cars/{id}/rental-terms ----------
 
     @Test
-    fun `eigenaar stelt verhuurvoorwaarden in`() = e2eTest { client ->
+    fun `owner sets rental terms via the endpoint`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         val response = client.putRentalTerms(SEED_CAR_ID, validRequest, token)
@@ -206,12 +163,12 @@ class RentalTermsRoutesTest {
     }
 
     @Test
-    fun `instellen zonder token geeft 401`() = e2eTest { client ->
+    fun `setting without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.putRentalTerms(SEED_CAR_ID, validRequest).status)
     }
 
     @Test
-    fun `instellen door niet-eigenaar geeft 403 en wijzigt niets`() = e2eTest { client ->
+    fun `setting by non-owner returns 403 and changes nothing`() = e2eTest { client ->
         val token = client.login(OTHER_USER_ID)
 
         val response = client.putRentalTerms(SEED_CAR_ID, validRequest, token)
@@ -221,14 +178,14 @@ class RentalTermsRoutesTest {
     }
 
     @Test
-    fun `instellen voor onbekende auto geeft 404`() = e2eTest { client ->
+    fun `setting for unknown car returns 404`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.NotFound, client.putRentalTerms(999, validRequest, token).status)
     }
 
     @Test
-    fun `ongeldige prijs geeft 400`() = e2eTest { client ->
+    fun `invalid price returns 400`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.BadRequest, client.putRentalTerms(SEED_CAR_ID, validRequest.copy(pricePerDay = 0.0), token).status)

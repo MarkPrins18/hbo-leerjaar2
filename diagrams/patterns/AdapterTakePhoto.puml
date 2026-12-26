@@ -2,28 +2,37 @@
 !include _style.iuml
 hide footbox
 
-actor Eigenaar as user
+actor Owner as user
 participant "EditCarScreen\n<<Client>>" as screen
 participant "EditCarViewModel" as vm
 participant "AndroidPlatform-\nSettings <<Adapter>>" as adapter
 participant "Android\n<<Adaptee>>" as android
 
-screen -> adapter : rememberTakePhoto(\nonPhoto, onPermissionDenied)
+screen -> adapter : rememberTakePhoto(\nonPhoto, onPermissionDenied, onFailed)
 adapter --> screen : takePhoto
-user -> screen : tikt op\nFoto toevoegen
+user -> screen : taps\n"Foto toevoegen"
+screen -> vm : onAddPhoto()
+vm --> screen : true (false when the car\nhas 30 photos: stop)
 screen -> adapter : takePhoto()
-opt nog geen toestemming
+opt no permission yet
     adapter -> android : RequestPermission
     android --> adapter : granted
 end
-alt toestemming gegeven
+alt permission granted
     adapter -> android : TakePicture(uri)
-    android --> adapter : foto in bestand
-    adapter -> adapter : toUploadJpeg()
-    adapter -> vm : onPhoto(jpeg)
-    vm -> vm : uploaden
-else toestemming geweigerd
+    alt photo saved and readable
+        android --> adapter : photo in file
+        adapter -> adapter : toUploadJpeg()
+        adapter -> vm : onPhoto(jpeg)
+        vm -> vm : upload
+    else no camera app or photo cannot be read
+        adapter -> vm : onFailed()
+        vm --> screen : error message
+    else camera closed without photo
+        android --> adapter : nothing saved
+    end
+else permission denied
     adapter -> screen : onPermissionDenied()
-    screen --> user : dialoog met knop\nnaar instellingen
+    screen --> user : dialog with button\nto settings
 end
 @enduml

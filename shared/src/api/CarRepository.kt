@@ -23,12 +23,9 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.put
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlin.time.Instant
@@ -36,7 +33,7 @@ import kotlin.time.Instant
 class CarRepository(private val client: HttpClient) {
 
     /**
-     * The id of every car this app imported, changed or deleted. ViewModels that show car data and stay alive
+     * The id of every car this app imported, changed or deleted ([UNKNOWN_ID] for a failed import). ViewModels that show car data and stay alive
      * further back in a stack reload on it (`uistate.md` section 4), so nobody returns to stale data.
      */
     val carChanges: SharedFlow<Int>
@@ -77,8 +74,7 @@ class CarRepository(private val client: HttpClient) {
 
     suspend fun saveRentalTerms(carId: Int, request: RentalTermsRequest): RentalTerms =
         client.put("cars/$carId/rental-terms") {
-            contentType(ContentType.Application.Json)
-            setBody(request)
+            jsonBody(request)
         }.body<RentalTerms>().also { carChanges.emit(carId) }
 
     suspend fun deleteCar(carId: Int) {
@@ -87,20 +83,31 @@ class CarRepository(private val client: HttpClient) {
     }
 
     /** Fetches the car's data from the RDW and saves it for the logged-in user. */
-    suspend fun importCar(request: CarDto): Car = client.post("cars/import") {
-        externalServiceTimeout()
-        contentType(ContentType.Application.Json)
-        setBody(request)
-    }.body<Car>().also { carChanges.emit(it.id) }
+    suspend fun importCar(request: CarDto): Car {
+        var imported: Car? = null
+        try {
+            return client.post("cars/import") {
+                externalServiceTimeout()
+                jsonBody(request)
+            }.body<Car>().also { imported = it }
+        } finally {
+            // Also on failure: after a lost answer the car may exist
+            carChanges.emit(imported?.id ?: UNKNOWN_ID)
+        }
+    }
 
     suspend fun updateCar(carId: Int, change: CarChangeDto): Car = client.patch("cars/$carId") {
-        contentType(ContentType.Application.Json)
-        setBody(change)
+        jsonBody(change)
     }.body<Car>().also { carChanges.emit(carId) }
 
     suspend fun photos(carId: Int): List<Photo> = client.get("cars/$carId/photos").body()
 
-    /** [jpeg] must be a JPEG of at most 5 MB (otherwise 415/413). */
+    suspend fun deletePhoto(carId: Int, photoId: Int) {
+        client.delete("photos/$photoId")
+        carChanges.emit(carId)
+    }
+
+    /** [jpeg] must be a JPEG of at most 5 MB (otherwise 415/413); 409 when the car has the maximum number of photos. */
     suspend fun uploadPhoto(carId: Int, jpeg: ByteArray): Photo = client.submitFormWithBinaryData(
         url = "cars/$carId/photos",
         formData = formData {
@@ -115,8 +122,7 @@ class CarRepository(private val client: HttpClient) {
 
     suspend fun updateLocation(carId: Int, latitude: Double, longitude: Double): LocationResponse =
         client.put("cars/$carId/location") {
-            contentType(ContentType.Application.Json)
-            setBody(LocationRequest(latitude, longitude))
+            jsonBody(LocationRequest(latitude, longitude))
         }.body<LocationResponse>().also { carChanges.emit(carId) }
 
     /** Google Maps link with the car's last location as destination (logged in only; 404 without a location). */

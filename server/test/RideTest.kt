@@ -76,7 +76,7 @@ private class FakeRideReservationRepository(vararg reservations: Reservation) : 
     override suspend fun createReservationIfAvailable(
         carId: Int, userId: Int, startTime: Instant, endTime: Instant, status: ReservationStatus, totalPrice: Double
     ): Reservation? = TODO()
-    override suspend fun updateStatus(id: Int, status: ReservationStatus): Reservation? = TODO()
+    override suspend fun cancelReservationIfNotStarted(id: Int): Reservation? = TODO()
     override suspend fun getReservationsByUserId(userId: Int): List<Reservation> = TODO()
     override suspend fun getReservedCarIds(startTime: Instant, endTime: Instant): Set<Int> = TODO()
 }
@@ -135,25 +135,25 @@ private class FakeRideRepository(
 
 class CoordinateValidationTest {
     @Test
-    fun `coordinaten precies op de grenzen zijn geldig`() {
+    fun `coordinates exactly on the boundaries are valid`() {
         validateCoordinates(-90.0, -180.0)
         validateCoordinates(90.0, 180.0)
     }
 
     @Test
-    fun `latitude net buiten de grenzen geeft ValidationException`() {
+    fun `latitude just outside the boundaries throws ValidationException`() {
         assertFailsWith<ValidationException> { validateCoordinates(90.000001, 0.0) }
         assertFailsWith<ValidationException> { validateCoordinates(-90.000001, 0.0) }
     }
 
     @Test
-    fun `longitude net buiten de grenzen geeft ValidationException`() {
+    fun `longitude just outside the boundaries throws ValidationException`() {
         assertFailsWith<ValidationException> { validateCoordinates(0.0, 180.000001) }
         assertFailsWith<ValidationException> { validateCoordinates(0.0, -180.000001) }
     }
 
     @Test
-    fun `NaN of oneindig geeft ValidationException`() {
+    fun `NaN or infinity throws ValidationException`() {
         assertFailsWith<ValidationException> { validateCoordinates(Double.NaN, 0.0) }
         assertFailsWith<ValidationException> { validateCoordinates(0.0, Double.NaN) }
         assertFailsWith<ValidationException> { validateCoordinates(Double.POSITIVE_INFINITY, 0.0) }
@@ -164,73 +164,73 @@ class CoordinateValidationTest {
 
 class RideFinishValidationTest {
     @Test
-    fun `nul voor afstand en acceleraties is geldig`() {
+    fun `zero for distance and accelerations is valid`() {
         calmRide.copy(distanceM = 0.0, avgAcceleration = 0.0, avgDeceleration = 0.0).validate(0.0)
     }
 
     @Test
-    fun `negatieve afstand geeft ValidationException`() {
+    fun `negative distance throws ValidationException`() {
         assertFailsWith<ValidationException> { calmRide.copy(distanceM = -0.1).validate(LONG_RIDE_SECONDS) }
     }
 
     @Test
-    fun `negatieve gemiddelde acceleratie geeft ValidationException`() {
+    fun `negative average acceleration throws ValidationException`() {
         assertFailsWith<ValidationException> { calmRide.copy(avgAcceleration = -0.1).validate(LONG_RIDE_SECONDS) }
     }
 
     @Test
-    fun `negatieve gemiddelde deceleratie geeft ValidationException`() {
+    fun `negative average deceleration throws ValidationException`() {
         assertFailsWith<ValidationException> { calmRide.copy(avgDeceleration = -0.1).validate(LONG_RIDE_SECONDS) }
     }
 
     @Test
-    fun `afstand van precies 6000 km is geldig`() {
+    fun `distance of exactly 6000 km is valid`() {
         calmRide.copy(distanceM = MAX_DISTANCE_M).validate(LONG_RIDE_SECONDS)
     }
 
     @Test
-    fun `afstand boven 6000 km geeft ValidationException`() {
+    fun `distance above 6000 km throws ValidationException`() {
         assertFailsWith<ValidationException> { calmRide.copy(distanceM = MAX_DISTANCE_M + 1).validate(LONG_RIDE_SECONDS) }
     }
 
     @Test
-    fun `ongeldige coordinaten geven ValidationException`() {
+    fun `invalid coordinates throw ValidationException`() {
         assertFailsWith<ValidationException> { calmRide.copy(latitude = 91.0).validate(LONG_RIDE_SECONDS) }
     }
 
     @Test
-    fun `NaN of oneindig in de afstand geeft ValidationException`() {
+    fun `NaN or infinity in distance throws ValidationException`() {
         nonFiniteValues.forEach { value ->
             assertFailsWith<ValidationException> { calmRide.copy(distanceM = value).validate(LONG_RIDE_SECONDS) }
         }
     }
 
     @Test
-    fun `NaN of oneindig in de gemiddelde acceleratie geeft ValidationException`() {
+    fun `NaN or infinity in average acceleration throws ValidationException`() {
         nonFiniteValues.forEach { value ->
             assertFailsWith<ValidationException> { calmRide.copy(avgAcceleration = value).validate(LONG_RIDE_SECONDS) }
         }
     }
 
     @Test
-    fun `NaN of oneindig in de gemiddelde deceleratie geeft ValidationException`() {
+    fun `NaN or infinity in average deceleration throws ValidationException`() {
         nonFiniteValues.forEach { value ->
             assertFailsWith<ValidationException> { calmRide.copy(avgDeceleration = value).validate(LONG_RIDE_SECONDS) }
         }
     }
 
     @Test
-    fun `afstand van precies 70 meter per verstreken seconde is geldig`() {
+    fun `distance of exactly 70 meters per elapsed second is valid`() {
         calmRide.copy(distanceM = 100 * MAX_SPEED_M_PER_S).validate(100.0)
     }
 
     @Test
-    fun `afstand boven 70 meter per verstreken seconde geeft ValidationException`() {
+    fun `distance above 70 meters per elapsed second throws ValidationException`() {
         assertFailsWith<ValidationException> { calmRide.copy(distanceM = 100 * MAX_SPEED_M_PER_S + 1).validate(100.0) }
     }
 
     @Test
-    fun `afstand zonder verstreken tijd geeft ValidationException`() {
+    fun `distance without elapsed time throws ValidationException`() {
         assertFailsWith<ValidationException> { calmRide.validate(0.0) }
     }
 }
@@ -245,26 +245,26 @@ class RideServiceTest {
     // ---------- startRide ----------
 
     @Test
-    fun `huurder kan een rit starten`() = runBlocking {
+    fun `renter can start a ride`() = runBlocking {
         val ride = service.startRide(RESERVATION_ID, RENTER_ID)
 
         assertEquals(RideStatus.IN_PROGRESS, ride.status)
     }
 
     @Test
-    fun `rit starten door een andere gebruiker geeft ForbiddenException`() = runBlocking {
+    fun `starting ride by another user throws ForbiddenException`() = runBlocking {
         assertFailsWith<ForbiddenException> { service.startRide(RESERVATION_ID, OTHER_USER_ID) }
         assertEquals(false, rideRepository.hasRideInProgress(RESERVATION_ID))
     }
 
     @Test
-    fun `rit starten voor onbekende reservering geeft ResourceNotFoundException`() = runBlocking {
+    fun `starting ride for unknown reservation throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.startRide(999, RENTER_ID) }
         Unit
     }
 
     @Test
-    fun `rit starten op een niet-bevestigde reservering geeft ConflictException`() = runBlocking {
+    fun `starting ride on an unconfirmed reservation throws ConflictException`() = runBlocking {
         val inactive = listOf(ReservationStatus.COMPLETED, ReservationStatus.CANCELLED, ReservationStatus.PENDING)
             .map { activeReservation().copy(status = it) }
 
@@ -278,7 +278,7 @@ class RideServiceTest {
     }
 
     @Test
-    fun `rit starten op een verlopen reservering geeft ConflictException en maakt geen rit`() = runBlocking {
+    fun `starting ride on an expired reservation throws ConflictException and creates no ride`() = runBlocking {
         val now = Clock.System.now()
         val expired = activeReservation().copy(startTime = now - 2.hours, endTime = now)
         val expiredRepository = FakeRideRepository(expired)
@@ -289,7 +289,7 @@ class RideServiceTest {
     }
 
     @Test
-    fun `rit starten terwijl er al een rit loopt met dezelfde auto geeft ConflictException`() = runBlocking {
+    fun `starting ride while another ride with the same car is running throws ConflictException`() = runBlocking {
         val first = activeReservation()
         val second = activeReservation(OTHER_RESERVATION_ID, OTHER_USER_ID)
         val sharedCarRepository = FakeRideRepository(first, second)
@@ -301,7 +301,7 @@ class RideServiceTest {
     }
 
     @Test
-    fun `rit starten terwijl de huurder al rijdt met een andere auto geeft ConflictException`() = runBlocking {
+    fun `starting ride while renter is already driving another car throws ConflictException`() = runBlocking {
         val first = activeReservation()
         val second = activeReservation(OTHER_RESERVATION_ID).copy(carId = CAR_ID + 1)
         val twoCarsRepository = FakeRideRepository(first, second)
@@ -315,7 +315,7 @@ class RideServiceTest {
     // ---------- finishRide ----------
 
     @Test
-    fun `huurder kan zijn rit afronden en krijgt bonuspunten`() = runBlocking {
+    fun `renter can finish ride and gets bonus points`() = runBlocking {
         val ride = service.startRide(RESERVATION_ID, RENTER_ID)
 
         val finished = service.finishRide(ride.id, RENTER_ID, calmRide)
@@ -325,7 +325,7 @@ class RideServiceTest {
     }
 
     @Test
-    fun `rit afronden met meer afstand dan in de verstreken tijd kan geeft ValidationException en de rit blijft lopen`() = runBlocking {
+    fun `finishing ride with more distance than elapsed time allows throws ValidationException and the ride keeps running`() = runBlocking {
         val justStartedRepository = FakeRideRepository(reservation, startedAgo = Duration.ZERO)
         val justStartedService = RideService(justStartedRepository, FakeRideReservationRepository(reservation))
         val ride = justStartedService.startRide(RESERVATION_ID, RENTER_ID)
@@ -336,7 +336,7 @@ class RideServiceTest {
     }
 
     @Test
-    fun `rit afronden geeft de parkeerlocatie door aan de repository`() = runBlocking {
+    fun `finishing ride passes the parking location to the repository`() = runBlocking {
         val ride = service.startRide(RESERVATION_ID, RENTER_ID)
 
         service.finishRide(ride.id, RENTER_ID, calmRide)
@@ -345,7 +345,7 @@ class RideServiceTest {
     }
 
     @Test
-    fun `rit afronden met ongeldige latitude geeft ValidationException en de rit blijft lopen`() = runBlocking {
+    fun `finishing ride with invalid latitude throws ValidationException and the ride keeps running`() = runBlocking {
         val ride = service.startRide(RESERVATION_ID, RENTER_ID)
 
         assertFailsWith<ValidationException> { service.finishRide(ride.id, RENTER_ID, calmRide.copy(latitude = 91.0)) }
@@ -354,7 +354,7 @@ class RideServiceTest {
     }
 
     @Test
-    fun `rit afronden met een negatieve waarde geeft ValidationException en de rit blijft lopen`() = runBlocking {
+    fun `finishing ride with a negative value throws ValidationException and the ride keeps running`() = runBlocking {
         val ride = service.startRide(RESERVATION_ID, RENTER_ID)
         val invalidRequests = listOf(
             calmRide.copy(distanceM = -1.0),
@@ -370,7 +370,7 @@ class RideServiceTest {
     }
 
     @Test
-    fun `rit afronden door een andere gebruiker geeft ForbiddenException`() = runBlocking {
+    fun `finishing ride by another user throws ForbiddenException`() = runBlocking {
         val ride = service.startRide(RESERVATION_ID, RENTER_ID)
 
         assertFailsWith<ForbiddenException> { service.finishRide(ride.id, OTHER_USER_ID, calmRide) }
@@ -378,7 +378,7 @@ class RideServiceTest {
     }
 
     @Test
-    fun `rit afronden door een andere gebruiker met ongeldige body geeft ForbiddenException`() = runBlocking {
+    fun `finishing ride by another user with invalid body throws ForbiddenException`() = runBlocking {
         val ride = service.startRide(RESERVATION_ID, RENTER_ID)
 
         assertFailsWith<ForbiddenException> {
@@ -388,13 +388,13 @@ class RideServiceTest {
     }
 
     @Test
-    fun `onbekende rit afronden geeft ResourceNotFoundException`() = runBlocking {
+    fun `finishing unknown ride throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.finishRide(999, RENTER_ID, calmRide) }
         Unit
     }
 
     @Test
-    fun `afgeronde rit nogmaals afronden geeft ConflictException`() = runBlocking {
+    fun `finishing an already finished ride again throws ConflictException`() = runBlocking {
         val ride = service.startRide(RESERVATION_ID, RENTER_ID)
         service.finishRide(ride.id, RENTER_ID, calmRide)
 
@@ -403,7 +403,7 @@ class RideServiceTest {
     }
 
     @Test
-    fun `rit die tussendoor door een ander verzoek is afgerond geeft ConflictException`() = runBlocking {
+    fun `ride that was finished by another request in between throws ConflictException`() = runBlocking {
         val staleRepository = FakeRideRepository(activeReservation(), staleReads = true)
         val staleService = RideService(staleRepository, FakeRideReservationRepository(activeReservation()))
         val ride = staleService.startRide(RESERVATION_ID, RENTER_ID)
@@ -416,7 +416,7 @@ class RideServiceTest {
     }
 
     @Test
-    fun `tweede rit starten terwijl er al een loopt geeft ConflictException`() = runBlocking {
+    fun `starting a second ride while one is running throws ConflictException`() = runBlocking {
         service.startRide(RESERVATION_ID, RENTER_ID)
 
         assertFailsWith<ConflictException> { service.startRide(RESERVATION_ID, RENTER_ID) }
@@ -426,7 +426,7 @@ class RideServiceTest {
     // ---------- getRides ----------
 
     @Test
-    fun `huurder krijgt zijn eigen ritten`() = runBlocking {
+    fun `renter gets own rides`() = runBlocking {
         val ride = service.startRide(RESERVATION_ID, RENTER_ID)
 
         assertEquals(listOf(ride), service.getRides(RENTER_ID))
@@ -435,7 +435,7 @@ class RideServiceTest {
     // ---------- getActiveRide ----------
 
     @Test
-    fun `huurder krijgt zijn lopende rit`() = runBlocking {
+    fun `renter gets their ongoing ride`() = runBlocking {
         val ride = service.startRide(RESERVATION_ID, RENTER_ID)
 
         assertEquals(ride, service.getActiveRide(RENTER_ID))
@@ -475,26 +475,26 @@ class RideRoutesTest {
     // ---------- POST /reservations/{id}/rides ----------
 
     @Test
-    fun `rit starten zonder token geeft 401`() = e2eTest { client ->
+    fun `starting ride without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.startRide(seedReservationId).status)
     }
 
     @Test
-    fun `rit starten op reservering van een ander geeft 403`() = e2eTest { client ->
+    fun `starting ride on reservation of another returns 403`() = e2eTest { client ->
         val token = client.login(otherUserId)
 
         assertEquals(HttpStatusCode.Forbidden, client.startRide(seedReservationId, token).status)
     }
 
     @Test
-    fun `huurder komt door de controle en krijgt 409 omdat de reservering nog niet actief is`() = e2eTest { client ->
+    fun `renter passes the check and gets 409 because the reservation is not active yet`() = e2eTest { client ->
         val token = client.login(seedRenterId)
 
         assertEquals(HttpStatusCode.Conflict, client.startRide(seedReservationId, token).status)
     }
 
     @Test
-    fun `rit starten terwijl een andere huurder nog rijdt met dezelfde auto geeft 409`() = e2eTest { client ->
+    fun `starting ride while another renter is still driving the same car returns 409`() = e2eTest { client ->
         val token = client.login(otherUserId)
         // The renter of seed reservation 4 is still driving car 4
         ExposedRideRepository().startRideIfNoneInProgress(seedReservationId, Clock.System.now())!!
@@ -507,7 +507,7 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `tweede rit starten met een andere auto terwijl de huurder nog rijdt geeft 409`() = e2eTest { client ->
+    fun `starting second ride with another car while renter is still driving returns 409`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val first = activeSeedReservation(1, otherUserId)
         val second = activeSeedReservation(3, otherUserId)
@@ -523,19 +523,19 @@ class RideRoutesTest {
     // ---------- PATCH /rides/{id}/finish ----------
 
     @Test
-    fun `rit afronden zonder token geeft 401`() = e2eTest { client ->
+    fun `finishing ride without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.finishRide(seedRideId).status)
     }
 
     @Test
-    fun `rit van een ander afronden geeft 403`() = e2eTest { client ->
+    fun `finishing ride of another returns 403`() = e2eTest { client ->
         val token = client.login(otherUserId)
 
         assertEquals(HttpStatusCode.Forbidden, client.finishRide(seedRideId, token).status)
     }
 
     @Test
-    fun `huurder komt door de controle en krijgt 409 omdat de rit al is afgerond`() = e2eTest { client ->
+    fun `renter passes the check and gets 409 because the ride is already finished`() = e2eTest { client ->
         val token = client.login(seedRenterId)
 
         assertEquals(HttpStatusCode.Conflict, client.finishRide(seedRideId, token).status)
@@ -544,7 +544,7 @@ class RideRoutesTest {
     // ---------- start and finish on a reservation that is active now ----------
 
     @Test
-    fun `tweede rit starten of tweede keer afronden geeft 409`() = e2eTest { client ->
+    fun `starting second ride or finishing it a second time returns 409`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val reservation = activeSeedReservation(1, otherUserId)
 
@@ -562,7 +562,7 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `rit afronden slaat de parkeerlocatie op als huidige locatie van de auto`() = e2eTest { client ->
+    fun `finishing ride saves the parking location as the current location of the car`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val reservation = activeSeedReservation(1, otherUserId)
         val rideId = client.startRide(reservation.id, token).body<Ride>().id
@@ -577,7 +577,7 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `rit afronden met ongeldige longitude geeft 400 en de rit blijft lopen`() = e2eTest { client ->
+    fun `finishing ride with invalid longitude returns 400 and the ride keeps running`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val reservation = activeSeedReservation(1, otherUserId)
         val rideId = client.startRide(reservation.id, token).body<Ride>().id
@@ -589,7 +589,7 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `rit direct na de start afronden met 12,5 km geeft 400 en de rit blijft lopen`() = e2eTest { client ->
+    fun `finishing ride right after start with 12,5 km returns 400 and the ride keeps running`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val reservation = activeSeedReservation(1, otherUserId)
         val rideId = client.startRide(reservation.id, token).body<Ride>().id
@@ -601,7 +601,7 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `rit afronden zonder locatie in de body geeft 400`() = e2eTest { client ->
+    fun `finishing ride without location in body returns 400`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val reservation = activeSeedReservation(1, otherUserId)
         val rideId = client.startRide(reservation.id, token).body<Ride>().id
@@ -616,7 +616,7 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `na het afronden is de reservering COMPLETED en kan er geen nieuwe rit starten of annuleren`() = e2eTest { client ->
+    fun `after finishing the reservation is COMPLETED and no new ride can be started or cancelled`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val reservation = activeSeedReservation(1, otherUserId)
         val rideId = client.startRide(reservation.id, token).body<Ride>().id
@@ -632,7 +632,7 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `repository start geen rit op een afgeronde reservering`() = e2eTest { client ->
+    fun `repository does not start a ride on a finished reservation`() = e2eTest { client ->
         // Seed: reservation 1 is COMPLETED; the lock check also guards against a finish in between.
         // The app (and so the database) only starts on the first request.
         client.login(seedRenterId)
@@ -644,7 +644,7 @@ class RideRoutesTest {
     // ---------- GET /rides/active ----------
 
     @Test
-    fun `lopende rit opvragen geeft 200 met de rit van de huurder`() = e2eTest { client ->
+    fun `fetching ongoing ride returns 200 with the ride of the renter`() = e2eTest { client ->
         val token = client.login(seedRenterId)
         // A ride can only start during the reservation, so put one in the database directly
         val started = ExposedRideRepository().startRideIfNoneInProgress(seedReservationId, Clock.System.now())!!
@@ -656,7 +656,7 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `lopende rit van een ander opvragen geeft 204 zonder body`() = e2eTest { client ->
+    fun `fetching ongoing ride of another returns 204 without body`() = e2eTest { client ->
         val token = client.login(otherUserId)
         ExposedRideRepository().startRideIfNoneInProgress(seedReservationId, Clock.System.now())!!
 
@@ -667,7 +667,7 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `na het afronden geeft lopende rit opvragen 204 zonder body`() = e2eTest { client ->
+    fun `after finishing, fetching ongoing ride returns 204 without body`() = e2eTest { client ->
         val token = client.login(otherUserId)
         val reservation = activeSeedReservation(1, otherUserId)
         val rideId = client.startRide(reservation.id, token).body<Ride>().id
@@ -681,14 +681,14 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `lopende rit opvragen zonder token geeft 401`() = e2eTest { client ->
+    fun `fetching ongoing ride without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.get("/rides/active").status)
     }
 
     // ---------- GET /rides ----------
 
     @Test
-    fun `ritoverzicht geeft alleen de eigen ritten met de nieuwste eerst`() = e2eTest { client ->
+    fun `ride overview returns only own rides with newest first`() = e2eTest { client ->
         val token = client.login(seedRenterId)
         val started = ExposedRideRepository().startRideIfNoneInProgress(seedReservationId, Clock.System.now())!!
 
@@ -699,7 +699,7 @@ class RideRoutesTest {
     }
 
     @Test
-    fun `ritoverzicht zonder token geeft 401`() = e2eTest { client ->
+    fun `ride overview without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.get("/rides").status)
     }
 }

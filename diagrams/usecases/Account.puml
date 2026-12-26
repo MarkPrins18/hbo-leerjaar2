@@ -1,5 +1,5 @@
 @startuml Account
-title Use case diagram – onderdeel Account (Rent my car-app)
+title Use case diagram – Account part (Rent my car-app)
 left to right direction
 skinparam shadowing false
 skinparam packageStyle rectangle
@@ -32,34 +32,34 @@ skinparam note {
 }
 skinparam ArrowColor #444444
 
-actor "Gebruiker\n(ingelogd)" as Gebruiker
-actor "Huurder" as Huurder
-actor "Eigenaar" as Eigenaar
+actor "User\n(logged in)" as Gebruiker
+actor "Renter" as Huurder
+actor "Owner" as Eigenaar
 
 rectangle "Rent my car – Account" {
-  package "Accountgegevens" {
-    usecase "Accountoverzicht bekijken\n(S08, #12, #13)" as UC_Overzicht
+  package "Account details" {
+    usecase "View account overview\n(S08, #12, #13)" as UC_Overzicht
   }
-  package "Account beheren" {
-    usecase "E-mailadres wijzigen\n(S08a1)" as UC_Email
-    usecase "Wachtwoord wijzigen\n(S08a2)" as UC_Wachtwoord
-    usecase "Account verwijderen\n(S08a3, daarna uitgelogd)" as UC_Verwijderen
-    usecase "Wachtwoord bevestigen" as UC_Bevestigen
+  package "Manage account" {
+    usecase "Change email address\n(S08a1)" as UC_Email
+    usecase "Change password\n(S08a2)" as UC_Wachtwoord
+    usecase "Delete account\n(S08a3, then logged out)" as UC_Verwijderen
+    usecase "Confirm password" as UC_Bevestigen
   }
-  package "Instellingen" {
-    usecase "Taal kiezen\n(S08c)" as UC_Taal
-    usecase "Thema kiezen\n(systeem, licht, donker; S08)" as UC_Donker
+  package "Settings" {
+    usecase "Choose language\n(S08c)" as UC_Taal
+    usecase "Choose theme\n(system, light, dark; S08)" as UC_Donker
   }
-  package "Overig" {
-    usecase "Probleem melden\n(S08b)" as UC_Probleem
-    usecase "Uitloggen\n(S08)" as UC_Uitloggen
+  package "Other" {
+    usecase "Report problem\n(S08b)" as UC_Probleem
+    usecase "Log out\n(S08)" as UC_Uitloggen
   }
-  package "Ritten" {
-    usecase "Ritdetails bekijken\n(S09a)" as UC_Ritdetails
-    usecase "Rittenhistorie bekijken\n(S09, #13)" as UC_Ritten
+  package "Rides" {
+    usecase "View ride details\n(S09a)" as UC_Ritdetails
+    usecase "View ride history\n(S09, #13)" as UC_Ritten
   }
-  package "Auto's" {
-    usecase "Verhuurvoorwaarden instellen\n(S12, #5)" as UC_Voorwaarden
+  package "Cars" {
+    usecase "Set rental terms\n(S12, #5)" as UC_Voorwaarden
   }
 }
 
@@ -86,29 +86,29 @@ UC_Bevestigen -[hidden]-> UC_Voorwaarden
 
 
 note top of Gebruiker
-  Preconditie: ingelogd
+  Precondition: logged in
   (#2, S04 LoginScreen)
 end note
 
 note right of Huurder
-  Zonder afgeronde ritten (#11)
-  is de rittenhistorie leeg
+  Without finished rides (#11)
+  the ride history is empty
 end note
 
 note right of Eigenaar
-  Preconditie: eigen auto (#3, S11),
-  geopend via S10 → S10a [Voorwaarden]
+  Precondition: own car (#3, S11),
+  opened via S10 → S10a [Terms]
 end note
 
 note bottom of Eigenaar
-  Huurder en Eigenaar zijn ingelogde
-  gebruikers: de use cases van
-  Gebruiker gelden ook voor hen
+  Renter and Owner are logged-in
+  users: the use cases of
+  User also apply to them
 end note
 
 legend bottom
-  Alleen in de app: taal, thema, uitloggen
-  Backend: GET /users/me en GET /rides (#13), GET/PUT /cars/{id}/rental-terms (#5)
+  In the app only: language, theme, log out
+  Backend: GET /users/me, GET /cars/mine and GET /rides (#13), GET/PUT /cars/{id}/rental-terms (#5)
   PATCH /users/me/email, PATCH /users/me/password, DELETE /users/me (S08a, ChangeAccount.puml)
   POST /problem-reports (S08b, ReportProblem.puml)
 endlegend

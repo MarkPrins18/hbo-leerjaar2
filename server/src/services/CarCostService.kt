@@ -50,9 +50,11 @@ class CarCostService(
         estimate.validate()
         askedCarsMutex.withLock { askedCars.add(car) }
 
+        // Read again: the owner may have saved a value while Gemini was answering
+        val current = carRepository.getCarById(car.id) ?: throw carNotFound(car.id)
         val change = CarChangeDto(
-            roadTaxPerQuarter = estimate.roadTaxPerQuarter.takeIf { car.roadTaxPerQuarter == null },
-            consumptionCombined = estimate.consumptionCombined.takeIf { car.consumptionCombined == null }
+            roadTaxPerQuarter = estimate.roadTaxPerQuarter.takeIf { current.roadTaxPerQuarter == null },
+            consumptionCombined = estimate.consumptionCombined.takeIf { current.consumptionCombined == null }
         )
         return carRepository.updateCar(car.id, change)
             ?: throw carNotFound(car.id)

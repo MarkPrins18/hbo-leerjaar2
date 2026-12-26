@@ -15,7 +15,7 @@ Bewuste keuzes. Alleen wijzigen op basis van instructies.
 **Waarom:** `FileProvider.getUriForFile(Context, String, File)`, `Context.getCacheDir(): File` en `Bitmap.compress(..., OutputStream)` werken met `java.io`-types. Alternatieven (MediaStore-uri, `TakePicturePreview`, kotlinx-io-wrappers, ContentResolver-streams) gebruiken die types alsnog impliciet, zetten foto's in de galerij van de gebruiker en vragen `WRITE_EXTERNAL_STORAGE` op API 26–28, of leveren alleen een thumbnail. Bronnen: `.claude/informatie/bronnen.md`, sectie "Uitzondering `java.*` in androidApp".
 
 ## Overlap- en ritcontrole in de repository
-**Keuze:** De overlapcontrole bij reserveren (`createReservationIfAvailable`) en de check "er loopt al een rit" (`startRideIfNoneInProgress`) staan in de repository, samen met de insert in één `suspendTransaction` met `forUpdate()`. Zo zijn check en insert atomair. `startRideIfNoneInProgress` vergrendelt eerst de auto en dan de reservering (dezelfde volgorde als bij reserveren), controleert of de reservering nog CONFIRMED is en of er met de auto nog een rit loopt op een willekeurige reservering, bijvoorbeeld van een vorige huurder die uitloopt. `finishRide` rondt in één transactie de rit af, slaat de locatie op en zet de reservering op COMPLETED.
+**Keuze:** De overlapcontrole bij reserveren (`createReservationIfAvailable`) en de check "er loopt al een rit" (`startRideIfNoneInProgress`) staan in de repository, samen met de insert in één `suspendTransaction` met `forUpdate()`. Zo zijn check en insert atomair. `startRideIfNoneInProgress` vergrendelt eerst de auto en dan de reservering (dezelfde volgorde als bij reserveren), controleert of de reservering nog CONFIRMED is en of er met de auto nog een rit loopt op een willekeurige reservering, bijvoorbeeld van een vorige huurder die uitloopt. `finishRide` rondt in één transactie de rit af, slaat de locatie op en zet de reservering op COMPLETED. Ook annuleren (`cancelReservationIfNotStarted`) vergrendelt de reservering en controleert (nog actief en niet begonnen) en annuleert in één transactie.
 **Waarom:** Niet terug verplaatsen naar de service, want dan komt de race condition terug. `ConcurrencyTest` bewaakt dit.
 
 ## Auto verwijderen alleen als hij niet in gebruik is
@@ -43,3 +43,13 @@ Bewuste keuzes. Alleen wijzigen op basis van instructies.
 ## Geen camerafoto op iOS
 **Keuze:** Een autofoto maken kan alleen op Android. In `iosApp` (`IosPlatformSettings.kt`) doet `rememberTakePhoto` niets (`{ }`). Foto's bekijken werkt op iOS wel. Besloten op 2026-12-22.
 **Waarom:** Geaccepteerde uitzondering: `iosApp` bouwt alleen op macOS en de camera is alleen op Android uitgewerkt.
+
+## Foto's begrensd inlezen en via `PhotoService` serveren
+Per auto mogen er maximaal 30 foto's zijn: `PhotoService` controleert eigendom en aantal vóór het inlezen van de upload, en `createPhotoIfBelowLimit` telt opnieuw onder een lock op de car-rij, zodat gelijktijdige uploads er niet boven komen (409).
+
+**Keuze:** De upload wordt met `readBuffer(MAX_PHOTO_BYTES + 1)` in het geheugen gelezen (`PhotoRouting.kt`) en pas na controle opgeslagen. Foto's worden via `PhotoService` uit `PhotoStorage` gelezen en met `respondBytes` teruggegeven. We gebruiken dus niet `copyAndClose` en `staticFiles` uit les 6.
+**Waarom:** `copyAndClose` schrijft een upload van elke grootte en elk type direct naar schijf. Wij willen maximaal 5 MB en alleen JPEG, en die controle hoort vóór het opslaan in de servicelaag, samen met de eigendomscontrole. Door ook via de service te serveren kennen de routes alleen services, zijn foto's op id (niet op bestandsnaam) op te vragen en geeft een onbekende foto de gewone 404 als `ErrorResponse`. Eén byte boven de limiet inlezen is genoeg om te zien dat het bestand te groot is (413).
+
+## Token bewaren op het toestel
+**Keuze:** `Session` bewaart het JWT met multiplatform-settings onversleuteld in de privé-opslag van de app, zodat je na een herstart ingelogd blijft. Het token blijft 60 minuten geldig, zonder refresh-token; een verlopen token geeft de gewone 401-stroom. Android-back-up en toesteloverdracht van deze opslag staan uit (`allowBackup="false"`, `data_extraction_rules.xml`).
+**Waarom:** Bewust eenvoudig voor een schooldemo: andere apps kunnen niet bij de privé-opslag en het token is hooguit een uur bruikbaar. Wachtwoord en e-mailadres worden nooit bewaard.

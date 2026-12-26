@@ -1,4 +1,3 @@
-import contracts.requests.CarChangeDto
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -6,11 +5,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
-import contracts.models.BEVCar
-import contracts.models.Car
 import models.Location
-import contracts.models.VehicleType
-import repositories.CarRepository
 import repositories.LocationRepository
 import services.LocationService
 import services.ResourceNotFoundException
@@ -22,32 +17,12 @@ import kotlin.time.Instant
 
 // ==================== Test data ====================
 
-private const val OWNER_ID = 1
 private const val RENTER_ID = 2
 private const val CAR_ID = 10
 private const val OTHER_CAR_ID = 11
 private const val LATITUDE = 51.5853
 private const val LONGITUDE = 4.7946
 private const val MAPS_URL = "https://www.google.com/maps/dir/?api=1&destination=$LATITUDE,$LONGITUDE"
-
-private fun testCar(id: Int = CAR_ID): Car = BEVCar(
-    id = id,
-    userId = OWNER_ID,
-    licensePlate = "AB-123-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = null,
-    batteryCapacityKWh = 60.0
-)
 
 private fun testLocation(carId: Int = CAR_ID): Location = Location(
     id = 1,
@@ -59,19 +34,6 @@ private fun testLocation(carId: Int = CAR_ID): Location = Location(
 )
 
 // ==================== Fakes ====================
-
-private class FakeMapCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.associateBy { it.id }
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
 
 private class FakeMapLocationRepository(vararg locations: Location) : LocationRepository {
     private val locations = locations.associateBy { it.carId }
@@ -86,23 +48,23 @@ private class FakeMapLocationRepository(vararg locations: Location) : LocationRe
 
 class LocationServiceTest {
     private fun service(locationRepository: LocationRepository = FakeMapLocationRepository(testLocation())) =
-        LocationService(FakeMapCarRepository(testCar(), testCar(OTHER_CAR_ID)), locationRepository)
+        LocationService(FakeCarRepository(testCar(), testCar(OTHER_CAR_ID)), locationRepository)
 
     // ---------- getMapsUrl ----------
 
     @Test
-    fun `maps-url wijst naar de laatste locatie van de auto`() = runBlocking {
+    fun `maps url points to the last location of the car`() = runBlocking {
         assertEquals(MAPS_URL, service().getMapsUrl(CAR_ID))
     }
 
     @Test
-    fun `onbekende auto geeft ResourceNotFoundException`() = runBlocking {
+    fun `unknown car throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service().getMapsUrl(999) }
         Unit
     }
 
     @Test
-    fun `auto zonder locatie geeft ResourceNotFoundException`() = runBlocking {
+    fun `car without location throws ResourceNotFoundException`() = runBlocking {
         val service = service(locationRepository = FakeMapLocationRepository())
 
         assertFailsWith<ResourceNotFoundException> { service.getMapsUrl(CAR_ID) }
@@ -123,7 +85,7 @@ class MapRoutesTest {
     // ---------- GET /cars/{carId}/maps ----------
 
     @Test
-    fun `eigenaar krijgt de maps-url van de laatste seedlocatie`() = e2eTest { client ->
+    fun `owner gets the maps url of the last seed location`() = e2eTest { client ->
         val token = client.login(seedOwnerId)
 
         val response = client.getMaps(seedCarId, token)
@@ -133,7 +95,7 @@ class MapRoutesTest {
     }
 
     @Test
-    fun `gebruiker zonder reservering krijgt de locatie`() = e2eTest { client ->
+    fun `user without reservation gets the location`() = e2eTest { client ->
         val token = client.login(RENTER_ID)
 
         val response = client.getMaps(seedCarId, token)
@@ -143,19 +105,19 @@ class MapRoutesTest {
     }
 
     @Test
-    fun `zonder token geeft 401`() = e2eTest { client ->
+    fun `without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.getMaps(seedCarId).status)
     }
 
     @Test
-    fun `onbekende auto geeft 404`() = e2eTest { client ->
+    fun `unknown car returns 404`() = e2eTest { client ->
         val token = client.login(seedOwnerId)
 
         assertEquals(HttpStatusCode.NotFound, client.getMaps(999, token).status)
     }
 
     @Test
-    fun `ongeldig auto-id geeft 400`() = e2eTest { client ->
+    fun `invalid car id returns 400`() = e2eTest { client ->
         val token = client.login(seedOwnerId)
 
         assertEquals(HttpStatusCode.BadRequest, client.getMaps("abc", token).status)

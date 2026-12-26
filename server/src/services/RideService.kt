@@ -13,12 +13,8 @@ class RideService(
     private val reservationRepository: ReservationRepository
 ) {
     suspend fun startRide(reservationId: Int, userId: Int): Ride {
-        val reservation = reservationRepository.getReservationById(reservationId)
-            ?: throw ResourceNotFoundException("Reservering", reservationId)
+        val reservation = reservationRepository.getOwnedReservation(reservationId, userId)
 
-        if (reservation.userId != userId) {
-            throw ForbiddenException()
-        }
         if (reservation.status != ReservationStatus.CONFIRMED) {
             throw ConflictException("Reservering $reservationId is ${reservation.status}")
         }
@@ -39,12 +35,8 @@ class RideService(
     suspend fun finishRide(rideId: Int, userId: Int, request: RideFinishRequest): Ride {
         val ride = rideRepository.getRideById(rideId)
             ?: throw ResourceNotFoundException("Rit", rideId)
-        val reservation = reservationRepository.getReservationById(ride.reservationId)
-            ?: throw ResourceNotFoundException("Reservering", ride.reservationId)
+        reservationRepository.getOwnedReservation(ride.reservationId, userId)
 
-        if (reservation.userId != userId) {
-            throw ForbiddenException()
-        }
         val now = Clock.System.now()
         request.validate(elapsedSeconds = (now - ride.startTime).inWholeMilliseconds / 1000.0)
 

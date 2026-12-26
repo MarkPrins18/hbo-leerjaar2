@@ -10,8 +10,9 @@ import kotlinx.serialization.modules.subclassesOfSealed
 
 @Serializable
 sealed interface Route : NavKey {
-    // Login and register go on top of the current stack; after login the app continues to [redirect]
-    @Serializable data class Login(val redirect: Route) : Route
+    // Login and register go on top of the current stack; after login the app continues to [redirect].
+    // [expired]: opened because the session expired, on top of the screen the user was on
+    @Serializable data class Login(val redirect: Route, val expired: Boolean = false) : Route
     @Serializable data object Register : Route
 
     // Tab roots

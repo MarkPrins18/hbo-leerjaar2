@@ -9,20 +9,20 @@ import kotlin.test.assertTrue
 
 class CarImportFormErrorsTest {
     @Test
-    fun `geldig formulier heeft geen fouten`() {
+    fun `valid form has no errors`() {
         val errors = SampleCars.importForm.errors()
 
         assertTrue(errors.none)
     }
 
     @Test
-    fun `kenteken mag zonder streepjes en in kleine letters, maar niet te kort`() {
+    fun `license plate without dashes and in lower case is accepted, but not too short`() {
         assertNull(SampleCars.importForm.copy(licensePlate = "ab123c").errors().licensePlate)
         assertEquals(FieldError.LicensePlate, SampleCars.importForm.copy(licensePlate = "AB-123").errors().licensePlate)
     }
 
     @Test
-    fun `tankinhoud op de grens mag, erbuiten niet`() {
+    fun `fuel capacity on the limit is allowed, outside it is not`() {
         val outOfRange = FieldError.OutOfRange(0.01, 9999.99)
 
         assertNull(SampleCars.importForm.copy(capacity = "0,01").errors().capacity)
@@ -32,7 +32,7 @@ class CarImportFormErrorsTest {
     }
 
     @Test
-    fun `leeg formulier toont nog geen fouten maar is niet compleet`() {
+    fun `empty form shows no errors yet but is not complete`() {
         val form = CarImportForm()
 
         assertTrue(form.errors().none)

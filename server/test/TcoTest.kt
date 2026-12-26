@@ -1,4 +1,3 @@
-import clients.CostEstimator
 import contracts.requests.CarChangeDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -27,27 +26,6 @@ private const val OTHER_USER_ID = 2
 private const val CAR_ID = 10
 private const val MAX_ANNUAL_KM = 1_000_000.0
 private const val TOLERANCE = 0.001
-
-private fun iceCar(consumption: Double? = 10.0, roadTaxPerQuarter: Double? = 100.0): Car = ICECar(
-    id = CAR_ID,
-    userId = OWNER_ID,
-    licensePlate = "AB-123-C",
-    brand = "Volkswagen",
-    model = "Golf",
-    productionYear = 2021,
-    trim = null,
-    color = "Grijs",
-    seats = 5,
-    doors = 5,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1250,
-    consumptionCombined = consumption,
-    co2EmissionCombined = 120.0,
-    roadTaxPerQuarter = roadTaxPerQuarter,
-    fuelType = FuelType.PETROL,
-    tankCapacityL = 50.0,
-    automaticTransmission = false
-)
 
 private fun bevCar(): Car = BEVCar(
     id = CAR_ID,
@@ -90,24 +68,11 @@ private class FakeTcoCarRepository(vararg cars: Car) : CarRepository {
     override suspend fun deleteCar(carId: Int): Boolean = TODO()
 }
 
-private class FakeTcoCostEstimator(
-    private val estimate: CarCostEstimate? = null,
-    private val fail: Boolean = false
-) : CostEstimator {
-    var calls = 0
-
-    override suspend fun estimateCarCosts(car: Car): CarCostEstimate {
-        calls++
-        if (fail) throw IllegalStateException("Gemini niet bereikbaar")
-        return estimate ?: TODO()
-    }
-}
-
 // ==================== 1. Validation: calculateTco() and validateAnnualKm() ====================
 
 class TcoCalculationTest {
     @Test
-    fun `tco is verbruikskosten plus vier kwartalen wegenbelasting`() {
+    fun `tco is fuel costs plus four quarters of road tax`() {
         val result = calculateTco(iceCar(consumption = 10.0, roadTaxPerQuarter = 100.0), 15_000.0)
 
         assertEquals(CAR_ID, result.carId)
@@ -118,21 +83,21 @@ class TcoCalculationTest {
     }
 
     @Test
-    fun `verbruikskosten zijn dezelfde als bij fuel-cost`() {
+    fun `fuel costs are the same as with fuel-cost`() {
         val car = bevCar()
 
         assertEquals(calculateFuelCost(car, 12_345.0).estimatedCost, calculateTco(car, 12_345.0).annualFuelCost)
     }
 
     @Test
-    fun `maandbedrag is het jaarbedrag gedeeld door 12 afgerond op centen`() {
+    fun `monthly amount is the yearly amount divided by 12 rounded to cents`() {
         val result = calculateTco(iceCar(roadTaxPerQuarter = 100.0), 0.0)
 
         assertEquals(33.33, result.monthlyTotal)
     }
 
     @Test
-    fun `nul km kost alleen wegenbelasting`() {
+    fun `zero km costs only road tax`() {
         val result = calculateTco(iceCar(roadTaxPerQuarter = 100.0), 0.0)
 
         assertEquals(0.0, result.annualFuelCost)
@@ -140,33 +105,33 @@ class TcoCalculationTest {
     }
 
     @Test
-    fun `auto zonder wegenbelasting geeft UnprocessableException`() {
+    fun `car without road tax throws UnprocessableException`() {
         assertFailsWith<UnprocessableException> { calculateTco(iceCar(roadTaxPerQuarter = null), 15_000.0) }
     }
 
     @Test
-    fun `auto zonder verbruik geeft UnprocessableException`() {
+    fun `car without consumption throws UnprocessableException`() {
         assertFailsWith<UnprocessableException> { calculateTco(iceCar(consumption = null), 15_000.0) }
     }
 
     @Test
-    fun `0 km en precies het maximum worden geaccepteerd`() {
+    fun `0 km and exactly the maximum are accepted`() {
         validateAnnualKm(0.0)
         validateAnnualKm(MAX_ANNUAL_KM)
     }
 
     @Test
-    fun `negatief aantal km geeft ValidationException`() {
+    fun `negative km throws ValidationException`() {
         assertFailsWith<ValidationException> { validateAnnualKm(-0.01) }
     }
 
     @Test
-    fun `aantal km boven het maximum geeft ValidationException`() {
+    fun `km above the maximum throws ValidationException`() {
         assertFailsWith<ValidationException> { validateAnnualKm(MAX_ANNUAL_KM + 0.01) }
     }
 
     @Test
-    fun `NaN en oneindig geven ValidationException`() {
+    fun `NaN and infinity throw ValidationException`() {
         assertFailsWith<ValidationException> { validateAnnualKm(Double.NaN) }
         assertFailsWith<ValidationException> { validateAnnualKm(Double.POSITIVE_INFINITY) }
     }
@@ -175,13 +140,13 @@ class TcoCalculationTest {
 // ==================== 2. Service: CarCostService ====================
 
 class TcoServiceTest {
-    private val costEstimator = FakeTcoCostEstimator()
+    private val costEstimator = FakeCostEstimator()
     private val service = CarCostService(costEstimator, FakeTcoCarRepository(iceCar()))
 
     // ---------- getTco ----------
 
     @Test
-    fun `eigenaar krijgt de tco`() = runBlocking {
+    fun `owner gets the tco`() = runBlocking {
         val result = service.getTco(CAR_ID, OWNER_ID, 15_000.0)
 
         assertEquals(calculateTco(iceCar(), 15_000.0), result)
@@ -189,9 +154,9 @@ class TcoServiceTest {
     }
 
     @Test
-    fun `ontbrekende wegenbelasting wordt aangevuld door Gemini en opgeslagen`() = runBlocking {
+    fun `missing road tax is filled in by Gemini and saved`() = runBlocking {
         val carRepository = FakeTcoCarRepository(iceCar(roadTaxPerQuarter = null))
-        val costEstimator = FakeTcoCostEstimator(CarCostEstimate(roadTaxPerQuarter = 100.0, consumptionCombined = 99.0))
+        val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = 100.0, consumptionCombined = 99.0))
 
         val result = CarCostService(costEstimator, carRepository).getTco(CAR_ID, OWNER_ID, 15_000.0)
 
@@ -201,16 +166,16 @@ class TcoServiceTest {
     }
 
     @Test
-    fun `Gemini onbereikbaar geeft ExternalServiceException`() = runBlocking {
-        val service = CarCostService(FakeTcoCostEstimator(fail = true), FakeTcoCarRepository(iceCar(roadTaxPerQuarter = null)))
+    fun `Gemini unreachable throws ExternalServiceException`() = runBlocking {
+        val service = CarCostService(FakeCostEstimator(fail = true), FakeTcoCarRepository(iceCar(roadTaxPerQuarter = null)))
 
         assertFailsWith<ExternalServiceException> { service.getTco(CAR_ID, OWNER_ID, 15_000.0) }
         Unit
     }
 
     @Test
-    fun `Gemini zonder wegenbelasting geeft UnprocessableException`() = runBlocking {
-        val costEstimator = FakeTcoCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = null))
+    fun `Gemini without road tax throws UnprocessableException`() = runBlocking {
+        val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = null))
         val service = CarCostService(costEstimator, FakeTcoCarRepository(iceCar(roadTaxPerQuarter = null)))
 
         assertFailsWith<UnprocessableException> { service.getTco(CAR_ID, OWNER_ID, 15_000.0) }
@@ -218,25 +183,25 @@ class TcoServiceTest {
     }
 
     @Test
-    fun `onbekende auto geeft ResourceNotFoundException`() = runBlocking {
+    fun `unknown car throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.getTco(999, OWNER_ID, 15_000.0) }
         Unit
     }
 
     @Test
-    fun `niet-eigenaar geeft ForbiddenException`() = runBlocking {
+    fun `non-owner throws ForbiddenException`() = runBlocking {
         assertFailsWith<ForbiddenException> { service.getTco(CAR_ID, OTHER_USER_ID, 15_000.0) }
         Unit
     }
 
     @Test
-    fun `negatief aantal km geeft ValidationException`() = runBlocking {
+    fun `negative km in the request throws ValidationException`() = runBlocking {
         assertFailsWith<ValidationException> { service.getTco(CAR_ID, OWNER_ID, -1.0) }
         Unit
     }
 
     @Test
-    fun `niet-eigenaar met ongeldig aantal km geeft ForbiddenException`() = runBlocking {
+    fun `non-owner with invalid km throws ForbiddenException`() = runBlocking {
         assertFailsWith<ForbiddenException> { service.getTco(CAR_ID, OTHER_USER_ID, -1.0) }
         Unit
     }
@@ -266,7 +231,7 @@ class TcoRoutesTest {
     // ---------- GET /cars/{id}/tco ----------
 
     @Test
-    fun `zonder annualKm wordt met 15000 km gerekend`() = e2eTest { client ->
+    fun `without annualKm 15000 km is used`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
         client.setRoadTax(token)
 
@@ -282,7 +247,7 @@ class TcoRoutesTest {
     }
 
     @Test
-    fun `meegegeven annualKm wordt gebruikt`() = e2eTest { client ->
+    fun `given annualKm is used`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
         client.setRoadTax(token)
 
@@ -295,33 +260,33 @@ class TcoRoutesTest {
     }
 
     @Test
-    fun `zonder token geeft 401`() = e2eTest { client ->
+    fun `without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.getTco(carId).status)
     }
 
     @Test
-    fun `niet-eigenaar geeft 403`() = e2eTest { client ->
+    fun `non-owner returns 403`() = e2eTest { client ->
         val token = client.login(OTHER_USER_ID)
 
         assertEquals(HttpStatusCode.Forbidden, client.getTco(carId, token = token).status)
     }
 
     @Test
-    fun `onbekende auto geeft 404`() = e2eTest { client ->
+    fun `unknown car returns 404`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.NotFound, client.getTco(999, token = token).status)
     }
 
     @Test
-    fun `negatief aantal km geeft 400`() = e2eTest { client ->
+    fun `negative km returns 400`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.BadRequest, client.getTco(carId, "-5", token).status)
     }
 
     @Test
-    fun `aantal km dat geen getal is geeft 400`() = e2eTest { client ->
+    fun `km that is not a number returns 400`() = e2eTest { client ->
         val token = client.login(OWNER_ID)
 
         assertEquals(HttpStatusCode.BadRequest, client.getTco(carId, "abc", token).status)

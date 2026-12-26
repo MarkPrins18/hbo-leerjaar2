@@ -8,7 +8,8 @@ import org.koin.dsl.module
 
 val coreModule = module {
     single { createApiClient(get()) }
-    singleOf(::Session)
+    // Not singleOf: the storage keeps its default, like AppSettingsRepository
+    single { Session() }
     singleOf(::AppSettingsRepository)
 }
 

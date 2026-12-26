@@ -1,0 +1,99 @@
+@startuml AppReserveCar
+title App sequence: reserve a car, price shown in advance (S03)
+
+actor Renter as u
+participant "ReservationScreen" as scr
+participant "ReservationViewModel" as vm
+participant "CarRepository" as cars
+participant "ReservationRepository" as res
+participant "HttpClient\n(Ktor)" as http
+participant "Server" as srv
+participant "Session / App" as app
+
+note over u, app
+  Precondition: logged in (the stored token survives a restart). "Rent" on CarDetailScreen opens Route.Login first when not logged in.
+end note
+
+== Load car and price ==
+
+scr -> vm : koinViewModel(carId)
+vm -> vm : refresh(): uiState = Loading
+par
+    vm -> cars : getCar(carId)
+    cars -> http : get("cars/{id}")
+    http -> srv : GET /cars/{id}
+    srv --> http : 200 + Car
+    http --> cars : Car
+    cars --> vm : Car
+else
+    vm -> cars : rentalTerms(carId)
+    cars -> http : get("cars/{id}/rental-terms")
+    http -> srv : GET /cars/{id}/rental-terms
+    srv --> http : 200 + RentalTerms (404 -> null)
+    http --> cars : RentalTerms?
+    cars --> vm : RentalTerms?
+end
+
+alt loaded
+    vm --> scr : uiState = Success(car with pricePerDay)
+else no rental terms, unknown car or no connection
+    vm --> scr : uiState = Error(message)
+    scr --> u : message with "Retry" -> refresh()
+end
+
+== Choose the period ==
+
+u -> scr : start and end date/time
+scr -> vm : onStartChange(start), onEndChange(end)
+vm -> vm : reservationPrice(car.pricePerDay, duration)\nperiodInvalid / periodTooLong -> no price
+vm --> scr : price, canConfirm
+scr --> u : price before confirming (no request)
+
+== Confirm ==
+
+u -> scr : "Confirm"
+scr -> vm : onConfirm()
+vm --> scr : status = SubmitStatus.Loading
+vm -> res : create(ReservationRequest(carId, startTime, endTime))
+res -> http : post("reservations") { jsonBody(request) }
+http -> srv : POST /reservations\nAuthorization: Bearer <token>
+
+alt 201 Created
+    srv --> http : Reservation (with totalPrice)
+    http --> res : Reservation
+    res -> res : finally: reservationChanges.emit(id)
+    res --> vm : Reservation
+    vm --> scr : confirmation = toConfirmation(timeZone),\nstatus = Success
+    scr --> u : confirmation dialog (S03a)
+    u -> scr : close or "My reservations"
+    scr -> vm : onNavigated()
+else 409 Conflict (period already reserved)
+    srv --> http : 409
+    http --> res : throws ClientRequestException
+    res -> res : finally: reservationChanges.emit(UNKNOWN_ID)
+    res --> vm : exception
+    vm -> vm : submit(): errorMessage
+    vm --> scr : status = Error(reservation_error_overlap)
+    scr --> u : choose another period\n(a new start or end clears the message)
+else 400, 403 (own car) or other error
+    srv --> http : 4xx / 5xx
+    http --> res : throws ResponseException
+    res -> res : finally: reservationChanges.emit(UNKNOWN_ID)
+    res --> vm : exception
+    vm --> scr : status = Error(reservation_error_invalid_period,\nreservation_error_own_car or generic text)
+else 401 Unauthorized (session expired)
+    srv --> http : 401
+    http -> app : session.expire(), removes the stored token\n(HttpResponseValidator, current token only)
+    http --> res : throws ClientRequestException
+    res -> res : finally: reservationChanges.emit(UNKNOWN_ID)
+    res --> vm : exception
+    vm --> scr : status = Idle (no message here)
+    app -> app : LaunchedEffect(loggedIn):\nadd Route.Login(expired = true) on top
+    app --> u : login screen "session expired"
+    note over scr, vm
+      Same user logs in again: the screen still has the chosen period.
+      Another user: the screens of the old session are removed.
+    end note
+end
+
+@enduml

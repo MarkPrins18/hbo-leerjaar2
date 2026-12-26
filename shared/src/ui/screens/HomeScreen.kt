@@ -28,10 +28,7 @@ import nl.carsharing.app.ui.viewmodels.HomeViewModel
 import nl.carsharing.app.ui.viewmodels.LoadState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.maplibre.compose.location.LocationBackendAvailability
-import org.maplibre.compose.location.LocationTrackingStatus
 import org.maplibre.compose.location.rememberLocationState
-import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import org.maplibre.spatialk.geojson.Position
 
 @Composable
@@ -51,12 +48,9 @@ fun HomeScreen(
     // Collects only with permission (and only while the screen is started); never asks by itself. MapLibre
     // re-reads the permission on resume, so a grant in the system settings shows up without extra code.
     val locationState = rememberLocationState()
-    val settingsLauncher = rememberSystemSettingsLauncher()
     val permission = locationState.permission.toPermissionState()
     val userPosition = locationState.lastLocation?.position?.takeIf { permission == LocationPermissionState.Granted }
-    val locationUnavailable = permission == LocationPermissionState.Granted &&
-        (locationState.status is LocationTrackingStatus.Unavailable ||
-            locationState.availability != LocationBackendAvailability.Available)
+    val locationUnavailable = permission == LocationPermissionState.Granted && locationState.isUnavailable
     LaunchedEffect(userPosition) {
         userPosition?.let { viewModel.onLocationChange(it.latitude, it.longitude) }
     }
@@ -134,18 +128,11 @@ fun HomeScreen(
         }
     }
     if (showLocationOff) {
-        AppDialog(onDismissRequest = { showLocationOff = false }) {
-            PermissionOffContent(
-                title = stringResource(Res.string.home_location_off_title),
-                text = stringResource(Res.string.home_location_off_text),
-                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
-                onClose = { showLocationOff = false },
-                onOpenSettings = {
-                    showLocationOff = false
-                    settingsLauncher.openApplicationSettings()
-                }
-            )
-        }
+        PermissionOffDialog(
+            title = stringResource(Res.string.home_location_off_title),
+            text = stringResource(Res.string.home_location_off_text),
+            onClose = { showLocationOff = false }
+        )
     }
 }
 
@@ -210,6 +197,15 @@ fun HomeContent(
                 item { LastSearchRow(lastSearch, onRestoreLastSearch) }
             }
             item { HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant) }
+            if (uiState.distancesFromFallback) {
+                item {
+                    Text(
+                        text = stringResource(Res.string.home_distances_from_fallback),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             when (val cars = uiState.cars) {
                 LoadState.Loading -> item { LoadingIndicator() }
                 is LoadState.Error -> item { LoadError(cars.message, onRetry) }
@@ -510,7 +506,8 @@ private fun HomePreview(
 private val previewState = HomeUiState(
     lastSearch = SampleSearch.lastSearch,
     searchedFilters = SampleSearch.lastSearch,
-    cars = LoadState.Success(SampleCars.all)
+    cars = LoadState.Success(SampleCars.all),
+    distancesFromFallback = false
 )
 
 @Composable

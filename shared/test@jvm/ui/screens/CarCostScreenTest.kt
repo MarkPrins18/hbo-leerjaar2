@@ -18,6 +18,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.sample.SampleCarCosts
 import nl.carsharing.app.sample.SampleCars
+import nl.carsharing.app.ui.util.formatDecimal
 import nl.carsharing.app.ui.viewmodels.CarCostUiState
 import nl.carsharing.app.ui.viewmodels.LoadState
 import org.jetbrains.compose.resources.getString
@@ -36,7 +37,7 @@ class CarCostScreenTest {
     )
 
     @Test
-    fun `toont auto en berekende kosten`() = runComposeUiTest {
+    fun `shows car and calculated costs`() = runComposeUiTest {
         setContent { CarCostTestContent(loadedState) }
 
         onNodeWithText(SampleCars.yaris.name).assertIsDisplayed()
@@ -49,7 +50,7 @@ class CarCostScreenTest {
     }
 
     @Test
-    fun `jaarkilometers invullen en berekenen roept de callbacks aan`() = runComposeUiTest {
+    fun `entering annual kilometers and calculating calls the callbacks`() = runComposeUiTest {
         var state by mutableStateOf(loadedState.copy(tco = null))
         var calculateClicked = false
         setContent {
@@ -69,7 +70,7 @@ class CarCostScreenTest {
     }
 
     @Test
-    fun `berekenen van verbruikskosten is pas mogelijk na een geldige afstand`() = runComposeUiTest {
+    fun `calculating usage costs is only possible after a valid distance`() = runComposeUiTest {
         var state by mutableStateOf(loadedState.copy(distanceKm = "", fuelCost = null))
         var calculateClicked = false
         setContent {
@@ -90,7 +91,7 @@ class CarCostScreenTest {
     }
 
     @Test
-    fun `fout bij laden van de auto toont melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
+    fun `car load error shows message and retry calls onRetry`() = runComposeUiTest {
         var retryClicked = false
         setContent {
             CarCostTestContent(
@@ -107,7 +108,7 @@ class CarCostScreenTest {
     }
 
     @Test
-    fun `fout bij berekenen toont de foutmelding in plaats van het resultaat`() = runComposeUiTest {
+    fun `calculation error shows the error message instead of the result`() = runComposeUiTest {
         setContent {
             CarCostTestContent(loadedState.copy(fuelCost = LoadState.Error(Res.string.cost_error_estimate_failed)))
         }
@@ -118,7 +119,25 @@ class CarCostScreenTest {
     }
 
     @Test
-    fun `terugknop roept onBack aan`() = runComposeUiTest {
+    fun `shows fuel cost per km over the calculated distance`() = runComposeUiTest {
+        setContent { CarCostTestContent(loadedState.copy(distanceKm = "250")) }
+        val perKm = formatDecimal(0.0798, 3, getString(Res.string.decimal_separator), getString(Res.string.grouping_separator))
+
+        onNodeWithText(getString(Res.string.cost_fuel_per_km)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.price_amount, perKm)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `without distance no fuel cost per km`() = runComposeUiTest {
+        val fuelCost = SampleCarCosts.fuelCost.copy(costPerKm = null)
+        setContent { CarCostTestContent(loadedState.copy(fuelCost = LoadState.Success(fuelCost))) }
+
+        onNodeWithText(getString(Res.string.cost_estimated)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.cost_fuel_per_km)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `back button calls onBack`() = runComposeUiTest {
         var backClicked = false
         setContent { CarCostTestContent(loadedState, onBack = { backClicked = true }) }
 

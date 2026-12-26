@@ -7,7 +7,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -94,7 +93,8 @@ fun MyCarsScreen(
             carName = selectedCar.car.name,
             status = success.deleteStatus,
             onConfirm = { viewModel.onDeleteCar(carId) },
-            onCancel = { deleteConfirmOpen = false }
+            // While the request runs the dialog stays open, so its result is not lost
+            onCancel = { if (success.deleteStatus != SubmitStatus.Loading) deleteConfirmOpen = false }
         )
     }
 }
@@ -157,11 +157,12 @@ private fun AddCarButton(onAddCar: () -> Unit) {
 }
 
 @Composable
-private fun RentalStatusChip(forRent: Boolean, modifier: Modifier = Modifier) {
+private fun RentalStatusChip(status: RentalStatus, modifier: Modifier = Modifier) {
     val colors = LocalAppColors.current
+    val forRent = status == RentalStatus.ForRent
 
     Chip(
-        text = stringResource(if (forRent) Res.string.my_cars_for_rent else Res.string.my_cars_no_terms),
+        text = stringResource(status.label),
         containerColor = if (forRent) colors.success else colors.warning,
         contentColor = if (forRent) colors.onSuccess else colors.onWarning,
         modifier = modifier
@@ -171,31 +172,18 @@ private fun RentalStatusChip(forRent: Boolean, modifier: Modifier = Modifier) {
 @Composable
 private fun MyCarRow(item: MyCarItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     PhotoListRow(item.car.id, onClick = onClick, modifier = modifier) {
-        Text(
-            text = item.car.name,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = item.car.licensePlate,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        CarTitle(item.car.name, item.car.licensePlate)
         if (item.terms == null) {
-            Text(
-                text = stringResource(Res.string.my_cars_no_price),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            MutedText(text = stringResource(Res.string.my_cars_no_price))
         } else {
             PriceRow(item.terms.pricePerDay)
         }
-        RentalStatusChip(forRent = item.terms != null)
+        RentalStatusChip(item.rentalStatus)
     }
 }
 
 @Composable
-private fun MyCarSheet(
+internal fun MyCarSheet(
     item: MyCarItem,
     photoUrls: List<String>,
     currentPhoto: Int,
@@ -225,13 +213,8 @@ private fun ColumnScope.MyCarSheetContent(
 ) {
     DialogTitle(item.car.name)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = item.car.licensePlate,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        RentalStatusChip(forRent = item.terms != null)
+        MutedText(text = item.car.licensePlate, modifier = Modifier.weight(1f))
+        RentalStatusChip(item.rentalStatus)
     }
     PhotoCarousel(photoUrls, currentPhoto, onPhotoChange, framed = false)
     CarChips(item.car, lastChip = item.car.color)
@@ -252,12 +235,11 @@ private fun CarSummaryCard(item: MyCarItem, modifier: Modifier = Modifier) {
         DetailRow(stringResource(car.energyType.capacityLabel), car.capacityText(), labelWidth = SheetLabelWidth)
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         SectionHeader(stringResource(Res.string.my_cars_rental))
+        if (item.rentalStatus == RentalStatus.NoLocation) {
+            MutedText(text = stringResource(Res.string.my_cars_no_location_hint))
+        }
         if (terms == null) {
-            Text(
-                text = stringResource(Res.string.my_cars_no_terms),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            MutedText(text = stringResource(Res.string.my_cars_no_terms))
         } else {
             DetailRow(
                 label = stringResource(Res.string.my_cars_price_per_day),
@@ -316,11 +298,7 @@ private fun ColumnScope.DeleteCarDialogContent(
         text = stringResource(Res.string.my_cars_delete_text, carName),
         style = MaterialTheme.typography.bodyMedium
     )
-    Text(
-        text = stringResource(Res.string.my_cars_delete_not_possible),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+    MutedText(text = stringResource(Res.string.my_cars_delete_not_possible))
     SubmitFeedback(status)
     val idle = status != SubmitStatus.Loading
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
