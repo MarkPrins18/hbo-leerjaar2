@@ -40,6 +40,8 @@ legend bottom
   Backendfuncties:
   * rentalTermsService.getRentalTerms — GET /cars/{id}/rental-terms (#5) — bestaande voorwaarden invullen (404 = nog geen)
   * rentalTermsService.setRentalTerms — PUT /cars/{id}/rental-terms (#5) — RentalTermsRequest, maakt aan of overschrijft
-  tijden zijn LocalTime (uu:mm); auto staat al vast via S10a [Voorwaarden] (geen extra call)
+  * carService.getCarById — GET /cars/{id} (#4) — naam en kenteken; het scherm krijgt alleen het id
+  * photoService.getCoverPhotoData — GET /cars/{id}/cover (#4) — omslagfoto als thumbnail
+  tijden zijn LocalTime (uu:mm); [Opslaan]: daarna terug naar S10
 endlegend
 @endsalt

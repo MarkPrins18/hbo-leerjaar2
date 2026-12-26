@@ -20,12 +20,12 @@ data class ActiveRideStats(
     val avgSpeedKmh: Int
 )
 
-// Sent with the finish request (S07a)
+// Sent with the finish request (S07a); latitude/longitude are null until the first usable GPS fix
 data class ActiveRideSummary(
     val avgAcceleration: Double,
     val avgDeceleration: Double,
-    val latitude: Double,
-    val longitude: Double
+    val latitude: Double?,
+    val longitude: Double?
 )
 
 data class FinishedRideResult(

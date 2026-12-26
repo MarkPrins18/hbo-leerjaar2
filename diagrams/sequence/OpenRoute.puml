@@ -1,0 +1,63 @@
+@startuml OpenRoute
+title Sequentiediagram S06/S07: route naar de auto openen (GET /cars/{carId}/maps)
+
+actor Huurder as g
+participant "Android-app" as app
+participant "mapRoutes" as rt
+participant "LocationService" as svc
+participant "CarRepository" as car
+participant "LocationRepository" as repo
+database "H2-database" as db
+participant "Kaarten-app (toestel)" as maps
+
+g -> app : route() (reservering in S06 of lopende rit in S07)
+app -> app : MyReservationsViewModel / ActiveRideViewModel.onRoute(carId):\nrouteStatus = Loading (knop uitgeschakeld)
+app -> rt : GET /cars/{carId}/maps\nAuthorization: Bearer <token>
+note right of rt
+  requireAuthentication { }: zonder geldig token
+  stopt de request hier met 401 (preconditie: #2).
+  Elke ingelogde gebruiker mag de link opvragen;
+  de positie zelf is openbaar via GET /cars/map.
+end note
+rt -> svc : getMapsUrl(carId)
+svc -> car : getCarById(carId)
+car -> db : SELECT car + subtabellen WHERE id
+db --> car : 0 of 1 rij
+car --> svc : Car?
+
+group fout [auto bestaat niet]
+    svc --> rt : throw ResourceNotFoundException
+    rt --> app : 404 Not Found (StatusPages)
+    app --> g : "Er is nog geen locatie van deze auto bekend." (einde)
+end
+
+svc -> repo : getLatestLocationByCarId(carId)
+repo -> db : SELECT FROM location WHERE car_id\nORDER BY timestamp DESC, id DESC LIMIT 1
+db --> repo : 0 of 1 rij
+repo --> svc : Location?
+
+group fout [geen locatie bekend]
+    svc --> rt : throw ResourceNotFoundException
+    rt --> app : 404 Not Found (StatusPages)
+    app --> g : "Er is nog geen locatie van deze auto bekend." (einde)
+end
+
+svc -> svc : "https://www.google.com/maps/dir/?api=1\n&destination={latitude},{longitude}"
+svc --> rt : mapsUrl
+rt --> app : 200 OK + mapsUrl
+note right of rt
+  De route antwoordt met de URL in plaats van
+  respondRedirect, zodat hij in Swagger te zien is.
+end note
+app -> app : uiState.routeUrl = mapsUrl, routeStatus = Idle
+app -> maps : OpenUrlEffect: LocalUriHandler.openUri(mapsUrl)
+
+group fout [geen app op het toestel kan de link openen (IllegalArgumentException)]
+    app -> app : onRouteFailed(): routeUrl = null
+    app --> g : "De route kon niet worden geopend." (einde)
+end
+
+app -> app : onRouteOpened(): routeUrl = null (eenmalig openen)
+maps --> g : route van de huidige locatie naar de auto
+
+@enduml

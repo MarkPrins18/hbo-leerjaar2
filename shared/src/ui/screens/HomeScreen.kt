@@ -29,7 +29,6 @@ import nl.carsharing.app.ui.viewmodels.LoadState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.location.LocationBackendAvailability
-import org.maplibre.compose.location.LocationPermission
 import org.maplibre.compose.location.LocationTrackingStatus
 import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.location.rememberSystemSettingsLauncher
@@ -136,7 +135,9 @@ fun HomeScreen(
     }
     if (showLocationOff) {
         AppDialog(onDismissRequest = { showLocationOff = false }) {
-            LocationOffContent(
+            PermissionOffContent(
+                title = stringResource(Res.string.home_location_off_title),
+                text = stringResource(Res.string.home_location_off_text),
                 canOpenSettings = settingsLauncher.canOpenApplicationSettings,
                 onClose = { showLocationOff = false },
                 onOpenSettings = {
@@ -146,18 +147,6 @@ fun HomeScreen(
             )
         }
     }
-}
-
-// canRequest == false: iOS denied/restricted, or Android denied without rationale in this process.
-// canRequest == null (no activity): treated as "can ask"; a request then simply does nothing.
-private fun LocationPermission.toPermissionState(): LocationPermissionState = when (this) {
-    is LocationPermission.Granted -> LocationPermissionState.Granted
-    is LocationPermission.NotGranted -> when {
-        canRequest == false -> LocationPermissionState.Blocked
-        shouldShowRationale -> LocationPermissionState.ShouldShowRationale
-        else -> LocationPermissionState.CanAsk
-    }
-    else -> LocationPermissionState.CanAsk
 }
 
 @Composable
@@ -273,23 +262,6 @@ private fun MapResults(
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).size(24.dp)
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun ColumnScope.LocationOffContent(canOpenSettings: Boolean, onClose: () -> Unit, onOpenSettings: () -> Unit) {
-    DialogTitle(stringResource(Res.string.home_location_off_title))
-    Text(
-        text = stringResource(Res.string.home_location_off_text),
-        style = MaterialTheme.typography.bodyMedium
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        if (canOpenSettings) {
-            SecondaryButton(stringResource(Res.string.dialog_cancel), onClose, Modifier.weight(1f))
-            PrimaryButton(stringResource(Res.string.home_location_settings), onOpenSettings, Modifier.weight(1f))
-        } else {
-            PrimaryButton(stringResource(Res.string.dialog_ok), onClose, Modifier.weight(1f))
         }
     }
 }
@@ -425,7 +397,8 @@ private fun FilterFields(
                 onValueChange = { onFiltersChange(filters.copy(startTime = it)) },
                 modifier = fieldModifier,
                 isError = periodError != null && filters.startTime == null,
-                onClear = { onFiltersChange(filters.copy(startTime = null)) }
+                onClear = { onFiltersChange(filters.copy(startTime = null)) },
+                minDate = currentDate()
             )
         }
         FormRow(stringResource(Res.string.home_period_end), error = periodError?.let { stringResource(it) }) { fieldModifier ->
@@ -434,7 +407,8 @@ private fun FilterFields(
                 onValueChange = { onFiltersChange(filters.copy(endTime = it)) },
                 modifier = fieldModifier,
                 isError = periodError != null && filters.startTime != null,
-                onClear = { onFiltersChange(filters.copy(endTime = null)) }
+                onClear = { onFiltersChange(filters.copy(endTime = null)) },
+                minDate = currentDate()
             )
         }
     }
@@ -482,7 +456,7 @@ private fun LastSearchRow(
 private fun CarRow(car: CarListItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val separator = stringResource(Res.string.decimal_separator)
 
-    PhotoListRow(onClick = onClick, modifier = modifier) {
+    PhotoListRow(car.id, onClick = onClick, modifier = modifier) {
         Text(
             text = car.name,
             style = MaterialTheme.typography.bodyLarge,
@@ -585,7 +559,15 @@ private fun HomeScreenLocationOffPreview() {
     CarSharingTheme {
         Box {
             HomePreview(previewState, showMap = true)
-            DialogPreviewFrame { LocationOffContent(canOpenSettings = true, onClose = { }, onOpenSettings = { }) }
+            DialogPreviewFrame {
+                PermissionOffContent(
+                    title = stringResource(Res.string.home_location_off_title),
+                    text = stringResource(Res.string.home_location_off_text),
+                    canOpenSettings = true,
+                    onClose = { },
+                    onOpenSettings = { }
+                )
+            }
         }
     }
 }

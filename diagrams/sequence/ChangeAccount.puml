@@ -1,0 +1,156 @@
+@startuml ChangeAccount
+title Sequentiediagram S08a: account wijzigen en verwijderen (PATCH /users/me/email, PATCH /users/me/password, DELETE /users/me)
+
+actor Gebruiker as g
+participant "Android-app" as app
+participant "userRoutes" as rt
+participant "UserService" as svc
+participant "UserRepository" as repo
+participant "PhotoStorage" as photos
+database "H2-database" as db
+
+note right of rt
+  Alle drie de routes staan in requireAuthentication { }:
+  zonder geldig token stopt de request met 401 (preconditie: #2).
+  De userId komt altijd uit het token via call.authenticatedUserId().
+end note
+
+== E-mailadres wijzigen (S08a1) ==
+
+g -> app : wijzig e-mailadres(newEmail, password)
+app -> app : geldig e-mailadres en wachtwoord ingevuld?
+app -> rt : PATCH /users/me/email {newEmail, password}\nAuthorization: Bearer <token>
+rt -> svc : changeEmail(userId, request)
+svc -> svc : request.validate() (CarValidation.kt):\ngeldig e-mailadres?
+
+group fout [ongeldig e-mailadres]
+    svc --> rt : throw ValidationException
+    rt --> app : 400 Bad Request (StatusPages)
+    app --> g : foutmelding in de dialoog
+end
+
+svc -> repo : findById(userId)
+repo -> db : SELECT FROM users WHERE id
+db --> repo : 1 rij
+repo --> svc : User
+svc -> svc : checkPassword(user, password):\nBCrypt.checkpw(password, passwordHash)
+
+group fout [wachtwoord onjuist]
+    svc --> rt : throw ForbiddenException
+    rt --> app : 403 Forbidden (StatusPages)
+    app --> g : "Wachtwoord is onjuist"
+end
+note right of svc
+  403 en niet 401: de app logt uit bij een 401
+  op een request met het huidige token.
+end note
+
+svc -> svc : email.trim().lowercase()
+svc -> repo : findByEmail(email)
+repo -> db : SELECT FROM users WHERE email
+db --> repo : 0 of 1 rij
+repo --> svc : User?
+
+group fout [e-mailadres hoort bij een ander account]
+    svc --> rt : throw ConflictException
+    rt --> app : 409 Conflict (StatusPages)
+    app --> g : "Er bestaat al een account met dit e-mailadres"
+end
+
+svc -> repo : updateEmail(userId, email)
+repo -> db : UPDATE users SET email WHERE id
+db --> repo : 1 rij bijgewerkt
+repo --> svc : true
+svc --> rt : UserResponse
+rt --> app : 200 OK + UserResponse
+app --> g : toont het nieuwe e-mailadres
+
+== Wachtwoord wijzigen (S08a2) ==
+
+g -> app : wijzig wachtwoord(currentPassword, newPassword)
+app -> app : nieuw wachtwoord twee keer gelijk\nen voldoet aan de wachtwoordregels?
+app -> rt : PATCH /users/me/password {currentPassword, newPassword}\nAuthorization: Bearer <token>
+rt -> svc : changePassword(userId, request)
+svc -> svc : request.validate():\nnewPassword sterk genoeg (zelfde regels als registreren)?
+
+group fout [nieuw wachtwoord te zwak]
+    svc --> rt : throw ValidationException
+    rt --> app : 400 Bad Request (StatusPages)
+    app --> g : foutmelding in de dialoog
+end
+
+svc -> repo : findById(userId)
+repo -> db : SELECT FROM users WHERE id
+db --> repo : 1 rij
+repo --> svc : User
+svc -> svc : checkPassword(user, currentPassword)
+
+group fout [huidig wachtwoord onjuist]
+    svc --> rt : throw ForbiddenException
+    rt --> app : 403 Forbidden (StatusPages)
+    app --> g : "Wachtwoord is onjuist"
+end
+
+svc -> svc : BCrypt.hashpw(newPassword, gensalt())
+svc -> repo : updatePasswordHash(userId, passwordHash)
+repo -> db : UPDATE users SET password_hash WHERE id
+db --> repo : 1 rij bijgewerkt
+repo --> svc : true
+svc --> rt : Unit
+rt --> app : 204 No Content
+app --> g : wachtwoord gewijzigd
+
+== Account verwijderen (S08a3) ==
+
+g -> app : verwijder account(password)
+app -> rt : DELETE /users/me {password}\nAuthorization: Bearer <token>
+rt -> svc : deleteAccount(userId, request)
+svc -> repo : findById(userId)
+repo -> db : SELECT FROM users WHERE id
+db --> repo : 1 rij
+repo --> svc : User
+svc -> svc : checkPassword(user, password)
+
+group fout [wachtwoord onjuist]
+    svc --> rt : throw ForbiddenException
+    rt --> app : 403 Forbidden (StatusPages)
+    app --> g : "Wachtwoord is onjuist"
+end
+
+svc -> repo : deleteUser(userId)
+note right of repo
+  Alles hieronder in één suspendTransaction, met dezelfde
+  vergrendelvolgorde als reserveren en rit starten
+  (eerst auto's, dan reserveringen).
+end note
+repo -> db : SELECT FROM users WHERE id FOR UPDATE
+repo -> db : SELECT id FROM car WHERE user_id FOR UPDATE
+repo -> db : SELECT FROM reservation\nWHERE car_id IN (eigen auto's) OR user_id FOR UPDATE
+repo -> db : isInUse(): actieve reservering die nog niet voorbij is,\nof lopende rit, als huurder of op een eigen auto?
+db --> repo : rijen
+
+group fout [account is nog in gebruik]
+    repo --> svc : null
+    svc --> rt : throw ConflictException
+    rt --> app : 409 Conflict (StatusPages)
+    app --> g : "Je hebt nog een actieve reservering of rit,\nals huurder of op een van je auto's."
+end
+
+repo -> db : SELECT file_name FROM photo WHERE car_id IN (eigen auto's)
+repo -> db : deleteCarRows() per eigen auto:\nride, reservation, location, photo, rental_terms,\nice_car / bev_car / fcev_car, car
+repo -> db : DELETE ride en reservation van de gebruiker als huurder
+repo -> db : UPDATE location SET user_id = NULL WHERE user_id
+repo -> db : DELETE FROM problem_report WHERE user_id
+repo -> db : DELETE FROM users WHERE id
+repo --> svc : List<fileName>
+
+loop elke foto van de verwijderde auto's
+    svc -> photos : delete(fileName)
+end
+
+svc --> rt : Unit
+rt --> app : 204 No Content
+app -> app : uitloggen: session.clear(),\nstacks van ingelogde schermen leeg
+app --> g : zoekscherm (S01), uitgelogd
+
+@enduml

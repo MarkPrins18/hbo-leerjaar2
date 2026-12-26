@@ -8,6 +8,7 @@ import contracts.models.Car
 import contracts.models.FCEVCar
 import contracts.models.ICECar
 import contracts.models.RideStatus
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
@@ -195,34 +196,43 @@ class ExposedCarRepository : CarRepository {
         val _ = ReservationTable.selectAll().where { ReservationTable.carId eq carId }.forUpdate().toList()
         if (isCarInUse(carId)) return@suspendTransaction false
 
-        // Important! Delete subtype and references first, they reference car.
-        RideTable.deleteWhere {
-            RideTable.reservationId inSubQuery ReservationTable.select(ReservationTable.id).where { ReservationTable.carId eq carId }
-        }
-        ReservationTable.deleteWhere { ReservationTable.carId eq carId }
-        LocationTable.deleteWhere { LocationTable.carId eq carId }
-        PhotoTable.deleteWhere { PhotoTable.carId eq carId }
-        RentalTermsTable.deleteWhere { RentalTermsTable.carId eq carId }
-        IceCarTable.deleteWhere { IceCarTable.carId eq carId }
-        BevCarTable.deleteWhere { BevCarTable.carId eq carId }
-        FcevCarTable.deleteWhere { FcevCarTable.carId eq carId }
-
-        CarTable.deleteWhere { CarTable.id eq carId } > 0
+        deleteCarRows(carId)
     }
+}
 
-    private fun JdbcTransaction.isCarInUse(carId: Int): Boolean {
-        val hasActiveReservation = !ReservationTable.selectAll().where {
-            (ReservationTable.carId eq carId) and
-                    (ReservationTable.status inList ACTIVE_RESERVATION_STATUSES) and
-                    (ReservationTable.endTime greater Clock.System.now())
-        }.empty()
+/** Also used by deleting an account. Call it inside a transaction that has locked the car and its reservations. */
+internal fun JdbcTransaction.isCarInUse(carId: Int): Boolean =
+    isInUse(ReservationTable.carId eq carId)
 
-        val hasRideInProgress = !RideTable.innerJoin(ReservationTable, { RideTable.reservationId }, { ReservationTable.id })
-            .selectAll()
-            .where { (ReservationTable.carId eq carId) and (RideTable.status eq RideStatus.IN_PROGRESS) }
-            .empty()
+/** Active reservation (not yet over) or ride in progress among the reservations that match [reservationFilter]. */
+internal fun JdbcTransaction.isInUse(reservationFilter: Op<Boolean>): Boolean {
+    val hasActiveReservation = !ReservationTable.selectAll().where {
+        reservationFilter and
+                (ReservationTable.status inList ACTIVE_RESERVATION_STATUSES) and
+                (ReservationTable.endTime greater Clock.System.now())
+    }.empty()
 
-        return hasActiveReservation || hasRideInProgress
+    val hasRideInProgress = !RideTable.innerJoin(ReservationTable, { RideTable.reservationId }, { ReservationTable.id })
+        .selectAll()
+        .where { reservationFilter and (RideTable.status eq RideStatus.IN_PROGRESS) }
+        .empty()
+
+    return hasActiveReservation || hasRideInProgress
+}
+
+/** Deletes the car with everything that references it. Returns false if the car did not exist. */
+internal fun JdbcTransaction.deleteCarRows(carId: Int): Boolean {
+    // Important! Delete subtype and references first, they reference car.
+    RideTable.deleteWhere {
+        RideTable.reservationId inSubQuery ReservationTable.select(ReservationTable.id).where { ReservationTable.carId eq carId }
     }
+    ReservationTable.deleteWhere { ReservationTable.carId eq carId }
+    LocationTable.deleteWhere { LocationTable.carId eq carId }
+    PhotoTable.deleteWhere { PhotoTable.carId eq carId }
+    RentalTermsTable.deleteWhere { RentalTermsTable.carId eq carId }
+    IceCarTable.deleteWhere { IceCarTable.carId eq carId }
+    BevCarTable.deleteWhere { BevCarTable.carId eq carId }
+    FcevCarTable.deleteWhere { FcevCarTable.carId eq carId }
 
+    return CarTable.deleteWhere { CarTable.id eq carId } > 0
 }

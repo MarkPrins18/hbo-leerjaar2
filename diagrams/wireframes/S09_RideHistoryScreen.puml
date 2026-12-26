@@ -53,7 +53,7 @@ legend bottom
     avgAcceleration, avgDeceleration, bonusPoints (S09a gebruikt dezelfde Ride, geen extra call)
   * reservationService.getReservationsForUser — GET /reservations (#13) — Ride heeft alleen reservationId, via de reservering naar carId
   * carService.getCarById — GET /cars/{id} (#4) — merk, model en kenteken
-  * photoService.getPhotos — GET /cars/{id}/photos (#4) — eerste foto als thumbnail
+  * photoService.getCoverPhotoData — GET /cars/{id}/cover (#4) — omslagfoto als thumbnail
   Ritten, Totale afstand, Duur en Gem. snelheid: berekend in de app (uit startTime/endTime en distanceM)
 endlegend
 @endsalt

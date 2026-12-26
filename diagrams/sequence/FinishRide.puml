@@ -2,6 +2,7 @@
 title Sequentiediagram #12: rit afronden (PATCH /rides/{id}/finish)
 
 actor Huurder as g
+participant "GPS (toestel)" as gps
 participant "Android-app" as app
 participant "rideRoutes" as rt
 participant "RideService" as svc
@@ -9,7 +10,13 @@ participant "RideRepository" as riderepo
 participant "ReservationRepository" as resrepo
 database "H2-database" as db
 
+loop zolang de lopende rit (S07) open staat
+    gps -> app : positie (latitude, longitude, nauwkeurigheid, snelheid, tijd)
+    app -> app : ActiveRideViewModel.onLocation() → RideTracker.onLocation():\nonnauwkeurige fixes (> 30 m) en sprongen (> 70 m/s) overslaan,\nafstand optellen (stappen vanaf 5 m), versnelling en\nvertraging middelen (0,3..10 m/s²), laatste positie bewaren
+end
+
 g -> app : rit beëindigen()
+app -> app : RideFinishRequest uit RideTracker:\nstats.distanceM, summary.avgAcceleration,\nsummary.avgDeceleration, latitude, longitude
 app -> rt : PATCH /rides/{id}/finish {distanceM, avgAcceleration, avgDeceleration,\nlatitude, longitude}\nAuthorization: Bearer <token>
 note right of rt
   requireAuthentication { }: zonder geldig token
@@ -39,9 +46,9 @@ group flow 8b [rit hoort bij een reservering van een andere gebruiker]
     app --> g : foutmelding (einde)
 end
 
-svc -> svc : request.validate() (CarValidation.kt):\ndistanceM, avgAcceleration en avgDeceleration\nniet negatief, distanceM <= 6000 km,\nlatitude -90..90 en longitude -180..180?
+svc -> svc : request.validate(elapsedSeconds = nu - ride.startTime) (CarValidation.kt):\ndistanceM, avgAcceleration en avgDeceleration eindig en niet negatief,\ndistanceM <= 6000 km en <= elapsedSeconds × 70 m/s,\nlatitude -90..90 en longitude -180..180?
 
-group flow 7a [negatieve waarde, afstand boven 6000 km of ongeldige coördinaten]
+group flow 7a [ongeldig getal, negatieve waarde, afstand te groot (6000 km of voor de duur van de rit) of ongeldige coördinaten]
     svc --> rt : throw ValidationException
     rt --> app : 400 Bad Request (StatusPages)
     app --> g : foutmelding (stap 6)
@@ -71,12 +78,18 @@ end
 
 riderepo -> db : SELECT van de rij
 db --> riderepo : 1 rij
-riderepo -> db : SELECT car_id FROM reservation WHERE id
-db --> riderepo : car_id
+riderepo -> db : SELECT car_id, user_id FROM reservation WHERE id
+db --> riderepo : car_id, user_id
 riderepo -> db : UPDATE reservation SET status = COMPLETED\nWHERE id = ride.reservationId
 note right of db
   Op een COMPLETED reservering start geen
   nieuwe rit meer (409) en annuleren geeft 409.
+end note
+
+riderepo -> db : UPDATE users SET bonus_points = bonus_points + bonusPoints\nWHERE id = reservation.user_id
+note right of db
+  Het saldo staat bij de gebruiker en blijft dus
+  staan als de auto met zijn ritten wordt verwijderd.
 end note
 
 riderepo -> db : INSERT INTO location\n(car_id, latitude, longitude, speed = 0, nu)

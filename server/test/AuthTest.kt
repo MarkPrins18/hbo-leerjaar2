@@ -1,4 +1,5 @@
 import config.JwtConfig
+import config.PhotoStorage
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
@@ -10,6 +11,8 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import kotlinx.coroutines.runBlocking
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemTemporaryDirectory
 import models.User
 import org.mindrot.jbcrypt.BCrypt
 import repositories.UserRepository
@@ -69,8 +72,10 @@ private class FakeAuthUserRepository(vararg users: User) : UserRepository {
     fun count(): Int = users.size
 
     override suspend fun findById(userId: Int): User? = TODO()
-    override suspend fun findAll(): List<User> = TODO()
     override suspend fun userExists(userId: Int): Boolean = TODO()
+    override suspend fun updateEmail(userId: Int, email: String): Boolean = TODO()
+    override suspend fun updatePasswordHash(userId: Int, passwordHash: String): Boolean = TODO()
+    override suspend fun deleteUser(userId: Int): List<String>? = TODO()
 }
 
 // ==================== 1. Validation: RegisterRequest ====================
@@ -182,7 +187,8 @@ class UserValidationTest {
 
 class UserRegistrationServiceTest {
     private val repository = FakeAuthUserRepository(existingUser())
-    private val service = UserService(repository)
+    // Registering never touches photos
+    private val service = UserService(repository, PhotoStorage(Path(SystemTemporaryDirectory, "unused-photos")))
 
     // ---------- register ----------
 

@@ -1,0 +1,32 @@
+@startuml S00_1_Overview
+!include _navigation.iuml
+title S00.1 – Overzicht: alle schermen per tab
+
+rectangle "Tab Ritten" as TR <<group>> {
+  $screen(S06, "S06", "Mijn reserveringen")
+  $screen(S07, "S07", "Lopende rit")
+}
+rectangle "Tab Zoeken (startscherm)" as TZ <<group>> {
+  $screen(S01, "S01", "Auto's zoeken")
+  $screen(S02, "S02", "Autodetails")
+  $screen(S03, "S03", "Reserveren")
+}
+rectangle "Tab Account" as TA <<group>> {
+  $screen(S08, "S08", "Account")
+  $screen(S09, "S09", "Rittenhistorie")
+  $screen(S10, "S10", "Mijn auto's")
+  rectangle "<b>S11</b> Auto toevoegen\nof bewerken\n<b>S12</b> Huurvoorwaarden\n<b>S13</b> Kosten" as S11
+}
+rectangle "Zonder tabbalk" as TL <<group>> {
+  $screen(S04, "S04", "Inloggen")
+  $screen(S05, "S05", "Registreren")
+}
+
+S06 -down-> S07
+S01 -down-> S02
+S02 -down-> S03
+S08 -down-> S09
+S08 -down-> S10
+S10 -down-> S11
+S04 -down-> S05
+@enduml

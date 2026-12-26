@@ -17,7 +17,7 @@ Schoolproject autodeelplatform: Ktor-API (`server`) + Compose-app (`shared`, And
 - Werk altijd via subagents: de hoofdagent verdeelt en coördineert alleen. Bouwen, testen, mergen en de build-controle gaan ook naar subagents. Korte vragen zonder codewijziging mag je direct beantwoorden. Worktree-agents kunnen van een oudere commit starten: laat de integrator cherry-picken op de doelbranch.
 
 ## Regels
-- Alleen Kotlin stdlib, geen `java.*`. Server: geen DI-library; dependencies via constructors vanuit `Routing.kt`. App (`shared`): Koin volgens `.claude/koin.md`.
+- Alleen Kotlin stdlib, geen `java.*` (uitzonderingen staan in `.claude/decisions.md`). Server: geen DI-library; dependencies via constructors vanuit `Routing.kt`. App (`shared`): Koin volgens `.claude/koin.md`.
 - Route → Service → Repository. Routes kennen alleen services.
 - Validatie in `services/CarValidation.kt`.
 - Fouten: gooi alleen exceptions uit `services/Exception.kt` (niet Ktor's); `StatusPages.kt` handelt ze af, nooit zelf foutcodes responden.

@@ -44,6 +44,7 @@ internal object SampleRides {
     val history = listOf(
         RideHistoryItem(
             id = 1,
+            carId = SampleCars.yaris.id,
             carName = SampleCars.yaris.name,
             licensePlate = SampleCars.yaris.licensePlate,
             start = LocalDateTime(2026, 11, 18, 9, 10),
@@ -56,6 +57,7 @@ internal object SampleRides {
         ),
         RideHistoryItem(
             id = 2,
+            carId = SampleCars.tesla.id,
             carName = SampleCars.tesla.name,
             licensePlate = SampleCars.tesla.licensePlate,
             start = LocalDateTime(2026, 11, 12, 13, 30),
@@ -68,6 +70,7 @@ internal object SampleRides {
         ),
         RideHistoryItem(
             id = 3,
+            carId = SampleCars.nexo.id,
             carName = SampleCars.nexo.name,
             licensePlate = SampleCars.nexo.licensePlate,
             start = LocalDateTime(2026, 11, 5, 8, 15),

@@ -54,8 +54,9 @@ class RideHistoryViewModel(
 
                 val cars = carRepository.carsById(completed.mapNotNull { carIds[it.reservationId] })
                 val rides = completed.map { ride ->
-                    val car = cars[carIds[ride.reservationId]]
-                    ride.toRideHistoryItem(car?.name.orEmpty(), car?.licensePlate.orEmpty())
+                    val carId = carIds[ride.reservationId]
+                    val car = cars[carId]
+                    ride.toRideHistoryItem(carId, car?.name.orEmpty(), car?.licensePlate.orEmpty())
                 }
                 RideHistoryUiState.Success(rides.sortedByDescending { it.start })
             }

@@ -1,0 +1,29 @@
+@startuml AdapterTakePhoto
+!include _style.iuml
+hide footbox
+
+actor Eigenaar as user
+participant "EditCarScreen\n<<Client>>" as screen
+participant "EditCarViewModel" as vm
+participant "AndroidPlatform-\nSettings <<Adapter>>" as adapter
+participant "Android\n<<Adaptee>>" as android
+
+screen -> adapter : rememberTakePhoto(\nonPhoto, onPermissionDenied)
+adapter --> screen : takePhoto
+user -> screen : tikt op\nFoto toevoegen
+screen -> adapter : takePhoto()
+opt nog geen toestemming
+    adapter -> android : RequestPermission
+    android --> adapter : granted
+end
+alt toestemming gegeven
+    adapter -> android : TakePicture(uri)
+    android --> adapter : foto in bestand
+    adapter -> adapter : toUploadJpeg()
+    adapter -> vm : onPhoto(jpeg)
+    vm -> vm : uploaden
+else toestemming geweigerd
+    adapter -> screen : onPermissionDenied()
+    screen --> user : dialoog met knop\nnaar instellingen
+end
+@enduml

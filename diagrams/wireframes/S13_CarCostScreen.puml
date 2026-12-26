@@ -30,6 +30,7 @@ $phone_bottom("Account")
 legend bottom
   Backendfuncties:
   * carService.getCarById — GET /cars/{id} (#4) — kop (naam, kenteken, brandstof, verbruik) en prijslabel; het scherm krijgt alleen het id
+  * photoService.getCoverPhotoData — GET /cars/{id}/cover (#4) — omslagfoto als thumbnail
   * carCostService.getTco — GET /cars/{id}/tco?annualKm (#6) — zonder annualKm rekent de server met een standaardwaarde
   * carCostService.getFuelCost — GET /cars/{id}/fuel-cost?distanceKm (#7) — estimatedCost, pricePerUnit + unit (l, kWh of kg)
   ontbrekend verbruik of wegenbelasting vult de server zelf aan via Gemini (fillMissingCostData)

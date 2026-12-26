@@ -23,6 +23,8 @@ dependencies:
   - $libs.androidx.room3.runtime: exported
   - $libs.androidx.sqlite.bundled
   - $libs.maplibre.compose
+  - $libs.coil.compose
+  - $libs.coil.network.ktor
 
 dependencies@android:
   - $compose.uiTooling

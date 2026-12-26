@@ -28,7 +28,10 @@ sealed interface MyReservationsUiState {
         val reservations: List<MyReservationItem>,
         val busyReservationId: Int? = null,
         // Success only after starting a ride: the screen then navigates to it
-        val actionStatus: SubmitStatus = SubmitStatus.Idle
+        val actionStatus: SubmitStatus = SubmitStatus.Idle,
+        val routeStatus: SubmitStatus = SubmitStatus.Idle,
+        // Set when the route link arrived; cleared after the screen opened it
+        val routeUrl: String? = null
     ) : MyReservationsUiState
 
     // No reservations and no ride in progress
@@ -111,6 +114,33 @@ class MyReservationsViewModel(
 
     fun onStartRide(reservationId: Int) =
         runAction(reservationId, Res.string.my_reservations_error_start) { rideRepository.start(reservationId) }
+
+    /** Fetches the route link to [carId]; the screen opens it (OpenUrlEffect) and then calls [onRouteOpened]. */
+    fun onRoute(carId: Int) {
+        val state = uiState.value
+        if (state !is MyReservationsUiState.Success || state.routeStatus == SubmitStatus.Loading) return
+        uiState.value = state.copy(routeStatus = SubmitStatus.Loading)
+
+        viewModelScope.launch {
+            var url: String? = null
+            val status = submit(404 to Res.string.route_error_no_location) { url = carRepository.routeUrl(carId) }
+            uiState.update {
+                if (it is MyReservationsUiState.Success) it.copy(routeUrl = url, routeStatus = if (status is SubmitStatus.Error) status else SubmitStatus.Idle) else it
+            }
+        }
+    }
+
+    fun onRouteOpened() {
+        uiState.update { if (it is MyReservationsUiState.Success) it.copy(routeUrl = null) else it }
+    }
+
+    fun onRouteFailed() {
+        uiState.update { if (it is MyReservationsUiState.Success) it.copy(routeUrl = null, routeStatus = SubmitStatus.Error(Res.string.route_error_open)) else it }
+    }
+
+    fun onRouteErrorShown() {
+        uiState.update { if (it is MyReservationsUiState.Success) it.copy(routeStatus = it.routeStatus.clearedError()) else it }
+    }
 
     fun onActionErrorShown() {
         uiState.update { if (it is MyReservationsUiState.Success) it.copy(actionStatus = it.actionStatus.clearedError()) else it }

@@ -70,7 +70,7 @@ fun CarDetailContent(
             ) {
                 val car = uiState.car
                 PhotoCarousel(
-                    photoCount = car.photoCount,
+                    photoUrls = car.photoUrls,
                     currentPhoto = currentPhoto,
                     onPhotoChange = onPhotoChange,
                     modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)

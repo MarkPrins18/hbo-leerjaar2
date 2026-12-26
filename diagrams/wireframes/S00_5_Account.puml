@@ -1,0 +1,25 @@
+@startuml S00_5_Account
+!include _navigation.iuml
+title S00.5 – Account: gegevens, instellingen en historie
+
+$screen(S08, "S08", "Account")
+$dialog(S08a, "S08a", "Gegevens wijzigen")
+$dialog(S08b, "S08b", "Probleem melden")
+$dialog(S08c, "S08c / S08d", "Taal / Thema")
+$screen(S09, "S09", "Rittenhistorie")
+$ref(S10, "S10", "Mijn auto's")
+$dialog(S08a1, "S08a1 / S08a2", "E-mailadres /\nwachtwoord wijzigen")
+$dialog(S08a3, "S08a3", "Account verwijderen")
+$dialog(S09a, "S09a", "Ritdetails")
+$ref(S01, "S01", "Auto's zoeken")
+
+$side(S08, S08a)
+$side(S08, S08b)
+$side(S08, S08c)
+$side(S08, S09)
+$side(S08, S10)
+$side(S08a, S08a1)
+$side(S08a, S08a3)
+$side(S08a3, S01, "uitgelogd")
+$side(S09, S09a, "tik op rit")
+@enduml

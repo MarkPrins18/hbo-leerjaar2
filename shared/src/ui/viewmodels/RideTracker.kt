@@ -1,17 +1,138 @@
 package nl.carsharing.app.ui.viewmodels
 
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import nl.carsharing.app.ui.models.ActiveRideStats
 import nl.carsharing.app.ui.models.ActiveRideSummary
-import kotlin.time.Duration
+import nl.carsharing.app.ui.util.distanceKm
 
-/** The measured values of the ride in progress. */
+// A fix less accurate than this can place the car on the wrong street
+private const val MAX_ACCURACY_M = 30.0
+// Same limit as the server (MAX_RIDE_SPEED_M_PER_S): a faster jump between two fixes is a GPS error
+private const val MAX_SPEED_M_PER_S = 70.0
+// GPS wanders a few meters while standing still; shorter steps are not counted as distance
+private const val MIN_STEP_M = 5.0
+private const val DRIVING_SPEED_M_PER_S = 1.0
+// More than a car can do: a speed jump this big between two fixes is noise, not driving
+private const val MAX_ACCELERATION = 10.0
+// Smaller speed changes are noise or cruising; counting them would pull the averages towards zero
+private const val MIN_ACCELERATION = 0.3
+// After a gap (app in the background, tunnel) the speed change is spread over too long to say anything
+private val MAX_SAMPLE_GAP = 5.seconds
+
+/** The measured values of the ride in progress, from the GPS fixes the screen passes on. */
 class RideTracker {
 
     //check lesson 13 (GPS/sensors) fills stats and summary; until then every value is zero
     val stats: StateFlow<ActiveRideStats>
-        field = MutableStateFlow(ActiveRideStats(speedKmh = 0, drivingTime = Duration.ZERO, totalTime = Duration.ZERO, distanceM = 0, avgSpeedKmh = 0))
+        field = MutableStateFlow(emptyStats())
 
-    val summary: ActiveRideSummary = ActiveRideSummary(avgAcceleration = 0.0, avgDeceleration = 0.0, latitude = 0.0, longitude = 0.0)
+    val summary: StateFlow<ActiveRideSummary>
+        field = MutableStateFlow(emptySummary())
+
+    private var rideId: Int? = null
+    private var startTime: Instant? = null
+    private var distanceM = 0.0
+    private var drivingTime = Duration.ZERO
+    private var anchor: Fix? = null
+    private var last: Fix? = null
+    private var accelerationSum = 0.0
+    private var accelerationCount = 0
+    private var decelerationSum = 0.0
+    private var decelerationCount = 0
+
+    /** Starts measuring [rideId]; the values of an earlier ride are cleared, those of the same ride are kept. */
+    fun start(rideId: Int, startTime: Instant) {
+        if (this.rideId == rideId) return
+        this.rideId = rideId
+        this.startTime = startTime
+        distanceM = 0.0
+        drivingTime = Duration.ZERO
+        anchor = null
+        last = null
+        accelerationSum = 0.0
+        accelerationCount = 0
+        decelerationSum = 0.0
+        decelerationCount = 0
+        stats.value = emptyStats()
+        summary.value = emptySummary()
+    }
+
+    /** [speedMps] is the speed the GPS reports, or null when it has none (then it follows from the previous fix). */
+    fun onLocation(latitude: Double, longitude: Double, accuracyM: Double?, speedMps: Double?, measuredAt: Instant) {
+        if (rideId == null || (accuracyM != null && accuracyM > MAX_ACCURACY_M)) return
+        val previous = last
+        val gap = previous?.let { measuredAt - it.time }
+        if (gap != null && gap <= Duration.ZERO) return
+        val seconds = gap?.let { it.inWholeMilliseconds / 1000.0 }
+        val stepM = previous?.let { it.metersTo(latitude, longitude) } ?: 0.0
+        if (seconds != null && stepM / seconds > MAX_SPEED_M_PER_S) return
+
+        val speed = speedMps ?: seconds?.let { stepM / it } ?: 0.0
+        val fix = Fix(latitude, longitude, speed, measuredAt)
+        last = fix
+
+        val start = anchor
+        if (start == null) {
+            anchor = fix
+        } else {
+            val fromAnchorM = start.metersTo(latitude, longitude)
+            if (fromAnchorM >= MIN_STEP_M) {
+                distanceM += fromAnchorM
+                anchor = fix
+            }
+        }
+
+        if (previous != null && gap != null && seconds != null) {
+            if (speed >= DRIVING_SPEED_M_PER_S) drivingTime += gap
+            if (gap <= MAX_SAMPLE_GAP) addAcceleration((speed - previous.speedMps) / seconds)
+        }
+
+        summary.value = ActiveRideSummary(
+            avgAcceleration = average(accelerationSum, accelerationCount),
+            avgDeceleration = average(decelerationSum, decelerationCount),
+            latitude = latitude,
+            longitude = longitude
+        )
+        stats.value = stats.value.copy(
+            speedKmh = (speed * 3.6).roundToInt(),
+            drivingTime = drivingTime,
+            distanceM = distanceM.roundToInt(),
+            avgSpeedKmh = if (drivingTime < 1.seconds) 0 else (distanceM / drivingTime.inWholeMilliseconds * 1000 * 3.6).roundToInt()
+        )
+    }
+
+    /** Updates the total time; called every second while the ride is shown. */
+    fun tick(now: Instant) {
+        val start = startTime ?: return
+        stats.value = stats.value.copy(totalTime = (now - start).coerceAtLeast(Duration.ZERO))
+    }
+
+    private fun addAcceleration(acceleration: Double) {
+        val size = abs(acceleration)
+        if (size < MIN_ACCELERATION || size > MAX_ACCELERATION) return
+        if (acceleration > 0) {
+            accelerationSum += size
+            accelerationCount++
+        } else {
+            decelerationSum += size
+            decelerationCount++
+        }
+    }
+
+    private fun average(sum: Double, count: Int) = if (count == 0) 0.0 else sum / count
+
+    private class Fix(val latitude: Double, val longitude: Double, val speedMps: Double, val time: Instant) {
+        fun metersTo(latitude: Double, longitude: Double) = distanceKm(this.latitude, this.longitude, latitude, longitude) * 1000
+    }
+
+    private fun emptyStats() =
+        ActiveRideStats(speedKmh = 0, drivingTime = Duration.ZERO, totalTime = Duration.ZERO, distanceM = 0, avgSpeedKmh = 0)
+
+    private fun emptySummary() = ActiveRideSummary(avgAcceleration = 0.0, avgDeceleration = 0.0, latitude = null, longitude = null)
 }

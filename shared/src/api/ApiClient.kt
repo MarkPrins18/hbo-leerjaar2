@@ -20,12 +20,21 @@ const val LOCAL_BASE_URL = "http://localhost:8080"
 // When deploying, put the Render URL (https) here.
 const val DEFAULT_BASE_URL = LOCAL_BASE_URL
 
+/** Absolute URL for a server path such as `Photo.url` (`/photos/1`); Coil loads it with its own client, without token. */
+fun serverUrl(path: String): String = DEFAULT_BASE_URL.trimEnd('/') + "/" + path.trimStart('/')
+
+/** JPEG of the car's first photo; 404 (Coil shows the error placeholder) when it has none. */
+fun coverUrl(carId: Int): String = serverUrl("cars/$carId/cover")
+
 // Explicit, because the engines differ (OkHttp reads for 10 s, Darwin waits 60 s)
 private const val CONNECT_TIMEOUT_MILLIS = 10_000L
 private const val TIMEOUT_MILLIS = 20_000L
 
 // The server waits up to 60 s per RDW/Gemini call and then answers 502 itself; that answer must still arrive
 private const val EXTERNAL_SERVICE_TIMEOUT_MILLIS = 90_000L
+
+// Up to 5 MB over a slow mobile connection
+private const val UPLOAD_TIMEOUT_MILLIS = 60_000L
 
 /**
  * Same [DefaultJson] as the server, so the sealed `Car` is read via the `"type"` discriminator.
@@ -67,5 +76,13 @@ fun HttpRequestBuilder.externalServiceTimeout() {
     timeout {
         socketTimeoutMillis = EXTERNAL_SERVICE_TIMEOUT_MILLIS
         requestTimeoutMillis = EXTERNAL_SERVICE_TIMEOUT_MILLIS
+    }
+}
+
+/** For uploading a photo. */
+fun HttpRequestBuilder.uploadTimeout() {
+    timeout {
+        socketTimeoutMillis = UPLOAD_TIMEOUT_MILLIS
+        requestTimeoutMillis = UPLOAD_TIMEOUT_MILLIS
     }
 }

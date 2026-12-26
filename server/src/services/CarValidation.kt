@@ -39,6 +39,9 @@ private const val PASSWORD_MIN_LENGTH = 8
 // BCrypt ignores everything after the first 72 bytes
 private const val PASSWORD_MAX_BYTES = 72
 private val EMAIL_PATTERN = Regex("""^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$""")
+// Follow the database columns problem_report.summary and problem_report.steps
+private const val PROBLEM_SUMMARY_MAX_LENGTH = 200
+private const val PROBLEM_STEPS_MAX_LENGTH = 2000
 
 /** The RDW only knows Dutch license plates, so check the format before calling it. */
 fun CarDto.validate() {
@@ -226,17 +229,33 @@ fun RideFinishRequest.validate(elapsedSeconds: Double) {
 }
 
 fun RegisterRequest.validate() {
-    validateEmail(email.trim())
-    validatePassword(password)
+    validateEmail("email", email.trim())
+    validatePassword("password", password)
 }
 
-private fun validateEmail(email: String) {
-    if (email.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.matches(email)) {
-        throw ValidationException("Veld 'email' bevat geen geldig e-mailadres")
+fun ChangeEmailRequest.validate() {
+    validateEmail("newEmail", newEmail.trim())
+}
+
+/** Same rules as registering. */
+fun ChangePasswordRequest.validate() {
+    validatePassword("newPassword", newPassword)
+}
+
+fun ProblemReportRequest.validate() {
+    checkText("summary", summary, PROBLEM_SUMMARY_MAX_LENGTH)
+    if ((steps?.length ?: 0) > PROBLEM_STEPS_MAX_LENGTH) {
+        throw ValidationException("'steps' mag maximaal $PROBLEM_STEPS_MAX_LENGTH tekens zijn")
     }
 }
 
-private fun validatePassword(password: String) {
+private fun validateEmail(name: String, email: String) {
+    if (email.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.matches(email)) {
+        throw ValidationException("Veld '$name' bevat geen geldig e-mailadres")
+    }
+}
+
+private fun validatePassword(name: String, password: String) {
     val missingRequirements = buildList {
         if (password.length < PASSWORD_MIN_LENGTH) add("minimaal $PASSWORD_MIN_LENGTH tekens")
         if (password.none(Char::isUpperCase)) add("een hoofdletter")
@@ -246,10 +265,10 @@ private fun validatePassword(password: String) {
     }
 
     if (missingRequirements.isNotEmpty()) {
-        throw ValidationException("Veld 'password' is te zwak, het mist: ${missingRequirements.joinToString(", ")}")
+        throw ValidationException("Veld '$name' is te zwak, het mist: ${missingRequirements.joinToString(", ")}")
     }
     if (password.toByteArray().size > PASSWORD_MAX_BYTES) {
-        throw ValidationException("Veld 'password' mag maximaal $PASSWORD_MAX_BYTES bytes lang zijn")
+        throw ValidationException("Veld '$name' mag maximaal $PASSWORD_MAX_BYTES bytes lang zijn")
     }
 }
 

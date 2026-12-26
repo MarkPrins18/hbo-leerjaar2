@@ -6,7 +6,7 @@ import contracts.models.ReservationStatus
 import kotlinx.datetime.TimeZone
 import nl.carsharing.app.ui.util.toLocal
 
-fun Car.toReservationCar(pricePerDay: Double) = ReservationCar(name, licensePlate, pricePerDay)
+fun Car.toReservationCar(pricePerDay: Double) = ReservationCar(id, name, licensePlate, pricePerDay)
 
 fun Reservation.toConfirmation(zone: TimeZone = TimeZone.currentSystemDefault()) =
     ReservationConfirmation(startTime.toLocal(zone), endTime.toLocal(zone), totalPrice)
@@ -23,6 +23,7 @@ fun Reservation.toMyReservationItem(
     zone: TimeZone = TimeZone.currentSystemDefault()
 ) = MyReservationItem(
     id = id,
+    carId = carId,
     carName = carName,
     status = status.toMyStatus(),
     start = startTime.toLocal(zone),

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,8 +25,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import nl.carsharing.app.resources.Res
+import nl.carsharing.app.resources.dialog_cancel
+import nl.carsharing.app.resources.dialog_ok
+import nl.carsharing.app.resources.dialog_settings
 import nl.carsharing.app.ui.theme.BorderThick
 import nl.carsharing.app.ui.theme.LocalAppColors
+import org.jetbrains.compose.resources.stringResource
 
 val DialogMaxWidth = 400.dp
 
@@ -75,6 +81,29 @@ fun DialogTitle(text: String, modifier: Modifier = Modifier) {
         fontWeight = FontWeight.Bold,
         modifier = modifier.semantics { heading() }
     )
+}
+
+@Composable
+fun ColumnScope.PermissionOffContent(
+    title: String,
+    text: String,
+    canOpenSettings: Boolean,
+    onClose: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    DialogTitle(title)
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        if (canOpenSettings) {
+            SecondaryButton(stringResource(Res.string.dialog_cancel), onClose, Modifier.weight(1f))
+            PrimaryButton(stringResource(Res.string.dialog_settings), onOpenSettings, Modifier.weight(1f))
+        } else {
+            PrimaryButton(stringResource(Res.string.dialog_ok), onClose, Modifier.weight(1f))
+        }
+    }
 }
 
 // Previews cannot show a Dialog window, so they draw the frame over a scrim instead.

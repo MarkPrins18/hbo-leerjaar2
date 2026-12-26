@@ -4,8 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.sample.SampleCars
 import nl.carsharing.app.ui.models.CarDetailsForm
+import nl.carsharing.app.ui.util.formatDecimal
 import nl.carsharing.app.ui.viewmodels.EditCarUiState
 import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.getString
@@ -27,8 +30,39 @@ import kotlin.test.assertTrue
 
 class EditCarScreenTest {
 
+    private val progress = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+
     private fun success(form: CarDetailsForm = SampleCars.detailsForm, status: SubmitStatus = SubmitStatus.Idle) =
         EditCarUiState.Success(form, SampleCars.yarisCar, status = status)
+
+    private fun ComposeUiTest.setEditCar(
+        uiState: EditCarUiState,
+        locationStatus: SubmitStatus = SubmitStatus.Idle,
+        onAddPhoto: () -> Unit = { },
+        onSetLocation: () -> Unit = { }
+    ) {
+        setContent {
+            EditCarContent(
+                uiState = uiState,
+                onFormChange = { },
+                currentPhoto = 0,
+                onPhotoChange = { },
+                onAddPhoto = onAddPhoto,
+                onSetLocation = onSetLocation,
+                locationStatus = locationStatus,
+                onSave = { },
+                onRetry = { },
+                onBack = { },
+                onTabClick = { }
+            )
+        }
+    }
+
+    private suspend fun yarisCoordinates() = getString(
+        Res.string.form_coordinates,
+        formatDecimal(SampleCars.yarisLocation.latitude, 4, "."),
+        formatDecimal(SampleCars.yarisLocation.longitude, 4, ".")
+    )
 
     @Test
     fun `toont de gegevens van de auto en opslaan staat uit zonder wijziging`() = runComposeUiTest {
@@ -107,5 +141,83 @@ class EditCarScreenTest {
 
         onNodeWithText(getString(Res.string.car_detail_error_not_found)).assertIsDisplayed()
         assertTrue(retried)
+    }
+
+    // ---------- Location ----------
+
+    @Test
+    fun `auto staat hier roept onSetLocation aan`() = runComposeUiTest {
+        var locationSet = false
+        setEditCar(success(), onSetLocation = { locationSet = true })
+
+        onNodeWithText(getString(Res.string.form_location_here)).performScrollTo().performClick()
+
+        assertTrue(locationSet)
+    }
+
+    @Test
+    fun `zonder bekende locatie staan er geen coordinaten`() = runComposeUiTest {
+        setEditCar(success())
+
+        onNodeWithText(yarisCoordinates()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `bekende locatie toont de coordinaten`() = runComposeUiTest {
+        setEditCar(success().copy(location = SampleCars.yarisLocation))
+
+        onNodeWithText(yarisCoordinates()).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.form_location_here)).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun `locatie zoeken toont een laadindicator en zet de locatieknop uit`() = runComposeUiTest {
+        setEditCar(success(), locationStatus = SubmitStatus.Loading)
+
+        onNode(progress).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.form_location_here)).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `ingestelde locatie toont de nieuwe coordinaten`() = runComposeUiTest {
+        setEditCar(success().copy(location = SampleCars.yarisLocation), locationStatus = SubmitStatus.Success)
+
+        onNodeWithText(yarisCoordinates()).performScrollTo().assertIsDisplayed()
+        onNode(progress).assertDoesNotExist()
+    }
+
+    @Test
+    fun `geen locatie gevonden toont de melding`() = runComposeUiTest {
+        setEditCar(success(), locationStatus = SubmitStatus.Error(Res.string.form_location_error_unavailable))
+
+        onNodeWithText(getString(Res.string.form_location_error_unavailable)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.form_location_here)).performScrollTo().assertIsEnabled()
+    }
+
+    // ---------- Photo ----------
+
+    @Test
+    fun `foto toevoegen roept onAddPhoto aan`() = runComposeUiTest {
+        var photoClicked = false
+        setEditCar(success(), onAddPhoto = { photoClicked = true })
+
+        onNodeWithText(getString(Res.string.form_add_photo)).performScrollTo().performClick()
+
+        assertTrue(photoClicked)
+    }
+
+    @Test
+    fun `foto uploaden toont een laadindicator en zet foto toevoegen uit`() = runComposeUiTest {
+        setEditCar(success().copy(photoStatus = SubmitStatus.Loading))
+
+        onNode(progress).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.form_add_photo)).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `fout bij foto uploaden toont de melding`() = runComposeUiTest {
+        setEditCar(success().copy(photoStatus = SubmitStatus.Error(Res.string.car_photo_error_too_large)))
+
+        onNodeWithText(getString(Res.string.car_photo_error_too_large)).performScrollTo().assertIsDisplayed()
     }
 }

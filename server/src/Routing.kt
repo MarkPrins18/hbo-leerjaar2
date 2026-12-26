@@ -12,11 +12,13 @@ import io.ktor.server.plugins.swagger.*
 import repositories.ExposedCarRepository
 import repositories.ExposedLocationRepository
 import repositories.ExposedPhotoRepository
+import repositories.ExposedProblemReportRepository
 import repositories.ExposedRentalTermsRepository
 import repositories.ExposedReservationRepository
 import repositories.ExposedUserRepository
 import services.AuthService
 import services.PhotoService
+import services.ProblemReportService
 import services.RentalTermsService
 import services.ReservationService
 import repositories.ExposedRideRepository
@@ -43,7 +45,8 @@ fun Application.configureRouting() {
     val rideRepository = ExposedRideRepository()
     val rideService = RideService(rideRepository, reservationRepository)
     val locationService = LocationService(carRepository, locationRepository)
-    val userService = UserService(userRepository)
+    val userService = UserService(userRepository, photoStorage)
+    val problemReportService = ProblemReportService(ExposedProblemReportRepository())
     val tokenService = TokenService(jwtConfig())
     val authService = AuthService(userRepository, tokenService)
     configureAuthentication(tokenService)
@@ -56,5 +59,6 @@ fun Application.configureRouting() {
         reservationRoutes(reservationService)
         rideRoutes(rideService)
         userRoutes(userService, authService)
+        problemReportRoutes(problemReportService)
     }
 }

@@ -42,7 +42,10 @@ legend bottom
   Backendfuncties:
   * reservationService.createReservation — POST /reservations (#9)
     geeft de Reservation terug met status en totalPrice (getoond in S03a)
-  auto en prijs per dag: al geladen in S02 (geen extra call)
+  * carService.getCarById — GET /cars/{id} (#4) — auto boven het formulier
+  * rentalTermsService.getRentalTerms — GET /cars/{id}/rental-terms (#5) — prijs per dag
+  * photoService.getCoverPhotoData — GET /cars/{id}/cover (#4) — omslagfoto als thumbnail
+  reserveren vereist inloggen; al gereserveerd tijdsblok = 409, ongeldige periode = 400
   S03a [Naar mijn ritten]: S06 MyReservationsScreen, [Sluiten]: dialoog dicht, terug naar S02
 endlegend
 @endsalt

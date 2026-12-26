@@ -1,0 +1,15 @@
+@startuml S00_4_Ride
+!include _navigation.iuml
+title S00.4 – Ritten: van start tot bonuspunten
+
+$screen(S06, "S06", "Mijn reserveringen")
+$screen(S07, "S07", "Lopende rit")
+$dialog(S07a, "S07a", "Rit afronden")
+$dialog(S07b, "S07b", "Rit afgerond")
+$ref(Maps, "Google Maps", "route naar de auto")
+
+$main(S06, S07, "Start rit of Bekijken")
+$main(S07, S07a, "Rit afronden")
+$main(S07a, S07b, "bevestigen")
+$side(S06, Maps, "Route", "right")
+@enduml

@@ -67,6 +67,8 @@ fun MyCarsScreen(
     )
 
     val selectedCar = success?.cars?.find { it.car.id == selectedCarId }
+    // Also after a reload (carChanges) or process death, as long as the sheet is open
+    LaunchedEffect(selectedCarId) { selectedCarId?.let(viewModel::onCarOpened) }
     if (success == null || selectedCar == null) return
     val carId = selectedCar.car.id
     fun closeSheetAnd(navigate: (Int) -> Unit) {
@@ -75,6 +77,7 @@ fun MyCarsScreen(
     }
     MyCarSheet(
         item = selectedCar,
+        photoUrls = success.photoUrls[carId].orEmpty(),
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
         onDismiss = { selectedCarId = null },
@@ -167,7 +170,7 @@ private fun RentalStatusChip(forRent: Boolean, modifier: Modifier = Modifier) {
 
 @Composable
 private fun MyCarRow(item: MyCarItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    PhotoListRow(onClick = onClick, modifier = modifier) {
+    PhotoListRow(item.car.id, onClick = onClick, modifier = modifier) {
         Text(
             text = item.car.name,
             style = MaterialTheme.typography.bodyLarge,
@@ -194,6 +197,7 @@ private fun MyCarRow(item: MyCarItem, onClick: () -> Unit, modifier: Modifier = 
 @Composable
 private fun MyCarSheet(
     item: MyCarItem,
+    photoUrls: List<String>,
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
     onDismiss: () -> Unit,
@@ -204,13 +208,14 @@ private fun MyCarSheet(
     modifier: Modifier = Modifier
 ) {
     AppDialog(onDismissRequest = onDismiss, modifier = modifier) {
-        MyCarSheetContent(item, currentPhoto, onPhotoChange, onEdit, onRentalTerms, onCosts, onDelete)
+        MyCarSheetContent(item, photoUrls, currentPhoto, onPhotoChange, onEdit, onRentalTerms, onCosts, onDelete)
     }
 }
 
 @Composable
 private fun ColumnScope.MyCarSheetContent(
     item: MyCarItem,
+    photoUrls: List<String>,
     currentPhoto: Int,
     onPhotoChange: (Int) -> Unit,
     onEdit: () -> Unit,
@@ -228,7 +233,7 @@ private fun ColumnScope.MyCarSheetContent(
         )
         RentalStatusChip(forRent = item.terms != null)
     }
-    PhotoCarousel(item.car.photoCount, currentPhoto, onPhotoChange, framed = false)
+    PhotoCarousel(photoUrls, currentPhoto, onPhotoChange, framed = false)
     CarChips(item.car, lastChip = item.car.color)
     CarSummaryCard(item)
     SheetActions(onEdit, onRentalTerms, onCosts, onDelete)
@@ -335,7 +340,7 @@ private fun MyCarsPreviewPhone(
     Box(modifier) {
         MyCarsContent(uiState, onRetry = { }, onCarClick = { }, onAddCar = { }, onBack = { }, onTabClick = { })
         if (selectedCar != null) {
-            DialogPreviewFrame { MyCarSheetContent(selectedCar, 0, { }, { }, { }, { }, { }) }
+            DialogPreviewFrame { MyCarSheetContent(selectedCar, selectedCar.car.photoUrls, 0, { }, { }, { }, { }, { }) }
             deleteStatus?.let { DialogPreviewFrame { DeleteCarDialogContent(selectedCar.car.name, it, { }, { }) } }
         }
     }

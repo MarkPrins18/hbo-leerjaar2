@@ -12,6 +12,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -32,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import nl.carsharing.app.resources.Res
 import nl.carsharing.app.resources.clear_date_time
 import nl.carsharing.app.resources.date_time_placeholder
@@ -45,8 +48,11 @@ import nl.carsharing.app.ui.theme.CarSharingTheme
 import nl.carsharing.app.ui.util.DateTimeFormat
 import nl.carsharing.app.ui.util.jsonSaver
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
 
 private const val MILLIS_PER_DAY = 86_400_000L
+
+fun currentDate(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
 @Composable
 fun DateTimeField(
@@ -54,7 +60,8 @@ fun DateTimeField(
     onValueChange: (LocalDateTime) -> Unit,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
-    onClear: (() -> Unit)? = null
+    onClear: (() -> Unit)? = null,
+    minDate: LocalDate? = null
 ) {
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var pickedDate by rememberSaveable(stateSaver = jsonSaver<LocalDate?>()) { mutableStateOf(null) }
@@ -109,6 +116,7 @@ fun DateTimeField(
     if (showDatePicker) {
         DatePickerPopup(
             initial = value?.date,
+            minDate = minDate,
             onConfirm = { date ->
                 showDatePicker = false
                 pickedDate = date
@@ -133,11 +141,13 @@ fun DateTimeField(
 @Composable
 private fun DatePickerPopup(
     initial: LocalDate?,
+    minDate: LocalDate?,
     onConfirm: (LocalDate) -> Unit,
     onDismiss: () -> Unit
 ) {
     val state = rememberDatePickerState(
-        initialSelectedDateMillis = initial?.let { it.toEpochDays() * MILLIS_PER_DAY }
+        initialSelectedDateMillis = initial?.let { it.toEpochDays() * MILLIS_PER_DAY },
+        selectableDates = if (minDate == null) DatePickerDefaults.AllDates else FromDate(minDate)
     )
     val colors = MaterialTheme.colorScheme
     val pickerColors = DatePickerDefaults.colors(
@@ -168,6 +178,16 @@ private fun DatePickerPopup(
     ) {
         DatePicker(state = state, colors = pickerColors)
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+private class FromDate(minDate: LocalDate) : SelectableDates {
+    private val minMillis = minDate.toEpochDays() * MILLIS_PER_DAY
+    private val minYear = minDate.year
+
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= minMillis
+
+    override fun isSelectableYear(year: Int): Boolean = year >= minYear
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

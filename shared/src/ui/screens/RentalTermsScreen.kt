@@ -13,28 +13,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.carsharing.app.resources.*
+import nl.carsharing.app.sample.SampleCars
+import nl.carsharing.app.sample.SampleRentalTerms
 import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.theme.*
 import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-
-// TODO: move to sample/SampleRentalTerms.kt (components.md)
-private val sampleRentalTermsState = RentalTermsUiState.Success(
-    carName = "Toyota Yaris",
-    licensePlate = "AB-123-C",
-    forRent = true,
-    form = RentalTermsForm(
-        pricePerDay = "45,00",
-        pickupLocation = "Hoofdstraat 1, Breda",
-        pickupTimeStart = "0800",
-        pickupTimeEnd = "2000",
-        returnLocation = "Hoofdstraat 1, Breda",
-        returnTimeStart = "0800",
-        returnTimeEnd = "2200"
-    )
-)
 
 @Composable
 fun RentalTermsScreen(
@@ -99,7 +85,7 @@ private fun RentalTermsFields(
             .verticalScroll(rememberScrollState())
             .padding(ScreenContentPadding)
     ) {
-        PhotoListRow(onClick = null) {
+        PhotoListRow(uiState.carId, onClick = null) {
             Text(uiState.carName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
             Text(uiState.licensePlate, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Chip(
@@ -229,6 +215,14 @@ private fun RentalTermsPreviewPhone(uiState: RentalTermsUiState) {
             .border(BorderRegular, MaterialTheme.colorScheme.outline)
     )
 }
+
+private val sampleRentalTermsState = RentalTermsUiState.Success(
+    carId = SampleCars.yaris.id,
+    carName = SampleCars.yaris.name,
+    licensePlate = SampleCars.yaris.licensePlate,
+    forRent = true,
+    form = SampleRentalTerms.form
+)
 
 @Preview(widthDp = 1536, heightDp = 824)
 @Composable

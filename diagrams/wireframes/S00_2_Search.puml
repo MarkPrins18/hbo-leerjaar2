@@ -1,0 +1,15 @@
+@startuml S00_2_Search
+!include _navigation.iuml
+title S00.2 – Zoeken: van lijst naar kaart
+
+$screen(S01A, "S01", "Auto's zoeken: lijst")
+$screen(S01B, "S01", "Auto's zoeken: kaart")
+$dialog(S01a, "S01a", "Locatie gebruiken")
+$dialog(S01b, "S01b", "Geen toegang tot locatie")
+$ref(S02, "S02", "Autodetails")
+
+$main(S01A, S01B, "Kaart")
+$main(S01B, S02, "tik op stip")
+$side(S01B, S01a, "eerste keer", "left")
+$side(S01B, S01b, "Mijn locatie,\ngeen toegang", "right")
+@enduml

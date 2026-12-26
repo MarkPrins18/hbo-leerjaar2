@@ -47,6 +47,11 @@ fun Route.photoRoutes(
 
         call.respond(photoService.getPhotos(carId))
     }
+    get("/cars/{id}/cover") {
+        val carId = call.parameters.getOrFail<Int>("id")
+
+        call.respondBytes(photoService.getCoverPhotoData(carId), ContentType.Image.JPEG)
+    }
     get("/photos/{id}") {
         val photoId = call.parameters.getOrFail<Int>("id")
 

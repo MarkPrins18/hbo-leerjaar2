@@ -24,6 +24,8 @@ import nl.carsharing.app.ui.viewmodels.ActiveRideViewModel
 import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.maplibre.compose.location.rememberLocationState
+import org.maplibre.spatialk.units.extensions.inMeters
 
 private val DialogLabelWidth = 96.dp
 
@@ -35,7 +37,6 @@ private const val SPEED_SEGMENTS = 12
 fun ActiveRideScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = { },
-    onRoute: (() -> Unit)? = null,
     onFinished: () -> Unit = { },
     onTabClick: (NavigationTab) -> Unit = { },
     viewModel: ActiveRideViewModel = koinViewModel()
@@ -44,9 +45,30 @@ fun ActiveRideScreen(
     // Only the visual state of S07a; the status of the request is in the ViewModel
     var confirming by rememberSaveable { mutableStateOf(false) }
 
+    OpenUrlEffect((uiState as? ActiveRideUiState.Success)?.routeUrl, viewModel::onRouteOpened, viewModel::onRouteFailed)
+
+    // GPS as on Home: MapLibre collects only with permission and while the screen is started
+    val locationState = rememberLocationState()
+    var permissionAsked by rememberSaveable { mutableStateOf(false) }
+    val riding = uiState.let { it is ActiveRideUiState.Success && it.result == null }
+    // Distance and driving behaviour need the GPS, so the ride asks once per visit; never when the system no longer asks
+    LaunchedEffect(riding, locationState.permission) {
+        val permission = locationState.permission.toPermissionState()
+        val canAsk = permission != LocationPermissionState.Granted && permission != LocationPermissionState.Blocked
+        if (riding && !permissionAsked && canAsk) {
+            permissionAsked = true
+            locationState.requestPermission()
+        }
+    }
+    LaunchedEffect(locationState.lastLocation) {
+        locationState.lastLocation?.let {
+            viewModel.onLocation(it.position.latitude, it.position.longitude, it.horizontalAccuracy?.inMeters, it.distancePerSecond?.inMeters, it.measuredAt)
+        }
+    }
+
     ActiveRideContent(
         uiState = uiState,
-        onRoute = onRoute,
+        onRoute = viewModel::onRoute,
         onFinishClick = {
             viewModel.onFinishDialogOpened()
             confirming = true
@@ -86,7 +108,7 @@ fun ActiveRideScreen(
 @Composable
 fun ActiveRideContent(
     uiState: ActiveRideUiState,
-    onRoute: (() -> Unit)?,
+    onRoute: () -> Unit,
     onFinishClick: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
@@ -106,7 +128,7 @@ fun ActiveRideContent(
 @Composable
 private fun ActiveRideBody(
     uiState: ActiveRideUiState.Success,
-    onRoute: (() -> Unit)?,
+    onRoute: () -> Unit,
     onFinishClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -134,13 +156,13 @@ private fun ActiveRideBody(
         )
         SectionHeader(stringResource(Res.string.active_ride_finish), Modifier.padding(top = 8.dp))
         RideCard(uiState.ride)
-        if (onRoute != null) {
-            SecondaryButton(
-                text = stringResource(Res.string.my_reservations_route),
-                onClick = onRoute,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+        SecondaryButton(
+            text = stringResource(Res.string.my_reservations_route),
+            onClick = onRoute,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = uiState.routeStatus != SubmitStatus.Loading
+        )
+        SubmitFeedback(uiState.routeStatus, Modifier.align(Alignment.CenterHorizontally))
         PrimaryButton(
             text = stringResource(Res.string.active_ride_finish),
             onClick = onFinishClick,
@@ -253,7 +275,7 @@ private fun RideCard(ride: ActiveRideDetails, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun FinishDialog(
+internal fun FinishDialog(
     distanceM: Int,
     summary: ActiveRideSummary,
     status: SubmitStatus,
@@ -296,14 +318,21 @@ private fun ColumnScope.FinishDialogContent(
         label = stringResource(Res.string.active_ride_avg_deceleration),
         value = stringResource(Res.string.active_ride_acceleration_value, formatDecimal(summary.avgDeceleration, 1, decimal))
     )
-    DetailRow(
-        label = stringResource(Res.string.active_ride_parking_spot),
-        value = stringResource(
-            Res.string.active_ride_coordinates,
-            formatDecimal(summary.latitude, 4, "."),
-            formatDecimal(summary.longitude, 4, ".")
+    val latitude = summary.latitude
+    val longitude = summary.longitude
+    val hasLocation = latitude != null && longitude != null
+    if (latitude != null && longitude != null) {
+        DetailRow(
+            label = stringResource(Res.string.active_ride_parking_spot),
+            value = stringResource(Res.string.active_ride_coordinates, formatDecimal(latitude, 4, "."), formatDecimal(longitude, 4, "."))
         )
-    )
+    } else {
+        Text(
+            text = stringResource(Res.string.active_ride_no_location),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
     SubmitFeedback(status)
     val idle = status != SubmitStatus.Loading
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -316,14 +345,14 @@ private fun ColumnScope.FinishDialogContent(
         PrimaryButton(
             text = stringResource(Res.string.active_ride_finish_confirm),
             onClick = onConfirm,
-            enabled = idle,
+            enabled = idle && hasLocation,
             modifier = Modifier.weight(1f)
         )
     }
 }
 
 @Composable
-private fun ResultDialog(result: FinishedRideResult, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ResultDialog(result: FinishedRideResult, onClose: () -> Unit, modifier: Modifier = Modifier) {
     AppDialog(onDismissRequest = onClose, modifier = modifier) {
         ResultDialogContent(result, onClose)
     }
@@ -376,6 +405,7 @@ private fun ActiveRidePreview(uiState: ActiveRideUiState, modifier: Modifier = M
 
 private val previewState = ActiveRideUiState.Success(
     rideId = 1,
+    carId = 1,
     ride = SampleRides.details,
     stats = SampleRides.stats,
     summary = SampleRides.summary

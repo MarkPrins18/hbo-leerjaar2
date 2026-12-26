@@ -81,7 +81,6 @@ $phone_top("Account", %false())
       <size:40><U+200B></size>
       $hs(320)
     }
-    $note("app-versie en toestel worden automatisch meegestuurd")
     .
     { [     Annuleren    ] | [     Versturen      ] }
   $dialog_end()
@@ -185,14 +184,14 @@ legend bottom
   Backendfuncties:
   * userService.getUserResponse — GET /users/me (#13) — e-mailadres en bonuspunten (saldo)
   * carService.getCarsByOwner — GET /cars/mine — aantal bij "Mijn auto's"
-  * rideService.getRides — GET /rides (#13) — aantal ritten en afgeronde ritten
-  S08a account: User heeft alleen id, email en passwordHash; bonuspunten = som van afgeronde ritten (niet te wijzigen)
-  S08a1 e-mailadres wijzigen: geen endpoint (nog uit te werken); zelfde e-mailcheck als registreren, bestaat al = 409,
-    het token bevat de e-mail (claim) dus daarna opnieuw inloggen
-  S08a2 wachtwoord wijzigen: geen endpoint (nog uit te werken); eisen = RegisterRequest.validate (minimaal 8 tekens,
-    hoofdletter, kleine letter, cijfer, speciaal teken, maximaal 72 bytes); sterkte en herhaling alleen in de app
-  S08a3 account verwijderen: geen endpoint (nog uit te werken); car, reservation en location verwijzen naar users
-  S08b probleem melden: geen endpoint (nog uit te werken); bugs, crashes en suggesties voor de ontwikkelaars
+  * rideService.getRides — GET /rides (#13) — aantal afgeronde ritten
+  * userService.changeEmail — PATCH /users/me/email — S08a1: ChangeEmailRequest; e-mailadres bestaat al = 409
+  * userService.changePassword — PATCH /users/me/password — S08a2: ChangePasswordRequest; zelfde eisen als bij registreren,
+    sterkte en herhaling alleen in de app
+  * userService.deleteAccount — DELETE /users/me — S08a3: DeleteAccountRequest; actieve reservering of lopende rit = 409
+  * problemReportService.createProblemReport — POST /problem-reports — S08b: ProblemReportRequest (soort, omschrijving, stappen)
+  alle endpoints op dit scherm vereisen inloggen; bij S08a1, S08a2 en S08a3 geeft een onjuist wachtwoord 403
+  na S08a1 en S08a2 blijft de gebruiker ingelogd
   S08a [Sluiten] en S08b [Annuleren]/[Versturen]: terug naar S08; S08a1–S08a3 [Annuleren]/[Opslaan]: terug naar S08a,
     S08a3 [Verwijderen]: uitgelogd, naar S01
   S08c en S08d [Annuleren]/[Opslaan]: terug naar S08

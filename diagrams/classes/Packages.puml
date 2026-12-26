@@ -1,0 +1,164 @@
+@startuml Packages
+title Packagediagram: modules en packages van het hele systeem
+
+hide empty members
+
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+skinparam nodesep 30
+skinparam ranksep 60
+skinparam ArrowColor #5B6573
+skinparam ArrowThickness 1.1
+skinparam packageBorderColor #8A94A6
+skinparam packageFontSize 13
+skinparam legendBackgroundColor #FFFFFF
+skinparam legendBorderColor #8A94A6
+
+package "androidApp" as androidApp #E8E0F5 {
+}
+
+package "iosApp" as iosApp #E8E0F5 {
+}
+
+package "shared (nl.carsharing.app)" as shared #E8E0F5 {
+    package "(root): App.kt" as s_root #FFFFFF {
+    }
+    package "dependencies" as s_dependencies #FFFFFF {
+    }
+    package "navigation" as s_navigation #FFFFFF {
+    }
+    package "ui" as s_ui #F4F0FA {
+        package "screens" as s_screens #FFFFFF {
+        }
+        package "viewmodels" as s_viewmodels #FFFFFF {
+        }
+        package "components" as s_components #FFFFFF {
+        }
+        package "models" as s_models #FFFFFF {
+        }
+        package "theme" as s_theme #FFFFFF {
+        }
+        package "icons" as s_icons #FFFFFF {
+        }
+        package "util" as s_util #FFFFFF {
+        }
+    }
+    package "sample" as s_sample #FFFFFF {
+    }
+    package "api" as s_api #FFFFFF {
+    }
+    package "db" as s_db #FFFFFF {
+    }
+    package "data" as s_data #FFFFFF {
+    }
+}
+
+package "contracts" as contracts #E8E0F5 {
+    package "contracts.models" as c_models #FFFFFF {
+    }
+    package "contracts.requests" as c_requests #FFFFFF {
+    }
+    package "contracts.responses" as c_responses #FFFFFF {
+    }
+}
+
+package "server" as server #ECECEC {
+    package "(root): main, Routing,\nAuthentication, StatusPages" as v_root #FFFFFF {
+    }
+    package "routes" as v_routes #DCEBFA {
+    }
+    package "services" as v_services #DDF2DD {
+    }
+    package "repositories" as v_repositories #FFF1D6 {
+    }
+    package "tables" as v_tables #FFF1D6 {
+    }
+    package "mappers" as v_mappers #FFFFFF {
+    }
+    package "clients" as v_clients #F7DEE6 {
+    }
+    package "config" as v_config #FFFFFF {
+    }
+    package "models" as v_models #FFFFFF {
+        package "gemini" as v_gemini #FFFFFF {
+        }
+        package "rdw" as v_rdw #FFFFFF {
+        }
+    }
+}
+
+' Modules
+androidApp ..> shared : App(), PlatformSettings
+iosApp ..> shared : App(), PlatformSettings
+shared ..> contracts : api, ui.viewmodels,\nui.models, sample
+server ..> contracts : routes, services, repositories,\ntables, mappers, clients, models
+
+' shared
+s_root ..> s_dependencies
+s_root ..> s_navigation
+s_root ..> s_screens
+s_root ..> s_theme
+s_root ..> s_util
+s_root ..> s_data
+s_dependencies ..> s_viewmodels
+s_dependencies ..> s_api
+s_dependencies ..> s_db
+s_dependencies ..> s_data
+s_screens ..> s_viewmodels
+s_screens ..> s_components
+s_screens ..> s_models
+s_screens ..> s_theme
+s_screens ..> s_icons
+s_screens ..> s_util
+s_screens ..> s_sample : @Preview
+s_components ..> s_theme
+s_components ..> s_icons
+s_components ..> s_models
+s_components ..> s_util
+s_viewmodels ..> s_api
+s_viewmodels ..> s_models
+s_viewmodels ..> s_util
+s_viewmodels ..> s_db
+s_viewmodels ..> s_data
+s_models ..> s_util
+s_util ..> s_models
+s_db ..> s_models
+s_sample ..> s_models
+s_theme ..> s_screens : PalettePreview
+
+' server
+v_root ..> v_routes
+v_root ..> v_services
+v_root ..> v_repositories
+v_root ..> v_config
+v_routes --> v_services
+v_services --> v_repositories
+v_services ..> v_clients
+v_services ..> v_config
+v_services ..> v_mappers
+v_services ..> v_models
+v_repositories ..> v_tables
+v_repositories ..> v_mappers
+v_repositories ..> v_models
+v_mappers ..> v_tables
+v_mappers ..> v_models
+v_clients ..> v_gemini
+v_clients ..> v_rdw
+v_clients ..> v_mappers
+v_config ..> v_clients
+v_config ..> v_tables
+
+legend bottom
+  Doorgetrokken pijl: de lagen van de server, Route → Service → Repository (routes kennen alleen services).
+  Gestippelde pijl: import ("gebruikt"). De pijlen naar contracts staan op moduleniveau; het label noemt de packages die contracts importeren.
+  Server, niet getekend: routes → (root) voor requireAuthentication { } en call.authenticatedUserId();
+  mappers en clients → services voor de exceptions uit services/Exception.kt.
+  Shared, niet getekend: losse imports van gedeelde types en constanten, o.a. components/models → viewmodels (SubmitStatus,
+  LoadState, wachtwoordregels), components/models/sample → api (serverUrl, coverUrl) en models → db (LastSearchEntity).
+  shared is alleen common code; androidApp en iosApp geven platformcode mee via PlatformSettings en een databasebuilder (db).
+endlegend
+
+@enduml

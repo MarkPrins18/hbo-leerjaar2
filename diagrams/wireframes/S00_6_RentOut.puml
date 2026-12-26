@@ -1,0 +1,21 @@
+@startuml S00_6_RentOut
+!include _navigation.iuml
+title S00.6 – Verhuren: auto toevoegen en beheren
+
+$ref(S08, "S08", "Account")
+$screen(S10, "S10", "Mijn auto's")
+$screen(S11A, "S11 variant A", "Auto toevoegen")
+$dialog(S10a, "S10a", "Autodetails")
+$screen(S11B, "S11 variant B", "Gegevens van de auto")
+$ref(S11R, "S11 variant B", "Gegevens van de auto")
+$screen(S12, "S12", "Huurvoorwaarden")
+$screen(S13, "S13", "Kosten")
+
+$main(S08, S10, "Mijn auto's")
+$main(S10, S11A, "Auto toevoegen")
+$main(S11A, S11B, "kenteken goedgekeurd")
+$side(S10, S10a, "tik op auto", "right")
+$side(S10a, S11R, "Bewerken")
+$side(S10a, S12, "Voorwaarden")
+$side(S10a, S13, "Kosten")
+@enduml
