@@ -18,7 +18,7 @@ class RideTrackerTest {
         tracker.onLocation(latitude, 4.7760, accuracyM, speedMps, start + after)
 
     @Test
-    fun `meting tot en met 30 meter telt mee voor afstand, snelheid en parkeerplek`() {
+    fun `measurement up to and including 30 meters counts for distance, speed and parking spot`() {
         fix(51.5890, accuracyM = 30.0, after = 0.seconds)
         fix(51.5900, accuracyM = 30.0, after = 10.seconds, speedMps = 10.0)
 
@@ -28,7 +28,7 @@ class RideTrackerTest {
     }
 
     @Test
-    fun `meting tot en met 100 meter is alleen goed genoeg voor de parkeerplek`() {
+    fun `measurement up to and including 100 meters is only good enough for the parking spot`() {
         fix(51.5890, accuracyM = 100.0, after = 1.seconds)
         fix(51.5900, accuracyM = 31.0, after = 11.seconds, speedMps = 10.0)
 
@@ -38,14 +38,14 @@ class RideTrackerTest {
     }
 
     @Test
-    fun `meting boven 100 meter wordt genegeerd`() {
+    fun `measurement above 100 meters is ignored`() {
         fix(51.5890, accuracyM = 100.1, after = 1.seconds)
 
         assertNull(tracker.summary.value.latitude)
     }
 
     @Test
-    fun `onnauwkeurige meting tussendoor verandert de afstand niet`() {
+    fun `inaccurate measurement in between does not change the distance`() {
         fix(51.5890, accuracyM = 5.0, after = 0.seconds)
         fix(51.5990, accuracyM = 80.0, after = 5.seconds)
         fix(51.5900, accuracyM = 5.0, after = 10.seconds)
@@ -54,7 +54,7 @@ class RideTrackerTest {
     }
 
     @Test
-    fun `onnauwkeurige meting vervangt een nauwkeurige parkeerplek pas na een minuut`() {
+    fun `inaccurate measurement replaces an accurate parking spot only after a minute`() {
         fix(51.5890, accuracyM = 5.0, after = 0.seconds)
 
         fix(51.5900, accuracyM = 80.0, after = 59.seconds)
@@ -65,7 +65,7 @@ class RideTrackerTest {
     }
 
     @Test
-    fun `nauwkeurige meting vervangt een onnauwkeurige parkeerplek meteen`() {
+    fun `accurate measurement replaces an inaccurate parking spot immediately`() {
         fix(51.5890, accuracyM = 80.0, after = 1.seconds)
         fix(51.5891, accuracyM = 5.0, after = 2.seconds)
 
@@ -73,7 +73,7 @@ class RideTrackerTest {
     }
 
     @Test
-    fun `meting van voor de start van de rit wordt genegeerd`() {
+    fun `measurement from before the start of the ride is ignored`() {
         fix(51.5890, accuracyM = 5.0, after = -(2.hours))
         fix(51.5890, accuracyM = 80.0, after = -(1.seconds))
         assertNull(tracker.summary.value.latitude)
@@ -83,7 +83,7 @@ class RideTrackerTest {
     }
 
     @Test
-    fun `opnieuw starten met dezelfde rit bewaart de meting, een andere rit begint leeg`() {
+    fun `starting again with the same ride keeps the measurement, a different ride starts empty`() {
         fix(51.5890, accuracyM = 5.0, after = 0.seconds)
 
         tracker.start(rideId = 1, startTime = start)

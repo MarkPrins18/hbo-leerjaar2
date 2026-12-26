@@ -37,7 +37,7 @@ class RideHistoryScreenTest {
     }
 
     @Test
-    fun `toont het aantal ritten en de auto van elke rit`() = runComposeUiTest {
+    fun `shows the count of rides and the car of each ride`() = runComposeUiTest {
         setRideHistory(RideHistoryUiState.Success(SampleRides.history))
 
         onNodeWithText(getString(Res.string.ride_history_stat_total_distance)).assertIsDisplayed()
@@ -48,7 +48,7 @@ class RideHistoryScreenTest {
     }
 
     @Test
-    fun `klik op een rit roept onRideClick aan met het id van die rit`() = runComposeUiTest {
+    fun `click on a ride calls onRideClick with the id of that ride`() = runComposeUiTest {
         var clickedId: Int? = null
         val ride = SampleRides.history[1]
         setRideHistory(RideHistoryUiState.Success(SampleRides.history), onRideClick = { clickedId = it })
@@ -59,21 +59,21 @@ class RideHistoryScreenTest {
     }
 
     @Test
-    fun `lege historie toont nog geen ritten`() = runComposeUiTest {
+    fun `empty history shows no rides yet`() = runComposeUiTest {
         setRideHistory(RideHistoryUiState.Empty)
 
         onNodeWithText(getString(Res.string.ride_history_empty)).assertIsDisplayed()
     }
 
     @Test
-    fun `laden toont een voortgangsindicator`() = runComposeUiTest {
+    fun `loading shows a progress indicator`() = runComposeUiTest {
         setRideHistory(RideHistoryUiState.Loading)
 
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
     }
 
     @Test
-    fun `fout toont de melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
+    fun `error shows the message and retry calls onRetry`() = runComposeUiTest {
         var retried = false
         setRideHistory(RideHistoryUiState.Error(Res.string.error_network), onRetry = { retried = true })
 
@@ -84,7 +84,7 @@ class RideHistoryScreenTest {
     }
 
     @Test
-    fun `terugknop roept onBack aan`() = runComposeUiTest {
+    fun `back button calls onBack`() = runComposeUiTest {
         var backClicked = false
         setRideHistory(RideHistoryUiState.Loading, onBack = { backClicked = true })
 

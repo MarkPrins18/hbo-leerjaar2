@@ -70,7 +70,7 @@ class ActiveRideScreenTest {
     // ---------- Ride page ----------
 
     @Test
-    fun `toont de snelheid, afstand, gemiddelde snelheid en de auto`() = runComposeUiTest {
+    fun `shows speed, distance, average speed and the car`() = runComposeUiTest {
         val separator = getString(Res.string.decimal_separator)
         val distance = formatDecimal(SampleRides.stats.distanceM / 1000.0, 1, separator)
         setActiveRide(riding)
@@ -83,21 +83,21 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `tijdens een rit staat er dat het scherm open moet blijven`() = runComposeUiTest {
+    fun `during a ride the screen should stay on message is shown`() = runComposeUiTest {
         setActiveRide(riding)
 
         onNodeWithText(getString(Res.string.active_ride_keep_open)).assertIsDisplayed()
     }
 
     @Test
-    fun `tijdens laden staat er een laadindicator`() = runComposeUiTest {
+    fun `while loading shows a loading indicator`() = runComposeUiTest {
         setActiveRide(ActiveRideUiState.Loading)
 
         onNode(progress).assertIsDisplayed()
     }
 
     @Test
-    fun `fout bij laden toont melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
+    fun `loading error shows message and retry calls onRetry`() = runComposeUiTest {
         var retried = false
         setActiveRide(ActiveRideUiState.Error(Res.string.error_network), onRetry = { retried = true })
 
@@ -108,14 +108,14 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `zonder lopende rit staat er een melding`() = runComposeUiTest {
+    fun `without active ride shows a message`() = runComposeUiTest {
         setActiveRide(ActiveRideUiState.NoActiveRide)
 
         onNodeWithText(getString(Res.string.active_ride_none)).assertIsDisplayed()
     }
 
     @Test
-    fun `rit afronden roept onFinishClick aan`() = runComposeUiTest {
+    fun `finish ride calls onFinishClick`() = runComposeUiTest {
         var finishClicked = false
         setActiveRide(riding, onFinishClick = { finishClicked = true })
 
@@ -125,7 +125,7 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `route roept onRoute aan`() = runComposeUiTest {
+    fun `route calls onRoute`() = runComposeUiTest {
         var routeClicked = false
         setActiveRide(riding, onRoute = { routeClicked = true })
 
@@ -135,7 +135,7 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `route laden toont een laadindicator en zet de routeknop uit`() = runComposeUiTest {
+    fun `loading route shows a loading indicator and disables the route button`() = runComposeUiTest {
         setActiveRide(riding.copy(routeStatus = SubmitStatus.Loading))
 
         onNode(progress).performScrollTo().assertIsDisplayed()
@@ -143,7 +143,7 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `fout bij route toont de melding`() = runComposeUiTest {
+    fun `route error shows the message`() = runComposeUiTest {
         setActiveRide(riding.copy(routeStatus = SubmitStatus.Error(Res.string.route_error_no_location)))
 
         onNodeWithText(getString(Res.string.route_error_no_location)).performScrollTo().assertIsDisplayed()
@@ -151,7 +151,7 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `zonder locatietoegang staat er uitleg met een knop die onAllowLocation aanroept`() = runComposeUiTest {
+    fun `without location access shows an explanation with a button that calls onAllowLocation`() = runComposeUiTest {
         var allowClicked = false
         setActiveRide(riding, RideLocationIssue.NoAccess, onAllowLocation = { allowClicked = true })
 
@@ -162,7 +162,7 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `met locatietoegang staat er geen uitleg over locatie`() = runComposeUiTest {
+    fun `with location access there is no location explanation`() = runComposeUiTest {
         setActiveRide(riding)
 
         onNodeWithText(getString(Res.string.active_ride_location_allow)).assertDoesNotExist()
@@ -171,7 +171,7 @@ class ActiveRideScreenTest {
     // ---------- Finish dialog ----------
 
     @Test
-    fun `afronden toont de gemeten afstand en bevestigen roept onConfirm aan`() = runComposeUiTest {
+    fun `finishing shows the measured distance and confirm calls onConfirm`() = runComposeUiTest {
         val distance = formatDecimal(
             SampleRides.stats.distanceM.toDouble(),
             0,
@@ -188,7 +188,7 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `annuleren bij afronden roept onCancel aan`() = runComposeUiTest {
+    fun `cancel when finishing calls onCancel`() = runComposeUiTest {
         var cancelled = false
         setFinishDialog(SubmitStatus.Idle, onCancel = { cancelled = true })
 
@@ -198,7 +198,7 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `bezig met afronden toont een laadindicator en zet de knoppen uit`() = runComposeUiTest {
+    fun `finishing in progress shows a loading indicator and disables the buttons`() = runComposeUiTest {
         setFinishDialog(SubmitStatus.Loading)
 
         onNode(progress).performScrollTo().assertIsDisplayed()
@@ -207,7 +207,7 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `fout bij afronden toont de melding`() = runComposeUiTest {
+    fun `finish error shows the message`() = runComposeUiTest {
         setFinishDialog(SubmitStatus.Error(Res.string.active_ride_error_finish))
 
         onNodeWithText(getString(Res.string.active_ride_error_finish)).performScrollTo().assertIsDisplayed()
@@ -215,7 +215,7 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `zonder GPS-locatie staat afronden uit met uitleg`() = runComposeUiTest {
+    fun `without GPS location finish is disabled with an explanation`() = runComposeUiTest {
         setFinishDialog(SubmitStatus.Idle, summary = SampleRides.summary.copy(latitude = null, longitude = null))
 
         onNodeWithText(getString(Res.string.active_ride_no_location)).performScrollTo().assertIsDisplayed()
@@ -223,7 +223,7 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `met alleen een geschatte locatie vraagt afronden om de precieze locatie`() = runComposeUiTest {
+    fun `with only an estimated location finish asks for the precise location`() = runComposeUiTest {
         var allowClicked = false
         setFinishDialog(
             SubmitStatus.Idle,
@@ -240,7 +240,7 @@ class ActiveRideScreenTest {
     }
 
     @Test
-    fun `afgeronde rit toont de bonuspunten en sluiten roept onClose aan`() = runComposeUiTest {
+    fun `finished ride shows the bonus points and close calls onClose`() = runComposeUiTest {
         var closed = false
         setContent {
             ResultDialog(SampleRides.result, onClose = { closed = true })

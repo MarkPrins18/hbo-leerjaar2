@@ -8,7 +8,7 @@ class MyCarItemRentalStatusTest {
     private val car = SampleCars.myCars.first()
 
     @Test
-    fun `een auto is pas te huur met voorwaarden en een locatie`() {
+    fun `a car is only rentable with rental terms and a location`() {
         assertEquals(RentalStatus.ForRent, car.copy(hasLocation = true).rentalStatus)
         assertEquals(RentalStatus.NoLocation, car.copy(hasLocation = false).rentalStatus)
         assertEquals(RentalStatus.NoTerms, car.copy(terms = null, hasLocation = true).rentalStatus)

@@ -71,7 +71,7 @@ class EditCarScreenTest {
     )
 
     @Test
-    fun `toont de gegevens van de auto en opslaan staat uit zonder wijziging`() = runComposeUiTest {
+    fun `shows the car details and save is disabled without change`() = runComposeUiTest {
         setContent {
             EditCarContent(success(), { }, 0, { }, { }, { }, onSave = { }, onRetry = { }, onBack = { }, onTabClick = { })
         }
@@ -84,7 +84,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `merk wijzigen werkt het formulier bij en opslaan roept onSave aan`() = runComposeUiTest {
+    fun `changing brand updates the form and save calls onSave`() = runComposeUiTest {
         var form by mutableStateOf(SampleCars.detailsForm)
         var saved = false
         setContent {
@@ -99,7 +99,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `leeg merk toont verplicht en zet opslaan uit`() = runComposeUiTest {
+    fun `empty brand shows required and disables save`() = runComposeUiTest {
         var form by mutableStateOf(SampleCars.detailsForm)
         setContent {
             EditCarContent(success(form), { form = it }, 0, { }, { }, { }, onSave = { }, onRetry = { }, onBack = { }, onTabClick = { })
@@ -112,7 +112,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `fout bij opslaan toont de melding`() = runComposeUiTest {
+    fun `save error shows the message`() = runComposeUiTest {
         val changed = SampleCars.detailsForm.copy(licensePlate = "XY-456-Z")
         setContent {
             EditCarContent(
@@ -125,7 +125,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `tijdens laden staat er een laadindicator`() = runComposeUiTest {
+    fun `during loading shows a loading indicator`() = runComposeUiTest {
         setContent {
             EditCarContent(EditCarUiState.Loading, { }, 0, { }, { }, { }, onSave = { }, onRetry = { }, onBack = { }, onTabClick = { })
         }
@@ -134,7 +134,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `fout bij laden toont melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
+    fun `load error shows message and retry calls onRetry`() = runComposeUiTest {
         var retried = false
         setContent {
             EditCarContent(
@@ -152,7 +152,7 @@ class EditCarScreenTest {
     // ---------- Location ----------
 
     @Test
-    fun `auto staat hier roept onSetLocation aan`() = runComposeUiTest {
+    fun `car is here calls onSetLocation`() = runComposeUiTest {
         var locationSet = false
         setEditCar(success(), onSetLocation = { locationSet = true })
 
@@ -162,14 +162,14 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `zonder bekende locatie staan er geen coordinaten`() = runComposeUiTest {
+    fun `without known location there are no coordinates`() = runComposeUiTest {
         setEditCar(success())
 
         onNodeWithText(yarisCoordinates()).assertDoesNotExist()
     }
 
     @Test
-    fun `bekende locatie toont de coordinaten`() = runComposeUiTest {
+    fun `known location shows the coordinates`() = runComposeUiTest {
         setEditCar(success().copy(location = SampleCars.yarisLocation))
 
         onNodeWithText(yarisCoordinates()).performScrollTo().assertIsDisplayed()
@@ -177,7 +177,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `locatie zoeken toont een laadindicator en zet de locatieknop uit`() = runComposeUiTest {
+    fun `searching location shows a loading indicator and disables the location button`() = runComposeUiTest {
         setEditCar(success(), locationStatus = SubmitStatus.Loading)
 
         onNode(progress).performScrollTo().assertIsDisplayed()
@@ -185,7 +185,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `ingestelde locatie toont de nieuwe coordinaten`() = runComposeUiTest {
+    fun `set location shows the new coordinates`() = runComposeUiTest {
         setEditCar(success().copy(location = SampleCars.yarisLocation), locationStatus = SubmitStatus.Success)
 
         onNodeWithText(yarisCoordinates()).performScrollTo().assertIsDisplayed()
@@ -193,7 +193,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `geen locatie gevonden toont de melding`() = runComposeUiTest {
+    fun `no location found shows the message`() = runComposeUiTest {
         setEditCar(success(), locationStatus = SubmitStatus.Error(Res.string.form_location_error_unavailable))
 
         onNodeWithText(getString(Res.string.form_location_error_unavailable)).performScrollTo().assertIsDisplayed()
@@ -203,14 +203,14 @@ class EditCarScreenTest {
     // ---------- Photo ----------
 
     @Test
-    fun `zonder foto's is er niets te verwijderen`() = runComposeUiTest {
+    fun `without photos there is nothing to delete`() = runComposeUiTest {
         setEditCar(success())
 
         onNodeWithText(getString(Res.string.form_delete_photo)).assertDoesNotExist()
     }
 
     @Test
-    fun `foto verwijderen geeft de foto in beeld door`() = runComposeUiTest {
+    fun `deleting photo shows the photo on screen`() = runComposeUiTest {
         var deleted: String? = null
         setEditCar(success().copy(photoUrls = listOf("a", "b")), currentPhoto = 1, onDeletePhoto = { deleted = it })
 
@@ -220,7 +220,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `na het verwijderen van de laatste foto in de lijst wordt de vorige gekozen`() = runComposeUiTest {
+    fun `after deleting the last photo in the list the previous one is selected`() = runComposeUiTest {
         var deleted: String? = null
         setEditCar(success().copy(photoUrls = listOf("a")), currentPhoto = 1, onDeletePhoto = { deleted = it })
 
@@ -230,7 +230,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `foto toevoegen roept onAddPhoto aan`() = runComposeUiTest {
+    fun `adding photo calls onAddPhoto`() = runComposeUiTest {
         var photoClicked = false
         setEditCar(success(), onAddPhoto = { photoClicked = true })
 
@@ -240,7 +240,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `foto uploaden toont een laadindicator en zet foto toevoegen uit`() = runComposeUiTest {
+    fun `uploading photo shows a loading indicator and disables add photo`() = runComposeUiTest {
         setEditCar(success().copy(photoStatus = SubmitStatus.Loading))
 
         onNode(progress).performScrollTo().assertIsDisplayed()
@@ -248,7 +248,7 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `fout bij foto uploaden toont de melding`() = runComposeUiTest {
+    fun `photo upload error shows the message`() = runComposeUiTest {
         setEditCar(success().copy(photoStatus = SubmitStatus.Error(Res.string.car_photo_error_too_large)))
 
         onNodeWithText(getString(Res.string.car_photo_error_too_large)).performScrollTo().assertIsDisplayed()
@@ -266,14 +266,14 @@ class EditCarScreenTest {
     }
 
     @Test
-    fun `tijdens opslaan doet de terugpijl niets`() = assertBackIgnored(success(status = SubmitStatus.Loading))
+    fun `during save back arrow does nothing`() = assertBackIgnored(success(status = SubmitStatus.Loading))
 
     @Test
-    fun `tijdens foto uploaden doet de terugpijl niets`() = assertBackIgnored(success().copy(photoStatus = SubmitStatus.Loading))
+    fun `during photo upload back arrow does nothing`() = assertBackIgnored(success().copy(photoStatus = SubmitStatus.Loading))
 
     @Test
-    fun `tijdens foto verwijderen doet de terugpijl niets`() = assertBackIgnored(success().copy(photoDeleteStatus = SubmitStatus.Loading))
+    fun `during photo delete back arrow does nothing`() = assertBackIgnored(success().copy(photoDeleteStatus = SubmitStatus.Loading))
 
     @Test
-    fun `tijdens locatie opslaan doet de terugpijl niets`() = assertBackIgnored(success().copy(locationStatus = SubmitStatus.Loading))
+    fun `during location save back arrow does nothing`() = assertBackIgnored(success().copy(locationStatus = SubmitStatus.Loading))
 }

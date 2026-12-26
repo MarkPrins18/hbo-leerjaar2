@@ -53,14 +53,14 @@ class LoginScreenTest {
         onNode(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
 
     @Test
-    fun `lege velden zetten de inlogknop uit`() = runComposeUiTest {
+    fun `empty fields disable the login button`() = runComposeUiTest {
         setLogin(LoginUiState())
 
         loginButton(getString(Res.string.login_button)).assertIsNotEnabled()
     }
 
     @Test
-    fun `beide velden invullen zet de inlogknop aan`() = runComposeUiTest {
+    fun `filling in both fields enables the login button`() = runComposeUiTest {
         var uiState by mutableStateOf(LoginUiState())
         setContent {
             LoginContent(
@@ -81,14 +81,14 @@ class LoginScreenTest {
     }
 
     @Test
-    fun `fout bij inloggen toont de melding`() = runComposeUiTest {
+    fun `login error shows the message`() = runComposeUiTest {
         setLogin(filled.copy(status = SubmitStatus.Error(Res.string.auth_error_invalid_credentials)))
 
         onNodeWithText(getString(Res.string.auth_error_invalid_credentials)).assertIsDisplayed()
     }
 
     @Test
-    fun `verlopen sessie toont waarom je opnieuw moet inloggen`() = runComposeUiTest {
+    fun `expired session shows why you need to log in again`() = runComposeUiTest {
         setContent {
             LoginContent(
                 uiState = LoginUiState(),
@@ -107,7 +107,7 @@ class LoginScreenTest {
     }
 
     @Test
-    fun `inloggen roept onLogin aan`() = runComposeUiTest {
+    fun `log in calls onLogin`() = runComposeUiTest {
         var loggedIn = false
         setLogin(filled, onLogin = { loggedIn = true })
 
@@ -117,7 +117,7 @@ class LoginScreenTest {
     }
 
     @Test
-    fun `terugpijl roept onBack aan`() = runComposeUiTest {
+    fun `back arrow calls onBack`() = runComposeUiTest {
         var back = false
         setLogin(LoginUiState(), onBack = { back = true })
 
@@ -127,7 +127,7 @@ class LoginScreenTest {
     }
 
     @Test
-    fun `registreren roept onRegisterClick aan`() = runComposeUiTest {
+    fun `register calls onRegisterClick`() = runComposeUiTest {
         var registerClicked = false
         setLogin(LoginUiState(), onRegisterClick = { registerClicked = true })
 

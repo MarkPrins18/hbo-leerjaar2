@@ -65,14 +65,14 @@ class RegisterScreenTest {
         onNode(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
 
     @Test
-    fun `lege velden zetten de registreerknop uit`() = runComposeUiTest {
+    fun `empty fields disable the register button`() = runComposeUiTest {
         setRegister(RegisterUiState())
 
         registerButton(getString(Res.string.register_title)).performScrollTo().assertIsNotEnabled()
     }
 
     @Test
-    fun `ongeldig e-mailadres toont een fout en zet de registreerknop uit`() = runComposeUiTest {
+    fun `invalid email shows an error and disables the register button`() = runComposeUiTest {
         setRegister(filled.copy(email = "geen-email"))
 
         onNodeWithText(getString(Res.string.account_email_invalid)).assertIsDisplayed()
@@ -80,14 +80,14 @@ class RegisterScreenTest {
     }
 
     @Test
-    fun `verschillende wachtwoorden zetten de registreerknop uit`() = runComposeUiTest {
+    fun `different passwords disable the register button`() = runComposeUiTest {
         setRegister(filled.copy(repeatPassword = SampleAuth.password + "x"))
 
         registerButton(getString(Res.string.register_title)).performScrollTo().assertIsNotEnabled()
     }
 
     @Test
-    fun `invullen van alle velden geeft de waarden door en zet de registreerknop aan`() = runComposeUiTest {
+    fun `filling in all fields passes the values on and enables the register button`() = runComposeUiTest {
         var uiState by mutableStateOf(RegisterUiState())
         setContent {
             RegisterContent(
@@ -113,7 +113,7 @@ class RegisterScreenTest {
     }
 
     @Test
-    fun `registreren roept onRegister aan`() = runComposeUiTest {
+    fun `register calls onRegister`() = runComposeUiTest {
         var registered = false
         setRegister(filled, onRegister = { registered = true })
 
@@ -123,7 +123,7 @@ class RegisterScreenTest {
     }
 
     @Test
-    fun `bezig met registreren toont een voortgangsindicator en zet de registreerknop uit`() = runComposeUiTest {
+    fun `registering in progress shows a progress indicator and disables the register button`() = runComposeUiTest {
         setRegister(filled.copy(status = SubmitStatus.Loading))
 
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).performScrollTo().assertIsDisplayed()
@@ -131,14 +131,14 @@ class RegisterScreenTest {
     }
 
     @Test
-    fun `bestaand e-mailadres toont de melding`() = runComposeUiTest {
+    fun `existing email shows the message`() = runComposeUiTest {
         setRegister(filled.copy(status = SubmitStatus.Error(Res.string.auth_error_email_taken)))
 
         onNodeWithText(getString(Res.string.auth_error_email_taken)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun `oogjes roepen de toggle van het eigen wachtwoordveld aan`() = runComposeUiTest {
+    fun `eye icons call the toggle of their own password field`() = runComposeUiTest {
         var passwordToggled = false
         var repeatToggled = false
         setRegister(
@@ -154,7 +154,7 @@ class RegisterScreenTest {
     }
 
     @Test
-    fun `terugknop roept onBack aan`() = runComposeUiTest {
+    fun `back button calls onBack`() = runComposeUiTest {
         var backClicked = false
         setRegister(RegisterUiState(), onBack = { backClicked = true })
 

@@ -70,7 +70,7 @@ class HomeScreenTest {
         onNode(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
 
     @Test
-    fun `toont het aantal en de namen van de beschikbare auto's`() = runComposeUiTest {
+    fun `shows the count and names of the available cars`() = runComposeUiTest {
         setHome(HomeUiState(cars = LoadState.Success(SampleCars.all)))
 
         // SectionHeader shows its text in capitals.
@@ -81,7 +81,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `klik op een auto roept onCarClick aan met het id van die auto`() = runComposeUiTest {
+    fun `click on a car calls onCarClick with the id of that car`() = runComposeUiTest {
         var clickedId: Int? = null
         setHome(HomeUiState(cars = LoadState.Success(SampleCars.all)), onCarClick = { clickedId = it })
 
@@ -91,21 +91,21 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `lege lijst toont geen auto's gevonden`() = runComposeUiTest {
+    fun `empty list shows no cars found`() = runComposeUiTest {
         setHome(HomeUiState(cars = LoadState.Empty))
 
         onNodeWithText(getString(Res.string.home_no_cars)).assertIsDisplayed()
     }
 
     @Test
-    fun `laden toont een voortgangsindicator`() = runComposeUiTest {
+    fun `loading shows a progress indicator`() = runComposeUiTest {
         setHome(HomeUiState(cars = LoadState.Loading))
 
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
     }
 
     @Test
-    fun `fout toont de melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
+    fun `error shows the message and retry calls onRetry`() = runComposeUiTest {
         var retried = false
         setHome(HomeUiState(cars = LoadState.Error(Res.string.error_network)), onRetry = { retried = true })
 
@@ -116,7 +116,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `typen in het zoekveld roept onQueryChange aan`() = runComposeUiTest {
+    fun `typing in the search field calls onQueryChange`() = runComposeUiTest {
         var query by mutableStateOf("")
         setContent {
             HomeContent(
@@ -145,7 +145,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `filterknop klapt de filters uit en zoeken roept onSearch aan`() = runComposeUiTest {
+    fun `filter button expands the filters and search calls onSearch`() = runComposeUiTest {
         var filtersExpanded by mutableStateOf(false)
         var searched = false
         setContent {
@@ -179,7 +179,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `negatieve maximumprijs schakelt de zoekknop uit`() = runComposeUiTest {
+    fun `negative maximum price disables the search button`() = runComposeUiTest {
         setHome(
             HomeUiState(filters = SearchFilters(maxPrice = "-5"), cars = LoadState.Empty),
             filtersExpanded = true
@@ -189,7 +189,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `laatste zoekopdracht herstellen roept onRestoreLastSearch aan`() = runComposeUiTest {
+    fun `restore last search calls onRestoreLastSearch`() = runComposeUiTest {
         var restored = false
         setHome(
             HomeUiState(lastSearch = SampleSearch.lastSearch, cars = LoadState.Empty),
@@ -202,28 +202,28 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `zonder laatste zoekopdracht staat er geen herstelknop`() = runComposeUiTest {
+    fun `without last search there is no restore button`() = runComposeUiTest {
         setHome(HomeUiState(cars = LoadState.Empty))
 
         onNodeWithText(getString(Res.string.home_last_search)).assertDoesNotExist()
     }
 
     @Test
-    fun `zonder GPS-positie staat boven de lijst dat afstanden vanaf Breda zijn`() = runComposeUiTest {
+    fun `without GPS position the list header says distances are from Breda`() = runComposeUiTest {
         setHome(HomeUiState(cars = LoadState.Success(SampleCars.all)))
 
         onNodeWithText(getString(Res.string.home_distances_from_fallback)).assertIsDisplayed()
     }
 
     @Test
-    fun `met GPS-positie staat de tekst over Breda er niet`() = runComposeUiTest {
+    fun `with GPS position the text about Breda is not shown`() = runComposeUiTest {
         setHome(HomeUiState(cars = LoadState.Success(SampleCars.all), distancesFromFallback = false))
 
         onNodeWithText(getString(Res.string.home_distances_from_fallback)).assertDoesNotExist()
     }
 
     @Test
-    fun `kaartknop toont Kaart en roept onToggleMap aan`() = runComposeUiTest {
+    fun `map button shows Map and calls onToggleMap`() = runComposeUiTest {
         var mapToggled = false
         setHome(HomeUiState(cars = LoadState.Empty), onToggleMap = { mapToggled = true })
 

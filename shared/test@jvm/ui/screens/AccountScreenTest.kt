@@ -97,7 +97,7 @@ class AccountScreenTest {
     // ---------- Account page ----------
 
     @Test
-    fun `toont het e-mailadres, de bonuspunten en de aantallen`() = runComposeUiTest {
+    fun `shows the email address, bonus points and counts`() = runComposeUiTest {
         setAccount(AccountUiState.Success(account))
 
         onNodeWithText(account.email).assertIsDisplayed()
@@ -107,14 +107,14 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `tijdens laden staat er een laadindicator`() = runComposeUiTest {
+    fun `while loading shows a loading indicator`() = runComposeUiTest {
         setAccount(AccountUiState.Loading)
 
         onNode(progress).assertIsDisplayed()
     }
 
     @Test
-    fun `fout bij laden toont melding, opnieuw proberen en uitloggen`() = runComposeUiTest {
+    fun `loading error shows message, retry and log out`() = runComposeUiTest {
         var retried = false
         var loggedOut = false
         setAccount(AccountUiState.Error(Res.string.error_network), onRetry = { retried = true }, onLogout = { loggedOut = true })
@@ -128,7 +128,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `uitloggen roept onLogout aan`() = runComposeUiTest {
+    fun `log out calls onLogout`() = runComposeUiTest {
         var loggedOut = false
         setAccount(AccountUiState.Success(account), onLogout = { loggedOut = true })
 
@@ -138,7 +138,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `menu-items roepen hun callback aan`() = runComposeUiTest {
+    fun `menu items call their callback`() = runComposeUiTest {
         var editClicked = false
         var myCarsClicked = false
         var historyClicked = false
@@ -163,7 +163,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `toont het gekozen thema en de taal en klikken roept de callbacks aan`() = runComposeUiTest {
+    fun `shows the chosen theme and language and clicking calls the callbacks`() = runComposeUiTest {
         var themeClicked = false
         var languageClicked = false
         setAccount(
@@ -184,7 +184,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `themakeuze opslaan geeft het gekozen thema door`() = runComposeUiTest {
+    fun `saving theme choice passes the chosen theme on`() = runComposeUiTest {
         var chosen: ThemeMode? = null
         val title = getString(Res.string.account_theme)
         val hint = getString(Res.string.theme_hint)
@@ -199,7 +199,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `accountopties roepen e-mail, wachtwoord en verwijderen aan`() = runComposeUiTest {
+    fun `account options call email, password and delete`() = runComposeUiTest {
         var emailClicked = false
         var passwordClicked = false
         var deleteClicked = false
@@ -225,7 +225,7 @@ class AccountScreenTest {
     // ---------- Change email ----------
 
     @Test
-    fun `e-mail wijzigen staat uit zonder invoer`() = runComposeUiTest {
+    fun `change email is disabled without input`() = runComposeUiTest {
         setChangeEmail(ChangeEmailForm())
 
         onNodeWithText(getString(Res.string.account_current_email, account.email)).assertIsDisplayed()
@@ -233,7 +233,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `invoer bij e-mail wijzigen komt in het formulier en opslaan roept onConfirm aan`() = runComposeUiTest {
+    fun `input when changing email goes into the form and save calls onConfirm`() = runComposeUiTest {
         var form by mutableStateOf(ChangeEmailForm())
         var confirmed = false
         setContent {
@@ -258,7 +258,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `ongeldig e-mailadres toont een melding en houdt opslaan uit`() = runComposeUiTest {
+    fun `invalid email address shows a message and keeps save disabled`() = runComposeUiTest {
         setChangeEmail(ChangeEmailForm(newEmail = "nieuw@", password = SampleAuth.password))
 
         onNodeWithText(getString(Res.string.account_email_invalid)).assertIsDisplayed()
@@ -266,7 +266,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `bezig met e-mail wijzigen toont een laadindicator en zet annuleren uit`() = runComposeUiTest {
+    fun `changing email in progress shows a loading indicator and disables cancel`() = runComposeUiTest {
         setChangeEmail(ChangeEmailForm(newEmail, SampleAuth.password, status = SubmitStatus.Loading))
 
         onNode(progress).assertIsDisplayed()
@@ -275,7 +275,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `onjuist wachtwoord bij e-mail wijzigen toont de melding`() = runComposeUiTest {
+    fun `wrong password when changing email shows the message`() = runComposeUiTest {
         setChangeEmail(ChangeEmailForm(newEmail, SampleAuth.password, status = SubmitStatus.Error(Res.string.account_error_wrong_password)))
 
         onNodeWithText(getString(Res.string.account_error_wrong_password)).assertIsDisplayed()
@@ -283,7 +283,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `gewijzigd e-mailadres toont de bevestiging en sluiten roept onDismiss aan`() = runComposeUiTest {
+    fun `changed email shows the confirmation and close calls onDismiss`() = runComposeUiTest {
         var dismissed = false
         setChangeEmail(ChangeEmailForm(status = SubmitStatus.Success), onDismiss = { dismissed = true })
 
@@ -296,14 +296,14 @@ class AccountScreenTest {
     // ---------- Change password ----------
 
     @Test
-    fun `wachtwoord wijzigen staat uit zonder invoer`() = runComposeUiTest {
+    fun `change password is disabled without input`() = runComposeUiTest {
         setChangePassword(ChangePasswordForm())
 
         onNodeWithText(getString(Res.string.common_save)).assertIsNotEnabled()
     }
 
     @Test
-    fun `invoer bij wachtwoord wijzigen komt in het formulier en opslaan roept onConfirm aan`() = runComposeUiTest {
+    fun `input when changing password goes into the form and save calls onConfirm`() = runComposeUiTest {
         var form by mutableStateOf(ChangePasswordForm())
         var confirmed = false
         setContent {
@@ -332,14 +332,14 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `herhaald wachtwoord dat afwijkt houdt opslaan uit`() = runComposeUiTest {
+    fun `repeated password that differs keeps save disabled`() = runComposeUiTest {
         setChangePassword(ChangePasswordForm(SampleAuth.password, newPassword, "Anders123!"))
 
         onNodeWithText(getString(Res.string.common_save)).assertIsNotEnabled()
     }
 
     @Test
-    fun `bezig met wachtwoord wijzigen toont een laadindicator en zet annuleren uit`() = runComposeUiTest {
+    fun `changing password in progress shows a loading indicator and disables cancel`() = runComposeUiTest {
         setChangePassword(ChangePasswordForm(SampleAuth.password, newPassword, newPassword, status = SubmitStatus.Loading))
 
         onNode(progress).assertIsDisplayed()
@@ -348,7 +348,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `onjuist huidig wachtwoord toont de melding`() = runComposeUiTest {
+    fun `wrong current password shows the message`() = runComposeUiTest {
         setChangePassword(
             ChangePasswordForm(SampleAuth.password, newPassword, newPassword, status = SubmitStatus.Error(Res.string.account_error_wrong_password))
         )
@@ -357,7 +357,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `gewijzigd wachtwoord toont de bevestiging en sluiten roept onDismiss aan`() = runComposeUiTest {
+    fun `changed password shows the confirmation and close calls onDismiss`() = runComposeUiTest {
         var dismissed = false
         setChangePassword(ChangePasswordForm(status = SubmitStatus.Success), onDismiss = { dismissed = true })
 
@@ -370,14 +370,14 @@ class AccountScreenTest {
     // ---------- Delete account ----------
 
     @Test
-    fun `account verwijderen staat uit zonder wachtwoord`() = runComposeUiTest {
+    fun `delete account is disabled without password`() = runComposeUiTest {
         setDeleteAccount(DeleteAccountForm())
 
         onNodeWithText(getString(Res.string.account_delete)).assertIsNotEnabled()
     }
 
     @Test
-    fun `wachtwoord bij verwijderen komt in het formulier en verwijderen roept onConfirm aan`() = runComposeUiTest {
+    fun `password when deleting goes into the form and delete calls onConfirm`() = runComposeUiTest {
         var form by mutableStateOf(DeleteAccountForm())
         var confirmed = false
         setContent {
@@ -392,7 +392,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `bezig met verwijderen toont een laadindicator en zet de knoppen uit`() = runComposeUiTest {
+    fun `deleting in progress shows a loading indicator and disables the buttons`() = runComposeUiTest {
         setDeleteAccount(DeleteAccountForm(SampleAuth.password, status = SubmitStatus.Loading))
 
         onNode(progress).assertIsDisplayed()
@@ -401,7 +401,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `onjuist wachtwoord bij verwijderen toont de melding`() = runComposeUiTest {
+    fun `wrong password when deleting shows the message`() = runComposeUiTest {
         setDeleteAccount(DeleteAccountForm(SampleAuth.password, status = SubmitStatus.Error(Res.string.account_error_wrong_password)))
 
         onNodeWithText(getString(Res.string.account_error_wrong_password)).assertIsDisplayed()
@@ -409,7 +409,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `annuleren bij verwijderen roept onDismiss aan`() = runComposeUiTest {
+    fun `cancel when deleting calls onDismiss`() = runComposeUiTest {
         var dismissed = false
         setDeleteAccount(DeleteAccountForm(), onDismiss = { dismissed = true })
 
@@ -421,14 +421,14 @@ class AccountScreenTest {
     // ---------- Report problem ----------
 
     @Test
-    fun `probleem melden staat uit zonder samenvatting`() = runComposeUiTest {
+    fun `report problem is disabled without summary`() = runComposeUiTest {
         setReportProblem(ProblemReportForm())
 
         onNodeWithText(getString(Res.string.report_send)).assertIsNotEnabled()
     }
 
     @Test
-    fun `soort, samenvatting en stappen komen in het formulier en versturen roept onConfirm aan`() = runComposeUiTest {
+    fun `type, summary and steps go into the form and send calls onConfirm`() = runComposeUiTest {
         var form by mutableStateOf(ProblemReportForm())
         var confirmed = false
         setContent {
@@ -454,7 +454,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `bezig met versturen toont een laadindicator en zet annuleren uit`() = runComposeUiTest {
+    fun `sending in progress shows a loading indicator and disables cancel`() = runComposeUiTest {
         setReportProblem(ProblemReportForm(summary = "App sluit af", status = SubmitStatus.Loading))
 
         onNode(progress).performScrollTo().assertIsDisplayed()
@@ -463,7 +463,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `fout bij versturen toont de melding`() = runComposeUiTest {
+    fun `send error shows the message`() = runComposeUiTest {
         setReportProblem(ProblemReportForm(summary = "App sluit af", status = SubmitStatus.Error(Res.string.error_network)))
 
         onNodeWithText(getString(Res.string.error_network)).performScrollTo().assertIsDisplayed()
@@ -471,7 +471,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `verstuurde melding toont de bevestiging en sluiten roept onDismiss aan`() = runComposeUiTest {
+    fun `sent report shows the confirmation and close calls onDismiss`() = runComposeUiTest {
         var dismissed = false
         setReportProblem(ProblemReportForm(status = SubmitStatus.Success), onDismiss = { dismissed = true })
 
@@ -482,7 +482,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `te lange samenvatting toont een melding en houdt versturen uit`() = runComposeUiTest {
+    fun `too long summary shows a message and keeps send disabled`() = runComposeUiTest {
         setReportProblem(ProblemReportForm(summary = "a".repeat(201)))
 
         onNodeWithText(getString(Res.string.form_error_too_long, 200)).performScrollTo().assertIsDisplayed()
@@ -490,7 +490,7 @@ class AccountScreenTest {
     }
 
     @Test
-    fun `te lange stappen tonen een melding en houden versturen uit`() = runComposeUiTest {
+    fun `too long steps show a message and keep send disabled`() = runComposeUiTest {
         setReportProblem(ProblemReportForm(summary = "App sluit af", steps = "a".repeat(2001)))
 
         onNodeWithText(getString(Res.string.form_error_too_long, 2000)).performScrollTo().assertIsDisplayed()

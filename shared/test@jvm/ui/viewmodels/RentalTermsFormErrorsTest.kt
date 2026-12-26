@@ -15,20 +15,20 @@ class RentalTermsFormErrorsTest {
     private fun priceError(price: String) = form.copy(pricePerDay = price).errors(required = true).pricePerDay
 
     @Test
-    fun `prijs op de grenzen is geldig, met komma of punt`() {
+    fun `price on the limits is valid, with comma or dot`() {
         assertNull(priceError("0,01"))
         assertNull(priceError("999999.99"))
     }
 
     @Test
-    fun `prijs buiten de grenzen of geen getal geeft een fout`() {
+    fun `price outside the limits or not a number gives an error`() {
         assertEquals(priceRange, priceError("0"))
         assertEquals(priceRange, priceError("1000000"))
         assertEquals(FieldError.NotANumber, priceError("1,2,3"))
     }
 
     @Test
-    fun `locaties van 255 tekens zijn geldig, 256 niet`() {
+    fun `locations of 255 characters are valid, 256 is not`() {
         val longest = "a".repeat(255)
         val tooLong = "a".repeat(256)
 
@@ -40,12 +40,12 @@ class RentalTermsFormErrorsTest {
     }
 
     @Test
-    fun `een leeg nieuw formulier heeft geen fouten`() {
+    fun `empty new form has no errors`() {
         assertTrue(RentalTermsForm().errors(required = false).none)
     }
 
     @Test
-    fun `bij bestaande voorwaarden zijn prijs en ophaallocatie verplicht`() {
+    fun `for existing terms price and pickup location are required`() {
         val errors = RentalTermsForm().errors(required = true)
 
         assertEquals(FieldError.Required, errors.pricePerDay)

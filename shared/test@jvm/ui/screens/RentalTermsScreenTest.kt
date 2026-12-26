@@ -57,7 +57,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `te huren auto toont naam, kenteken, te huur en een actieve opslaanknop`() = runComposeUiTest {
+    fun `rentable car shows name, license plate, rentable and an active save button`() = runComposeUiTest {
         setRentalTerms(filled)
 
         onNodeWithText(SampleCars.yaris.name).assertIsDisplayed()
@@ -67,7 +67,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `auto zonder huurvoorwaarden toont niet te huur en een uitgeschakelde opslaanknop`() = runComposeUiTest {
+    fun `car without rental terms shows not rentable and a disabled save button`() = runComposeUiTest {
         setRentalTerms(filled.copy(forRent = false, form = RentalTermsForm()))
 
         onNodeWithText(getString(Res.string.rental_terms_not_for_rent)).assertIsDisplayed()
@@ -75,7 +75,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `prijs van nul toont het toegestane bereik en zet de opslaanknop uit`() = runComposeUiTest {
+    fun `price of zero shows the allowed range and disables the save button`() = runComposeUiTest {
         setRentalTerms(filled.copy(form = SampleRentalTerms.form.copy(pricePerDay = "0")))
 
         val separator = getString(Res.string.decimal_separator)
@@ -85,7 +85,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `te lange ophaallocatie toont een fout en zet de opslaanknop uit`() = runComposeUiTest {
+    fun `too long pickup location shows an error and disables the save button`() = runComposeUiTest {
         setRentalTerms(filled.copy(form = SampleRentalTerms.form.copy(pickupLocation = "a".repeat(256))))
 
         onNodeWithText(getString(Res.string.form_error_too_long, 255)).performScrollTo().assertIsDisplayed()
@@ -93,7 +93,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `leeggemaakte ophaallocatie van een te huur auto is verplicht`() = runComposeUiTest {
+    fun `cleared pickup location of a rentable car is required`() = runComposeUiTest {
         setRentalTerms(filled.copy(form = SampleRentalTerms.form.copy(pickupLocation = "")))
 
         onNodeWithText(getString(Res.string.form_error_required)).performScrollTo().assertIsDisplayed()
@@ -101,7 +101,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `ophaaltijd met eindtijd voor begintijd toont een fout en zet de opslaanknop uit`() = runComposeUiTest {
+    fun `pickup time with end time before start time shows an error and disables save button`() = runComposeUiTest {
         setRentalTerms(filled.copy(form = SampleRentalTerms.form.copy(pickupTimeStart = "2000", pickupTimeEnd = "0800")))
 
         onNodeWithText(getString(Res.string.rental_terms_error_time_order)).performScrollTo().assertIsDisplayed()
@@ -109,7 +109,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `alleen een begintijd voor inleveren toont dat beide tijden nodig zijn`() = runComposeUiTest {
+    fun `only a start time for return shows that both times are needed`() = runComposeUiTest {
         setRentalTerms(filled.copy(form = SampleRentalTerms.form.copy(returnTimeEnd = "")))
 
         onNodeWithText(getString(Res.string.rental_terms_error_time_pair)).performScrollTo().assertIsDisplayed()
@@ -117,7 +117,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `typen in het prijsveld roept onFormChange aan met alleen cijfers en komma`() = runComposeUiTest {
+    fun `typing in the price field calls onFormChange with only digits and comma`() = runComposeUiTest {
         var form by mutableStateOf(SampleRentalTerms.form.copy(pricePerDay = ""))
         setContent {
             RentalTermsContent(
@@ -137,7 +137,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `opslaan roept onSave aan`() = runComposeUiTest {
+    fun `save calls onSave`() = runComposeUiTest {
         var saved = false
         setRentalTerms(filled, onSave = { saved = true })
 
@@ -147,7 +147,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `bezig met opslaan toont een voortgangsindicator en zet de opslaanknop uit`() = runComposeUiTest {
+    fun `saving in progress shows a progress indicator and disables the save button`() = runComposeUiTest {
         setRentalTerms(filled.copy(status = SubmitStatus.Loading))
 
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).performScrollTo().assertIsDisplayed()
@@ -155,14 +155,14 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `fout bij opslaan toont de melding`() = runComposeUiTest {
+    fun `save error shows the message`() = runComposeUiTest {
         setRentalTerms(filled.copy(status = SubmitStatus.Error(Res.string.error_network)))
 
         onNodeWithText(getString(Res.string.error_network)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun `laden toont een voortgangsindicator en geen opslaanknop`() = runComposeUiTest {
+    fun `loading shows a progress indicator and no save button`() = runComposeUiTest {
         setRentalTerms(RentalTermsUiState.Loading)
 
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
@@ -170,7 +170,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `fout toont de melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
+    fun `error shows the message and retry calls onRetry`() = runComposeUiTest {
         var retried = false
         setRentalTerms(RentalTermsUiState.Error(Res.string.car_detail_error_not_found), onRetry = { retried = true })
 
@@ -181,7 +181,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `terugknop roept onBack aan`() = runComposeUiTest {
+    fun `back button calls onBack`() = runComposeUiTest {
         var backClicked = false
         setRentalTerms(RentalTermsUiState.Loading, onBack = { backClicked = true })
 
@@ -191,7 +191,7 @@ class RentalTermsScreenTest {
     }
 
     @Test
-    fun `tijdens opslaan doet de terugpijl niets`() = runComposeUiTest {
+    fun `during save back arrow does nothing`() = runComposeUiTest {
         var back = false
         setRentalTerms(filled.copy(status = SubmitStatus.Loading), onBack = { back = true })
 

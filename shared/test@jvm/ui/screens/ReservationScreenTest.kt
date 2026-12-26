@@ -70,7 +70,7 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `toont naam en kenteken van de auto`() = runComposeUiTest {
+    fun `shows name and license plate of the car`() = runComposeUiTest {
         setReservation(empty)
 
         onNodeWithText(SampleReservations.car.name).assertIsDisplayed()
@@ -78,14 +78,14 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `zonder periode staat de bevestigknop uit`() = runComposeUiTest {
+    fun `without period the confirm button is disabled`() = runComposeUiTest {
         setReservation(empty)
 
         onNodeWithText(getString(Res.string.reservation_confirm)).performScrollTo().assertIsNotEnabled()
     }
 
     @Test
-    fun `geldige periode toont de tijden en zet de bevestigknop aan`() = runComposeUiTest {
+    fun `valid period shows the times and enables the confirm button`() = runComposeUiTest {
         setReservation(filled)
 
         onNodeWithText(DateTimeFormat.format(start)).assertIsDisplayed()
@@ -95,7 +95,7 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `eindtijd voor de starttijd toont een fout en zet de bevestigknop uit`() = runComposeUiTest {
+    fun `end time before start time shows an error and disables the confirm button`() = runComposeUiTest {
         setReservation(empty.copy(start = end, end = start))
 
         onNodeWithText(getString(Res.string.reservation_error_period)).performScrollTo().assertIsDisplayed()
@@ -103,7 +103,7 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `geldige periode toont het aantal dagen en de totaalprijs`() = runComposeUiTest {
+    fun `valid period shows the number of days and the total price`() = runComposeUiTest {
         // Two hours longer than a day, so two started days of 45 euro
         setReservation(filled.copy(end = LocalDateTime(end.date, LocalTime(end.hour + 2, 0))))
         val total = formatDecimal(90.0, 2, getString(Res.string.decimal_separator))
@@ -113,14 +113,14 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `zonder geldige periode staat er geen totaalprijs`() = runComposeUiTest {
+    fun `without valid period there is no total price`() = runComposeUiTest {
         setReservation(empty.copy(start = end, end = start))
 
         onNodeWithText(getString(Res.string.reservation_total)).assertDoesNotExist()
     }
 
     @Test
-    fun `precies 30 dagen mag`() = runComposeUiTest {
+    fun `exactly 30 days is allowed`() = runComposeUiTest {
         setReservation(filled.copy(end = LocalDateTime(2026, 12, 20, 10, 0)))
 
         onNodeWithText(getString(Res.string.reservation_error_too_long, 30)).assertDoesNotExist()
@@ -128,7 +128,7 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `langer dan 30 dagen toont de grens en zet de bevestigknop uit`() = runComposeUiTest {
+    fun `longer than 30 days shows the limit and disables the confirm button`() = runComposeUiTest {
         setReservation(filled.copy(end = LocalDateTime(2026, 12, 20, 10, 1)))
 
         onNodeWithText(getString(Res.string.reservation_error_too_long, 30)).performScrollTo().assertIsDisplayed()
@@ -136,7 +136,7 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `bevestigen roept onConfirm aan`() = runComposeUiTest {
+    fun `confirm calls onConfirm`() = runComposeUiTest {
         var confirmed = false
         setReservation(filled, onConfirm = { confirmed = true })
 
@@ -146,7 +146,7 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `starttijd kiezen roept onStartChange aan met de gekozen datum en tijd`() = runComposeUiTest {
+    fun `choosing start time calls onStartChange with the chosen date and time`() = runComposeUiTest {
         var picked: LocalDateTime? = null
         setReservation(empty.copy(start = start), onStartChange = { picked = it })
 
@@ -158,7 +158,7 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `de datumkiezer staat geen dagen voor vandaag toe`() = runComposeUiTest {
+    fun `date picker does not allow days before today`() = runComposeUiTest {
         setReservation(empty.copy(start = start))
         // Day cells are buttons with the full date as text, e.g. "Thursday, November 19, 2026" or "donderdag 19 november 2026"
         fun day(number: Int) = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button) and
@@ -171,7 +171,7 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `bezig met reserveren toont een voortgangsindicator en zet de bevestigknop uit`() = runComposeUiTest {
+    fun `reserving in progress shows a progress indicator and disables the confirm button`() = runComposeUiTest {
         setReservation(filled.copy(status = SubmitStatus.Loading))
 
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).performScrollTo().assertIsDisplayed()
@@ -179,14 +179,14 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `overlappende reservering toont de melding`() = runComposeUiTest {
+    fun `overlapping reservation shows the message`() = runComposeUiTest {
         setReservation(filled.copy(status = SubmitStatus.Error(Res.string.reservation_error_overlap)))
 
         onNodeWithText(getString(Res.string.reservation_error_overlap)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun `laden toont een voortgangsindicator en geen bevestigknop`() = runComposeUiTest {
+    fun `loading shows a progress indicator and no confirm button`() = runComposeUiTest {
         setReservation(ReservationUiState.Loading)
 
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
@@ -194,7 +194,7 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `fout toont de melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
+    fun `error shows the message and retry calls onRetry`() = runComposeUiTest {
         var retried = false
         setReservation(ReservationUiState.Error(Res.string.error_network), onRetry = { retried = true })
 
@@ -205,7 +205,7 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `terugknop roept onBack aan`() = runComposeUiTest {
+    fun `back button calls onBack`() = runComposeUiTest {
         var backClicked = false
         setReservation(ReservationUiState.Loading, onBack = { backClicked = true })
 
@@ -215,7 +215,7 @@ class ReservationScreenTest {
     }
 
     @Test
-    fun `tijdens versturen doen de terugpijl, de onderbalk en systeem-terug niets, daarna weer wel`() = runComposeUiTest {
+    fun `during sending back arrow, bottom bar and system back do nothing, then work again`() = runComposeUiTest {
         var status by mutableStateOf<SubmitStatus>(SubmitStatus.Loading)
         var backs = 0
         var tabClicks = 0

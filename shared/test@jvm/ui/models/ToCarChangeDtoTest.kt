@@ -8,7 +8,7 @@ import kotlin.test.assertFalse
 
 class ToCarChangeDtoTest {
     @Test
-    fun `alleen gewijzigde velden gaan naar de server`() {
+    fun `only changed fields are sent to the server`() {
         val form = SampleCars.detailsForm.copy(color = " Rood ", consumption = "4,2")
 
         val change = form.toCarChangeDto(SampleCars.yarisCar)
@@ -17,7 +17,7 @@ class ToCarChangeDtoTest {
     }
 
     @Test
-    fun `zelfde waarde in een andere schrijfwijze is geen wijziging`() {
+    fun `same value in another spelling is not a change`() {
         val form = SampleCars.detailsForm.copy(brand = " Toyota ", capacity = "36.00")
 
         assertFalse(form.hasChanges(SampleCars.yarisCar))

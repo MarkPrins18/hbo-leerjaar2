@@ -31,7 +31,7 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 | I | 33 | haiku | klaar (ongebouwd) |
 | J1 | 19: identifiers, logs, commentaar | haiku | klaar (ongebouwd) |
 | J2 | 19: servertestnamen | haiku | klaar (ongebouwd) |
-| J3 | 19: app-testnamen | haiku | bezig |
+| J3 | 19: app-testnamen | haiku | klaar (ongebouwd) |
 | J4 | 19: diagrammen | haiku | klaar |
 
 **Planning** (een stap start pas als de vorige klaar is):
@@ -127,3 +127,4 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 - 2026-12-26: ronde I klaar, ongebouwd (ca. 370 regels eruit). J2 gestart.
 - 2026-12-26: G2 klaar, ongebouwd. Bij de eindbuild opletten: `androidx.navigationevent` in `ScreenScaffold` en `ReservationScreenTest`, Coil `memoryCache` in `PhotoListRow`. Ronde H gestart.
 - 2026-12-26: J2 klaar, ongebouwd (460 namen). J3 gestart.
+- 2026-12-26: J3 klaar, ongebouwd (215 namen). Alleen H loopt nog, daarna de eindcontrole.

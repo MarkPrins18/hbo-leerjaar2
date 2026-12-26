@@ -38,7 +38,7 @@ class CarDetailScreenTest {
     }
 
     @Test
-    fun `te huren auto toont naam, kenteken en huurvoorwaarden`() = runComposeUiTest {
+    fun `rentable car shows name, license plate and rental terms`() = runComposeUiTest {
         setCarDetail(CarDetailUiState.Success(SampleCars.yaris, SampleCars.terms))
 
         onNodeWithText(SampleCars.yaris.name).assertIsDisplayed()
@@ -48,7 +48,7 @@ class CarDetailScreenTest {
     }
 
     @Test
-    fun `huurknop roept onRentClick aan`() = runComposeUiTest {
+    fun `rent button calls onRentClick`() = runComposeUiTest {
         var rentClicked = false
         setCarDetail(CarDetailUiState.Success(SampleCars.yaris, SampleCars.terms), onRentClick = { rentClicked = true })
 
@@ -58,7 +58,7 @@ class CarDetailScreenTest {
     }
 
     @Test
-    fun `eigen auto toont prijs en voorwaarden maar geen huurknop`() = runComposeUiTest {
+    fun `own car shows price and terms but no rent button`() = runComposeUiTest {
         setCarDetail(CarDetailUiState.Success(SampleCars.yaris, SampleCars.terms, ownCar = true))
 
         onNodeWithText(getString(Res.string.detail_rental_terms)).performScrollTo().assertIsDisplayed()
@@ -67,7 +67,7 @@ class CarDetailScreenTest {
     }
 
     @Test
-    fun `auto zonder huurvoorwaarden toont niet te huur en geen huurknop`() = runComposeUiTest {
+    fun `car without rental terms shows not rentable and no rent button`() = runComposeUiTest {
         setCarDetail(CarDetailUiState.Success(SampleCars.nexo, terms = null))
 
         onNodeWithText(getString(Res.string.detail_not_for_rent)).performScrollTo().assertIsDisplayed()
@@ -76,7 +76,7 @@ class CarDetailScreenTest {
     }
 
     @Test
-    fun `laden toont een voortgangsindicator en geen huurknop`() = runComposeUiTest {
+    fun `loading shows a progress indicator and no rent button`() = runComposeUiTest {
         setCarDetail(CarDetailUiState.Loading)
 
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
@@ -84,7 +84,7 @@ class CarDetailScreenTest {
     }
 
     @Test
-    fun `fout toont de melding en opnieuw proberen roept onRetry aan`() = runComposeUiTest {
+    fun `error shows the message and retry calls onRetry`() = runComposeUiTest {
         var retried = false
         setCarDetail(CarDetailUiState.Error(Res.string.car_detail_error_not_found), onRetry = { retried = true })
 
@@ -95,7 +95,7 @@ class CarDetailScreenTest {
     }
 
     @Test
-    fun `terugknop roept onBack aan`() = runComposeUiTest {
+    fun `back button calls onBack`() = runComposeUiTest {
         var backClicked = false
         setCarDetail(CarDetailUiState.Loading, onBack = { backClicked = true })
 
