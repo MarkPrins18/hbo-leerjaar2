@@ -1,4 +1,3 @@
-import clients.CostEstimator
 import contracts.requests.CarChangeDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -27,27 +26,6 @@ private const val OTHER_USER_ID = 2
 private const val CAR_ID = 10
 private const val MAX_ANNUAL_KM = 1_000_000.0
 private const val TOLERANCE = 0.001
-
-private fun iceCar(consumption: Double? = 10.0, roadTaxPerQuarter: Double? = 100.0): Car = ICECar(
-    id = CAR_ID,
-    userId = OWNER_ID,
-    licensePlate = "AB-123-C",
-    brand = "Volkswagen",
-    model = "Golf",
-    productionYear = 2021,
-    trim = null,
-    color = "Grijs",
-    seats = 5,
-    doors = 5,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1250,
-    consumptionCombined = consumption,
-    co2EmissionCombined = 120.0,
-    roadTaxPerQuarter = roadTaxPerQuarter,
-    fuelType = FuelType.PETROL,
-    tankCapacityL = 50.0,
-    automaticTransmission = false
-)
 
 private fun bevCar(): Car = BEVCar(
     id = CAR_ID,
@@ -88,19 +66,6 @@ private class FakeTcoCarRepository(vararg cars: Car) : CarRepository {
     override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
     override suspend fun createCar(car: Car): Car = TODO()
     override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
-
-private class FakeTcoCostEstimator(
-    private val estimate: CarCostEstimate? = null,
-    private val fail: Boolean = false
-) : CostEstimator {
-    var calls = 0
-
-    override suspend fun estimateCarCosts(car: Car): CarCostEstimate {
-        calls++
-        if (fail) throw IllegalStateException("Gemini niet bereikbaar")
-        return estimate ?: TODO()
-    }
 }
 
 // ==================== 1. Validation: calculateTco() and validateAnnualKm() ====================
@@ -175,7 +140,7 @@ class TcoCalculationTest {
 // ==================== 2. Service: CarCostService ====================
 
 class TcoServiceTest {
-    private val costEstimator = FakeTcoCostEstimator()
+    private val costEstimator = FakeCostEstimator()
     private val service = CarCostService(costEstimator, FakeTcoCarRepository(iceCar()))
 
     // ---------- getTco ----------
@@ -191,7 +156,7 @@ class TcoServiceTest {
     @Test
     fun `ontbrekende wegenbelasting wordt aangevuld door Gemini en opgeslagen`() = runBlocking {
         val carRepository = FakeTcoCarRepository(iceCar(roadTaxPerQuarter = null))
-        val costEstimator = FakeTcoCostEstimator(CarCostEstimate(roadTaxPerQuarter = 100.0, consumptionCombined = 99.0))
+        val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = 100.0, consumptionCombined = 99.0))
 
         val result = CarCostService(costEstimator, carRepository).getTco(CAR_ID, OWNER_ID, 15_000.0)
 
@@ -202,7 +167,7 @@ class TcoServiceTest {
 
     @Test
     fun `Gemini onbereikbaar geeft ExternalServiceException`() = runBlocking {
-        val service = CarCostService(FakeTcoCostEstimator(fail = true), FakeTcoCarRepository(iceCar(roadTaxPerQuarter = null)))
+        val service = CarCostService(FakeCostEstimator(fail = true), FakeTcoCarRepository(iceCar(roadTaxPerQuarter = null)))
 
         assertFailsWith<ExternalServiceException> { service.getTco(CAR_ID, OWNER_ID, 15_000.0) }
         Unit
@@ -210,7 +175,7 @@ class TcoServiceTest {
 
     @Test
     fun `Gemini zonder wegenbelasting geeft UnprocessableException`() = runBlocking {
-        val costEstimator = FakeTcoCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = null))
+        val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = null))
         val service = CarCostService(costEstimator, FakeTcoCarRepository(iceCar(roadTaxPerQuarter = null)))
 
         assertFailsWith<UnprocessableException> { service.getTco(CAR_ID, OWNER_ID, 15_000.0) }

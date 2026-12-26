@@ -68,25 +68,6 @@ private const val BEV_CAR_PLATE = "R003BJ"
 private const val BREDA_LATITUDE = 51.5853
 private const val BREDA_LONGITUDE = 4.7946
 
-private fun testCar(roadTaxPerQuarter: Double? = 100.0): BEVCar = BEVCar(
-    id = CAR_ID,
-    userId = OWNER_ID,
-    licensePlate = "AB-123-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = roadTaxPerQuarter,
-    batteryCapacityKWh = 60.0
-)
-
 // ==================== Fakes ====================
 
 private class FakeOwnedCarRepository(vararg cars: BEVCar, private val inUseCarIds: Set<Int> = emptySet()) : CarRepository {
@@ -162,14 +143,14 @@ class CarChangeDtoValidationTest {
 
     @Test
     fun `kenteken van 1 teken geeft ValidationException`() {
-        assertFailsWith<ValidationException> { CarChangeDto(licensePlate = "x").validate(testCar()) }
+        assertFailsWith<ValidationException> { CarChangeDto(licensePlate = "x").validate(testCar(roadTaxPerQuarter = 100.0)) }
     }
 }
 
 // ==================== 2. Service: CarService ownership ====================
 
 class CarOwnershipServiceTest {
-    private val carRepository = FakeOwnedCarRepository(testCar(), testCar().copy(id = CAR_WITHOUT_TERMS_ID))
+    private val carRepository = FakeOwnedCarRepository(testCar(roadTaxPerQuarter = 100.0), testCar(roadTaxPerQuarter = 100.0).copy(id = CAR_WITHOUT_TERMS_ID))
     private val testRentalTerms = RentalTerms(id = 1, carId = CAR_ID, pricePerDay = 45.0, pickupLocation = "Grote Markt 1, Breda")
     private val testLocation = Location(
         id = 1, carId = CAR_ID, latitude = BREDA_LATITUDE, longitude = BREDA_LONGITUDE, speed = 0.0, timestamp = Instant.fromEpochSeconds(0)
@@ -253,7 +234,7 @@ class CarOwnershipServiceTest {
 
     @Test
     fun `verwijderen van een auto die in gebruik is geeft ConflictException en verwijdert niets`() = runBlocking {
-        val carRepository = FakeOwnedCarRepository(testCar(), inUseCarIds = setOf(CAR_ID))
+        val carRepository = FakeOwnedCarRepository(testCar(roadTaxPerQuarter = 100.0), inUseCarIds = setOf(CAR_ID))
 
         assertFailsWith<ConflictException> { service(carRepository).deleteCar(CAR_ID, OWNER_ID) }
 
@@ -291,7 +272,7 @@ class CarOwnershipServiceTest {
 class CarCostDataServiceTest {
     private val costEstimator = FakeOwnedCarCostEstimator()
 
-    private fun service(car: BEVCar = testCar()) = CarCostService(costEstimator, FakeOwnedCarRepository(car))
+    private fun service(car: BEVCar = testCar(roadTaxPerQuarter = 100.0)) = CarCostService(costEstimator, FakeOwnedCarRepository(car))
 
     // ---------- fillMissingCostData ----------
 
@@ -299,7 +280,7 @@ class CarCostDataServiceTest {
     fun `eigenaar krijgt een complete auto ongewijzigd terug`() = runBlocking {
         val car = service().fillMissingCostData(CAR_ID, OWNER_ID)
 
-        assertEquals(testCar(), car)
+        assertEquals(testCar(roadTaxPerQuarter = 100.0), car)
         assertEquals(0, costEstimator.calls)
     }
 

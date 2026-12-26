@@ -1,4 +1,3 @@
-import contracts.requests.CarChangeDto
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -6,11 +5,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
-import contracts.models.BEVCar
-import contracts.models.Car
 import models.Location
-import contracts.models.VehicleType
-import repositories.CarRepository
 import repositories.LocationRepository
 import services.LocationService
 import services.ResourceNotFoundException
@@ -22,32 +17,12 @@ import kotlin.time.Instant
 
 // ==================== Test data ====================
 
-private const val OWNER_ID = 1
 private const val RENTER_ID = 2
 private const val CAR_ID = 10
 private const val OTHER_CAR_ID = 11
 private const val LATITUDE = 51.5853
 private const val LONGITUDE = 4.7946
 private const val MAPS_URL = "https://www.google.com/maps/dir/?api=1&destination=$LATITUDE,$LONGITUDE"
-
-private fun testCar(id: Int = CAR_ID): Car = BEVCar(
-    id = id,
-    userId = OWNER_ID,
-    licensePlate = "AB-123-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = null,
-    batteryCapacityKWh = 60.0
-)
 
 private fun testLocation(carId: Int = CAR_ID): Location = Location(
     id = 1,
@@ -59,19 +34,6 @@ private fun testLocation(carId: Int = CAR_ID): Location = Location(
 )
 
 // ==================== Fakes ====================
-
-private class FakeMapCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.associateBy { it.id }
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
 
 private class FakeMapLocationRepository(vararg locations: Location) : LocationRepository {
     private val locations = locations.associateBy { it.carId }
@@ -86,7 +48,7 @@ private class FakeMapLocationRepository(vararg locations: Location) : LocationRe
 
 class LocationServiceTest {
     private fun service(locationRepository: LocationRepository = FakeMapLocationRepository(testLocation())) =
-        LocationService(FakeMapCarRepository(testCar(), testCar(OTHER_CAR_ID)), locationRepository)
+        LocationService(FakeCarRepository(testCar(), testCar(OTHER_CAR_ID)), locationRepository)
 
     // ---------- getMapsUrl ----------
 

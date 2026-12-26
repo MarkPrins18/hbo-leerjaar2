@@ -11,16 +11,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import kotlinx.coroutines.runBlocking
 import models.Location
-import repositories.CarRepository
 import repositories.LocationRepository
 import services.ForbiddenException
 import services.LocationService
 import services.ResourceNotFoundException
 import services.ValidationException
-import contracts.models.BEVCar
-import contracts.models.Car
-import contracts.models.VehicleType
-import contracts.requests.CarChangeDto
 import contracts.requests.LocationRequest
 import contracts.responses.LocationResponse
 import kotlin.test.Test
@@ -37,39 +32,7 @@ private const val CAR_ID = 10
 
 private val newLocation = LocationRequest(latitude = 51.5853, longitude = 4.7946)
 
-private fun testCar(): Car = BEVCar(
-    id = CAR_ID,
-    userId = OWNER_ID,
-    licensePlate = "AB-123-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = null,
-    batteryCapacityKWh = 60.0
-)
-
 // ==================== Fakes ====================
-
-private class FakeLocationCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.associateBy { it.id }
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
 
 private class FakeLocationRepository : LocationRepository {
     val locations = mutableListOf<Location>()
@@ -86,7 +49,7 @@ private class FakeLocationRepository : LocationRepository {
 
 class SetLocationServiceTest {
     private val locationRepository = FakeLocationRepository()
-    private val service = LocationService(FakeLocationCarRepository(testCar()), locationRepository)
+    private val service = LocationService(FakeCarRepository(testCar()), locationRepository)
 
     // ---------- setLocation ----------
 

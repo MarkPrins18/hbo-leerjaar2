@@ -9,12 +9,10 @@ import contracts.models.BEVCar
 import contracts.models.Car
 import contracts.models.FuelType
 import contracts.models.ICECar
-import models.User
 import contracts.models.VehicleType
 import models.rdw.RdwFuelDto
 import models.rdw.RdwVehicleDto
 import repositories.CarRepository
-import repositories.UserRepository
 import services.CarImportService
 import services.ConflictException
 import services.ExternalServiceException
@@ -92,17 +90,6 @@ private class FakeImportCarRepository(vararg cars: Car) : CarRepository {
     override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
     override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
     override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
-
-private class FakeImportUserRepository(private vararg val userIds: Int) : UserRepository {
-    override suspend fun userExists(userId: Int): Boolean = userId in userIds
-
-    override suspend fun findByEmail(email: String): User? = TODO()
-    override suspend fun findById(userId: Int): User? = TODO()
-    override suspend fun create(email: String, passwordHash: String): User = TODO()
-    override suspend fun updateEmail(userId: Int, email: String): Boolean = TODO()
-    override suspend fun updatePasswordHash(userId: Int, passwordHash: String): Boolean = TODO()
-    override suspend fun deleteUser(userId: Int): List<String>? = TODO()
 }
 
 private class FakeVehicleRegistry(
@@ -227,7 +214,7 @@ class CarImportServiceTest {
     private val carRepository = FakeImportCarRepository(existingCar())
 
     private fun service(vehicleRegistry: VehicleRegistry = FakeVehicleRegistry()) =
-        CarImportService(vehicleRegistry, carRepository, FakeImportUserRepository(USER_ID))
+        CarImportService(vehicleRegistry, carRepository, FakeUserExistsRepository(USER_ID))
 
     // ---------- importCar ----------
 

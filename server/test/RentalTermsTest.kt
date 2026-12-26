@@ -1,4 +1,3 @@
-import contracts.requests.CarChangeDto
 import contracts.requests.RentalTermsRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -13,7 +12,6 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalTime
 import contracts.models.*
-import repositories.CarRepository
 import repositories.RentalTermsRepository
 import services.ForbiddenException
 import services.RentalTermsService
@@ -44,39 +42,7 @@ private val storedRentalTerms = RentalTerms(
     pickupLocation = "Grote Markt 1, Breda"
 )
 
-private fun testCar(id: Int = CAR_ID): Car = BEVCar(
-    id = id,
-    userId = OWNER_ID,
-    licensePlate = "AB-123-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = null,
-    batteryCapacityKWh = 60.0
-)
-
 // ==================== Fakes ====================
-
-private class FakeRentalTermsCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.associateBy { it.id }
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
 
 private class FakeRentalTermsRepository : RentalTermsRepository {
     val saved = mutableMapOf<Int, RentalTerms>()
@@ -89,24 +55,15 @@ private class FakeRentalTermsRepository : RentalTermsRepository {
     override suspend fun getAllRentalTerms(): List<RentalTerms> = TODO()
 }
 
-private class FakeStoredRentalTermsRepository(vararg rentalTerms: RentalTerms) : RentalTermsRepository {
-    private val rentalTerms = rentalTerms.associateBy { it.carId }
-
-    override suspend fun getRentalTermsByCarId(carId: Int): RentalTerms? = rentalTerms[carId]
-
-    override suspend fun saveRentalTerms(carId: Int, request: RentalTermsRequest): RentalTerms = TODO()
-    override suspend fun getAllRentalTerms(): List<RentalTerms> = TODO()
-}
-
 // ==================== 2. Service: RentalTermsService ====================
 
 class RentalTermsServiceTest {
     private val rentalTermsRepository = FakeRentalTermsRepository()
-    private val service = RentalTermsService(rentalTermsRepository, FakeRentalTermsCarRepository(testCar()))
+    private val service = RentalTermsService(rentalTermsRepository, FakeCarRepository(testCar()))
 
     private val lookupService = RentalTermsService(
         FakeStoredRentalTermsRepository(storedRentalTerms),
-        FakeRentalTermsCarRepository(testCar(), testCar(CAR_WITHOUT_TERMS))
+        FakeCarRepository(testCar(), testCar(CAR_WITHOUT_TERMS))
     )
 
     // ---------- getRentalTerms ----------

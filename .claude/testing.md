@@ -27,7 +27,9 @@ Begin bij de laagste laag waar het gedrag zit. Test een regel niet opnieuw in ee
 - Controleer het type exception uit `services/Exception.kt`, niet de foutmelding.
 
 ## Laag 2: services met fakes
-- Repositories zijn interfaces: schrijf een `Fake...Repository` in het testbestand die data in het geheugen houdt.
+- Repositories zijn interfaces: schrijf een `Fake...Repository` die data in het geheugen houdt.
+- Gedeelde testdata en gelijke fakes staan in `server/test/TestData.kt`: `testCar(...)` en `iceCar(...)` (standaardwaarden = de Tesla / VW uit de tests), `FakeCarRepository` (alleen `getCarById`), `FakeUserExistsRepository`, `FakeStoredRentalTermsRepository` en `FakeCostEstimator`. Gebruik die met parameters, en maak er geen kopie van in een testbestand.
+- Een fake met eigen gedrag (eigen state, eigen foutpad of eigen tellers) blijft in het testbestand, met een naam die het bestand voorspelbaar maakt, bijvoorbeeld `FakeOwnedCarRepository`. Let op: twee klassen met dezelfde naam in dezelfde package botsen, ook als één `private` is.
 - Implementeer alleen de methodes die de test gebruikt; de rest is `TODO()`, zodat onverwacht gebruik direct faalt.
 - Foutpaden simuleer je met een vlag in de fake, bijvoorbeeld `FakePhotoRepository(failOnCreate = true)`.
 - `PhotoStorage` is een class: geef hem een unieke tijdelijke map (`Path(SystemTemporaryDirectory, "...-${Uuid.random()}")`) en ruim op in `@AfterTest`.
@@ -79,8 +81,8 @@ Bron: docent Paul, `pjfmast/inventory-kmp-ktc` (`shared/test@jvm/ui/ItemCrudUiTe
 ## Conventies
 - Testnamen in het Nederlands tussen backticks; ze beschrijven gedrag: `` `upload door niet-eigenaar geeft ForbiddenException` ``.
 - Eén testbestand per functionaliteit, ingedeeld in blokken met een kop:
-  1. `// ==================== Test data ====================`: constanten en helpers zoals `testCar()`
-  2. `// ==================== Fakes ====================`
+  1. `// ==================== Test data ====================`: constanten en helpers die alleen dit bestand gebruikt (gedeelde auto's staan in `TestData.kt`)
+  2. `// ==================== Fakes ====================`: alleen fakes met eigen gedrag; gelijke fakes staan in `TestData.kt`
   3. `// ==================== 1. Validation: ... ====================`: een testclass per laag
   4. `// ==================== 2. Service: ... ====================`, met `// ---------- functie ----------` per servicefunctie
   5. `// ==================== 3. E2E: ... ====================`, met `// ---------- METHOD /pad ----------` per route

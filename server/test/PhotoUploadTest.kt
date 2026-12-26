@@ -1,5 +1,4 @@
 import config.PhotoStorage
-import contracts.requests.CarChangeDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
@@ -24,11 +23,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
-import contracts.models.BEVCar
-import contracts.models.Car
 import contracts.models.Photo
-import contracts.models.VehicleType
-import repositories.CarRepository
 import repositories.PhotoRepository
 import services.ConflictException
 import services.FileTooLargeException
@@ -59,39 +54,7 @@ private val jpegHeader = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte()
 
 private fun jpegOfSize(size: Int): ByteArray = ByteArray(size).also { jpegHeader.copyInto(it) }
 
-private fun testCar(id: Int = CAR_ID, ownerId: Int = OWNER_ID): Car = BEVCar(
-    id = id,
-    userId = ownerId,
-    licensePlate = "AB-123-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = null,
-    batteryCapacityKWh = 60.0
-)
-
 // ==================== Fakes ====================
-
-private class FakeCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.associateBy { it.id }
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
 
 private class FakePhotoRepository(private val failOnCreate: Boolean = false) : PhotoRepository {
     private data class Row(val photo: Photo, val fileName: String)

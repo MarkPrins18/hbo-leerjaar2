@@ -11,19 +11,11 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import kotlinx.coroutines.runBlocking
-import models.User
-import repositories.CarRepository
-import repositories.RentalTermsRepository
 import contracts.models.RentalTerms
 import contracts.requests.RentalTermsRequest
-import contracts.requests.CarChangeDto
-import contracts.models.BEVCar
-import contracts.models.Car
 import contracts.models.Reservation
 import contracts.models.ReservationStatus
-import contracts.models.VehicleType
 import repositories.ReservationRepository
-import repositories.UserRepository
 import contracts.requests.ReservationRequest
 import services.ConflictException
 import services.ForbiddenException
@@ -58,59 +50,7 @@ private val end = Instant.parse("2099-03-01T17:00:00Z")
 private fun request(carId: Int = CAR_ID, startTime: Instant = start, endTime: Instant = end) =
     ReservationRequest(carId, startTime, endTime)
 
-private fun testCar(id: Int = CAR_ID): Car = BEVCar(
-    id = id,
-    userId = OWNER_ID,
-    licensePlate = "AB-123-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = null,
-    batteryCapacityKWh = 60.0
-)
-
 // ==================== Fakes ====================
-
-private class FakeReservationCarRepository(vararg cars: Car) : CarRepository {
-    private val cars = cars.associateBy { it.id }
-
-    override suspend fun getCarById(carId: Int): Car? = cars[carId]
-
-    override suspend fun getAllCars(): List<Car> = TODO()
-    override suspend fun getCarByLicensePlate(licensePlate: String): Car? = TODO()
-    override suspend fun getCarsByUserId(userId: Int): List<Car> = TODO()
-    override suspend fun createCar(car: Car): Car = TODO()
-    override suspend fun updateCar(carId: Int, change: CarChangeDto): Car? = TODO()
-    override suspend fun deleteCar(carId: Int): Boolean = TODO()
-}
-
-private class FakeReservationUserRepository(private vararg val userIds: Int) : UserRepository {
-    override suspend fun userExists(userId: Int): Boolean = userId in userIds
-
-    override suspend fun findByEmail(email: String): User? = TODO()
-    override suspend fun findById(userId: Int): User? = TODO()
-    override suspend fun create(email: String, passwordHash: String): User = TODO()
-    override suspend fun updateEmail(userId: Int, email: String): Boolean = TODO()
-    override suspend fun updatePasswordHash(userId: Int, passwordHash: String): Boolean = TODO()
-    override suspend fun deleteUser(userId: Int): List<String>? = TODO()
-}
-
-private class FakeReservationRentalTermsRepository(vararg rentalTerms: RentalTerms) : RentalTermsRepository {
-    private val rentalTerms = rentalTerms.associateBy { it.carId }
-
-    override suspend fun getRentalTermsByCarId(carId: Int): RentalTerms? = rentalTerms[carId]
-
-    override suspend fun saveRentalTerms(carId: Int, request: RentalTermsRequest): RentalTerms = TODO()
-    override suspend fun getAllRentalTerms(): List<RentalTerms> = TODO()
-}
 
 private class FakeReservationRepository : ReservationRepository {
     private val reservations = mutableListOf<Reservation>()
@@ -220,9 +160,9 @@ class ReservationServiceTest {
     private val repository = FakeReservationRepository()
     private val service = ReservationService(
         repository,
-        FakeReservationCarRepository(testCar(), testCar(CAR_WITHOUT_TERMS_ID)),
-        FakeReservationUserRepository(RENTER_ID, OTHER_USER_ID, OWNER_ID),
-        FakeReservationRentalTermsRepository(
+        FakeCarRepository(testCar(ownerId = OWNER_ID), testCar(CAR_WITHOUT_TERMS_ID, ownerId = OWNER_ID)),
+        FakeUserExistsRepository(RENTER_ID, OTHER_USER_ID, OWNER_ID),
+        FakeStoredRentalTermsRepository(
             RentalTerms(id = 1, carId = CAR_ID, pricePerDay = PRICE_PER_DAY, pickupLocation = "Breda")
         )
     )

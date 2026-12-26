@@ -28,13 +28,11 @@ import services.CarFilter
 import services.CarService
 import services.ValidationException
 import services.validate
-import contracts.models.BEVCar
 import contracts.models.Car
 import contracts.models.Photo
 import contracts.models.RentalTerms
 import contracts.models.Reservation
 import contracts.models.ReservationStatus
-import contracts.models.VehicleType
 import contracts.requests.CarChangeDto
 import contracts.requests.RentalTermsRequest
 import contracts.responses.CarMapResponse
@@ -47,7 +45,6 @@ import kotlin.uuid.Uuid
 
 // ==================== Test data ====================
 
-private const val OWNER_ID = 1
 private const val FREE_CAR_ID = 10
 private const val RESERVED_CAR_ID = 11
 private const val BARE_CAR_ID = 12 // no location and no rental terms
@@ -65,25 +62,6 @@ private fun testLocation(carId: Int) = Location(
     longitude = LONGITUDE,
     speed = null,
     timestamp = Instant.parse("2099-02-28T12:00:00Z")
-)
-
-private fun testCar(id: Int): Car = BEVCar(
-    id = id,
-    userId = OWNER_ID,
-    licensePlate = "AB-12$id-C",
-    brand = "Tesla",
-    model = "Model 3",
-    productionYear = 2022,
-    trim = null,
-    color = "Wit",
-    seats = 5,
-    doors = 4,
-    vehicleType = VehicleType.PASSENGER_CAR,
-    readyToDriveWeightKg = 1800,
-    consumptionCombined = 15.0,
-    co2EmissionCombined = 0.0,
-    roadTaxPerQuarter = null,
-    batteryCapacityKWh = 60.0
 )
 
 // ==================== Fakes ====================
@@ -195,7 +173,7 @@ class CarSearchServiceTest {
     private val locationRepository = FakeSearchLocationRepository(testLocation(FREE_CAR_ID))
 
     private val service = CarService(
-        FakeSearchCarRepository(testCar(FREE_CAR_ID), testCar(RESERVED_CAR_ID), testCar(BARE_CAR_ID)),
+        FakeSearchCarRepository(testCar(FREE_CAR_ID, licensePlate = "AB-12$FREE_CAR_ID-C"), testCar(RESERVED_CAR_ID, licensePlate = "AB-12$RESERVED_CAR_ID-C"), testCar(BARE_CAR_ID, licensePlate = "AB-12$BARE_CAR_ID-C")),
         locationRepository,
         UnusedSearchPhotoRepository(),
         PhotoStorage(Path(SystemTemporaryDirectory, "car-search-test-${Uuid.random()}")),
@@ -221,7 +199,7 @@ class CarSearchServiceTest {
     fun `auto zonder locatie en huurvoorwaarden staat op de kaart zonder positie en prijs`() = runBlocking {
         val marker = service.getCarMap(CarFilter()).single { it.car.id == BARE_CAR_ID }
 
-        assertEquals(CarMapResponse(testCar(BARE_CAR_ID), null, null, null), marker)
+        assertEquals(CarMapResponse(testCar(BARE_CAR_ID, licensePlate = "AB-12$BARE_CAR_ID-C"), null, null, null), marker)
     }
 
     @Test
