@@ -27,7 +27,7 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 | F | 27, 28 | sonnet | klaar (ongebouwd) |
 | G1 | 23, 26, 37 en 40.2 (rit starten, kostenschatting) | sonnet | klaar (ongebouwd) |
 | G2 | 36 en 40.2 (probleemmelding, e-mailhint); ook: app houdt upload bij 30 foto's zelf tegen | sonnet | klaar (ongebouwd) |
-| H | 34 | haiku | bezig |
+| H | 34 | haiku | klaar (ongebouwd) |
 | I | 33 | haiku | klaar (ongebouwd) |
 | J1 | 19: identifiers, logs, commentaar | haiku | klaar (ongebouwd) |
 | J2 | 19: servertestnamen | haiku | klaar (ongebouwd) |
@@ -128,3 +128,4 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 - 2026-12-26: G2 klaar, ongebouwd. Bij de eindbuild opletten: `androidx.navigationevent` in `ScreenScaffold` en `ReservationScreenTest`, Coil `memoryCache` in `PhotoListRow`. Ronde H gestart.
 - 2026-12-26: J2 klaar, ongebouwd (460 namen). J3 gestart.
 - 2026-12-26: J3 klaar, ongebouwd (215 namen). Alleen H loopt nog, daarna de eindcontrole.
+- 2026-12-26: ronde H klaar, ongebouwd. Alle rondes af; eindcontrole gestart (build met tests plus twee reviews).

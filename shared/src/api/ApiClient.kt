@@ -9,8 +9,11 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.DefaultJson
 import io.ktor.serialization.kotlinx.json.json
 
@@ -69,6 +72,11 @@ fun createApiClient(session: Session, baseUrl: String = DEFAULT_BASE_URL): HttpC
         url(baseUrl.trimEnd('/') + "/")
         session.token.value?.let { bearerAuth(it) }
     }
+}
+
+inline fun <reified T> HttpRequestBuilder.jsonBody(body: T) {
+    contentType(ContentType.Application.Json)
+    setBody(body)
 }
 
 /** For an endpoint where the server first calls an external service (RDW, Gemini). */

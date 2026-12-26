@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -95,6 +97,12 @@ fun PhotoListRow(
         }
         footer?.invoke(this)
     }
+}
+
+@Composable
+fun CarTitle(name: String, licensePlate: String) {
+    Text(text = name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+    MutedText(licensePlate)
 }
 
 /** The cover URL stays the same after a photo is deleted, so Coil would keep showing the old one from memory. */

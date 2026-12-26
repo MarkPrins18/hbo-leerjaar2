@@ -164,11 +164,7 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose:
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false)
         )
-        Text(
-            text = ride.licensePlate,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = ride.licensePlate)
         Chip(stringResource(Res.string.my_reservations_status_completed), emphasized = true)
     }
     HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)

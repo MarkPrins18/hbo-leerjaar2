@@ -106,12 +106,7 @@ fun CarCostContent(
 @Composable
 private fun CarHeader(car: CarDetail, modifier: Modifier = Modifier) {
     PhotoListRow(car.id, onClick = null, modifier = modifier) {
-        Text(text = car.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-        Text(
-            text = car.licensePlate,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        CarTitle(car.name, car.licensePlate)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(stringResource(car.energyType.label))
             car.consumptionText()?.let { Chip(it) }
@@ -184,12 +179,7 @@ private fun FuelCostResult(fuelCost: FuelCostDetail, priceLabel: StringResource,
 @Composable
 private fun SummaryLine(label: String, value: String, modifier: Modifier = Modifier) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
+        MutedText(text = label, modifier = Modifier.weight(1f))
         Text(text = value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
     }
 }

@@ -23,12 +23,9 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.put
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlin.time.Instant
@@ -77,8 +74,7 @@ class CarRepository(private val client: HttpClient) {
 
     suspend fun saveRentalTerms(carId: Int, request: RentalTermsRequest): RentalTerms =
         client.put("cars/$carId/rental-terms") {
-            contentType(ContentType.Application.Json)
-            setBody(request)
+            jsonBody(request)
         }.body<RentalTerms>().also { carChanges.emit(carId) }
 
     suspend fun deleteCar(carId: Int) {
@@ -89,13 +85,11 @@ class CarRepository(private val client: HttpClient) {
     /** Fetches the car's data from the RDW and saves it for the logged-in user. */
     suspend fun importCar(request: CarDto): Car = client.post("cars/import") {
         externalServiceTimeout()
-        contentType(ContentType.Application.Json)
-        setBody(request)
+        jsonBody(request)
     }.body<Car>().also { carChanges.emit(it.id) }
 
     suspend fun updateCar(carId: Int, change: CarChangeDto): Car = client.patch("cars/$carId") {
-        contentType(ContentType.Application.Json)
-        setBody(change)
+        jsonBody(change)
     }.body<Car>().also { carChanges.emit(carId) }
 
     suspend fun photos(carId: Int): List<Photo> = client.get("cars/$carId/photos").body()
@@ -120,8 +114,7 @@ class CarRepository(private val client: HttpClient) {
 
     suspend fun updateLocation(carId: Int, latitude: Double, longitude: Double): LocationResponse =
         client.put("cars/$carId/location") {
-            contentType(ContentType.Application.Json)
-            setBody(LocationRequest(latitude, longitude))
+            jsonBody(LocationRequest(latitude, longitude))
         }.body<LocationResponse>().also { carChanges.emit(carId) }
 
     /** Google Maps link with the car's last location as destination (logged in only; 404 without a location). */

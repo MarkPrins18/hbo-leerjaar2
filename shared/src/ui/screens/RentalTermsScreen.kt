@@ -7,7 +7,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -90,8 +89,7 @@ private fun RentalTermsFields(
             .padding(ScreenContentPadding)
     ) {
         PhotoListRow(uiState.carId, onClick = null) {
-            Text(uiState.carName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-            Text(uiState.licensePlate, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            CarTitle(uiState.carName, uiState.licensePlate)
             Chip(
                 text = stringResource(if (uiState.forRent) Res.string.rental_terms_for_rent else Res.string.rental_terms_not_for_rent),
                 emphasized = uiState.forRent

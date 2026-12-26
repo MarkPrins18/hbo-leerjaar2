@@ -32,6 +32,7 @@ import nl.carsharing.app.resources.dialog_settings
 import nl.carsharing.app.ui.theme.BorderThick
 import nl.carsharing.app.ui.theme.LocalAppColors
 import org.jetbrains.compose.resources.stringResource
+import org.maplibre.compose.location.rememberSystemSettingsLauncher
 
 val DialogMaxWidth = 400.dp
 
@@ -69,6 +70,23 @@ fun AppDialogFrame(modifier: Modifier = Modifier, content: @Composable ColumnSco
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             content = content
+        )
+    }
+}
+
+@Composable
+fun PermissionOffDialog(title: String, text: String, onClose: () -> Unit) {
+    val settingsLauncher = rememberSystemSettingsLauncher()
+    AppDialog(onDismissRequest = onClose) {
+        PermissionOffContent(
+            title = title,
+            text = text,
+            canOpenSettings = settingsLauncher.canOpenApplicationSettings,
+            onClose = onClose,
+            onOpenSettings = {
+                onClose()
+                settingsLauncher.openApplicationSettings()
+            }
         )
     }
 }

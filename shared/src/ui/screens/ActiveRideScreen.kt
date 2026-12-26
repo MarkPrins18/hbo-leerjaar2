@@ -25,7 +25,6 @@ import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.location.rememberLocationState
-import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import org.maplibre.spatialk.units.extensions.inMeters
 
 private val DialogLabelWidth = 96.dp
@@ -50,7 +49,6 @@ fun ActiveRideScreen(
 
     // GPS as on Home: MapLibre collects only with permission and while the screen is started
     val locationState = rememberLocationState()
-    val settingsLauncher = rememberSystemSettingsLauncher()
     val permission = locationState.permission.toPermissionState()
     val locationIssue = locationState.permission.toRideLocationIssue()
     var awaitingPermission by rememberSaveable { mutableStateOf(false) }
@@ -133,18 +131,11 @@ fun ActiveRideScreen(
     }
     // After the finish dialog, so it opens on top of it
     if (showLocationSettings && locationIssue != null) {
-        AppDialog(onDismissRequest = { showLocationSettings = false }) {
-            PermissionOffContent(
-                title = stringResource(locationIssue.settingsTitle),
-                text = stringResource(locationIssue.settingsText),
-                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
-                onClose = { showLocationSettings = false },
-                onOpenSettings = {
-                    showLocationSettings = false
-                    settingsLauncher.openApplicationSettings()
-                }
-            )
-        }
+        PermissionOffDialog(
+            title = stringResource(locationIssue.settingsTitle),
+            text = stringResource(locationIssue.settingsText),
+            onClose = { showLocationSettings = false }
+        )
     }
 }
 
@@ -189,11 +180,7 @@ private fun ActiveRideBody(
             .padding(ScreenContentPadding)
     ) {
         locationIssue?.let { LocationIssueNotice(it, onAllowLocation) }
-        Text(
-            text = stringResource(Res.string.active_ride_keep_open),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = stringResource(Res.string.active_ride_keep_open))
         SpeedCard(stats.speedKmh)
         StatRow(
             firstLabel = stringResource(Res.string.active_ride_stat_driving_time),
@@ -314,28 +301,18 @@ private fun RideCard(ride: ActiveRideDetails, modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f, fill = false)
             )
-            Text(
-                text = ride.licensePlate,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            MutedText(text = ride.licensePlate)
         }
-        Text(
+        MutedText(
             text = stringResource(
                 Res.string.active_ride_started_until,
                 formatTime(ride.startedAt),
                 end.date.day,
                 monthName(end.date),
                 formatTime(end.time)
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         )
-        Text(
-            text = stringResource(Res.string.active_ride_park_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = stringResource(Res.string.active_ride_park_hint))
     }
 }
 
@@ -369,11 +346,7 @@ private fun ColumnScope.FinishDialogContent(
     val grouping = stringResource(Res.string.grouping_separator)
 
     DialogTitle(stringResource(Res.string.active_ride_finish))
-    Text(
-        text = stringResource(Res.string.active_ride_measured),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+    MutedText(text = stringResource(Res.string.active_ride_measured))
     HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
     DetailRow(
         label = stringResource(Res.string.active_ride_stat_distance),
@@ -398,11 +371,7 @@ private fun ColumnScope.FinishDialogContent(
     } else if (locationIssue != null) {
         LocationIssueNotice(locationIssue, onAllowLocation)
     } else {
-        Text(
-            text = stringResource(Res.string.active_ride_no_location),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = stringResource(Res.string.active_ride_no_location))
     }
     SubmitFeedback(status)
     val idle = status != SubmitStatus.Loading

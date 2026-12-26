@@ -29,7 +29,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlinx.coroutines.delay
 import org.maplibre.compose.location.rememberLocationState
-import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import kotlin.time.Duration.Companion.seconds
 
 private val FuelTypes = EnergyType.entries.filter { it.isFuel }
@@ -52,7 +51,6 @@ fun EditCarScreen(
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
     var showCameraOff by rememberSaveable { mutableStateOf(false) }
     var photoToDelete by rememberSaveable { mutableStateOf<String?>(null) }
-    val settingsLauncher = rememberSystemSettingsLauncher()
     val takePhoto = platform.rememberTakePhoto(viewModel::onPhotoTaken, onPermissionDenied = { showCameraOff = true })
 
     // Same location source as S01 (HomeScreen): reads only with permission and never asks by itself
@@ -157,32 +155,18 @@ fun EditCarScreen(
 
     // Gracefully degrade (AIP dia 25): the form keeps working without photos; same dialog as S01b for location.
     if (showCameraOff) {
-        AppDialog(onDismissRequest = { showCameraOff = false }) {
-            PermissionOffContent(
-                title = stringResource(Res.string.form_camera_off_title),
-                text = stringResource(Res.string.form_camera_off_text),
-                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
-                onClose = { showCameraOff = false },
-                onOpenSettings = {
-                    showCameraOff = false
-                    settingsLauncher.openApplicationSettings()
-                }
-            )
-        }
+        PermissionOffDialog(
+            title = stringResource(Res.string.form_camera_off_title),
+            text = stringResource(Res.string.form_camera_off_text),
+            onClose = { showCameraOff = false }
+        )
     }
     if (showLocationOff) {
-        AppDialog(onDismissRequest = { showLocationOff = false }) {
-            PermissionOffContent(
-                title = stringResource(Res.string.home_location_off_title),
-                text = stringResource(Res.string.form_location_off_text),
-                canOpenSettings = settingsLauncher.canOpenApplicationSettings,
-                onClose = { showLocationOff = false },
-                onOpenSettings = {
-                    showLocationOff = false
-                    settingsLauncher.openApplicationSettings()
-                }
-            )
-        }
+        PermissionOffDialog(
+            title = stringResource(Res.string.home_location_off_title),
+            text = stringResource(Res.string.form_location_off_text),
+            onClose = { showLocationOff = false }
+        )
     }
 }
 
@@ -435,14 +419,12 @@ private fun LocationRow(
         )
         if (location != null) {
             Spacer(Modifier.width(8.dp))
-            Text(
+            MutedText(
                 text = stringResource(
                     Res.string.form_coordinates,
                     formatDecimal(location.latitude, 4, "."),
                     formatDecimal(location.longitude, 4, ".")
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             )
         }
     }

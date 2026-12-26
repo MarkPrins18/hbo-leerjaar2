@@ -217,10 +217,8 @@ private fun ActiveRideCard(ride: MyActiveRide, onView: () -> Unit, modifier: Mod
             Chip(stringResource(Res.string.my_reservations_status_active), emphasized = true)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            MutedText(
                 text = stringResource(Res.string.my_reservations_started_at, formatTime(ride.startedAt)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
             SecondaryButton(stringResource(Res.string.my_reservations_view), onView)

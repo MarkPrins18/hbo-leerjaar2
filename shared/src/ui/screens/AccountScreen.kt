@@ -292,11 +292,7 @@ private fun ProfileRow(email: String, onClick: () -> Unit, modifier: Modifier = 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = stringResource(Res.string.account_edit_details),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            MutedText(text = stringResource(Res.string.account_edit_details))
         }
         Icon(AppIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -323,7 +319,7 @@ private fun MenuRow(
         Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         if (value != null) {
-            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MutedText(value)
             Spacer(Modifier.width(4.dp))
         }
         Icon(
@@ -350,7 +346,7 @@ internal fun AccountOptionsDialog(
         confirmButton = { SecondaryButton(stringResource(Res.string.common_close), onDismiss) },
         modifier = modifier
     ) {
-        Text(email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MutedText(email)
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         DialogOptionRow(AppIcons.Mail, stringResource(Res.string.account_change_email), onChangeEmailClick)
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
@@ -391,11 +387,7 @@ internal fun ChangeEmailDialog(
         },
         modifier = modifier
     ) {
-        Text(
-            text = stringResource(Res.string.account_current_email, currentEmail),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = stringResource(Res.string.account_current_email, currentEmail))
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         Text(stringResource(Res.string.account_new_email), style = MaterialTheme.typography.bodyMedium)
         CompactTextField(
@@ -405,11 +397,7 @@ internal fun ChangeEmailDialog(
             modifier = Modifier.fillMaxWidth()
         )
         if (form.emailInvalid) {
-            Text(
-                text = stringResource(Res.string.account_email_invalid),
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalAppColors.current.errorText
-            )
+            FieldErrorText(stringResource(Res.string.account_email_invalid))
         }
         Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(form.password, onPasswordChange, form.passwordVisible, onTogglePasswordVisible, Modifier.fillMaxWidth())
@@ -488,11 +476,7 @@ internal fun DeleteAccountDialog(
         modifier = modifier
     ) {
         Text(stringResource(Res.string.account_delete_warning), style = MaterialTheme.typography.bodyMedium)
-        Text(
-            text = stringResource(Res.string.account_delete_restriction),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = stringResource(Res.string.account_delete_restriction))
         Spacer(Modifier.height(4.dp))
         Text(stringResource(Res.string.account_confirm_password), style = MaterialTheme.typography.bodyMedium)
         PasswordField(form.password, onPasswordChange, form.passwordVisible, onTogglePasswordVisible, Modifier.fillMaxWidth())
@@ -530,11 +514,7 @@ internal fun ReportProblemDialog(
         },
         modifier = modifier
     ) {
-        Text(
-            text = stringResource(Res.string.report_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = stringResource(Res.string.report_intro))
         HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)
         Text(stringResource(Res.string.report_type), style = MaterialTheme.typography.bodyMedium)
         ChoiceChips(ProblemType.entries, form.type, onTypeChange) { stringResource(it.label) }
@@ -592,11 +572,7 @@ internal fun <T : Enum<T>> ChoiceDialog(
         dismissButton = { SecondaryButton(stringResource(Res.string.dialog_cancel), onDismiss) },
         modifier = modifier
     ) {
-        Text(
-            text = hint,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MutedText(text = hint)
         Column(Modifier.selectableGroup()) {
             options.forEachIndexed { index, option ->
                 if (index > 0) HorizontalDivider(thickness = BorderThin, color = MaterialTheme.colorScheme.outlineVariant)

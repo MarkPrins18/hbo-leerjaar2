@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -150,12 +149,7 @@ private fun PriceCard(price: ReservationPrice, pricePerDay: Double, modifier: Mo
 @Composable
 private fun CarHeader(car: ReservationCar, modifier: Modifier = Modifier) {
     PhotoListRow(car.id, onClick = null, modifier = modifier) {
-        Text(text = car.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-        Text(
-            text = car.licensePlate,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        CarTitle(car.name, car.licensePlate)
         PriceRow(car.pricePerDay)
     }
 }

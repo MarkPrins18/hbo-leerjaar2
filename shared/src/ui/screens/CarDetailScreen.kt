@@ -6,7 +6,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,11 +77,7 @@ fun CarDetailContent(
                 CarChips(car, lastChip = car.doors?.let { stringResource(Res.string.detail_doors, it) })
                 CarCard(car)
                 if (uiState.terms == null) {
-                    Text(
-                        text = stringResource(Res.string.detail_not_for_rent),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    MutedText(text = stringResource(Res.string.detail_not_for_rent))
                 } else {
                     RentalTermsCard(uiState.terms)
                     if (uiState.ownCar) {

@@ -7,9 +7,6 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -23,8 +20,7 @@ class ReservationRepository(private val client: HttpClient) {
 
     suspend fun create(request: ReservationRequest): Reservation =
         client.post("reservations") {
-            contentType(ContentType.Application.Json)
-            setBody(request)
+            jsonBody(request)
         }.body<Reservation>().also { reservationChanges.emit(it.id) }
 
     suspend fun cancel(id: Int): Reservation =

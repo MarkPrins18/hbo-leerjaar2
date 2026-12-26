@@ -25,8 +25,7 @@ class CarRepository(private val client: HttpClient) {
     suspend fun getCar(carId: Int): Car = client.get("cars/$carId").body()
 
     suspend fun importCar(request: CarDto): Car = client.post("cars/import") {
-        contentType(ContentType.Application.Json)
-        setBody(request)
+        jsonBody(request)
     }.body()
 
     suspend fun deleteCar(carId: Int) {
@@ -34,6 +33,7 @@ class CarRepository(private val client: HttpClient) {
     }
 }
 ```
+- JSON-body: `jsonBody(request)` (`ApiClient.kt`) zet het content type én de body. Niet zelf `contentType(…)` + `setBody(…)` schrijven.
 - Gewone klasse, alleen `HttpClient` in de constructor, geen interface; registreren met `singleOf(::XRepository)` in de feature-module (`koin.md`).
 - Alleen `suspend`-functies, één per endpoint. Uitzondering: `CarRepository.carChanges`, het signaal na een schrijfactie op een auto, zodat schermen verderop in een stack opnieuw laden (`uistate.md` sectie 4, *Verversen na een wijziging*). Elke nieuwe schrijffunctie op auto-data roept `carChanges.emit(carId)` aan na de gelukte request. Geeft **`contracts`-DTO's** terug (`Car`, `TcoResponse`, …), geen UI-modellen en geen `Result`/`ApiOperation`.
 - Fout = exception (niet afvangen in de repository). Uitzondering: een status die "geen data" betekent, wordt `null`:

@@ -87,10 +87,8 @@ fun PhotoCarousel(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.align(Alignment.Center)
                 )
-                Text(
+                MutedText(
                     text = stringResource(Res.string.detail_photo_page, shownPhoto + 1, photoCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
