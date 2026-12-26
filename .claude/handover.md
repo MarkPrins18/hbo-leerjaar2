@@ -1,0 +1,102 @@
+# Handover: verbeterpunten uit de review van 2026-12-26
+
+Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder kan. Schooldemo: simpel houden, alleen de genoemde punten.
+
+## Werkwijze
+1. Pak de eerste ronde met status `open`. Eén ronde = één subagent. Volg de planning hieronder; nooit meer dan drie subagents tegelijk, en nooit twee code-rondes in dezelfde module.
+2. Zet de status op `bezig`, en na een geslaagde build met tests op `klaar`, met één regel resultaat in het logboek onderaan. De hoofdagent werkt dit bestand bij, niet de subagent.
+3. Staat een ronde op `bezig` zonder draaiende agent, dan is die afgebroken: bekijk `git status` en `git diff`, maak de ronde af en begin niet opnieuw.
+4. Geef de subagent alleen: dit bestand, de rondeletter en de regels hieronder. Laat hem alleen de genoemde bestanden en `.claude`-documenten lezen, niet de hele repo.
+5. Regelnummers komen uit commit `08322b5` en kunnen verschoven zijn; zoek op naam.
+
+**Regels voor elke subagent:** volg `.claude/CLAUDE.md`. Niet committen, pushen of branchen. `iosApp` en de seed-SQL niet aanpassen (de seed doet David zelf). Bestaande wijzigingen in de werkboom laten staan. `//check`, `//remove` en `//rename` laten staan. Nieuwe teksten in `values/` én `values-en/`. Eén eindbuild met tests volgens `testing.md` onder `build.lock`; verwijder alleen je eigen lock. Haal opgeloste punten uit `TODO.md`. Rapporteer kort: gewijzigde bestanden, keuzes, uitkomst van build en tests, wat niet getest is.
+
+**Git:** alles staat op branch `fix/review-findings` (upstream `origin`). Alleen de hoofdagent commit en pusht, na elke stap met een geslaagde build en tests. Geen Claude co-author; `build.lock` niet meecommitten.
+
+**Modelkeuze:** `haiku` voor mechanisch werk met een vaste uitkomst, `sonnet` voor gewone fixes. Het zwaardere model van de hoofdsessie alleen als `sonnet` vastloopt.
+
+## Rondes
+
+| Ronde | Punten | Model | Status |
+|---|---|---|---|
+| A | 1, 2, 4, 6, 8, 9, 10 en 5 (TODO) | hoofdmodel | bezig |
+| B | 14, 15, 16, 22 (TODO), 29 (TODO) | sonnet | bezig |
+| C | 30, 31, 32, 35, 40.1 | sonnet | open |
+| D | 38, 40.5 | sonnet | open |
+| E | 11, 12, 13, 24, 25 | sonnet | open |
+| F | 27, 28 | sonnet | open |
+| G | 23, 26, 36, 37, 40.2 | sonnet | open |
+| H | 34 | haiku | open |
+| I | 33 | haiku | open |
+| J | 19, in vier delen: J1 t/m J4 | haiku | open |
+
+**Planning** (een stap start pas als de vorige klaar is):
+1. A + B
+2. C (`server`) + E (`shared`)
+3. D (raakt beide modules)
+4. I (`server`) + F (`shared`) + J4 (`diagrams`)
+5. J2 (`server`) + G (`shared`)
+6. H (`shared`)
+7. J1, daarna J3
+
+Lopen er twee code-rondes naast elkaar, dan bouwt en test elke agent alleen zijn eigen module, om de beurt via `build.lock`. Na de stap draait één volledige build met alle tests.
+
+## Punten per ronde
+
+### A: vastlopende gebruiker
+- **1** Rit afronden zonder nauwkeurige GPS. **2** Verlopen sessie: melding en terug naar hetzelfde scherm; het token blijft 60 minuten geldig. **4** Status "Locatie ontbreekt". **6** Geen Huren-knop bij je eigen auto. **8** Totaalprijs vóór bevestigen. **9** Annuleren bevestigen. **10** Melding bij meer dan 30 dagen. **5** Alleen in `TODO.md`.
+
+### B: documentatie (geen code, geen build)
+- **14** `diagrams/usecases/UseCases.puml`: actoren Bezoeker en Eigenaar en de ontbrekende use cases toevoegen. De lijst staat in `TODO.md`, *Ontbrekende diagrammen*.
+- **15** Nieuw klassendiagram van de app: reserveren van Screen tot `ApiClient`, plus `Session`, Koin-modules en `PlatformSettings`.
+- **16** `README.md`: gebruiksuitleg en testaccounts. Schrijf de hele README in het Engels (telt mee voor 19).
+- **22** In `TODO.md`: huren per dagdeel en vooraf zichtbare beschikbaarheid zijn deels gebouwd; verantwoorden in het ontwikkeldocument.
+- **29** In `TODO.md`: `Location`-header bij 201, met uitleg en de vindplaats om na te lezen.
+
+### C: server klein
+- **30** `decisions.md`: waarom foto's begrensd worden ingelezen en via `PhotoService` worden geserveerd, in plaats van `staticFiles`/`copyAndClose` uit les 6 (limiet 5 MB, JPEG-controle, servicelaag).
+- **31** `server/src/StatusPages.kt:52`: `sqlState` kan null zijn; dan hoort de gewone 500 "Databasefout" te volgen.
+- **32** `server/resources/logback.xml:4`: `YYYY` → `yyyy`.
+- **35** `CarRepository.requireCar(carId)` in `services/CarLookup.kt`, te gebruiken in `CarLookup`, `CarService`, `LocationService`, `PhotoService`, `RentalTermsService` en `ReservationService`. `ReservationRepository.getOwnedReservation(id, userId)` voor `ReservationService` en `RideService`. Statuscodes en volgorde van de controles blijven gelijk.
+- **40.1** `ReservationService.cancelReservation` en `ExposedReservationRepository.updateStatus`: controle en annulering in één transactie, volgens het patroon in `decisions.md` (*Overlap- en ritcontrole in de repository*). Test erbij in de stijl van `ConcurrencyTest.kt`.
+
+### D: foto's
+- **38** `DELETE /photos/{id}` met eigendomscontrole; verwijdert rij en bestand. Knop met bevestiging in Auto bewerken. Ook `documentation.yaml` en servertests.
+- **40.5** Maximaal 30 foto's per auto, op de server gecontroleerd vóórdat de upload wordt ingelezen, samen met de eigendomscontrole (`routes/PhotoRouting.kt:23-40`). Duidelijke melding in de app.
+
+### E: zoeken en inloggen
+- **11** `HomeViewModel.onRestoreLastSearch`: filters invullen én zoeken.
+- **12** `HomeViewModel.init`: na een herstart zonder filters beginnen; de vorige zoekopdracht alleen via de knop. Herstel via `SavedStateHandle` blijft werken. Een verlopen periode niet terugzetten.
+- **13** Terugpijl op Inloggen. Kijk eerst wat ronde A in `App.kt` en `LoginScreen.kt` al deed.
+- **24** `HomeViewModel`: ook verversen bij `reservationChanges` en `rideChanges`, zoals nu bij `carChanges`.
+- **25** Zonder GPS-positie "Afstanden vanaf Breda" boven de lijst tonen.
+
+### F: formulieren
+- **27** `RentalTermsViewModel`/`RentalTermsScreen` gelijkmaken aan `EditCar`: `SavedStateHandle`, decimaalteken van de taal, `toDecimalOrNull()`, servergrenzen (prijs 0,01 t/m 999.999,99; locatie 255 tekens), `FieldErrorText` in plaats van de eigen `ErrorText`.
+- **28** `AccountViewModel`: nieuw e-mailadres en probleemmelding bewaren in `SavedStateHandle`. Nooit wachtwoorden.
+
+### G: rit, kosten en opslaan
+- **23** `CarCostScreen`: regel "Brandstofkosten per km" (brandstofkosten gedeeld door de afstand).
+- **26** `ActiveRideScreen`: "Houd dit scherm open tijdens de rit".
+- **36** Terug (pijl en systeem) blokkeren zolang opslaan bezig is, in elk geval bij Reservering, Auto toevoegen, Auto bewerken en Huurvoorwaarden. Kies één gedeelde, kleine oplossing.
+- **37** `CarCostViewModel.refresh`: brandstofkosten pas opvragen als de TCO klaar of mislukt is, zodat Gemini niet dubbel wordt aangeroepen.
+- **40.2** Meldingen met de echte reden: rit starten terwijl de vorige huurder nog rijdt (`RideService`), te lange probleemmelding (200/2000 tekens), de e-mailhint die onterecht zegt dat je opnieuw inlogt, en wegenbelasting zelf invullen als de schatting mislukt.
+
+### H: hergebruik in de app
+- **34** `MutedText` voor `bodyMedium` met `onSurfaceVariant` (27x); `PermissionOffDialog` in `AppDialog.kt` (`HomeScreen`, `EditCarScreen`, eventueel `ActiveRideScreen`); `CarTitle` naast `PhotoListRow`; `jsonBody` (`reified`) in `ApiClient.kt`; `FieldErrorText` in `AccountScreen` en `RegisterScreen`. Uiterlijk en gedrag blijven gelijk.
+
+### I: hergebruik in servertests
+- **33** `server/test/TestData.kt` met `testCar()`, `iceCar()` en de gelijke fakes. Fakes met eigen gedrag blijven lokaal. Regel in `testing.md` aanpassen.
+
+### J: Engels
+Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md` en staat als docentvraag in `TODO.md`. `.claude/` blijft ook Nederlands.
+- **J1** Identifiers (`voertuig`, `brandstoffen`, `hoofdbrandstof`, `voertuigsoort`), Nederlandse logregels en commentaar in `server`, `shared`, `androidApp`. JSON-veldnamen van RDW blijven zoals de API ze levert.
+- **J2** Testnamen in `server/test`, in porties van ongeveer 5 bestanden.
+- **J3** Testnamen in `shared/test@jvm`.
+- **J4** Teksten in `diagrams/`.
+
+## Geschrapt
+3 (seed: doet David zelf), 7, 17, 18, 20, 21, 39, 40.3, 40.4.
+
+## Logboek
+- 2026-12-26: ronde A en B gestart.
