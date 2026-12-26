@@ -70,7 +70,7 @@ Bron: docent Paul, `pjfmast/inventory-kmp-ktc` (`shared/test@jvm/ui/ItemCrudUiTe
   - Invoervelden zonder testTag: `hasSetTextAction()` (+ `hasText(waarde)`), of op volgorde `onAllNodes(hasSetTextAction())[i]`. De placeholder is een aparte Text-node.
   - Scrollende inhoud: `performScrollTo()`; in een `LazyColumn`: `performScrollToNode(...)`.
 - Draaien: `.\kotlin.bat test -m shared`; één class: `.\kotlin.bat test -m shared --include-classes=nl.carsharing.app.ui.screens.CarDetailScreenTest`.
-- Testnamen in het Nederlands tussen backticks; arrange / act / assert gescheiden door een witregel. De bloklayout van *Conventies* (fakes, lagen) geldt hier niet.
+- Testnamen in het Engels tussen backticks, bv. `` `overlapping reservation returns 409` ``; arrange / act / assert gescheiden door een witregel. De bloklayout van *Conventies* (fakes, lagen) geldt hier niet.
 
 ## Unit tests (app)
 - Alleen pure functies met echte logica of grenzen (validatie, mappers, regels in `ui/models`, `ui/util`); geen ViewModel, repository, fake of `@Composable`. `RideTracker` hoort hier ook bij: alleen rekenregels, zonder afhankelijkheden of klok.
@@ -79,7 +79,7 @@ Bron: docent Paul, `pjfmast/inventory-kmp-ktc` (`shared/test@jvm/ui/ItemCrudUiTe
 - De bloklayout van *Conventies* geldt hier niet.
 
 ## Conventies
-- Testnamen in het Nederlands tussen backticks; ze beschrijven gedrag: `` `upload door niet-eigenaar geeft ForbiddenException` ``.
+- Testnamen in het Engels tussen backticks; ze beschrijven gedrag in korte zinnen: `` `upload by non-owner throws ForbiddenException` ``.
 - Eén testbestand per functionaliteit, ingedeeld in blokken met een kop:
   1. `// ==================== Test data ====================`: constanten en helpers die alleen dit bestand gebruikt (gedeelde auto's staan in `TestData.kt`)
   2. `// ==================== Fakes ====================`: alleen fakes met eigen gedrag; gelijke fakes staan in `TestData.kt`

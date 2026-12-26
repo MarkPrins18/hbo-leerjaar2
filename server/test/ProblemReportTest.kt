@@ -44,32 +44,32 @@ private class FakeProblemReportRepository : ProblemReportRepository {
 class ProblemReportValidationTest {
 
     @Test
-    fun `melding met omschrijving en zonder stappen wordt geaccepteerd`() {
+    fun `report with description and without steps is accepted`() {
         reportRequest(steps = null).validate()
     }
 
     @Test
-    fun `lege omschrijving geeft ValidationException`() {
+    fun `empty description throws ValidationException`() {
         assertFailsWith<ValidationException> { reportRequest(summary = "   ").validate() }
     }
 
     @Test
-    fun `omschrijving van precies 200 tekens is toegestaan`() {
+    fun `description of exactly 200 characters is allowed`() {
         reportRequest(summary = "a".repeat(200)).validate()
     }
 
     @Test
-    fun `omschrijving van 201 tekens geeft ValidationException`() {
+    fun `description of 201 characters throws ValidationException`() {
         assertFailsWith<ValidationException> { reportRequest(summary = "a".repeat(201)).validate() }
     }
 
     @Test
-    fun `stappen van precies 2000 tekens zijn toegestaan`() {
+    fun `steps of exactly 2000 characters are allowed`() {
         reportRequest(steps = "a".repeat(2000)).validate()
     }
 
     @Test
-    fun `stappen van 2001 tekens geven ValidationException`() {
+    fun `steps of 2001 characters throw ValidationException`() {
         assertFailsWith<ValidationException> { reportRequest(steps = "a".repeat(2001)).validate() }
     }
 }
@@ -83,7 +83,7 @@ class ProblemReportServiceTest {
     // ---------- createProblemReport ----------
 
     @Test
-    fun `melding wordt opgeslagen bij de gebruiker met ingekorte tekst`() = runBlocking {
+    fun `report is saved for the user with shortened text`() = runBlocking {
         val report = service.createProblemReport(USER_ID, reportRequest(summary = "  Kaart laadt niet ", steps = " Zoeken openen "))
 
         assertEquals("Kaart laadt niet", report.summary)
@@ -92,14 +92,14 @@ class ProblemReportServiceTest {
     }
 
     @Test
-    fun `lege stappen worden niet opgeslagen`() = runBlocking {
+    fun `empty steps are not saved`() = runBlocking {
         val report = service.createProblemReport(USER_ID, reportRequest(steps = "  "))
 
         assertNull(report.steps)
     }
 
     @Test
-    fun `ongeldige melding wordt niet opgeslagen`() = runBlocking {
+    fun `invalid report is not saved`() = runBlocking {
         assertFailsWith<ValidationException> { service.createProblemReport(USER_ID, reportRequest(summary = "")) }
 
         assertEquals(emptyList(), repository.reports)
@@ -113,7 +113,7 @@ class ProblemReportRoutesTest {
     // ---------- POST /problem-reports ----------
 
     @Test
-    fun `melding versturen geeft 201 en slaat hem op bij de ingelogde gebruiker`() = e2eTest { client ->
+    fun `sending report returns 201 and saves it for the logged-in user`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.post("/problem-reports") {
@@ -132,7 +132,7 @@ class ProblemReportRoutesTest {
     }
 
     @Test
-    fun `melding zonder omschrijving geeft 400`() = e2eTest { client ->
+    fun `report without description returns 400`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.post("/problem-reports") {
@@ -145,7 +145,7 @@ class ProblemReportRoutesTest {
     }
 
     @Test
-    fun `melding met onbekend soort geeft 400`() = e2eTest { client ->
+    fun `report with unknown type returns 400`() = e2eTest { client ->
         val token = client.login(USER_ID)
 
         val response = client.post("/problem-reports") {
@@ -158,7 +158,7 @@ class ProblemReportRoutesTest {
     }
 
     @Test
-    fun `melding versturen zonder token geeft 401`() = e2eTest { client ->
+    fun `sending report without token returns 401`() = e2eTest { client ->
         val response = client.post("/problem-reports") {
             contentType(ContentType.Application.Json)
             setBody(reportRequest())

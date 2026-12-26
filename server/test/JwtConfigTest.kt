@@ -19,19 +19,19 @@ private fun jwtConfig(secret: String) = JwtConfig(
 class JwtConfigTest {
 
     @Test
-    fun `secret van precies 32 tekens is toegestaan`() {
+    fun `secret of exactly 32 characters is allowed`() {
         val secret = "a".repeat(JWT_SECRET_MIN_LENGTH)
 
         assertEquals(secret, jwtConfig(secret).secret)
     }
 
     @Test
-    fun `secret van 31 tekens geeft een fout bij het opstarten`() {
+    fun `secret of 31 characters throws an error on startup`() {
         assertFailsWith<IllegalArgumentException> { jwtConfig("a".repeat(JWT_SECRET_MIN_LENGTH - 1)) }
     }
 
     @Test
-    fun `ontbrekend secret geeft een fout bij het opstarten`() {
+    fun `missing secret throws an error on startup`() {
         assertFailsWith<IllegalArgumentException> { jwtConfig("") }
     }
 }

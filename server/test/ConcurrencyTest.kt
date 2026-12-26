@@ -85,7 +85,7 @@ class ConcurrencyTest {
     // ---------- POST /reservations ----------
 
     @Test
-    fun `gelijktijdig reserveren van hetzelfde tijdsblok geeft precies een 201 en de rest 409`() = e2eTest { client ->
+    fun `concurrent booking of the same time slot returns exactly one 201 and the rest 409`() = e2eTest { client ->
         val users = (1..PARALLEL_REQUESTS).map { client.registerAndLogin("racer$it@carshare.nl") }
 
         val statuses = inParallel(PARALLEL_REQUESTS) { index ->
@@ -108,7 +108,7 @@ class ConcurrencyTest {
     // ---------- PATCH /reservations/{id}/cancel ----------
 
     @Test
-    fun `gelijktijdig dezelfde reservering annuleren geeft precies een 200 en de rest 409`() = e2eTest { client ->
+    fun `concurrent cancellation of the same reservation returns exactly one 200 and the rest 409`() = e2eTest { client ->
         val token = client.login(RENTER_ID)
         val reservation = client.post("/reservations") {
             bearerAuth(token)
@@ -127,7 +127,7 @@ class ConcurrencyTest {
     // ---------- POST /reservations/{id}/rides ----------
 
     @Test
-    fun `gelijktijdig een rit starten op dezelfde reservering geeft precies een 201 en de rest 409`() = e2eTest { client ->
+    fun `concurrent ride start on the same reservation returns exactly one 201 and the rest 409`() = e2eTest { client ->
         val token = client.login(RENTER_ID)
         val reservation = insertActiveReservation()
 
@@ -146,7 +146,7 @@ class ConcurrencyTest {
     // ---------- PATCH /rides/{id}/finish ----------
 
     @Test
-    fun `gelijktijdig dezelfde rit afronden geeft precies een 200 en de rest 409`() = e2eTest { client ->
+    fun `concurrent finish of the same ride returns exactly one 200 and the rest 409`() = e2eTest { client ->
         val token = client.login(RENTER_ID)
         val reservation = insertActiveReservation()
         val rideId = client.post("/reservations/${reservation.id}/rides") { bearerAuth(token) }.body<Ride>().id
@@ -172,7 +172,7 @@ class ConcurrencyTest {
     // ---------- ExposedReservationRepository.createReservationIfAvailable ----------
 
     @Test
-    fun `repository maakt bij gelijktijdige aanroepen maar een reservering voor hetzelfde tijdsblok`() = e2eTest { client ->
+    fun `repository creates only one reservation for the same time slot under concurrent calls`() = e2eTest { client ->
         val users = (1..PARALLEL_REQUESTS).map { client.registerAndLogin("racer$it@carshare.nl").first }
         val repository = ExposedReservationRepository()
 
@@ -188,7 +188,7 @@ class ConcurrencyTest {
     // ---------- ExposedReservationRepository.cancelReservationIfNotStarted ----------
 
     @Test
-    fun `repository annuleert geen reservering die al begonnen is`() = e2eTest { client ->
+    fun `repository does not cancel a reservation that already started`() = e2eTest { client ->
         client.login(RENTER_ID)
         val reservation = insertActiveReservation()
         val repository = ExposedReservationRepository()
@@ -202,7 +202,7 @@ class ConcurrencyTest {
     // ---------- ExposedRideRepository.startRideIfNoneInProgress ----------
 
     @Test
-    fun `repository start bij gelijktijdige aanroepen maar een rit per reservering`() = e2eTest { client ->
+    fun `repository starts only one ride per reservation under concurrent calls`() = e2eTest { client ->
         // The app (and thus the database) only starts on the first request
         client.login(RENTER_ID)
         val reservation = insertActiveReservation()
@@ -217,7 +217,7 @@ class ConcurrencyTest {
     }
 
     @Test
-    fun `repository start bij gelijktijdige aanroepen op twee reserveringen van dezelfde auto maar een rit`() = e2eTest { client ->
+    fun `repository starts only one ride under concurrent calls on two reservations of the same car`() = e2eTest { client ->
         client.login(RENTER_ID)
         val active = insertActiveReservation()
         // The repository does not check the time slot, so the second reservation may lie in the future

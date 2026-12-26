@@ -86,7 +86,7 @@ private class FakeFuelCostCarRepository(vararg cars: Car) : CarRepository {
 
 class FuelCostCalculationTest {
     @Test
-    fun `benzineauto rekent met liters en de benzineprijs`() {
+    fun `petrol car calculates with liters and the petrol price`() {
         val result = calculateFuelCost(iceCar(FuelType.PETROL, consumption = 10.0), 100.0)
 
         assertEquals("ICE", result.category)
@@ -96,21 +96,21 @@ class FuelCostCalculationTest {
     }
 
     @Test
-    fun `dieselauto rekent met de dieselprijs`() {
+    fun `diesel car calculates with the diesel price`() {
         val result = calculateFuelCost(iceCar(FuelType.DIESEL, consumption = 10.0), 100.0)
 
         assertEquals(10 * DIESEL_PRICE_PER_L, result.estimatedCost, TOLERANCE)
     }
 
     @Test
-    fun `lpg-auto rekent met de lpg-prijs`() {
+    fun `lpg car calculates with the lpg price`() {
         val result = calculateFuelCost(iceCar(FuelType.LPG, consumption = 10.0), 100.0)
 
         assertEquals(10 * LPG_PRICE_PER_L, result.estimatedCost, TOLERANCE)
     }
 
     @Test
-    fun `elektrische auto rekent met kWh en de stroomprijs`() {
+    fun `electric car calculates with kWh and the electricity price`() {
         val result = calculateFuelCost(bevCar(consumption = 15.0), 200.0)
 
         assertEquals("BEV", result.category)
@@ -119,7 +119,7 @@ class FuelCostCalculationTest {
     }
 
     @Test
-    fun `waterstofauto rekent met kg en de waterstofprijs`() {
+    fun `hydrogen car calculates with kg and the hydrogen price`() {
         val result = calculateFuelCost(fcevCar(consumption = 0.8), 500.0)
 
         assertEquals("FCEV", result.category)
@@ -128,40 +128,40 @@ class FuelCostCalculationTest {
     }
 
     @Test
-    fun `nul km kost niets`() {
+    fun `zero km costs nothing`() {
         assertEquals(0.0, calculateFuelCost(iceCar(), 0.0).estimatedCost)
     }
 
     @Test
-    fun `een halve cent wordt naar boven afgerond`() {
+    fun `half a cent is rounded up`() {
         val cost = calculateFuelCost(iceCar(FuelType.LPG, consumption = 10.0), 1.0).estimatedCost
 
         assertEquals(0.09, cost)
     }
 
     @Test
-    fun `auto zonder verbruik geeft UnprocessableException`() {
+    fun `car without consumption throws UnprocessableException`() {
         assertFailsWith<UnprocessableException> { calculateFuelCost(bevCar(consumption = null), 100.0) }
     }
 
     @Test
-    fun `afstand van 0 en precies het maximum worden geaccepteerd`() {
+    fun `distance of 0 and exactly the maximum are accepted`() {
         validateDistanceKm(0.0)
         validateDistanceKm(MAX_DISTANCE_KM)
     }
 
     @Test
-    fun `negatieve afstand geeft ValidationException`() {
+    fun `negative distance throws ValidationException`() {
         assertFailsWith<ValidationException> { validateDistanceKm(-0.01) }
     }
 
     @Test
-    fun `afstand boven het maximum geeft ValidationException`() {
+    fun `distance above the maximum throws ValidationException`() {
         assertFailsWith<ValidationException> { validateDistanceKm(MAX_DISTANCE_KM + 0.01) }
     }
 
     @Test
-    fun `NaN en oneindig geven ValidationException`() {
+    fun `NaN and infinity throw ValidationException`() {
         assertFailsWith<ValidationException> { validateDistanceKm(Double.NaN) }
         assertFailsWith<ValidationException> { validateDistanceKm(Double.POSITIVE_INFINITY) }
     }
@@ -176,7 +176,7 @@ class FuelCostServiceTest {
     // ---------- getFuelCost ----------
 
     @Test
-    fun `eigenaar krijgt de verbruikskosten`() = runBlocking {
+    fun `owner gets the consumption costs`() = runBlocking {
         val costEstimator = FakeCostEstimator()
 
         val result = service(iceCar(consumption = 10.0), costEstimator = costEstimator).getFuelCost(CAR_ID, OWNER_ID, 100.0)
@@ -188,7 +188,7 @@ class FuelCostServiceTest {
     }
 
     @Test
-    fun `ontbrekend verbruik wordt aangevuld door Gemini en opgeslagen`() = runBlocking {
+    fun `missing consumption is filled in by Gemini and saved`() = runBlocking {
         val carRepository = FakeFuelCostCarRepository(bevCar(consumption = null))
         val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = 99.0, consumptionCombined = 15.0))
         val service = CarCostService(costEstimator, carRepository)
@@ -201,7 +201,7 @@ class FuelCostServiceTest {
     }
 
     @Test
-    fun `Gemini onbereikbaar geeft ExternalServiceException`() = runBlocking {
+    fun `Gemini unreachable throws ExternalServiceException`() = runBlocking {
         val service = service(bevCar(consumption = null), costEstimator = FakeCostEstimator(fail = true))
 
         assertFailsWith<ExternalServiceException> { service.getFuelCost(CAR_ID, OWNER_ID, 100.0) }
@@ -209,7 +209,7 @@ class FuelCostServiceTest {
     }
 
     @Test
-    fun `verbruik buiten bereik van Gemini geeft ExternalServiceException`() = runBlocking {
+    fun `consumption outside the range of Gemini throws ExternalServiceException`() = runBlocking {
         val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = -1.0))
         val carRepository = FakeFuelCostCarRepository(bevCar(consumption = null))
 
@@ -218,7 +218,7 @@ class FuelCostServiceTest {
     }
 
     @Test
-    fun `Gemini zonder verbruik geeft UnprocessableException`() = runBlocking {
+    fun `Gemini without consumption throws UnprocessableException`() = runBlocking {
         val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = null))
         val service = service(bevCar(consumption = null), costEstimator = costEstimator)
 
@@ -227,7 +227,7 @@ class FuelCostServiceTest {
     }
 
     @Test
-    fun `Gemini wordt per auto maar een keer gevraagd als het geen verbruik weet`() = runBlocking {
+    fun `Gemini is asked only once per car when it does not know the consumption`() = runBlocking {
         val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = null))
         val service = service(bevCar(consumption = null), costEstimator = costEstimator)
 
@@ -238,7 +238,7 @@ class FuelCostServiceTest {
     }
 
     @Test
-    fun `Gemini wordt opnieuw gevraagd als de auto is gewijzigd`() = runBlocking {
+    fun `Gemini is asked again when the car has changed`() = runBlocking {
         val carRepository = FakeFuelCostCarRepository(bevCar(consumption = null))
         val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = null))
         val service = CarCostService(costEstimator, carRepository)
@@ -251,7 +251,7 @@ class FuelCostServiceTest {
     }
 
     @Test
-    fun `ongeldig antwoord van Gemini wordt niet onthouden`() = runBlocking {
+    fun `invalid Gemini answer is not remembered`() = runBlocking {
         val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = -1.0))
         val service = service(bevCar(consumption = null), costEstimator = costEstimator)
 
@@ -262,19 +262,19 @@ class FuelCostServiceTest {
     }
 
     @Test
-    fun `onbekende auto geeft ResourceNotFoundException`() = runBlocking {
+    fun `unknown car throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service(iceCar()).getFuelCost(999, OWNER_ID, 100.0) }
         Unit
     }
 
     @Test
-    fun `niet-eigenaar geeft ForbiddenException`() = runBlocking {
+    fun `non-owner throws ForbiddenException`() = runBlocking {
         assertFailsWith<ForbiddenException> { service(iceCar()).getFuelCost(CAR_ID, OTHER_USER_ID, 100.0) }
         Unit
     }
 
     @Test
-    fun `negatieve afstand geeft ValidationException`() = runBlocking {
+    fun `negative distance in the fuel cost request throws ValidationException`() = runBlocking {
         assertFailsWith<ValidationException> { service(iceCar()).getFuelCost(CAR_ID, OWNER_ID, -1.0) }
         Unit
     }
@@ -282,7 +282,7 @@ class FuelCostServiceTest {
     // ---------- fillMissingCostData ----------
 
     @Test
-    fun `aanvullen vraagt Gemini opnieuw ook als een GET het al vroeg`() = runBlocking {
+    fun `filling in asks Gemini again even if a GET already asked earlier`() = runBlocking {
         val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = null))
         val service = service(bevCar(consumption = null), costEstimator = costEstimator)
 
@@ -309,7 +309,7 @@ class FuelCostRoutesTest {
     // ---------- GET /cars/{id}/fuel-cost ----------
 
     @Test
-    fun `eigenaar van benzineauto krijgt kosten op basis van liters`() = e2eTest { client ->
+    fun `owner of petrol car gets costs based on liters`() = e2eTest { client ->
         val token = client.login(1)
 
         val response = client.getFuelCost(iceCarId, "100", token)
@@ -322,7 +322,7 @@ class FuelCostRoutesTest {
     }
 
     @Test
-    fun `eigenaar van elektrische auto krijgt kosten op basis van kWh`() = e2eTest { client ->
+    fun `owner of electric car gets costs based on kWh`() = e2eTest { client ->
         val token = client.login(2)
 
         val response = client.getFuelCost(bevCarId, "100", token)
@@ -334,7 +334,7 @@ class FuelCostRoutesTest {
     }
 
     @Test
-    fun `eigenaar van waterstofauto krijgt kosten op basis van kg`() = e2eTest { client ->
+    fun `owner of hydrogen car gets costs based on kg`() = e2eTest { client ->
         val token = client.login(3)
 
         val response = client.getFuelCost(fcevCarId, "100", token)
@@ -346,40 +346,40 @@ class FuelCostRoutesTest {
     }
 
     @Test
-    fun `zonder token geeft 401`() = e2eTest { client ->
+    fun `without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.getFuelCost(iceCarId, "100").status)
     }
 
     @Test
-    fun `niet-eigenaar geeft 403`() = e2eTest { client ->
+    fun `non-owner returns 403`() = e2eTest { client ->
         val token = client.login(OTHER_USER_ID)
 
         assertEquals(HttpStatusCode.Forbidden, client.getFuelCost(iceCarId, "100", token).status)
     }
 
     @Test
-    fun `onbekende auto geeft 404`() = e2eTest { client ->
+    fun `unknown car returns 404`() = e2eTest { client ->
         val token = client.login(1)
 
         assertEquals(HttpStatusCode.NotFound, client.getFuelCost(999, "100", token).status)
     }
 
     @Test
-    fun `negatieve afstand geeft 400`() = e2eTest { client ->
+    fun `negative distance returns 400`() = e2eTest { client ->
         val token = client.login(1)
 
         assertEquals(HttpStatusCode.BadRequest, client.getFuelCost(iceCarId, "-5", token).status)
     }
 
     @Test
-    fun `afstand die geen getal is geeft 400`() = e2eTest { client ->
+    fun `distance that is not a number returns 400`() = e2eTest { client ->
         val token = client.login(1)
 
         assertEquals(HttpStatusCode.BadRequest, client.getFuelCost(iceCarId, "abc", token).status)
     }
 
     @Test
-    fun `ontbrekende afstand geeft 400`() = e2eTest { client ->
+    fun `missing distance returns 400`() = e2eTest { client ->
         val token = client.login(1)
 
         assertEquals(HttpStatusCode.BadRequest, client.getFuelCost(iceCarId, null, token).status)

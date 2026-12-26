@@ -86,7 +86,7 @@ private fun JsonObject.string(key: String): String = getValue(key).jsonPrimitive
 class ContractSerializationTest {
 
     @Test
-    fun `ICECar heeft type ICECar in de JSON`() {
+    fun `ICECar has type ICECar in the JSON`() {
         val json = DefaultJson.encodeToString<Car>(iceCar)
 
         val obj = DefaultJson.parseToJsonElement(json).jsonObject
@@ -95,7 +95,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `BEVCar en FCEVCar hebben hun eigen type`() {
+    fun `BEVCar and FCEVCar have their own type`() {
         val bevJson = DefaultJson.encodeToString<Car>(bevCar)
         val fcevJson = DefaultJson.encodeToString<Car>(fcevCar)
 
@@ -106,7 +106,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `Reservation zet Instant als ISO-string, status als naam en totalPrice als getal`() {
+    fun `Reservation writes Instant as ISO string, status as name and totalPrice as number`() {
         val reservation = Reservation(
             id = 1,
             carId = 1,
@@ -127,7 +127,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `CarMapResponse bevat de auto met type, positie en prijs`() {
+    fun `CarMapResponse contains the car with type, position and price`() {
         val response = CarMapResponse(bevCar, 51.5853, 4.7946, 89.0)
 
         val json = DefaultJson.encodeToString(response)
@@ -139,7 +139,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `CarMapResponse zonder positie en prijs heeft null-waarden`() {
+    fun `CarMapResponse without position and price has null values`() {
         val response = CarMapResponse(iceCar, null, null, null)
 
         val json = DefaultJson.encodeToString(response)
@@ -148,7 +148,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `Ride zet RideStatus als naam`() {
+    fun `Ride writes RideStatus as name`() {
         val ride = Ride(
             id = 1,
             reservationId = 1,
@@ -167,7 +167,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `Ride bevat alle velden inclusief bonusPoints`() {
+    fun `Ride contains all fields including bonusPoints`() {
         val ride = Ride(
             id = 1,
             reservationId = 2,
@@ -195,7 +195,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `RideFinishRequest leest afstand, acceleraties en de parkeerlocatie`() {
+    fun `RideFinishRequest reads distance, accelerations and parking location`() {
         val json = """{"distanceM":12500.0,"avgAcceleration":1.0,"avgDeceleration":1.5,"latitude":51.5853,"longitude":4.7946}"""
 
         val request = DefaultJson.decodeFromString<RideFinishRequest>(json)
@@ -208,7 +208,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `LocationRequest bevat alleen latitude en longitude`() {
+    fun `LocationRequest contains only latitude and longitude`() {
         val request = LocationRequest(51.5853, 4.7946)
 
         val json = DefaultJson.encodeToString(request)
@@ -218,7 +218,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `LocationResponse zet timestamp als ISO-string`() {
+    fun `LocationResponse writes timestamp as ISO string`() {
         val response = LocationResponse(1, 51.5853, 4.7946, Instant.parse("2026-01-01T10:00:00Z"))
 
         val json = DefaultJson.encodeToString(response)
@@ -230,7 +230,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `RentalTerms zet LocalTime als uur en minuten`() {
+    fun `RentalTerms writes LocalTime as hour and minutes`() {
         val terms = RentalTerms(
             id = 1,
             carId = 1,
@@ -245,7 +245,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `UserResponse bevat alleen id, email en bonusPoints`() {
+    fun `UserResponse contains only id, email and bonusPoints`() {
         val response = User(1, "a@b.nl", "hash", bonusPoints = 48).toResponse()
 
         val obj = DefaultJson.parseToJsonElement(DefaultJson.encodeToString(response)).jsonObject
@@ -254,7 +254,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `ErrorResponse bevat status en message`() {
+    fun `ErrorResponse contains status and message`() {
         val error = ErrorResponse(404, "Auto 1 niet gevonden")
 
         val json = DefaultJson.encodeToString(error)
@@ -266,7 +266,7 @@ class ContractSerializationTest {
     }
 
     @Test
-    fun `CarChangeDto leest enums uit de JSON`() {
+    fun `CarChangeDto reads enums from the JSON`() {
         val json = """{"fuelType":"DIESEL","vehicleType":"PASSENGER_CAR"}"""
 
         val dto = DefaultJson.decodeFromString<CarChangeDto>(json)

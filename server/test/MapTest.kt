@@ -53,18 +53,18 @@ class LocationServiceTest {
     // ---------- getMapsUrl ----------
 
     @Test
-    fun `maps-url wijst naar de laatste locatie van de auto`() = runBlocking {
+    fun `maps url points to the last location of the car`() = runBlocking {
         assertEquals(MAPS_URL, service().getMapsUrl(CAR_ID))
     }
 
     @Test
-    fun `onbekende auto geeft ResourceNotFoundException`() = runBlocking {
+    fun `unknown car throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service().getMapsUrl(999) }
         Unit
     }
 
     @Test
-    fun `auto zonder locatie geeft ResourceNotFoundException`() = runBlocking {
+    fun `car without location throws ResourceNotFoundException`() = runBlocking {
         val service = service(locationRepository = FakeMapLocationRepository())
 
         assertFailsWith<ResourceNotFoundException> { service.getMapsUrl(CAR_ID) }
@@ -85,7 +85,7 @@ class MapRoutesTest {
     // ---------- GET /cars/{carId}/maps ----------
 
     @Test
-    fun `eigenaar krijgt de maps-url van de laatste seedlocatie`() = e2eTest { client ->
+    fun `owner gets the maps url of the last seed location`() = e2eTest { client ->
         val token = client.login(seedOwnerId)
 
         val response = client.getMaps(seedCarId, token)
@@ -95,7 +95,7 @@ class MapRoutesTest {
     }
 
     @Test
-    fun `gebruiker zonder reservering krijgt de locatie`() = e2eTest { client ->
+    fun `user without reservation gets the location`() = e2eTest { client ->
         val token = client.login(RENTER_ID)
 
         val response = client.getMaps(seedCarId, token)
@@ -105,19 +105,19 @@ class MapRoutesTest {
     }
 
     @Test
-    fun `zonder token geeft 401`() = e2eTest { client ->
+    fun `without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.getMaps(seedCarId).status)
     }
 
     @Test
-    fun `onbekende auto geeft 404`() = e2eTest { client ->
+    fun `unknown car returns 404`() = e2eTest { client ->
         val token = client.login(seedOwnerId)
 
         assertEquals(HttpStatusCode.NotFound, client.getMaps(999, token).status)
     }
 
     @Test
-    fun `ongeldig auto-id geeft 400`() = e2eTest { client ->
+    fun `invalid car id returns 400`() = e2eTest { client ->
         val token = client.login(seedOwnerId)
 
         assertEquals(HttpStatusCode.BadRequest, client.getMaps("abc", token).status)

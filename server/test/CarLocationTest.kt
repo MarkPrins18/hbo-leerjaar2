@@ -54,7 +54,7 @@ class SetLocationServiceTest {
     // ---------- setLocation ----------
 
     @Test
-    fun `eigenaar kan de locatie van zijn auto instellen`() = runBlocking {
+    fun `owner can set the location of their car`() = runBlocking {
         val response = service.setLocation(CAR_ID, OWNER_ID, newLocation)
 
         assertEquals(CAR_ID, response.carId)
@@ -64,19 +64,19 @@ class SetLocationServiceTest {
     }
 
     @Test
-    fun `locatie instellen door een niet-eigenaar geeft ForbiddenException zonder nieuwe rij`() = runBlocking {
+    fun `setting location by non-owner throws ForbiddenException without new row`() = runBlocking {
         assertFailsWith<ForbiddenException> { service.setLocation(CAR_ID, OTHER_USER_ID, newLocation) }
         assertTrue(locationRepository.locations.isEmpty())
     }
 
     @Test
-    fun `locatie instellen voor een onbekende auto geeft ResourceNotFoundException`() = runBlocking {
+    fun `setting location for unknown car throws ResourceNotFoundException`() = runBlocking {
         assertFailsWith<ResourceNotFoundException> { service.setLocation(999, OWNER_ID, newLocation) }
         Unit
     }
 
     @Test
-    fun `ongeldige latitude geeft ValidationException zonder nieuwe rij`() = runBlocking {
+    fun `invalid latitude throws ValidationException without new row`() = runBlocking {
         assertFailsWith<ValidationException> { service.setLocation(CAR_ID, OWNER_ID, newLocation.copy(latitude = -91.0)) }
         assertTrue(locationRepository.locations.isEmpty())
     }
@@ -101,7 +101,7 @@ class CarLocationRoutesTest {
     // ---------- PUT /cars/{id}/location ----------
 
     @Test
-    fun `eigenaar stelt de locatie in en die wordt de huidige locatie`() = e2eTest { client ->
+    fun `owner sets location and it becomes the current location`() = e2eTest { client ->
         val token = client.login(seedOwnerId)
 
         val response = client.putLocation(seedCarId, token)
@@ -116,26 +116,26 @@ class CarLocationRoutesTest {
     }
 
     @Test
-    fun `locatie instellen zonder token geeft 401`() = e2eTest { client ->
+    fun `setting location without token returns 401`() = e2eTest { client ->
         assertEquals(HttpStatusCode.Unauthorized, client.putLocation(seedCarId).status)
     }
 
     @Test
-    fun `locatie instellen voor de auto van een ander geeft 403`() = e2eTest { client ->
+    fun `setting location for another car returns 403`() = e2eTest { client ->
         val token = client.login(OTHER_USER_ID)
 
         assertEquals(HttpStatusCode.Forbidden, client.putLocation(seedCarId, token).status)
     }
 
     @Test
-    fun `locatie instellen voor een onbekende auto geeft 404`() = e2eTest { client ->
+    fun `setting location for unknown car returns 404`() = e2eTest { client ->
         val token = client.login(seedOwnerId)
 
         assertEquals(HttpStatusCode.NotFound, client.putLocation(999, token).status)
     }
 
     @Test
-    fun `ongeldige longitude geeft 400`() = e2eTest { client ->
+    fun `invalid longitude returns 400`() = e2eTest { client ->
         val token = client.login(seedOwnerId)
 
         val response = client.putLocation(seedCarId, token, newLocation.copy(longitude = 200.0))
