@@ -22,9 +22,7 @@ Bestand: OneDrive `Code & Conquer leerjaar 2\Periode 2\Ontwikkeldocument app.doc
 - **H5 Design patterns:** iedereen zoekt zelf 2 patterns (1 herkend in een framework of library, 1 zelf toegepast); alle patterns binnen de groep zijn verschillend, dus vooraf naast elkaar leggen.
 
 **Ontbrekende diagrammen** (al in het document: use case diagram (deels), S00-navigatie, wireframes S01–S13; nog invoegen: de aangevulde `diagrams/usecases/UseCases.puml` en het nieuwe `diagrams/classes/AppArchitecture.puml`):
-- **Nieuwe app-diagrammen bijwerken, daarna het ontwikkeldocument controleren** (in deze volgorde):
-  1. Werk de diagrammen bij naar de code na de laatste fixes op `fix/review-findings` (o.a. ingelogd blijven, melding als locatie uit staat, opnieuw zoeken met GPS, herladen na opnieuw inloggen): `diagrams/classes/AppPackages.puml` (H3.5, verplicht), `diagrams/sequence/AppSearchCars.puml`, `AppReserveCar.puml` en `AppFinishRide.puml` (H3.6, verplicht), `diagrams/classes/SystemContext.puml` (H3.1, optioneel) en `diagrams/sequence/UiStateLifecycle.puml` (H3.2, optioneel).
-  2. Controleer daarna of alle zes, in de bijgewerkte versie, in het ontwikkeldocument staan. De sequentiediagrammen zijn lang: hele pagina of per blok splitsen.
+- **Controleren of alle zes nieuwe app-diagrammen in het ontwikkeldocument staan:** `diagrams/classes/AppPackages.puml` (H3.5, verplicht), `diagrams/sequence/AppSearchCars.puml`, `AppReserveCar.puml` en `AppFinishRide.puml` (H3.6, verplicht), `diagrams/classes/SystemContext.puml` (H3.1, optioneel) en `diagrams/sequence/UiStateLifecycle.puml` (H3.2, optioneel). De sequentiediagrammen zijn lang: hele pagina of per blok splitsen.
 - **Design patterns (H5, verplicht, per student):** per pattern een klassendiagram én een sequentiediagram: 4 × 2 × 2 = 16 diagrammen. Ieder maakt die van zijn eigen patterns.
 - Renderen buiten IntelliJ: `java -jar` met `plantuml-mit-*.jar` uit de plugin `plantuml4idea`. Bij een hogere dpi (`-Sdpi=150`) is `-DPLANTUML_LIMIT_SIZE=16384` nodig, anders wordt S00 rechts afgeknipt.
 

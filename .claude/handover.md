@@ -137,3 +137,4 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 - 2026-12-26: J3 klaar, ongebouwd (215 namen). Alleen H loopt nog, daarna de eindcontrole.
 - 2026-12-26: ronde H klaar, ongebouwd. Alle rondes af; eindcontrole gestart (build met tests plus twee reviews).
 - 2026-12-26: ronde K klaar, met ook ingelogd blijven na een herstart. Build geslaagd, tests groen: server 461, shared 226. Punt 31 bleek vals alarm (`sqlState` is nooit null) en is teruggezet. Nog te doen: app-diagrammen en `api.md` gelijkmaken, pushen, testen op een toestel.
+- 2026-12-26: app-diagrammen en `api.md` gelijk aan de code; branch gepusht. Open: testen op een toestel en controleren of de diagrammen in het ontwikkeldocument staan (`TODO.md`).

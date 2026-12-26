@@ -29,6 +29,10 @@ else ride in progress
     http -> srv : GET /reservations, GET /cars/{id}
     srv --> vm : List<Reservation>, Car
     vm -> trk : start(ride.id, ride.startTime)
+    note right of trk
+      Values are kept for the same ride
+      (same id and start time), else cleared.
+    end note
     vm --> scr : uiState = Success(ride, stats, summary)
 else request fails
     srv --> vm : exception
@@ -40,12 +44,21 @@ end
 opt no permission yet and not blocked
     scr -> gps : requestPermission() (once per visit)
 end
+note right of scr
+  keepScreenOn() while there is no result: measuring stops when the screen turns off.
+end note
+opt location turned off on the phone (permission granted)
+    scr --> u : message only (RideLocationIssue.DeviceOff), no button
+end
 loop while the ride screen is started
     gps --> scr : lastLocation
     scr -> vm : onLocation(latitude, longitude, accuracy, speed, measuredAt)
     vm -> trk : onLocation(...)
-    trk -> trk : skip old fixes, accuracy > 30 m and jumps > 70 m/s\n(<= 100 m still updates the parking spot),\nadd distance, acceleration and deceleration
+    trk -> trk : skip fixes from more than 2 min before the start\n(phone and server clocks), accuracy > 30 m and jumps > 70 m/s\n(<= 100 m still updates the parking spot),\nadd distance, acceleration and deceleration
     vm -> trk : tick(now) every second
+    note right of trk
+      No usable fix for more than 5 s: speed 0.
+    end note
     trk --> vm : stats, summary (StateFlow)
     vm --> scr : new uiState
 end
@@ -58,6 +71,7 @@ scr --> u : dialog (S07a): distance, driving behaviour, position
 note right of scr
   Without a GPS position the confirm button is disabled;
   "Allow location" asks again or opens the settings.
+  Location off on the phone: a message without that button.
 end note
 u -> scr : "Confirm"
 scr -> vm : onConfirmFinish()

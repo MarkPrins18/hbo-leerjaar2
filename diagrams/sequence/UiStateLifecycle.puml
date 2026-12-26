@@ -24,7 +24,7 @@ Loading --> Success : data loaded
 Loading --> Empty : loaded, no items
 Loading --> Error : request failed
 
-Error --> Loading : "Retry": refresh()
+Error --> Loading : "Retry" or logged\nin again: refresh()
 
 Success --> Success : silent reload:\nnew data, or keep the old data\nwhen it fails
 Success --> Empty : silent reload:\nno items left
@@ -33,11 +33,13 @@ Empty --> Empty : silent reload fails
 
 legend bottom
   A silent reload keeps the current content on screen (no spinner). It starts after a change signal from a
-  repository (carChanges, reservationChanges, rideChanges) or after logging in again (session.nextLogins).
+  repository (carChanges, reservationChanges, rideChanges), and after logging in again (session.nextLogins)
+  from Success or Empty. From Error or Loading, logging in again calls refresh().
 
   Differences per screen:
-  • My cars and My reservations work as drawn; a silent reload from Error can also end in Success or Empty.
-  • Ride history has no silent reload: every change signal goes through Loading again.
+  • My cars and My reservations work as drawn; a change signal in Error reloads without a spinner
+    and can end in Success or Empty. Account does the same, without Empty.
+  • Ride history and Car costs have no silent reload: they go through Loading again, also after logging in.
   • Active ride has NoActiveRide instead of Empty; a changed car goes through Loading, a silent reload (after
     logging in again, or after a failed finish) keeps the ride when it fails.
   • Home keeps one screen state with cars: LoadState (Loading, Success, Empty, Error); searching again

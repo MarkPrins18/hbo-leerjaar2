@@ -11,7 +11,7 @@ participant "Server" as srv
 participant "Session / App" as app
 
 note over u, app
-  Precondition: logged in. "Rent" on CarDetailScreen opens Route.Login first when not logged in.
+  Precondition: logged in (the stored token survives a restart). "Rent" on CarDetailScreen opens Route.Login first when not logged in.
 end note
 
 == Load car and price ==
@@ -61,7 +61,7 @@ http -> srv : POST /reservations\nAuthorization: Bearer <token>
 alt 201 Created
     srv --> http : Reservation (with totalPrice)
     http --> res : Reservation
-    res -> res : reservationChanges.emit(id)
+    res -> res : finally: reservationChanges.emit(id)
     res --> vm : Reservation
     vm --> scr : confirmation = toConfirmation(timeZone),\nstatus = Success
     scr --> u : confirmation dialog (S03a)
@@ -70,6 +70,7 @@ alt 201 Created
 else 409 Conflict (period already reserved)
     srv --> http : 409
     http --> res : throws ClientRequestException
+    res -> res : finally: reservationChanges.emit(UNKNOWN_ID)
     res --> vm : exception
     vm -> vm : submit(): errorMessage
     vm --> scr : status = Error(reservation_error_overlap)
@@ -77,12 +78,14 @@ else 409 Conflict (period already reserved)
 else 400, 403 (own car) or other error
     srv --> http : 4xx / 5xx
     http --> res : throws ResponseException
+    res -> res : finally: reservationChanges.emit(UNKNOWN_ID)
     res --> vm : exception
     vm --> scr : status = Error(reservation_error_invalid_period,\nreservation_error_own_car or generic text)
 else 401 Unauthorized (session expired)
     srv --> http : 401
-    http -> app : session.expire()\n(HttpResponseValidator, current token only)
+    http -> app : session.expire(), removes the stored token\n(HttpResponseValidator, current token only)
     http --> res : throws ClientRequestException
+    res -> res : finally: reservationChanges.emit(UNKNOWN_ID)
     res --> vm : exception
     vm --> scr : status = Idle (no message here)
     app -> app : LaunchedEffect(loggedIn):\nadd Route.Login(expired = true) on top

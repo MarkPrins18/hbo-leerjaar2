@@ -37,13 +37,14 @@ package "shared: app and platform" #ECECEC {
         +ProvideLanguage(languageCode, content)
         +SystemBarsEffect(themeMode, dark)
         +rememberTakePhoto(onPhoto, onPermissionDenied)
+        +rememberTakePhoto(onPhoto, onPermissionDenied, onFailed)
     }
 }
 
 package "shared: dependencies (Koin)" #F7DEE6 {
     class coreModule <<module>> {
         single HttpClient
-        singleOf Session
+        single Session
         singleOf AppSettingsRepository
     }
     class reservationModule <<module>> {
@@ -107,9 +108,14 @@ package "shared: api" #DDF2DD {
         +createApiClient(session, baseUrl): HttpClient
     }
     class HttpClient <<Ktor>>
+    class Settings <<multiplatform-settings>> {
+        key-value storage
+    }
     class Session {
         +token: StateFlow<String?>
         +userId: Int?
+        +expiredUserId: Int?
+        +nextLogins: Flow<String>
         +save(token)
         +clear()
         +expire()
@@ -149,6 +155,7 @@ CarRepository --> HttpClient
 ReservationRepository --> HttpClient
 ApiClient ..> HttpClient : creates
 ApiClient --> Session : bearer token, expire() on 401
+Session --> Settings : keeps the token
 
 CarRepository ..> Contracts
 ReservationRepository ..> Contracts
@@ -156,6 +163,7 @@ ReservationRepository ..> Contracts
 legend bottom
   Constructor injection: Koin (koin.md) builds the repositories and ViewModels; carId is a parameter of the ViewModel,
   SavedStateHandle keeps the chosen period.
+  reservationChanges is also emitted when create or cancel fails.
   The repositories are classes without an interface; the only platform abstraction is PlatformSettings.
 endlegend
 @enduml

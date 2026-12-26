@@ -18,7 +18,7 @@ actor "Owner / renter" as user
 
 rectangle "Car sharing system" {
     rectangle "**Mobile app**\n[Kotlin, Compose Multiplatform]\nandroidApp / iosApp + shared" as app #DCEBFA
-    database "**Local storage**\n[Room + key-value settings]\nlast search, theme, language" as local #FFF1D6
+    database "**Local storage**\n[Room + key-value settings]\nlast search, theme, language,\nlogin token (JWT)" as local #FFF1D6
     rectangle "**contracts**\n[Kotlin library]\nshared DTOs, compiled into both" as contracts #ECECEC
     rectangle "**API server**\n[Kotlin, Ktor]\nRoute → Service → Repository" as api #DDF2DD
     database "**Database**\n[H2 file, Exposed]" as db #FFF1D6

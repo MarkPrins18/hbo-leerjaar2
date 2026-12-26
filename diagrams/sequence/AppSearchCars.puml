@@ -45,6 +45,12 @@ alt permission granted and a position arrives
     gps --> scr : lastLocation.position
     scr -> vm : onLocationChange(latitude, longitude)
     vm -> vm : first fix, or moved >= 200 m\n(>= 50 m with a distance filter)
+note right of vm
+  While the distances are still from Breda (that search failed),
+  a position searches again at most once per 10 s
+  (FALLBACK_RETRY_INTERVAL), also without moving.
+  A running search is not cancelled by a new position.
+end note
     vm -> repo : searchCars(...) without Loading
     repo -> http : get("cars/map")
     http -> srv : GET /cars/map
