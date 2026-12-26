@@ -1,44 +1,44 @@
 @startuml ReportProblem
-title Sequentiediagram S08b: probleem melden (POST /problem-reports)
+title Sequence diagram S08b: report problem (POST /problem-reports)
 
-actor Gebruiker as g
-participant "Android-app" as app
+actor User as g
+participant "Android app" as app
 participant "problemReportRoutes" as rt
 participant "ProblemReportService" as svc
 participant "ProblemReportRepository" as repo
-database "H2-database" as db
+database "H2 database" as db
 
-g -> app : meld probleem(type, samenvatting, stappen)
-app -> app : samenvatting ingevuld?\ntoProblemReportRequest(): trim, lege stappen → null
+g -> app : report problem(type, summary, steps)
+app -> app : summary entered?\ntoProblemReportRequest(): trim, empty steps → null
 app -> rt : POST /problem-reports {type, summary, steps}\nAuthorization: Bearer <token>
 note right of rt
-  requireAuthentication { }: zonder geldig token
-  stopt de request hier met 401 (preconditie: #2)
+  requireAuthentication { }: without a valid token
+  the request stops here with 401 (precondition: #2)
 end note
 rt -> rt : call.authenticatedUserId()
 rt -> rt : call.receive<ProblemReportRequest>()
 
-group fout [onbekend type (niet BUG, CRASH, SUGGESTION of OTHER) of ongeldige JSON]
+group error [unknown type (not BUG, CRASH, SUGGESTION or OTHER) or invalid JSON]
     rt --> app : 400 Bad Request (StatusPages)
-    app --> g : foutmelding in de dialoog
+    app --> g : error message in the dialog
 end
 
 rt -> svc : createProblemReport(userId, request)
-svc -> svc : request.validate() (CarValidation.kt):\nsummary niet leeg en max. 200 tekens,\nsteps max. 2000 tekens?
+svc -> svc : request.validate() (CarValidation.kt):\nsummary not empty and max. 200 characters,\nsteps max. 2000 characters?
 
-group fout [lege samenvatting, samenvatting of stappen te lang]
+group error [empty summary, summary or steps too long]
     svc --> rt : throw ValidationException
     rt --> app : 400 Bad Request (StatusPages)
-    app --> g : foutmelding in de dialoog
+    app --> g : error message in the dialog
 end
 
-svc -> svc : summary.trim(), steps.trim() (leeg → null)
+svc -> svc : summary.trim(), steps.trim() (empty → null)
 svc -> repo : createProblemReport(userId, type, summary, steps)
-repo -> db : INSERT INTO problem_report\n(user_id, type, summary, steps, nu)
+repo -> db : INSERT INTO problem_report\n(user_id, type, summary, steps, now)
 db --> repo : id
 repo --> svc : ProblemReport
 svc --> rt : ProblemReport
 rt --> app : 201 Created + ProblemReport
-app --> g : melding verstuurd
+app --> g : report sent
 
 @enduml

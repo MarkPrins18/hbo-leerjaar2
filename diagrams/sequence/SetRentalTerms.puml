@@ -1,60 +1,60 @@
 @startuml SetRentalTerms
-title Sequentiediagram #5: verhuurvoorwaarden instellen (PUT /cars/{id}/rental-terms)
+title Sequence diagram #5: set rental terms (PUT /cars/{id}/rental-terms)
 
-actor Eigenaar as g
-participant "Android-app" as app
+actor Owner as g
+participant "Android app" as app
 participant "rentalTermsRoutes" as rt
 participant "RentalTermsService" as svc
 participant "CarRepository" as car
 participant "RentalTermsRepository" as repo
-database "H2-database" as db
+database "H2 database" as db
 
-g -> app : sla voorwaarden op()
+g -> app : save terms()
 app -> rt : PUT /cars/{id}/rental-terms {pricePerDay, ...}\nAuthorization: Bearer <token>
 note right of rt
-  requireAuthentication { }: zonder geldig token
-  stopt de request hier met 401 (preconditie: #2)
+  requireAuthentication { }: without a valid token
+  the request stops here with 401 (precondition: #2)
 end note
 rt -> rt : call.authenticatedUserId()
 rt -> svc : setRentalTerms(carId, userId, request)
 svc -> car : getCarById(carId)
-car -> db : SELECT car + subtabellen WHERE id
-db --> car : 0 of 1 rij
+car -> db : SELECT car + subtables WHERE id
+db --> car : 0 or 1 row
 car --> svc : Car?
 
-group flow 3a [auto bestaat niet]
+group flow 3a [car does not exist]
     svc --> rt : throw ResourceNotFoundException
     rt --> app : 404 Not Found (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
-group flow 3b [ingelogde gebruiker is niet de eigenaar]
+group flow 3b [logged-in user is not the owner]
     svc --> rt : throw ForbiddenException
     rt --> app : 403 Forbidden (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
 svc -> svc : request.validate()
 
-group flow 4a [ongeldige prijs, locatie of tijdvenster]
+group flow 4a [invalid price, location or time window]
     svc --> rt : throw ValidationException
     rt --> app : 400 Bad Request (StatusPages)
-    app --> g : foutmelding (stap 2)
+    app --> g : error message (step 2)
 end
 
 svc -> repo : saveRentalTerms(carId, request)
 repo -> db : SELECT FROM rental_terms WHERE car_id
-db --> repo : 0 of 1 rij
-alt voorwaarden bestaan al
+db --> repo : 0 or 1 row
+alt terms already exist
     repo -> db : UPDATE rental_terms
-else nog geen voorwaarden
+else no terms yet
     repo -> db : INSERT INTO rental_terms
 end
 repo -> db : SELECT FROM rental_terms WHERE car_id
-db --> repo : 1 rij
+db --> repo : 1 row
 repo --> svc : RentalTerms
 svc --> rt : RentalTerms
 rt --> app : 200 OK + RentalTerms
-app --> g : toont de voorwaarden
+app --> g : shows the terms
 
 @enduml

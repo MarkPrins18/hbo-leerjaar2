@@ -26,35 +26,36 @@ skinparam note {
 }
 skinparam ArrowColor #444444
 
-actor "Bezoeker" as Bezoeker
-actor "Gebruiker\n(ingelogd)" as Gebruiker
-actor "Huurder" as Huurder
-actor "Eigenaar" as Eigenaar
+actor "Visitor" as Bezoeker
+actor "User\n(logged in)" as Gebruiker
+actor "Renter" as Huurder
+actor "Owner" as Eigenaar
 
 rectangle "Rent my car" {
-  usecase "Registreren\n(S05)" as UC_Registreren
-  usecase "Inloggen\n(S04)" as UC_Inloggen
-  usecase "Auto's zoeken en filteren\n(S01, lijst en kaart)" as UC_Zoeken
-  usecase "Autodetails bekijken\n(S02)" as UC_Details
-  usecase "Account beheren\n(S08, zie Account.puml)" as UC_Account
-  usecase "Auto reserveren\n(S03, #9)" as UC_Reserveren
-  usecase "Bevestiging bekijken\n(S03a)" as UC_Bevestiging
-  usecase "Reserveringen bekijken\n(S06)" as UC_Reserveringen
-  usecase "Reservering annuleren\n(S06)" as UC_Annuleren
-  usecase "Rit starten\n(S06 → S07, #11)" as UC_Starten
-  usecase "Route naar de auto openen\n(S06, S07)" as UC_Route
-  usecase "Lopende rit bekijken\n(S07)" as UC_Lopend
-  usecase "Rit afronden\n(S07, S07a, S07b, #12)" as UC_Afronden
-  usecase "Rittenhistorie bekijken\n(S09)" as UC_Historie
-  usecase "Ritdetails bekijken\n(S09a)" as UC_Ritdetails
-  usecase "Eigen auto's bekijken\n(S10)" as UC_MijnAutos
-  usecase "Auto toevoegen\n(S11, op kenteken)" as UC_Toevoegen
-  usecase "Auto wijzigen\n(S11)" as UC_Wijzigen
-  usecase "Foto's toevoegen\n(S11, camera)" as UC_Fotos
-  usecase "Locatie van de auto instellen\n(S11, GPS)" as UC_Locatie
-  usecase "Auto verwijderen\n(S10)" as UC_Verwijderen
-  usecase "Verhuurvoorwaarden instellen\n(S12)" as UC_Voorwaarden
-  usecase "Kosten bekijken\n(S13, TCO en brandstof)" as UC_Kosten
+  usecase "Register\n(S05)" as UC_Registreren
+  usecase "Log in\n(S04)" as UC_Inloggen
+  usecase "Search and filter cars\n(S01, list and map)" as UC_Zoeken
+  usecase "View car details\n(S02)" as UC_Details
+  usecase "Manage account\n(S08, see Account.puml)" as UC_Account
+  usecase "Reserve car\n(S03, #9)" as UC_Reserveren
+  usecase "View confirmation\n(S03a)" as UC_Bevestiging
+  usecase "View reservations\n(S06)" as UC_Reserveringen
+  usecase "Cancel reservation\n(S06)" as UC_Annuleren
+  usecase "Start ride\n(S06 → S07, #11)" as UC_Starten
+  usecase "Open route to the car\n(S06, S07)" as UC_Route
+  usecase "View active ride\n(S07)" as UC_Lopend
+  usecase "Finish ride\n(S07, S07a, S07b, #12)" as UC_Afronden
+  usecase "View ride history\n(S09)" as UC_Historie
+  usecase "View ride details\n(S09a)" as UC_Ritdetails
+  usecase "View my cars\n(S10)" as UC_MijnAutos
+  usecase "Add car\n(S11, by license plate)" as UC_Toevoegen
+  usecase "Edit car\n(S11)" as UC_Wijzigen
+  usecase "Add photos\n(S11, camera)" as UC_Fotos
+  usecase "Delete photo (S11)" as UC_FotoVerwijderen
+  usecase "Set car location\n(S11, GPS)" as UC_Locatie
+  usecase "Delete car\n(S10)" as UC_Verwijderen
+  usecase "Set rental terms\n(S12)" as UC_Voorwaarden
+  usecase "View costs\n(S13, TCO and fuel)" as UC_Kosten
 }
 
 Bezoeker --> UC_Registreren
@@ -86,31 +87,32 @@ UC_Verwijderen ..> UC_MijnAutos : <<extend>>
 UC_Voorwaarden ..> UC_MijnAutos : <<extend>>
 UC_Kosten ..> UC_MijnAutos : <<extend>>
 UC_Fotos ..> UC_Wijzigen : <<extend>>
+UC_FotoVerwijderen ..> UC_Wijzigen : <<extend>>
 UC_Locatie ..> UC_Wijzigen : <<extend>>
 
-note "Bonuspunten alleen bij een rustige rit\n(gem. acceleratie < 2,78 en vertraging < 3,43 m/s²)" as N_Bonus
+note "Bonus points only for a calm ride\n(avg. acceleration < 2.78 and deceleration < 3.43 m/s²)" as N_Bonus
 UC_Afronden .. N_Bonus
 
-note "Zoeken en autodetails kan ook\nals je bent ingelogd" as N_Bezoeker
+note "Search and car details are also possible\nwhen you are logged in" as N_Bezoeker
 Bezoeker .. N_Bezoeker
 
-note "Preconditie: ingelogd (#2, S04).\nHuurder en Eigenaar zijn ingelogde\ngebruikers: de use cases van\nGebruiker gelden ook voor hen" as N_Gebruiker
+note "Precondition: logged in (#2, S04).\nRenter and Owner are logged-in\nusers: the use cases of\nUser also apply to them" as N_Gebruiker
 Gebruiker .. N_Gebruiker
 
-note "Rit starten alleen bij CONFIRMED\nbinnen de reserveringsperiode.\nZonder afgeronde ritten (#11)\nis de rittenhistorie leeg" as N_Huurder
+note "Start ride only at CONFIRMED\nwithin the reservation period.\nWithout finished rides (#11)\nthe ride history is empty" as N_Huurder
 Huurder .. N_Huurder
 
-note "Eigenaar kan ook huren, maar niet\nzijn eigen auto reserveren (403).\nNa toevoegen opent meteen\nAuto wijzigen (foto's, locatie)" as N_Eigenaar
+note "Owner can also rent, but cannot\nreserve their own car (403).\nAfter adding, Edit car opens\nimmediately (photos, location)" as N_Eigenaar
 Eigenaar .. N_Eigenaar
 
 legend bottom
-  Openbaar (zonder token): POST /users/register, POST /users/login, GET /cars/map, GET /cars/{id},
+  Public (without token): POST /users/register, POST /users/login, GET /cars/map, GET /cars/{id},
   GET /cars/{id}/rental-terms, GET /cars/{id}/photos, GET /cars/{id}/cover, GET /photos/{id}
-  Overige calls vereisen een Bearer-token (401 zonder token)
-  Route openen (GET /cars/{id}/maps) opent de kaarten-app vanuit S06 of S07 (OpenRoute.puml)
-  Reserveren en ritten: POST /reservations, GET /reservations, PATCH /reservations/{id}/cancel (#9),
+  Other calls require a Bearer token (401 without token)
+  Open route (GET /cars/{id}/maps) opens the maps app from S06 or S07 (OpenRoute.puml)
+  Reservations and rides: POST /reservations, GET /reservations, PATCH /reservations/{id}/cancel (#9),
   POST /reservations/{id}/rides, GET /rides/active, PATCH /rides/{id}/finish (#11, #12), GET /rides
-  Verhuren: GET /cars/mine, POST /cars/import, PATCH en DELETE /cars/{id}, POST /cars/{id}/photos,
-  PUT /cars/{id}/location, PUT /cars/{id}/rental-terms, GET /cars/{id}/tco, GET /cars/{id}/fuel-cost
+  Renting out: GET /cars/mine, POST /cars/import, PATCH and DELETE /cars/{id}, POST /cars/{id}/photos,
+  DELETE /photos/{id}, PUT /cars/{id}/location, PUT /cars/{id}/rental-terms, GET /cars/{id}/tco, GET /cars/{id}/fuel-cost
 endlegend
 @enduml

@@ -1,34 +1,34 @@
 @startuml RegisterUser
-title Sequentiediagram #1: registreren (POST /users/register)
+title Sequence diagram #1: register (POST /users/register)
 
-actor Bezoeker as g
-participant "Android-app" as app
+actor Visitor as g
+participant "Android app" as app
 participant "userRoutes" as rt
 participant "UserService" as svc
 participant "UserRepository" as repo
-database "H2-database" as db
+database "H2 database" as db
 
-g -> app : registreer()
+g -> app : register()
 app -> rt : POST /users/register {email, password}
 rt -> svc : register(request)
 svc -> svc : request.validate()
 
-group flow 4a [ongeldig e-mailadres of zwak wachtwoord]
+group flow 4a [invalid email address or weak password]
     svc --> rt : throw ValidationException
     rt --> app : 400 Bad Request (StatusPages)
-    app --> g : toont foutmelding
+    app --> g : shows error message
 end
 
 svc -> svc : email.trim().lowercase()
 svc -> repo : findByEmail(email)
 repo -> db : SELECT FROM users WHERE email
-db --> repo : 0 of 1 rij
+db --> repo : 0 or 1 row
 repo --> svc : User?
 
-group flow 5a [e-mailadres bestaat al]
+group flow 5a [email address already exists]
     svc --> rt : throw ConflictException
     rt --> app : 409 Conflict (StatusPages)
-    app --> g : toont foutmelding
+    app --> g : shows error message
 end
 
 svc -> svc : BCrypt.hashpw(password, gensalt())
@@ -39,6 +39,6 @@ repo --> svc : User
 svc -> svc : user.toResponse(bonusPoints = 0)
 svc --> rt : UserResponse
 rt --> app : 201 Created + UserResponse
-app --> g : account aangemaakt
+app --> g : account created
 
 @enduml

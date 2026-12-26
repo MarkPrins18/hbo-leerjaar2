@@ -260,7 +260,7 @@ package "repositories" #FFF1D6 {
         +create(email, passwordHash): User
     }
 
-    note "Elke interface wordt geïmplementeerd door\n<b>Exposed<Naam>Repository</b> (Exposed + H2)" as ExposedNote
+    note "Each interface is implemented by\n<b>Exposed<Name>Repository</b> (Exposed + H2)" as ExposedNote
 }
 
 CarRouting --> CarService

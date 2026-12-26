@@ -1,71 +1,71 @@
 @startuml StartRide
-title Sequentiediagram #11: rit starten (POST /reservations/{id}/rides)
+title Sequence diagram #11: start ride (POST /reservations/{id}/rides)
 
-actor Huurder as g
-participant "Android-app" as app
+actor Renter as g
+participant "Android app" as app
 participant "rideRoutes" as rt
 participant "RideService" as svc
 participant "ReservationRepository" as resrepo
 participant "RideRepository" as riderepo
-database "H2-database" as db
+database "H2 database" as db
 
-g -> app : rit starten()
+g -> app : start ride()
 app -> rt : POST /reservations/{id}/rides\nAuthorization: Bearer <token>
 note right of rt
-  requireAuthentication { }: zonder geldig token
-  stopt de request hier met 401 (preconditie: #2)
+  requireAuthentication { }: without a valid token
+  the request stops here with 401 (precondition: #2)
 end note
 rt -> rt : call.authenticatedUserId()
 rt -> svc : startRide(reservationId, userId)
 svc -> resrepo : getReservationById(reservationId)
 resrepo -> db : SELECT FROM reservation WHERE id
-db --> resrepo : 0 of 1 rij
+db --> resrepo : 0 or 1 row
 resrepo --> svc : Reservation?
 
-group flow 2a [reservering bestaat niet]
+group flow 2a [reservation does not exist]
     svc --> rt : throw ResourceNotFoundException
     rt --> app : 404 Not Found (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
-group flow 2b [reservering is van een andere gebruiker]
+group flow 2b [reservation belongs to another user]
     svc --> rt : throw ForbiddenException
     rt --> app : 403 Forbidden (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
-svc -> svc : status == CONFIRMED en\nstartTime <= nu < endTime?
+svc -> svc : status == CONFIRMED and\nstartTime <= now < endTime?
 
-group flow 3a [niet CONFIRMED of buiten het tijdsblok]
+group flow 3a [not CONFIRMED or outside the time slot]
     svc --> rt : throw ConflictException
     rt --> app : 409 Conflict (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
-svc -> riderepo : startRideIfNoneInProgress(reservationId, nu)
+svc -> riderepo : startRideIfNoneInProgress(reservationId, now)
 note right of riderepo
-  Eén transactie: eerst de auto, dan de reservering
-  vergrendeld, zodat er nooit twee ritten
-  tegelijk met dezelfde auto lopen.
+  One transaction: first the car, then the reservation
+  is locked, so two rides can never run
+  at the same time with the same car.
 end note
 riderepo -> db : SELECT car_id FROM reservation WHERE id
 riderepo -> db : SELECT FROM car WHERE id FOR UPDATE
 riderepo -> db : SELECT FROM reservation WHERE id FOR UPDATE
 riderepo -> db : SELECT FROM ride JOIN reservation\nWHERE car_id AND status = IN_PROGRESS
-db --> riderepo : rijen
+db --> riderepo : rows
 
-group flow 3b [er loopt al een rit met deze auto of de reservering is niet meer CONFIRMED]
+group flow 3b [a ride with this car is already running or the reservation is no longer CONFIRMED]
     riderepo --> svc : null
     svc --> rt : throw ConflictException
     rt --> app : 409 Conflict (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
 riderepo -> db : INSERT INTO ride (IN_PROGRESS)
-db --> riderepo : id, daarna SELECT van de nieuwe rij
+db --> riderepo : id, then SELECT of the new row
 riderepo --> svc : Ride
 svc --> rt : Ride
 rt --> app : 201 Created + Ride
-app --> g : toont lopende rit
+app --> g : shows active ride
 
 @enduml

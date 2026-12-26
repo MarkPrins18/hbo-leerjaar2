@@ -7,7 +7,7 @@ class "App.kt" as App <<Client>> {
     rememberStackEntries(stack, entryProvider)
 }
 
-package "Navigation 3 en Lifecycle (libraries)" #E8E0F5 {
+package "Navigation 3 and Lifecycle (libraries)" #E8E0F5 {
     class NavEntry <<Component>> {
         contentKey
         Content()
@@ -17,15 +17,15 @@ package "Navigation 3 en Lifecycle (libraries)" #E8E0F5 {
         onPop(contentKey)
     }
     class SaveableStateHolderNavEntryDecorator <<ConcreteDecorator>> {
-        bewaart rememberSaveable-state
+        keeps rememberSaveable-state
     }
     class ViewModelStoreNavEntryDecorator <<ConcreteDecorator>> {
-        geeft het scherm een eigen ViewModelStore
+        gives the screen its own ViewModelStore
     }
 }
 
-App -down-> NavEntryDecorator : geeft lijst met decorators
-NavEntryDecorator -right-> NavEntry : omhult
+App -down-> NavEntryDecorator : passes list of decorators
+NavEntryDecorator -right-> NavEntry : wraps
 NavEntryDecorator <|-- SaveableStateHolderNavEntryDecorator
 NavEntryDecorator <|-- ViewModelStoreNavEntryDecorator
 @enduml

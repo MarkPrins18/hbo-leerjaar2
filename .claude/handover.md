@@ -32,7 +32,7 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 | J1 | 19: identifiers, logs, commentaar | haiku | klaar (ongebouwd) |
 | J2 | 19: servertestnamen, na I | haiku | open |
 | J3 | 19: app-testnamen, na H | haiku | open |
-| J4 | 19: diagrammen | haiku | bezig |
+| J4 | 19: diagrammen | haiku | klaar |
 
 **Planning** (een stap start pas als de vorige klaar is):
 1. A + B
@@ -120,3 +120,4 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 - 2026-12-26: ronde G1 klaar, ongebouwd. J1 gestart (haiku). `edit.py` in de root is een hulpscript van ronde D: niet committen, na D verwijderen.
 - 2026-12-26: ronde D klaar, ongebouwd (app-deel zit in commit `66c0e8c`). G2 gestart. Op een toestel controleren: omslagfoto ververst na verwijderen.
 - 2026-12-26: J1 klaar, ongebouwd. Ronde I gestart (haiku).
+- 2026-12-26: J4 klaar; alle 21 diagrammen buiten `wireframes` zijn op syntaxis gecontroleerd.

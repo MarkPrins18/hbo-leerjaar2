@@ -1,100 +1,100 @@
 @startuml ReserveCar
-title Sequentiediagram #9: auto reserveren (POST /reservations)
+title Sequence diagram #9: reserve car (POST /reservations)
 
-actor Huurder as g
-participant "Android-app" as app
+actor Renter as g
+participant "Android app" as app
 participant "reservationRoutes" as rt
 participant "ReservationService" as svc
 participant "CarRepository" as car
 participant "UserRepository" as user
 participant "RentalTermsRepository" as terms
 participant "ReservationRepository" as repo
-database "H2-database" as db
+database "H2 database" as db
 
-g -> app : reserveer()
+g -> app : reserve()
 app -> rt : POST /reservations {carId, startTime, endTime}\nAuthorization: Bearer <token>
 note right of rt
-  requireAuthentication { }: zonder geldig token
-  stopt de request hier met 401 (preconditie: #2)
+  requireAuthentication { }: without a valid token
+  the request stops here with 401 (precondition: #2)
 end note
 rt -> rt : call.authenticatedUserId()
 rt -> svc : createReservation(userId, request)
-svc -> svc : request.validate(nu) (CarValidation.kt):\nstartTime > nu, endTime > startTime\nen duur hoogstens 30 dagen?
+svc -> svc : request.validate(now) (CarValidation.kt):\nstartTime > now, endTime > startTime\nand duration at most 30 days?
 
-group flow 3a [starttijd in het verleden, eindtijd niet na starttijd of langer dan 30 dagen]
+group flow 3a [start time in the past, end time not after start time or longer than 30 days]
     svc --> rt : throw ValidationException
     rt --> app : 400 Bad Request (StatusPages)
-    app --> g : foutmelding (stap 1)
+    app --> g : error message (step 1)
 end
 
 svc -> car : getCarById(carId)
-car -> db : SELECT car + subtabellen WHERE id
-db --> car : 0 of 1 rij
+car -> db : SELECT car + subtables WHERE id
+db --> car : 0 or 1 row
 car --> svc : Car?
 
-group flow 4a [auto bestaat niet]
+group flow 4a [car does not exist]
     svc --> rt : throw ResourceNotFoundException
     rt --> app : 404 Not Found (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
-group flow 4b [huurder is de eigenaar van de auto]
+group flow 4b [renter is the owner of the car]
     svc --> rt : throw ForbiddenException
     rt --> app : 403 Forbidden (StatusPages)
-    app --> g : eigen auto kan niet (einde)
+    app --> g : own car cannot be reserved (end)
 end
 
 svc -> user : userExists(userId)
 user -> db : SELECT FROM users WHERE id
-db --> user : 0 of 1 rij
+db --> user : 0 or 1 row
 user --> svc : Boolean
 
-group flow 4c [huurder bestaat niet]
+group flow 4c [renter does not exist]
     svc --> rt : throw ResourceNotFoundException
     rt --> app : 404 Not Found (StatusPages)
-    app --> g : foutmelding (einde)
+    app --> g : error message (end)
 end
 
 svc -> terms : getRentalTermsByCarId(carId)
 terms -> db : SELECT FROM rental_terms WHERE car_id
-db --> terms : 0 of 1 rij
+db --> terms : 0 or 1 row
 terms --> svc : RentalTerms?
 
-group flow 4d [auto heeft nog geen huurvoorwaarden]
+group flow 4d [car has no rental terms yet]
     svc --> rt : throw UnprocessableException
     rt --> app : 422 Unprocessable Entity (StatusPages)
-    app --> g : auto is nog niet te huur (einde)
+    app --> g : car is not available for rent yet (end)
 end
 
 svc -> svc : calculateTotalPrice(pricePerDay, startTime, endTime)
 note right of svc
-  pricePerDay × begonnen dagen:
-  ceil(duur / 24 uur), minimaal 1,
-  afgerond op centen
+  pricePerDay × started days:
+  ceil(duration / 24 hours), at least 1,
+  rounded to cents
 end note
 
 svc -> repo : createReservationIfAvailable(carId, userId, ..., CONFIRMED, totalPrice)
 note right of repo
-  Eén transactie: de auto-rij wordt vergrendeld,
-  zodat twee gelijktijdige reserveringen elkaar
-  niet missen bij de overlapcontrole.
+  One transaction: the car row is locked,
+  so two simultaneous reservations do not miss
+  each other in the overlap check.
 end note
 repo -> db : SELECT FROM car WHERE id FOR UPDATE
-repo -> db : SELECT FROM reservation (actief + overlap)
-db --> repo : rijen
+repo -> db : SELECT FROM reservation (active + overlap)
+db --> repo : rows
 
-group flow 5a [tijdsblok overlapt met actieve reservering]
+group flow 5a [time slot overlaps an active reservation]
     repo --> svc : null
     svc --> rt : throw ConflictException
     rt --> app : 409 Conflict (StatusPages)
-    app --> g : ander tijdsblok (stap 1)
+    app --> g : another time slot (step 1)
 end
 
 repo -> db : INSERT INTO reservation
-db --> repo : id, daarna SELECT van de nieuwe rij
+db --> repo : id, then SELECT of the new row
 repo --> svc : Reservation
 svc --> rt : Reservation
-rt --> app : 201 Created + Reservation (met totalPrice)
-app --> g : toont bevestiging en prijs
+rt --> app : 201 Created + Reservation (with totalPrice)
+app --> g : shows confirmation and price
 
 @enduml
