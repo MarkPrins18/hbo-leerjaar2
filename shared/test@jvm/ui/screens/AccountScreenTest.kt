@@ -128,6 +128,23 @@ class AccountScreenTest {
     }
 
     @Test
+    fun `loading error still offers theme and language`() = runComposeUiTest {
+        var themeClicked = false
+        var languageClicked = false
+        setAccount(
+            AccountUiState.Error(Res.string.error_network),
+            onThemeClick = { themeClicked = true },
+            onLanguageClick = { languageClicked = true }
+        )
+
+        onNodeWithText(getString(Res.string.theme_system)).performClick()
+        onNodeWithText(getString(Res.string.language_dutch)).performClick()
+
+        assertTrue(themeClicked)
+        assertTrue(languageClicked)
+    }
+
+    @Test
     fun `log out calls onLogout`() = runComposeUiTest {
         var loggedOut = false
         setAccount(AccountUiState.Success(account), onLogout = { loggedOut = true })

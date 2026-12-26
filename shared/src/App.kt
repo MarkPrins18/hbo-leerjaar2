@@ -69,7 +69,7 @@ private fun AppContent(platform: PlatformSettings) {
 @Composable
 private fun AppNavigation(settings: AppSettingsRepository, platform: PlatformSettings) {
     val session = koinInject<Session>()
-    // Session is the only source of truth: after process death the token is gone, the saved stacks are not
+    // Session is the only source of truth: after process death it reads the stored token, so the saved stacks stay usable
     val token by session.token.collectAsStateWithLifecycle()
     val loggedIn = token != null
     val isLoggedIn = { session.token.value != null }
@@ -152,7 +152,7 @@ private fun AppNavigation(settings: AppSettingsRepository, platform: PlatformSet
     }
 
     // Expired session: login on top of the current screen, which keeps its input for the same user.
-    // Otherwise restored stacks may hold screens that need login (e.g. after process death): back to public Search
+    // Otherwise restored stacks may hold screens that need login (no stored token): back to public Search
     LaunchedEffect(loggedIn) {
         if (loggedIn) return@LaunchedEffect
         val stack = currentStack()

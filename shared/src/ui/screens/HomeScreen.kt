@@ -28,8 +28,6 @@ import nl.carsharing.app.ui.viewmodels.HomeViewModel
 import nl.carsharing.app.ui.viewmodels.LoadState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.maplibre.compose.location.LocationBackendAvailability
-import org.maplibre.compose.location.LocationTrackingStatus
 import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.spatialk.geojson.Position
 
@@ -52,9 +50,7 @@ fun HomeScreen(
     val locationState = rememberLocationState()
     val permission = locationState.permission.toPermissionState()
     val userPosition = locationState.lastLocation?.position?.takeIf { permission == LocationPermissionState.Granted }
-    val locationUnavailable = permission == LocationPermissionState.Granted &&
-        (locationState.status is LocationTrackingStatus.Unavailable ||
-            locationState.availability != LocationBackendAvailability.Available)
+    val locationUnavailable = permission == LocationPermissionState.Granted && locationState.isUnavailable
     LaunchedEffect(userPosition) {
         userPosition?.let { viewModel.onLocationChange(it.latitude, it.longitude) }
     }

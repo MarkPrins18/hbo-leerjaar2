@@ -120,9 +120,12 @@ package "routes" #DCEBFA {
 
 package "services" #DDF2DD {
     class PhotoService <<service>> {
+        +checkUploadAllowed(carId, userId)
         +uploadPhoto(carId, userId, data): Photo
+        +deletePhoto(photoId, userId)
         +getPhotos(carId): List<Photo>
         +getPhotoData(photoId): ByteArray
+        +getCoverPhotoData(carId): ByteArray
     }
     class CarService <<service>> {
         +getCars(filter): List<Car>
@@ -220,7 +223,9 @@ package "repositories" #FFF1D6 {
         +deleteCar(carId): Boolean
     }
     interface PhotoRepository {
-        +createPhoto(carId, fileName): Photo
+        +createPhotoIfBelowLimit(carId, fileName, maxPhotos): Photo?
+        +getPhoto(photoId): Photo?
+        +deletePhoto(photoId): String?
         +getPhotosByCarId(carId): List<Photo>
         +getFileName(photoId): String?
         +getFileNamesByCarId(carId): List<String>

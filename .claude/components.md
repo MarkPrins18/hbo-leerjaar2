@@ -53,4 +53,4 @@ De app controleert een formulier per veld met dezelfde grenzen als de server, zo
 
 ## 4. Nog te migreren
 
-De schermen van teamgenoten (Account, ActiveRide, MyReservations, Reservation, RideHistory, RentalTerms, Login, Register) hebben nog **eigen `private val sampleX`** en velden **zonder placeholder** (RentalTerms heeft ze bij prijs en locatie al). Bij aanpassing: data naar `sample/` en placeholders toevoegen volgens dit document.
+De schermen van teamgenoten (Account, ActiveRide, MyReservations, Reservation, RideHistory, RentalTerms, Login, Register) hebben nog **eigen `private val sampleX`** (Account en RentalTerms niet meer) en velden **zonder placeholder** (RentalTerms heeft ze bij prijs en locatie al). Bij aanpassing: data naar `sample/` en placeholders toevoegen volgens dit document.

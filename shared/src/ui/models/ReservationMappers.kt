@@ -3,6 +3,7 @@ package nl.carsharing.app.ui.models
 import contracts.models.Car
 import contracts.models.Reservation
 import contracts.models.ReservationStatus
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import nl.carsharing.app.ui.util.toLocal
 
@@ -31,6 +32,11 @@ fun Reservation.toMyReservationItem(
     totalPrice = totalPrice
 )
 
-/** Open reservations first (soonest first), then the closed ones. */
-fun List<MyReservationItem>.sortedForDisplay(): List<MyReservationItem> =
-    sortedWith(compareByDescending<MyReservationItem> { it.isOpen }.thenBy { it.start })
+/** Open reservations first (soonest first), then the closed and expired ones. */
+fun List<MyReservationItem>.sortedForDisplay(
+    now: Instant,
+    zone: TimeZone = TimeZone.currentSystemDefault()
+): List<MyReservationItem> = sortedWith(
+    compareByDescending<MyReservationItem> { it.isOpen && it.displayStatus(now, zone) != MyReservationStatus.Expired }
+        .thenBy { it.start }
+)

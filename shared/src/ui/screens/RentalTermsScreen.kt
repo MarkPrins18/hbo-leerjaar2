@@ -220,14 +220,6 @@ private fun RentalTermsPreviewPhone(uiState: RentalTermsUiState) {
     )
 }
 
-private val sampleRentalTermsState = RentalTermsUiState.Success(
-    carId = SampleCars.yaris.id,
-    carName = SampleCars.yaris.name,
-    licensePlate = SampleCars.yaris.licensePlate,
-    forRent = true,
-    form = SampleRentalTerms.form
-)
-
 @Preview(widthDp = 1536, heightDp = 824)
 @Composable
 private fun RentalTermsScreenPreview() {
@@ -236,9 +228,9 @@ private fun RentalTermsScreenPreview() {
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
         ) {
-            RentalTermsPreviewPhone(sampleRentalTermsState)
+            RentalTermsPreviewPhone(SampleRentalTerms.state)
             RentalTermsPreviewPhone(
-                sampleRentalTermsState.copy(
+                SampleRentalTerms.state.copy(
                     forRent = false,
                     form = RentalTermsForm(pricePerDay = "0", pickupTimeStart = "2000", pickupTimeEnd = "0800"),
                     status = SubmitStatus.Error(Res.string.error_network)

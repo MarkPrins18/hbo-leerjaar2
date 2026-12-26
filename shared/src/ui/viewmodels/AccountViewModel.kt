@@ -106,7 +106,9 @@ class AccountViewModel(
         refresh()
         viewModelScope.launch { rideRepository.rideChanges.collect { reload() } }
         viewModelScope.launch { carRepository.carChanges.collect { reload() } }
-        viewModelScope.launch { session.nextLogins.collect { reload() } }
+        viewModelScope.launch {
+            session.nextLogins.collect { if (uiState.value is AccountUiState.Success) reload() else refresh() }
+        }
     }
 
     fun refresh() {

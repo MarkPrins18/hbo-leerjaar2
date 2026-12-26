@@ -282,6 +282,21 @@ class FuelCostServiceTest {
     // ---------- fillMissingCostData ----------
 
     @Test
+    fun `estimate does not overwrite a value the owner saved meanwhile`() = runBlocking {
+        val carRepository = FakeFuelCostCarRepository(bevCar(consumption = null))
+        val costEstimator = object : CostEstimator {
+            override suspend fun estimateCarCosts(car: Car): CarCostEstimate {
+                carRepository.cars[CAR_ID] = bevCar(consumption = 20.0)
+                return CarCostEstimate(roadTaxPerQuarter = 99.0, consumptionCombined = 15.0)
+            }
+        }
+
+        CarCostService(costEstimator, carRepository).fillMissingCostData(CAR_ID, OWNER_ID)
+
+        assertEquals(20.0, carRepository.cars[CAR_ID]?.consumptionCombined)
+    }
+
+    @Test
     fun `filling in asks Gemini again even if a GET already asked earlier`() = runBlocking {
         val costEstimator = FakeCostEstimator(CarCostEstimate(roadTaxPerQuarter = null, consumptionCombined = null))
         val service = service(bevCar(consumption = null), costEstimator = costEstimator)

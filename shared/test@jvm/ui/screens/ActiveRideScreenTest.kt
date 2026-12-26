@@ -70,6 +70,14 @@ class ActiveRideScreenTest {
     // ---------- Ride page ----------
 
     @Test
+    fun `location turned off on the phone is explained without a permission button`() = runComposeUiTest {
+        setActiveRide(riding, RideLocationIssue.DeviceOff)
+
+        onNodeWithText(getString(Res.string.active_ride_location_disabled)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.active_ride_location_allow)).assertDoesNotExist()
+    }
+
+    @Test
     fun `shows speed, distance, average speed and the car`() = runComposeUiTest {
         val separator = getString(Res.string.decimal_separator)
         val distance = formatDecimal(SampleRides.stats.distanceM / 1000.0, 1, separator)

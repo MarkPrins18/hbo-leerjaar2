@@ -51,7 +51,11 @@ fun EditCarScreen(
     var currentPhoto by rememberSaveable { mutableIntStateOf(0) }
     var showCameraOff by rememberSaveable { mutableStateOf(false) }
     var photoToDelete by rememberSaveable { mutableStateOf<String?>(null) }
-    val takePhoto = platform.rememberTakePhoto(viewModel::onPhotoTaken, onPermissionDenied = { showCameraOff = true })
+    val takePhoto = platform.rememberTakePhoto(
+        viewModel::onPhotoTaken,
+        onPermissionDenied = { showCameraOff = true },
+        onFailed = viewModel::onPhotoFailed
+    )
 
     // Same location source as S01 (HomeScreen): reads only with permission and never asks by itself
     val locationState = rememberLocationState()
@@ -188,9 +192,7 @@ fun EditCarContent(
 ) {
     val title = (uiState as? EditCarUiState.Success)?.original?.name ?: stringResource(Res.string.detail_car)
     val success = uiState as? EditCarUiState.Success
-    val busy = success != null && listOf(success.status, success.photoStatus, success.photoDeleteStatus, success.locationStatus)
-        .any { it == SubmitStatus.Loading }
-    ScreenScaffold(title, NavigationTab.Account, onTabClick, modifier, onBack, busy) { bodyModifier ->
+    ScreenScaffold(title, NavigationTab.Account, onTabClick, modifier, onBack, success?.busy == true) { bodyModifier ->
         when (uiState) {
             EditCarUiState.Loading -> LoadingIndicator(bodyModifier)
             is EditCarUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)
@@ -223,6 +225,8 @@ private fun EditCarForm(
             .padding(ScreenContentPadding)
     ) {
         val photoModifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = DialogMaxWidth)
+        // Saving closes the screen, which would break off a photo or location request started now
+        val saving = uiState.status == SubmitStatus.Loading
         PhotoCarousel(uiState.photoUrls, currentPhoto, onPhotoChange, photoModifier)
         // The photo in view; same clamping as the carousel
         uiState.photoUrls.getOrNull(currentPhoto.coerceAtMost(uiState.photoUrls.lastIndex))?.let { url ->
@@ -230,12 +234,13 @@ private fun EditCarForm(
                 text = stringResource(Res.string.form_delete_photo),
                 onClick = { onDeletePhoto(url) },
                 icon = AppIcons.Delete,
+                enabled = !saving,
                 modifier = photoModifier.fillMaxWidth()
             )
         }
-        AddPhotoTile(onAddPhoto, uiState.photoStatus != SubmitStatus.Loading, photoModifier.fillMaxWidth())
+        AddPhotoTile(onAddPhoto, !saving && uiState.photoStatus != SubmitStatus.Loading, photoModifier.fillMaxWidth())
         SubmitFeedback(uiState.photoStatus, Modifier.align(Alignment.CenterHorizontally))
-        LocationRow(uiState.location, onSetLocation, enabled = locationStatus != SubmitStatus.Loading)
+        LocationRow(uiState.location, onSetLocation, enabled = !saving && locationStatus != SubmitStatus.Loading)
         SubmitFeedback(locationStatus)
         CarSection(uiState.form, uiState.errors, onFormChange)
         DriveSection(uiState.form, uiState.errors, onFormChange)

@@ -28,6 +28,8 @@ import nl.carsharing.app.ui.util.distanceKm
 import nl.carsharing.app.ui.util.toDecimalOrNull
 import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 // cars: the search result filtered on query. The search runs in init, so Empty always means
 // "no cars match", never "not searched yet".
@@ -73,6 +75,8 @@ private const val FALLBACK_LONGITUDE = 4.7760
 // but not every GPS update (about one per second, and each new search cancels the previous one).
 private const val RESEARCH_DISTANCE_KM = 0.2
 private const val FILTERED_RESEARCH_DISTANCE_KM = 0.05
+// While the list still shows distances from Breda a position asks again, but not every second when the server is down
+private val FALLBACK_RETRY_INTERVAL = 10.seconds
 
 class HomeViewModel(
     private val carRepository: CarRepository,
@@ -101,6 +105,7 @@ class HomeViewModel(
     private var longitude = FALLBACK_LONGITUDE
     private var hasGpsLocation = false
     private var searchStarted = false
+    private var lastSearchAt = TimeSource.Monotonic.markNow()
 
     init {
         viewModelScope.launch {
@@ -145,7 +150,8 @@ class HomeViewModel(
     fun onLocationChange(latitude: Double, longitude: Double) {
         val hasDistanceFilter = uiState.value.searchedFilters.maxDistanceKm.toDecimalOrNull() != null
         val threshold = if (hasDistanceFilter) FILTERED_RESEARCH_DISTANCE_KM else RESEARCH_DISTANCE_KM
-        if (hasGpsLocation && distanceKm(this.latitude, this.longitude, latitude, longitude) < threshold) return
+        val retry = uiState.value.distancesFromFallback && lastSearchAt.elapsedNow() >= FALLBACK_RETRY_INTERVAL
+        if (hasGpsLocation && !retry && distanceKm(this.latitude, this.longitude, latitude, longitude) < threshold) return
         // Let the running search finish (slow network, GPS jitter); the next position compares against the old one again.
         if (hasGpsLocation && searchLoader.isActive) return
         hasGpsLocation = true
@@ -179,6 +185,7 @@ class HomeViewModel(
 
     private fun search(filters: SearchFilters, showLoading: Boolean = true) {
         searchStarted = true
+        lastSearchAt = TimeSource.Monotonic.markNow()
         if (showLoading) showFoundCars(LoadState.Loading)
         searchLoader.load({ message -> if (showLoading || foundCars !is LoadState.Success) showFoundCars(LoadState.Error(message)) }) {
             val timeZone = TimeZone.currentSystemDefault()

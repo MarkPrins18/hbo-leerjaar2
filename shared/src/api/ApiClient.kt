@@ -29,6 +29,9 @@ fun serverUrl(path: String): String = DEFAULT_BASE_URL.trimEnd('/') + "/" + path
 /** JPEG of the car's first photo; 404 (Coil shows the error placeholder) when it has none. */
 fun coverUrl(carId: Int): String = serverUrl("cars/$carId/cover")
 
+/** Emitted by a change flow when a failed create has no id; no screen shows this one. */
+const val UNKNOWN_ID = -1
+
 // Explicit, because the engines differ (OkHttp reads for 10 s, Darwin waits 60 s)
 private const val CONNECT_TIMEOUT_MILLIS = 10_000L
 private const val TIMEOUT_MILLIS = 20_000L

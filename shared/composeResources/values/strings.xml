@@ -162,6 +162,8 @@
     <string name="car_photo_error_too_large">De foto is te groot (max. 5 MB)</string>
     <string name="car_photo_error_type">Alleen JPEG-foto's zijn toegestaan</string>
     <string name="car_photo_error_maximum">Het maximum van 30 foto's is bereikt. Verwijder eerst een foto.</string>
+    <string name="car_photo_error_camera">De foto is niet gelukt. Controleer of je telefoon een camera-app heeft en probeer het opnieuw.</string>
+    <string name="car_photo_error_session">Je sessie is verlopen. De foto is niet opgeslagen; maak hem na het inloggen opnieuw.</string>
     <string name="form_delete_photo">Foto verwijderen</string>
     <string name="form_delete_photo_text">Deze foto wordt definitief verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
     <string name="car_import_error_invalid">Controleer het kenteken (bijv. AB-123-C) en de capaciteit</string>
@@ -238,6 +240,7 @@
     <string name="my_reservations_status_confirmed">Bevestigd</string>
     <string name="my_reservations_status_cancelled">Geannuleerd</string>
     <string name="my_reservations_status_completed">Afgerond</string>
+    <string name="my_reservations_status_expired">Verlopen</string>
     <string name="my_reservations_total">totaal</string>
     <string name="my_reservations_route">Route</string>
     <string name="route_error_no_location">Er is nog geen locatie van deze auto bekend.</string>
@@ -295,6 +298,7 @@
     <string name="active_ride_no_location">Nog geen GPS-locatie. Wacht tot je locatie bekend is om de rit af te ronden.</string>
     <string name="active_ride_location_off">Zonder toegang tot je locatie kunnen we je rit niet meten en kun je hem niet afronden.</string>
     <string name="active_ride_location_approximate">De app krijgt alleen je geschatte locatie. Om je rit te meten en af te ronden is je precieze locatie nodig.</string>
+    <string name="active_ride_location_disabled">Locatie staat uit op je telefoon. Zet locatie aan om je rit te meten en af te ronden.</string>
     <string name="active_ride_location_allow">Locatie toestaan</string>
     <string name="active_ride_location_off_settings">Zet locatie aan bij de app in de instellingen van je telefoon om je rit te meten en af te ronden.</string>
     <string name="active_ride_location_approximate_title">Precieze locatie nodig</string>
@@ -319,6 +323,7 @@
     <string name="ride_history_date_label">Datum</string>
     <string name="ride_history_time_label">Start – einde</string>
     <string name="ride_history_duration_label">Duur</string>
+    <string name="ride_history_avg_speed">Gem. over totale tijd</string>
 
     <string name="common_close">Sluiten</string>
     <string name="common_save">Opslaan</string>

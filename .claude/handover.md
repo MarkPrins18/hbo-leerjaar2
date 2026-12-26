@@ -108,7 +108,7 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 - **J3** Testnamen in `shared/test@jvm`.
 - **J4** Teksten in `diagrams/`.
 
-### K: bevindingen uit de eindcontrole (bezig, zelfde agent als de eindbuild)
+### K: bevindingen uit de eindcontrole (klaar, gebouwd en getest)
 - **Door onze fixes, allemaal herstellen:** 41 klokmarge in `RideTracker`; 42 opslaan tijdens foto-upload; 43 melding als locatie op het toestel uit staat; 44 oude fout na opnieuw inloggen; 45 foto kwijt bij verlopen sessie; 46 404 bij foto verwijderen telt als gelukt; 47 Breda-tekst blijft staan; 48 documentatie bijwerken.
 - **Kleine bestaande bugs, herstellen:** 49 scherm aanhouden tijdens een rit (alleen met een common functie); 50 rit-id hergebruikt na serverherstart; 51 verlopen reservering niet bovenaan (alleen de volgorde); 53 startknop sneller tonen; 54 lijst verversen na een verloren antwoord; 55 snelheid naar 0 zonder metingen; 56 verwijderdialoog niet sluitbaar tijdens verwijderen; 57 schatting overschrijft geen eigen invoer.
 - **Wijkt af van het ontwerp, akkoord van David:** 51 status "Verlopen"; 52 label gemiddelde snelheid in de historie; 58 melding bij mislukte foto (`iosApp` niet wijzigen).
@@ -136,3 +136,4 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 - 2026-12-26: J2 klaar, ongebouwd (460 namen). J3 gestart.
 - 2026-12-26: J3 klaar, ongebouwd (215 namen). Alleen H loopt nog, daarna de eindcontrole.
 - 2026-12-26: ronde H klaar, ongebouwd. Alle rondes af; eindcontrole gestart (build met tests plus twee reviews).
+- 2026-12-26: ronde K klaar, met ook ingelogd blijven na een herstart. Build geslaagd, tests groen: server 461, shared 226. Punt 31 bleek vals alarm (`sqlState` is nooit null) en is teruggezet. Nog te doen: app-diagrammen en `api.md` gelijkmaken, pushen, testen op een toestel.

@@ -38,7 +38,12 @@ class MyCarsViewModel(private val carRepository: CarRepository, private val sess
     init {
         refresh()
         viewModelScope.launch { carRepository.carChanges.collect { reload() } }
-        viewModelScope.launch { session.nextLogins.collect { reload() } }
+        viewModelScope.launch {
+            session.nextLogins.collect {
+                val state = uiState.value
+                if (state is MyCarsUiState.Success || state == MyCarsUiState.Empty) reload() else refresh()
+            }
+        }
     }
 
     fun refresh() {

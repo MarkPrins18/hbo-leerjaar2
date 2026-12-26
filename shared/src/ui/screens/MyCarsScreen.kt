@@ -93,7 +93,8 @@ fun MyCarsScreen(
             carName = selectedCar.car.name,
             status = success.deleteStatus,
             onConfirm = { viewModel.onDeleteCar(carId) },
-            onCancel = { deleteConfirmOpen = false }
+            // While the request runs the dialog stays open, so its result is not lost
+            onCancel = { if (success.deleteStatus != SubmitStatus.Loading) deleteConfirmOpen = false }
         )
     }
 }

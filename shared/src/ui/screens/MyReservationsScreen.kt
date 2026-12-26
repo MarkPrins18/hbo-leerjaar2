@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-private val NowTickInterval = 30.seconds
+private val NowTickInterval = 5.seconds
 
 // Fixed moment for the previews: the first reservation is running, the second one is still to come
 private val previewNow = LocalDateTime(2026, 11, 20, 12, 0).toInstant(TimeZone.currentSystemDefault())
@@ -139,7 +139,7 @@ private fun MyReservationsList(
         item(key = "reservations-header") {
             SectionHeader(stringResource(Res.string.my_reservations_list, uiState.reservations.size))
         }
-        items(uiState.reservations, key = { it.id }) { reservation ->
+        items(uiState.reservations.sortedForDisplay(now), key = { it.id }) { reservation ->
             ReservationCard(
                 reservation = reservation,
                 now = now,
@@ -242,12 +242,14 @@ private fun ReservationCard(
     val end = formatWeekdayDateTime(reservation.end)
     val canStart = !riding && reservation.canStart(now)
     val canCancel = reservation.canCancel(now)
+    val status = reservation.displayStatus(now)
+    val open = reservation.isOpen && status != MyReservationStatus.Expired
 
     PhotoListRow(
         carId = reservation.carId,
         onClick = null,
         modifier = modifier,
-        footer = if (reservation.isOpen && (onRoute != null || canStart || canCancel)) {
+        footer = if (open && (onRoute != null || canStart || canCancel)) {
             { ReservationActions(canStart, canCancel, actionsEnabled, onRoute, onStartRide, onCancel) }
         } else null
     ) {
@@ -258,7 +260,7 @@ private fun ReservationCard(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f, fill = false)
             )
-            ReservationStatusChip(reservation.status)
+            ReservationStatusChip(status)
             if (busy) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
         }
         DateLine(AppIcons.DateRange, start, stringResource(Res.string.my_reservations_from, start))
@@ -323,6 +325,7 @@ private fun ReservationStatusChip(status: MyReservationStatus, modifier: Modifie
             MyReservationStatus.Confirmed -> Res.string.my_reservations_status_confirmed
             MyReservationStatus.Cancelled -> Res.string.my_reservations_status_cancelled
             MyReservationStatus.Completed -> Res.string.my_reservations_status_completed
+            MyReservationStatus.Expired -> Res.string.my_reservations_status_expired
         }
     )
 

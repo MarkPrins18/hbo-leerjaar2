@@ -31,8 +31,6 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private enum class AccountDialog { Options, ChangeEmail, ChangePassword, DeleteAccount, ReportProblem, Theme, Language }
 
-private val sampleAccountState = AccountUiState.Success(SampleAccount.summary)
-
 @Composable
 fun AccountScreen(
     themeMode: ThemeMode,
@@ -76,6 +74,34 @@ fun AccountScreen(
             showDialog(null)
             onLogout()
         }
+    }
+    // Theme and language are stored on the phone, so they also work when the account did not load
+    when (dialog) {
+        AccountDialog.Theme -> ChoiceDialog(
+            title = stringResource(Res.string.account_theme),
+            hint = stringResource(Res.string.theme_hint),
+            options = ThemeMode.entries,
+            selected = themeMode,
+            label = { it.label },
+            onConfirm = {
+                onThemeModeChange(it)
+                showDialog(null)
+            },
+            onDismiss = { showDialog(null) }
+        )
+        AccountDialog.Language -> ChoiceDialog(
+            title = stringResource(Res.string.account_language),
+            hint = stringResource(Res.string.language_hint),
+            options = AppLanguage.entries,
+            selected = language,
+            label = { it.label },
+            onConfirm = {
+                onLanguageChange(it)
+                showDialog(null)
+            },
+            onDismiss = { showDialog(null) }
+        )
+        else -> { }
     }
     if (state != null) {
         when (dialog) {
@@ -121,31 +147,7 @@ fun AccountScreen(
                 onConfirm = viewModel::onReportProblem,
                 onDismiss = { if (state.problemReport.status != SubmitStatus.Loading) showDialog(null) }
             )
-            AccountDialog.Theme -> ChoiceDialog(
-                title = stringResource(Res.string.account_theme),
-                hint = stringResource(Res.string.theme_hint),
-                options = ThemeMode.entries,
-                selected = themeMode,
-                label = { it.label },
-                onConfirm = {
-                    onThemeModeChange(it)
-                    showDialog(null)
-                },
-                onDismiss = { showDialog(null) }
-            )
-            AccountDialog.Language -> ChoiceDialog(
-                title = stringResource(Res.string.account_language),
-                hint = stringResource(Res.string.language_hint),
-                options = AppLanguage.entries,
-                selected = language,
-                label = { it.label },
-                onConfirm = {
-                    onLanguageChange(it)
-                    showDialog(null)
-                },
-                onDismiss = { showDialog(null) }
-            )
-            null -> { }
+            else -> { }
         }
     }
 }
@@ -169,9 +171,12 @@ fun AccountContent(
     ScreenScaffold(stringResource(Res.string.account_title), NavigationTab.Account, onTabClick, modifier) { bodyModifier ->
         when (uiState) {
             AccountUiState.Loading -> LoadingIndicator(bodyModifier)
-            // TODO: keep the theme and language choice reachable when the account does not load (also the dialogs above, now only shown in Success)
-            is AccountUiState.Error -> Column(bodyModifier.padding(ScreenContentPadding)) {
+            is AccountUiState.Error -> Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = bodyModifier.padding(ScreenContentPadding)
+            ) {
                 LoadError(uiState.message, onRetry, Modifier.weight(1f))
+                AppearanceRows(themeMode, language, onThemeClick, onLanguageClick)
                 SecondaryButton(
                     text = stringResource(Res.string.account_logout),
                     onClick = onLogout,
@@ -218,21 +223,7 @@ private fun AccountDetails(
     ) {
         ProfileRow(account.email, onEditAccountClick)
 
-        SectionHeader(stringResource(Res.string.account_section_appearance), Modifier.padding(top = 8.dp))
-        MenuRow(
-            icon = AppIcons.DarkMode,
-            label = stringResource(Res.string.account_theme),
-            onClick = onThemeClick,
-            value = stringResource(themeMode.label)
-        )
-
-        SectionHeader(stringResource(Res.string.account_language), Modifier.padding(top = 8.dp))
-        MenuRow(
-            icon = AppIcons.Language,
-            label = stringResource(Res.string.account_language),
-            onClick = onLanguageClick,
-            value = stringResource(language.label)
-        )
+        AppearanceRows(themeMode, language, onThemeClick, onLanguageClick)
 
         SectionHeader(stringResource(Res.string.account_section_your_cars), Modifier.padding(top = 8.dp))
         MenuRow(AppIcons.Key, stringResource(Res.string.account_my_cars, account.carCount), onMyCarsClick)
@@ -262,6 +253,30 @@ private fun AccountDetails(
             modifier = Modifier.padding(top = 8.dp)
         )
     }
+}
+
+@Composable
+private fun ColumnScope.AppearanceRows(
+    themeMode: ThemeMode,
+    language: AppLanguage,
+    onThemeClick: () -> Unit,
+    onLanguageClick: () -> Unit
+) {
+    SectionHeader(stringResource(Res.string.account_section_appearance), Modifier.padding(top = 8.dp))
+    MenuRow(
+        icon = AppIcons.DarkMode,
+        label = stringResource(Res.string.account_theme),
+        onClick = onThemeClick,
+        value = stringResource(themeMode.label)
+    )
+
+    SectionHeader(stringResource(Res.string.account_language), Modifier.padding(top = 8.dp))
+    MenuRow(
+        icon = AppIcons.Language,
+        label = stringResource(Res.string.account_language),
+        onClick = onLanguageClick,
+        value = stringResource(language.label)
+    )
 }
 
 @Composable
@@ -662,7 +677,7 @@ private fun AccountScreenPreview() {
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)
         ) {
-            AccountPreviewPhone(sampleAccountState)
+            AccountPreviewPhone(SampleAccount.state)
             AccountPreviewPhone(AccountUiState.Loading)
             AccountPreviewPhone(AccountUiState.Error(Res.string.error_network))
         }
@@ -674,7 +689,7 @@ private fun AccountScreenPreview() {
 private fun AccountScreenDarkPreview() {
     CarSharingTheme(darkTheme = true) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(12.dp)) {
-            AccountPreviewPhone(sampleAccountState, themeMode = ThemeMode.Dark)
+            AccountPreviewPhone(SampleAccount.state, themeMode = ThemeMode.Dark)
         }
     }
 }

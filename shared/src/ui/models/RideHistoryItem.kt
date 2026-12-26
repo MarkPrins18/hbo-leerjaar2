@@ -1,5 +1,6 @@
 package nl.carsharing.app.ui.models
 
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlinx.datetime.LocalDateTime
 
@@ -18,5 +19,5 @@ data class RideHistoryItem(
     val bonusPoints: Int
 ) {
     val avgSpeedKmh: Int
-        get() = if (duration.inWholeSeconds > 0) (distanceM / 1000.0 / (duration.inWholeSeconds / 3600.0)).toInt() else 0
+        get() = if (duration.inWholeSeconds > 0) (distanceM / 1000.0 / (duration.inWholeSeconds / 3600.0)).roundToInt() else 0
 }

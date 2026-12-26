@@ -213,7 +213,7 @@ Meerdere requests voor één scherm (auto + voorwaarden): tegelijk met `coroutin
 ### Verversen na een wijziging op een ander scherm
 Een ViewModel verderop in een stack (of in een andere tab) leeft door en laadt niet vanzelf opnieuw: na auto toevoegen/bewerken/verwijderen toonde MyCars oude data. Daarom (projectkeuze):
 - `CarRepository.carChanges` (`SharedFlow<Int>`, het auto-id) gaat af na elke gelukte schrijfactie op een auto (`importCar`, `updateCar`, `updateLocation`, `deleteCar`). Nieuwe schrijffunctie op auto-data (bv. voorwaarden opslaan, foto's) → ook `carChanges.emit(carId)`.
-- Zo ook `ReservationRepository.reservationChanges` (na `create`/`cancel`) en `RideRepository.rideChanges` (na `start` en na `finish`; `finish` ook als hij mislukt, want een 409 of verloren antwoord kan de rit toch hebben afgerond).
+- Zo ook `ReservationRepository.reservationChanges` (na `create`/`cancel`) en `RideRepository.rideChanges` (na `start` en na `finish`). `finish`, `create`, `cancel` en `importCar` sturen het signaal ook als ze mislukken, want een 409 of verloren antwoord kan de server toch hebben gewijzigd; zonder id (mislukte `create`/`importCar`) is het `UNKNOWN_ID`.
 - Elke ViewModel die auto-data toont, luistert in `init`, ná `refresh()`:
   ```kotlin
   init {

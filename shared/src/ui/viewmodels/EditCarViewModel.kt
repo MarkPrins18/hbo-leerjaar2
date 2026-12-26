@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import contracts.models.Car
 import contracts.models.Photo
 import contracts.responses.LocationResponse
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,8 +42,11 @@ sealed interface EditCarUiState {
         val locationStatus: SubmitStatus = SubmitStatus.Idle
     ) : EditCarUiState {
         val errors: CarDetailsErrors = form.errors(original)
+        /** A request that leaving the screen would break off. */
+        val busy: Boolean
+            get() = listOf(status, photoStatus, photoDeleteStatus, locationStatus).any { it == SubmitStatus.Loading }
         val canSave: Boolean
-            get() = errors.none && form.hasChanges(original) && status != SubmitStatus.Loading
+            get() = errors.none && form.hasChanges(original) && !busy
         val photosFull: Boolean get() = photoUrls.size >= MaxPhotosPerCar
     }
 
@@ -88,6 +93,7 @@ class EditCarViewModel(
     fun onSetLocation(latitude: Double, longitude: Double) {
         val state = uiState.value
         if (state !is EditCarUiState.Success || state.locationStatus == SubmitStatus.Loading) return
+        if (state.status == SubmitStatus.Loading) return
         uiState.value = state.copy(locationStatus = SubmitStatus.Loading)
 
         viewModelScope.launch {
@@ -125,19 +131,33 @@ class EditCarViewModel(
      */
     fun onAddPhoto(): Boolean {
         val state = uiState.value as? EditCarUiState.Success ?: return false
-        if (state.photosFull) uiState.value = state.copy(photoStatus = SubmitStatus.Error(Res.string.car_photo_error_maximum))
+        if (state.status == SubmitStatus.Loading) return false
+        val photoStatus = if (state.photosFull) SubmitStatus.Error(Res.string.car_photo_error_maximum) else state.photoStatus.clearedError()
+        uiState.value = state.copy(photoStatus = photoStatus)
         return !state.photosFull
+    }
+
+    /** The camera app is missing or its photo could not be read. */
+    fun onPhotoFailed() {
+        uiState.update {
+            if (it is EditCarUiState.Success && it.photoStatus != SubmitStatus.Loading) {
+                it.copy(photoStatus = SubmitStatus.Error(Res.string.car_photo_error_camera))
+            } else it
+        }
     }
 
     /** [jpeg] comes from `PlatformSettings.rememberTakePhoto`. */
     fun onPhotoTaken(jpeg: ByteArray) {
         val state = uiState.value
         if (state !is EditCarUiState.Success || state.photoStatus == SubmitStatus.Loading) return
+        if (state.status == SubmitStatus.Loading) return
         uiState.value = state.copy(photoStatus = SubmitStatus.Loading)
 
         viewModelScope.launch {
             var url: String? = null
             val status = submit(
+                // Not Idle as for other actions: the photo is gone and has to be taken again
+                401 to Res.string.car_photo_error_session,
                 409 to Res.string.car_photo_error_maximum,
                 413 to Res.string.car_photo_error_too_large,
                 415 to Res.string.car_photo_error_type
@@ -153,11 +173,19 @@ class EditCarViewModel(
     fun onDeletePhoto(url: String) {
         val state = uiState.value
         if (state !is EditCarUiState.Success || state.photoDeleteStatus == SubmitStatus.Loading) return
+        if (state.status == SubmitStatus.Loading) return
         val photoId = photoIds[url] ?: return
         uiState.value = state.copy(photoDeleteStatus = SubmitStatus.Loading)
 
         viewModelScope.launch {
-            val status = submit { carRepository.deletePhoto(carId, photoId) }
+            val status = submit {
+                try {
+                    carRepository.deletePhoto(carId, photoId)
+                } catch (e: ClientRequestException) {
+                    // Already gone, which is what was asked
+                    if (e.response.status != HttpStatusCode.NotFound) throw e
+                }
+            }
             uiState.update {
                 if (it !is EditCarUiState.Success) return@update it
                 val photoUrls = if (status == SubmitStatus.Success) it.photoUrls - url else it.photoUrls

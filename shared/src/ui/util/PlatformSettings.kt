@@ -20,4 +20,12 @@ interface PlatformSettings {
      */
     @Composable
     fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit, onPermissionDenied: () -> Unit): () -> Unit
+
+    /**
+     * Like the launcher above, and calls [onFailed] when there is no camera app or the photo cannot be read; closing
+     * the camera is no failure. The default never reports one (iOS).
+     */
+    @Composable
+    fun rememberTakePhoto(onPhoto: (ByteArray) -> Unit, onPermissionDenied: () -> Unit, onFailed: () -> Unit): () -> Unit =
+        rememberTakePhoto(onPhoto, onPermissionDenied)
 }

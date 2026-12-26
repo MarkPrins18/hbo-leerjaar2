@@ -133,6 +133,8 @@
     <string name="car_photo_error_too_large">The photo is too large (max. 5 MB)</string>
     <string name="car_photo_error_type">Only JPEG photos are allowed</string>
     <string name="car_photo_error_maximum">The maximum of 30 photos has been reached. Delete a photo first.</string>
+    <string name="car_photo_error_camera">Taking the photo failed. Check that your phone has a camera app and try again.</string>
+    <string name="car_photo_error_session">Your session expired. The photo was not saved; take it again after logging in.</string>
     <string name="form_delete_photo">Delete photo</string>
     <string name="form_delete_photo_text">This photo will be permanently deleted. This cannot be undone.</string>
     <string name="car_import_error_invalid">Check the licence plate (e.g. AB-123-C) and the capacity</string>
@@ -205,6 +207,7 @@
     <string name="my_reservations_status_confirmed">Confirmed</string>
     <string name="my_reservations_status_cancelled">Cancelled</string>
     <string name="my_reservations_status_completed">Completed</string>
+    <string name="my_reservations_status_expired">Expired</string>
     <string name="my_reservations_total">total</string>
     <string name="my_reservations_route">Route</string>
     <string name="route_error_no_location">This car has no known location yet.</string>
@@ -258,6 +261,7 @@
     <string name="active_ride_no_location">No GPS location yet. Wait until your location is known to finish the ride.</string>
     <string name="active_ride_location_off">Without access to your location we cannot measure your ride and you cannot finish it.</string>
     <string name="active_ride_location_approximate">The app only gets your approximate location. Your precise location is needed to measure and finish your ride.</string>
+    <string name="active_ride_location_disabled">Location is turned off on your phone. Turn it on to measure and finish your ride.</string>
     <string name="active_ride_location_allow">Allow location</string>
     <string name="active_ride_location_off_settings">Turn on location for the app in your phone settings to measure and finish your ride.</string>
     <string name="active_ride_location_approximate_title">Precise location needed</string>
@@ -277,6 +281,7 @@
     <string name="ride_history_date_label">Date</string>
     <string name="ride_history_time_label">Start – end</string>
     <string name="ride_history_duration_label">Duration</string>
+    <string name="ride_history_avg_speed">Avg. over total time</string>
 
     <string name="common_close">Close</string>
     <string name="common_save">Save</string>

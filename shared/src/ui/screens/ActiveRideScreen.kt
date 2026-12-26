@@ -51,6 +51,7 @@ fun ActiveRideScreen(
     val locationState = rememberLocationState()
     val permission = locationState.permission.toPermissionState()
     val locationIssue = locationState.permission.toRideLocationIssue()
+        ?: RideLocationIssue.DeviceOff.takeIf { locationState.isUnavailable }
     var awaitingPermission by rememberSaveable { mutableStateOf(false) }
     var showLocationSettings by rememberSaveable { mutableStateOf(false) }
     var permissionAsked by rememberSaveable { mutableStateOf(false) }
@@ -130,10 +131,12 @@ fun ActiveRideScreen(
         )
     }
     // After the finish dialog, so it opens on top of it
-    if (showLocationSettings && locationIssue != null) {
+    val settingsTitle = locationIssue?.settingsTitle
+    val settingsText = locationIssue?.settingsText
+    if (showLocationSettings && settingsTitle != null && settingsText != null) {
         PermissionOffDialog(
-            title = stringResource(locationIssue.settingsTitle),
-            text = stringResource(locationIssue.settingsText),
+            title = stringResource(settingsTitle),
+            text = stringResource(settingsText),
             onClose = { showLocationSettings = false }
         )
     }
@@ -176,6 +179,8 @@ private fun ActiveRideBody(
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
+            // Measuring stops when the screen turns off
+            .then(if (uiState.result == null) Modifier.keepScreenOn() else Modifier)
             .verticalScroll(rememberScrollState())
             .padding(ScreenContentPadding)
     ) {
@@ -219,7 +224,9 @@ private fun LocationIssueNotice(issue: RideLocationIssue, onAllowLocation: () ->
             style = MaterialTheme.typography.bodyMedium,
             color = LocalAppColors.current.errorText
         )
-        SecondaryButton(stringResource(Res.string.active_ride_location_allow), onAllowLocation, Modifier.fillMaxWidth())
+        if (issue.settingsTitle != null) {
+            SecondaryButton(stringResource(Res.string.active_ride_location_allow), onAllowLocation, Modifier.fillMaxWidth())
+        }
     }
 }
 

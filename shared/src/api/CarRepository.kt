@@ -33,7 +33,7 @@ import kotlin.time.Instant
 class CarRepository(private val client: HttpClient) {
 
     /**
-     * The id of every car this app imported, changed or deleted. ViewModels that show car data and stay alive
+     * The id of every car this app imported, changed or deleted ([UNKNOWN_ID] for a failed import). ViewModels that show car data and stay alive
      * further back in a stack reload on it (`uistate.md` section 4), so nobody returns to stale data.
      */
     val carChanges: SharedFlow<Int>
@@ -83,10 +83,18 @@ class CarRepository(private val client: HttpClient) {
     }
 
     /** Fetches the car's data from the RDW and saves it for the logged-in user. */
-    suspend fun importCar(request: CarDto): Car = client.post("cars/import") {
-        externalServiceTimeout()
-        jsonBody(request)
-    }.body<Car>().also { carChanges.emit(it.id) }
+    suspend fun importCar(request: CarDto): Car {
+        var imported: Car? = null
+        try {
+            return client.post("cars/import") {
+                externalServiceTimeout()
+                jsonBody(request)
+            }.body<Car>().also { imported = it }
+        } finally {
+            // Also on failure: after a lost answer the car may exist
+            carChanges.emit(imported?.id ?: UNKNOWN_ID)
+        }
+    }
 
     suspend fun updateCar(carId: Int, change: CarChangeDto): Car = client.patch("cars/$carId") {
         jsonBody(change)

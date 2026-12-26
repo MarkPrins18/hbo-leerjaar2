@@ -189,7 +189,7 @@ private fun ColumnScope.RideDetailsDialogContent(ride: RideHistoryItem, onClose:
         labelWidth = DialogLabelWidth
     )
     DetailRow(
-        label = stringResource(Res.string.active_ride_stat_avg_speed),
+        label = stringResource(Res.string.ride_history_avg_speed),
         value = stringResource(Res.string.active_ride_speed_value, ride.avgSpeedKmh),
         labelWidth = DialogLabelWidth
     )

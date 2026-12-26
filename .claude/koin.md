@@ -96,7 +96,7 @@ val coreModule = module {
 }
 ```
 - `appModules` (zelfde bestand) somt alle feature-modules op; zie de code voor de actuele lijst.
-- `Session` (`api/Session.kt`) is een `StateFlow<String?>` met de JWT. Het token staat alleen in geheugen (`//check`, les 12 data persistence); bewust, opslaan komt later.
+- `Session` (`api/Session.kt`) is een `StateFlow<String?>` met de JWT. Het token wordt ook met multiplatform-settings bewaard (`decisions.md`, *Token bewaren op het toestel*); daarom `single { Session() }` en niet `singleOf`.
 - De client (`api/ApiClient.kt`, uitleg in `api.md` sectie 1) krijgt `Session`: `defaultRequest` stuurt bij elke request het actuele token mee, en een 401 op dat token wist `Session`. Code niet hierheen kopiëren; lees het bestand.
 
 **Repository** (`api/AuthRepository.kt`): gewone klasse, krijgt de `HttpClient` via de constructor.

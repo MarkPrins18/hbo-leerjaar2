@@ -6,6 +6,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -73,13 +74,39 @@ class RideTrackerTest {
     }
 
     @Test
-    fun `measurement from before the start of the ride is ignored`() {
+    fun `measurement from well before the start of the ride is ignored`() {
         fix(51.5890, accuracyM = 5.0, after = -(2.hours))
-        fix(51.5890, accuracyM = 80.0, after = -(1.seconds))
-        assertNull(tracker.summary.value.latitude)
+        fix(51.5890, accuracyM = 80.0, after = -(2.minutes + 1.seconds))
 
-        fix(51.5890, accuracyM = 5.0, after = 0.seconds)
+        assertNull(tracker.summary.value.latitude)
+    }
+
+    @Test
+    fun `measurement shortly before the start counts, because the clocks may differ`() {
+        fix(51.5890, accuracyM = 5.0, after = -(2.minutes))
+
         assertEquals(51.5890, tracker.summary.value.latitude)
+    }
+
+    @Test
+    fun `speed drops to zero when no new measurement arrives for more than 5 seconds`() {
+        fix(51.5890, accuracyM = 5.0, after = 0.seconds, speedMps = 10.0)
+
+        tracker.tick(start + 100.seconds)
+        tracker.tick(start + 105.seconds)
+        assertEquals(36, tracker.stats.value.speedKmh)
+
+        tracker.tick(start + 106.seconds)
+        assertEquals(0, tracker.stats.value.speedKmh)
+    }
+
+    @Test
+    fun `starting a ride with a reused id but another start time starts empty`() {
+        fix(51.5890, accuracyM = 5.0, after = 0.seconds)
+
+        tracker.start(rideId = 1, startTime = start + 1.hours)
+
+        assertNull(tracker.summary.value.latitude)
     }
 
     @Test
