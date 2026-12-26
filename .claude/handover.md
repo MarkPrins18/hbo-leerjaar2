@@ -111,7 +111,8 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 ### K: bevindingen uit de eindcontrole (bezig, zelfde agent als de eindbuild)
 - **Door onze fixes, allemaal herstellen:** 41 klokmarge in `RideTracker`; 42 opslaan tijdens foto-upload; 43 melding als locatie op het toestel uit staat; 44 oude fout na opnieuw inloggen; 45 foto kwijt bij verlopen sessie; 46 404 bij foto verwijderen telt als gelukt; 47 Breda-tekst blijft staan; 48 documentatie bijwerken.
 - **Kleine bestaande bugs, herstellen:** 49 scherm aanhouden tijdens een rit (alleen met een common functie); 50 rit-id hergebruikt na serverherstart; 51 verlopen reservering niet bovenaan (alleen de volgorde); 53 startknop sneller tonen; 54 lijst verversen na een verloren antwoord; 55 snelheid naar 0 zonder metingen; 56 verwijderdialoog niet sluitbaar tijdens verwijderen; 57 schatting overschrijft geen eigen invoer.
-- **Wijkt af van het ontwerp, eerst David vragen:** 51 status "Verlopen"; 52 label gemiddelde snelheid in de historie; 58 melding bij mislukte foto.
+- **Wijkt af van het ontwerp, akkoord van David:** 51 status "Verlopen"; 52 label gemiddelde snelheid in de historie; 58 melding bij mislukte foto (`iosApp` niet wijzigen).
+- **Uit `TODO.md`:** thema en taal in de foutstaat van Account; voorbeelddata naar `sample/`; aparte agent (alleen `diagrams/` en `api.md`): packagediagram, sequentiediagrammen en overzichten van de app, endpointtabel.
 - **Laten zitten:** 59.
 
 ## Geschrapt
