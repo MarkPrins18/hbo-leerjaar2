@@ -480,4 +480,20 @@ class AccountScreenTest {
         onNodeWithText(getString(Res.string.report_sent)).assertIsDisplayed()
         assertTrue(dismissed)
     }
+
+    @Test
+    fun `te lange samenvatting toont een melding en houdt versturen uit`() = runComposeUiTest {
+        setReportProblem(ProblemReportForm(summary = "a".repeat(201)))
+
+        onNodeWithText(getString(Res.string.form_error_too_long, 200)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.report_send)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `te lange stappen tonen een melding en houden versturen uit`() = runComposeUiTest {
+        setReportProblem(ProblemReportForm(summary = "App sluit af", steps = "a".repeat(2001)))
+
+        onNodeWithText(getString(Res.string.form_error_too_long, 2000)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(getString(Res.string.report_send)).assertIsNotEnabled()
+    }
 }

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -26,6 +27,7 @@ import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class EditCarScreenTest {
@@ -41,7 +43,8 @@ class EditCarScreenTest {
         onAddPhoto: () -> Unit = { },
         onDeletePhoto: (String) -> Unit = { },
         currentPhoto: Int = 0,
-        onSetLocation: () -> Unit = { }
+        onSetLocation: () -> Unit = { },
+        onBack: () -> Unit = { }
     ) {
         setContent {
             EditCarContent(
@@ -55,7 +58,7 @@ class EditCarScreenTest {
                 locationStatus = locationStatus,
                 onSave = { },
                 onRetry = { },
-                onBack = { },
+                onBack = onBack,
                 onTabClick = { }
             )
         }
@@ -250,4 +253,27 @@ class EditCarScreenTest {
 
         onNodeWithText(getString(Res.string.car_photo_error_too_large)).performScrollTo().assertIsDisplayed()
     }
+
+    // ---------- Back while busy ----------
+
+    private fun assertBackIgnored(state: EditCarUiState.Success) = runComposeUiTest {
+        var back = false
+        setEditCar(state, onBack = { back = true })
+
+        onNodeWithContentDescription(getString(Res.string.detail_back)).performClick()
+
+        assertFalse(back)
+    }
+
+    @Test
+    fun `tijdens opslaan doet de terugpijl niets`() = assertBackIgnored(success(status = SubmitStatus.Loading))
+
+    @Test
+    fun `tijdens foto uploaden doet de terugpijl niets`() = assertBackIgnored(success().copy(photoStatus = SubmitStatus.Loading))
+
+    @Test
+    fun `tijdens foto verwijderen doet de terugpijl niets`() = assertBackIgnored(success().copy(photoDeleteStatus = SubmitStatus.Loading))
+
+    @Test
+    fun `tijdens locatie opslaan doet de terugpijl niets`() = assertBackIgnored(success().copy(locationStatus = SubmitStatus.Loading))
 }

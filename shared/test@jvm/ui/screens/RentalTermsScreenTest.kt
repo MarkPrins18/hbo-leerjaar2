@@ -25,6 +25,7 @@ import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class RentalTermsScreenTest {
@@ -187,5 +188,15 @@ class RentalTermsScreenTest {
         onNodeWithContentDescription(getString(Res.string.detail_back)).performClick()
 
         assertTrue(backClicked)
+    }
+
+    @Test
+    fun `tijdens opslaan doet de terugpijl niets`() = runComposeUiTest {
+        var back = false
+        setRentalTerms(filled.copy(status = SubmitStatus.Loading), onBack = { back = true })
+
+        onNodeWithContentDescription(getString(Res.string.detail_back)).performClick()
+
+        assertFalse(back)
     }
 }

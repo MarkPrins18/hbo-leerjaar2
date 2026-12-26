@@ -26,11 +26,11 @@ Stand van het werk, zodat een nieuwe sessie of subagent zonder voorkennis verder
 | E | 11, 12, 13, 24, 25 | sonnet | klaar (ongebouwd) |
 | F | 27, 28 | sonnet | klaar (ongebouwd) |
 | G1 | 23, 26, 37 en 40.2 (rit starten, kostenschatting) | sonnet | klaar (ongebouwd) |
-| G2 | 36 en 40.2 (probleemmelding, e-mailhint); ook: app houdt upload bij 30 foto's zelf tegen | sonnet | bezig |
-| H | 34 | haiku | open |
+| G2 | 36 en 40.2 (probleemmelding, e-mailhint); ook: app houdt upload bij 30 foto's zelf tegen | sonnet | klaar (ongebouwd) |
+| H | 34 | haiku | bezig |
 | I | 33 | haiku | klaar (ongebouwd) |
 | J1 | 19: identifiers, logs, commentaar | haiku | klaar (ongebouwd) |
-| J2 | 19: servertestnamen, twee agents | haiku | bezig |
+| J2 | 19: servertestnamen | haiku | bezig |
 | J3 | 19: app-testnamen, na H | haiku | open |
 | J4 | 19: diagrammen | haiku | klaar |
 
@@ -121,4 +121,5 @@ Foutmeldingen naar de client blijven Nederlands: dat is een regel in `CLAUDE.md`
 - 2026-12-26: ronde D klaar, ongebouwd (app-deel zit in commit `66c0e8c`). G2 gestart. Op een toestel controleren: omslagfoto ververst na verwijderen.
 - 2026-12-26: J1 klaar, ongebouwd. Ronde I gestart (haiku).
 - 2026-12-26: J4 klaar; alle 21 diagrammen buiten `wireframes` zijn op syntaxis gecontroleerd.
-- 2026-12-26: ronde I klaar, ongebouwd (ca. 370 regels eruit). J2 gestart met twee agents.
+- 2026-12-26: ronde I klaar, ongebouwd (ca. 370 regels eruit). J2 gestart.
+- 2026-12-26: G2 klaar, ongebouwd. Bij de eindbuild opletten: `androidx.navigationevent` in `ScreenScaffold` en `ReservationScreenTest`, Coil `memoryCache` in `PhotoListRow`. Ronde H gestart.

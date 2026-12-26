@@ -24,6 +24,7 @@ import nl.carsharing.app.ui.components.*
 import nl.carsharing.app.ui.icons.*
 import nl.carsharing.app.ui.models.*
 import nl.carsharing.app.ui.theme.*
+import nl.carsharing.app.ui.util.text
 import nl.carsharing.app.ui.viewmodels.*
 import org.jetbrains.compose.resources.*
 import org.koin.compose.viewmodel.koinViewModel
@@ -538,9 +539,22 @@ internal fun ReportProblemDialog(
         Text(stringResource(Res.string.report_type), style = MaterialTheme.typography.bodyMedium)
         ChoiceChips(ProblemType.entries, form.type, onTypeChange) { stringResource(it.label) }
         Text(stringResource(Res.string.report_summary), style = MaterialTheme.typography.bodyMedium)
-        CompactTextField(value = form.summary, onValueChange = onSummaryChange, modifier = Modifier.fillMaxWidth())
+        CompactTextField(
+            value = form.summary,
+            onValueChange = onSummaryChange,
+            isError = form.summaryError != null,
+            modifier = Modifier.fillMaxWidth()
+        )
+        form.summaryError?.let { FieldErrorText(it.text()) }
         Text(stringResource(Res.string.report_steps), style = MaterialTheme.typography.bodyMedium)
-        CompactTextField(value = form.steps, onValueChange = onStepsChange, minLines = 3, modifier = Modifier.fillMaxWidth())
+        CompactTextField(
+            value = form.steps,
+            onValueChange = onStepsChange,
+            minLines = 3,
+            isError = form.stepsError != null,
+            modifier = Modifier.fillMaxWidth()
+        )
+        form.stepsError?.let { FieldErrorText(it.text()) }
         SubmitFeedback(form.status)
     }
 }

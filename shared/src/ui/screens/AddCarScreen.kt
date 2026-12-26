@@ -57,7 +57,9 @@ fun AddCarContent(
 ) {
     val form = uiState.form
     val errors = uiState.errors
-    ScreenScaffold(stringResource(Res.string.form_add_title), NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
+    ScreenScaffold(stringResource(Res.string.form_add_title), NavigationTab.Account, onTabClick, modifier, onBack,
+        busy = uiState.status == SubmitStatus.Loading
+    ) { bodyModifier ->
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = bodyModifier

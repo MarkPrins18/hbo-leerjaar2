@@ -12,6 +12,7 @@ private val LicensePlateFormat = Regex("[A-Z0-9]{6}")
 private const val NameMaxLength = 100
 private const val ColorMaxLength = 50
 private const val FirstProductionYear = 1900
+internal const val MaxPhotosPerCar = 30
 private val Seats = 1..9
 private val Doors = 0..9
 private val ReadyToDriveWeightKg = 1..10_000

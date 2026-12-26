@@ -356,7 +356,7 @@
     <string name="account_current_email">Huidig: %1$s</string>
     <string name="account_new_email">Nieuw e-mailadres</string>
     <string name="account_confirm_password">Wachtwoord (ter bevestiging)</string>
-    <string name="account_email_hint">Na het wijzigen log je opnieuw in met je nieuwe e-mailadres.</string>
+    <string name="account_email_hint">Je blijft ingelogd. De volgende keer log je in met je nieuwe e-mailadres.</string>
     <string name="account_current_password">Huidig wachtwoord</string>
     <string name="account_new_password">Nieuw wachtwoord</string>
     <string name="account_repeat_password">Herhaal nieuw wachtwoord</string>

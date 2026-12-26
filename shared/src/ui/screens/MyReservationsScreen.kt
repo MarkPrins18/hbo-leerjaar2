@@ -48,7 +48,7 @@ fun MyReservationsScreen(
     viewModel: MyReservationsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // Ticks so [Start rit] appears and [Annuleren] disappears while the screen stays open
+    // Ticks so the start-ride button appears and the cancel button disappears while the screen stays open
     val now by produceState(Clock.System.now()) {
         while (true) {
             delay(NowTickInterval)

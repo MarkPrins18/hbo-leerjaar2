@@ -76,7 +76,9 @@ fun ReservationContent(
     modifier: Modifier = Modifier,
     today: LocalDate = currentDate()
 ) {
-    ScreenScaffold(stringResource(Res.string.reservation_title), NavigationTab.Search, onTabClick, modifier, onBack) { bodyModifier ->
+    ScreenScaffold(stringResource(Res.string.reservation_title), NavigationTab.Search, onTabClick, modifier, onBack,
+        busy = (uiState as? ReservationUiState.Success)?.status == SubmitStatus.Loading
+    ) { bodyModifier ->
         when (uiState) {
             ReservationUiState.Loading -> LoadingIndicator(bodyModifier)
             is ReservationUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)

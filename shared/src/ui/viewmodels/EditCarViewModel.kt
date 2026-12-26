@@ -16,6 +16,7 @@ import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.CarDetailsErrors
 import nl.carsharing.app.ui.models.CarDetailsForm
+import nl.carsharing.app.ui.models.MaxPhotosPerCar
 import nl.carsharing.app.ui.models.errors
 import nl.carsharing.app.ui.models.hasChanges
 import nl.carsharing.app.ui.models.toCarChangeDto
@@ -41,6 +42,7 @@ sealed interface EditCarUiState {
         val errors: CarDetailsErrors = form.errors(original)
         val canSave: Boolean
             get() = errors.none && form.hasChanges(original) && status != SubmitStatus.Loading
+        val photosFull: Boolean get() = photoUrls.size >= MaxPhotosPerCar
     }
 
     data class Error(val message: StringResource) : EditCarUiState
@@ -115,6 +117,16 @@ class EditCarViewModel(
             }
             uiState.update { if (it is EditCarUiState.Success) it.copy(status = status) else it }
         }
+    }
+
+    /**
+     * False when the camera must not open. A full car is refused here: the server answers before it has read
+     * the upload, which the app can see as a connection error.
+     */
+    fun onAddPhoto(): Boolean {
+        val state = uiState.value as? EditCarUiState.Success ?: return false
+        if (state.photosFull) uiState.value = state.copy(photoStatus = SubmitStatus.Error(Res.string.car_photo_error_maximum))
+        return !state.photosFull
     }
 
     /** [jpeg] comes from `PlatformSettings.rememberTakePhoto`. */

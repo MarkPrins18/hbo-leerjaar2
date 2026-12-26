@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -22,6 +23,7 @@ import nl.carsharing.app.ui.viewmodels.SubmitStatus
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AddCarScreenTest {
@@ -93,5 +95,17 @@ class AddCarScreenTest {
         }
 
         onNodeWithText(getString(Res.string.car_error_plate_exists)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `tijdens controleren doet de terugpijl niets`() = runComposeUiTest {
+        var back = false
+        setContent {
+            AddCarContent(AddCarUiState(SampleCars.importForm, status = SubmitStatus.Loading), onFormChange = { }, onCheck = { }, onBack = { back = true }, onTabClick = { })
+        }
+
+        onNodeWithContentDescription(getString(Res.string.detail_back)).performClick()
+
+        assertFalse(back)
     }
 }

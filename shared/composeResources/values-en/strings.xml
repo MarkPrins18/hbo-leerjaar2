@@ -314,7 +314,7 @@
     <string name="account_current_email">Current: %1$s</string>
     <string name="account_new_email">New email address</string>
     <string name="account_confirm_password">Password (to confirm)</string>
-    <string name="account_email_hint">After the change you log in again with your new email address.</string>
+    <string name="account_email_hint">You stay logged in. Next time you log in with your new email address.</string>
     <string name="account_current_password">Current password</string>
     <string name="account_new_password">New password</string>
     <string name="account_repeat_password">Repeat new password</string>

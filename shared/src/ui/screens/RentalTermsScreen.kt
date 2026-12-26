@@ -64,7 +64,9 @@ fun RentalTermsContent(
     onTabClick: (NavigationTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ScreenScaffold(stringResource(Res.string.rental_terms_title), NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
+    ScreenScaffold(stringResource(Res.string.rental_terms_title), NavigationTab.Account, onTabClick, modifier, onBack,
+        busy = (uiState as? RentalTermsUiState.Success)?.status == SubmitStatus.Loading
+    ) { bodyModifier ->
         when (uiState) {
             RentalTermsUiState.Loading -> LoadingIndicator(bodyModifier)
             is RentalTermsUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)

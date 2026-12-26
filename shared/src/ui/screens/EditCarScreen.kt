@@ -134,7 +134,7 @@ fun EditCarScreen(
         onFormChange = viewModel::onFormChange,
         currentPhoto = currentPhoto,
         onPhotoChange = { currentPhoto = it },
-        onAddPhoto = takePhoto,
+        onAddPhoto = { if (viewModel.onAddPhoto()) takePhoto() },
         locationStatus = locationStatus,
         onSetLocation = ::onSetLocation,
         onSave = viewModel::onSave,
@@ -203,7 +203,10 @@ fun EditCarContent(
     onDeletePhoto: (String) -> Unit = { }
 ) {
     val title = (uiState as? EditCarUiState.Success)?.original?.name ?: stringResource(Res.string.detail_car)
-    ScreenScaffold(title, NavigationTab.Account, onTabClick, modifier, onBack) { bodyModifier ->
+    val success = uiState as? EditCarUiState.Success
+    val busy = success != null && listOf(success.status, success.photoStatus, success.photoDeleteStatus, success.locationStatus)
+        .any { it == SubmitStatus.Loading }
+    ScreenScaffold(title, NavigationTab.Account, onTabClick, modifier, onBack, busy) { bodyModifier ->
         when (uiState) {
             EditCarUiState.Loading -> LoadingIndicator(bodyModifier)
             is EditCarUiState.Error -> LoadError(uiState.message, onRetry, bodyModifier)

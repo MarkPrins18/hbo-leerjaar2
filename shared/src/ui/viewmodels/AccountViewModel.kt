@@ -15,10 +15,16 @@ import nl.carsharing.app.api.CarRepository
 import nl.carsharing.app.api.RideRepository
 import nl.carsharing.app.api.Session
 import nl.carsharing.app.ui.models.AccountSummary
+import nl.carsharing.app.ui.models.FieldError
+import nl.carsharing.app.ui.models.textError
 import nl.carsharing.app.resources.*
 import nl.carsharing.app.ui.models.ProblemType
 import nl.carsharing.app.ui.models.toProblemReportRequest
 import org.jetbrains.compose.resources.StringResource
+
+// Same limits as server/src/services/CarValidation.kt
+private const val ProblemSummaryMaxLength = 200
+private const val ProblemStepsMaxLength = 2000
 
 data class ChangeEmailForm(
     val newEmail: String = "",
@@ -64,8 +70,11 @@ data class ProblemReportForm(
     val steps: String = "",
     val status: SubmitStatus = SubmitStatus.Idle
 ) {
+    val summaryError: FieldError? get() = textError(summary, ProblemSummaryMaxLength, required = false)
+    val stepsError: FieldError? get() = textError(steps, ProblemStepsMaxLength, required = false)
+
     val canSubmit: Boolean
-        get() = summary.isNotBlank() && status != SubmitStatus.Loading
+        get() = summary.isNotBlank() && summaryError == null && stepsError == null && status != SubmitStatus.Loading
 }
 
 sealed interface AccountUiState {

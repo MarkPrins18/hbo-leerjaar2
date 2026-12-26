@@ -1,5 +1,9 @@
 package nl.carsharing.app.ui.screens
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -20,6 +24,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import nl.carsharing.app.resources.*
@@ -204,5 +212,55 @@ class ReservationScreenTest {
         onNodeWithContentDescription(getString(Res.string.detail_back)).performClick()
 
         assertTrue(backClicked)
+    }
+
+    @Test
+    fun `tijdens versturen doen de terugpijl, de onderbalk en systeem-terug niets, daarna weer wel`() = runComposeUiTest {
+        var status by mutableStateOf<SubmitStatus>(SubmitStatus.Loading)
+        var backs = 0
+        var tabClicks = 0
+        var systemBacks = 0
+        // Stands in for NavDisplay: the fallback only runs when the screen does not swallow the back
+        val dispatcher = NavigationEventDispatcher(onBackCompletedFallback = { systemBacks++ })
+        val owner = object : NavigationEventDispatcherOwner {
+            override val navigationEventDispatcher = dispatcher
+        }
+        val input = DirectNavigationEventInput()
+        dispatcher.addInput(input)
+        setContent {
+            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
+                ReservationContent(
+                    uiState = filled.copy(status = status),
+                    onStartChange = { },
+                    onEndChange = { },
+                    onConfirm = { },
+                    onRetry = { },
+                    onBack = { backs++ },
+                    onTabClick = { tabClicks++ },
+                    today = start.date
+                )
+            }
+        }
+        val back = getString(Res.string.detail_back)
+        val ridesTab = getString(Res.string.tab_rides)
+
+        onNodeWithContentDescription(back).performClick()
+        onNodeWithText(ridesTab).performClick()
+        runOnIdle { input.backCompleted() }
+        runOnIdle {
+            assertEquals(0, backs)
+            assertEquals(0, tabClicks)
+            assertEquals(0, systemBacks)
+            status = SubmitStatus.Idle
+        }
+        onNodeWithContentDescription(back).performClick()
+        onNodeWithText(ridesTab).performClick()
+        runOnIdle { input.backCompleted() }
+
+        runOnIdle {
+            assertEquals(1, backs)
+            assertEquals(1, tabClicks)
+            assertEquals(1, systemBacks)
+        }
     }
 }
